@@ -141,15 +141,19 @@ tidy:
 
 ##@ Installation
 
-## install: install morse to GOPATH/bin
+# go install writes to GOBIN, or to bin under the first GOPATH entry when
+# GOBIN is unset.
+INSTALL_DIR = $(or $(shell go env GOBIN),$(firstword $(subst :, ,$(shell go env GOPATH)))/bin)
+
+## install: install morse to GOBIN, or GOPATH/bin when GOBIN is unset
 .PHONY: install
 install:
 	CGO_ENABLED=0 go install -trimpath -ldflags '$(LDFLAGS)' ./cmd/$(BINARY)
 
-## uninstall: remove morse from GOPATH/bin
+## uninstall: remove morse from where install put it
 .PHONY: uninstall
 uninstall:
-	rm -f $(shell go env GOPATH)/bin/$(BINARY)
+	rm -f $(INSTALL_DIR)/$(BINARY)
 
 ##@ Coverage
 

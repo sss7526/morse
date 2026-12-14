@@ -1,5 +1,5 @@
-// Package tui is the terminal frontend: a mode menu, the drill screen and a
-// results screen.
+// Package tui is the terminal frontend: a mode menu, the drill screen, a
+// results screen and a settings screen.
 package tui
 
 import (
@@ -21,27 +21,7 @@ type Sounder interface {
 	Stop()
 	SetKey(down bool)
 	SetKeyer(k audio.Keyer)
-}
-
-// Keying holds the send drill's keyer and key bindings. Bindings are key
-// names as tea.Key.String gives them, such as "space" or "[".
-type Keying struct {
-	Keyer    keyer.Kind
-	Straight string
-	Dit      string
-	Dah      string
-	// Releases reports whether the terminal sends key release events. The
-	// app sets it when the terminal confirms them or a release arrives.
-	Releases bool
-}
-
-// Effective returns the keyer the send drill uses: the chosen one, or the
-// tap paddle when the chosen one needs releases the terminal does not send.
-func (k Keying) Effective() keyer.Kind {
-	if k.Keyer.NeedsReleases() && !k.Releases {
-		return keyer.Tap
-	}
-	return k.Keyer
+	SetTone(frequency, volume float64) error
 }
 
 // Config holds what the screens share.
@@ -52,16 +32,30 @@ type Config struct {
 	// Latency is the output delay between the synthesizer finishing a
 	// timeline and the listener hearing its end.
 	Latency time.Duration
-	Speed   timing.Speed
-	// Session is the number of answers per session.
-	Session int
-	// Pause is the gap after a correct answer before the next prompt.
-	Pause    time.Duration
+	// Settings are in effect for this run: the saved settings with any
+	// command-line flags applied.
+	Settings store.Settings
+	// Saved holds the settings file's contents. The settings screen makes
+	// each change to Settings and to Saved, then passes Saved to
+	// SaveSettings, so a flag given for one run stays out of the file.
+	Saved        store.Settings
+	SaveSettings func(store.Settings) error
+	// Releases reports whether the terminal sends key release events. The
+	// app sets it when the terminal confirms them or a release arrives.
+	Releases bool
 	Progress *store.File
 	Save     func(*store.File) error
 	Rand     *rand.Rand
 	Now      func() time.Time
-	Keying   Keying
+}
+
+// keyer returns the keyer the send drill uses: the chosen one, or the tap
+// paddle when the chosen one needs releases the terminal does not send.
+func (c *Config) keyer() keyer.Kind {
+	if k := c.Settings.Keyer; !k.NeedsReleases() || c.Releases {
+		return k
+	}
+	return keyer.Tap
 }
 
 // screen is one view of the app. update returns the screen to show next,
@@ -96,9 +90,9 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		a.width, a.height = msg.Width, msg.Height
 		return a, nil
 	case tea.KeyboardEnhancementsMsg:
-		a.cfg.Keying.Releases = a.cfg.Keying.Releases || msg.SupportsEventTypes()
+		a.cfg.Releases = a.cfg.Releases || msg.SupportsEventTypes()
 	case tea.KeyReleaseMsg:
-		a.cfg.Keying.Releases = true
+		a.cfg.Releases = true
 	case tea.KeyPressMsg:
 		if msg.String() == "ctrl+c" {
 			if a.cfg.Sound != nil {

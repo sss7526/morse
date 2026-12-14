@@ -38,8 +38,8 @@ type keyState struct {
 	char  keyer.Char
 }
 
-func newKeyState(k Keying, d timing.Durations) (*keyState, error) {
-	ks := &keyState{kind: k.Effective(), down: map[string]bool{}}
+func newKeyState(kind keyer.Kind, d timing.Durations) (*keyState, error) {
+	ks := &keyState{kind: kind, down: map[string]bool{}}
 	if ks.kind == keyer.Straight {
 		ks.decoder = keyer.NewDecoder(d.Dit, true)
 		return ks, nil
@@ -68,14 +68,14 @@ func waitElement(p keyer.Paddle) tea.Cmd {
 // binding returns the paddle element or straight key that name is bound to
 // in the active keyer.
 func (d *drillScreen) binding(name string) (e keyer.Element, straight, ok bool) {
-	k := d.cfg.Keying
+	s := d.cfg.Settings
 	if d.keys.kind == keyer.Straight {
-		return 0, true, name == k.Straight
+		return 0, true, name == s.StraightKey
 	}
 	switch name {
-	case k.Dit:
+	case s.DitKey:
 		return keyer.Dit, false, true
-	case k.Dah:
+	case s.DahKey:
 		return keyer.Dah, false, true
 	}
 	return 0, false, false
@@ -88,7 +88,7 @@ func (d *drillScreen) keyDown(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 	if !ok {
 		return d, nil
 	}
-	if d.cfg.Keying.Releases {
+	if d.cfg.Releases {
 		if ks.down[name] {
 			return d, nil
 		}
@@ -226,7 +226,7 @@ func (d *drillScreen) sendFeedback(correct bool) tea.Cmd {
 		return tick(wrongHold, nextMsg{d.token})
 	}
 	done := d.cfg.Sound.Play(d.spans, compareGap)
-	return after(done, d.cfg.Latency+d.cfg.Pause, nextMsg{d.token})
+	return after(done, d.cfg.Latency+d.cfg.Settings.Pause(), nextMsg{d.token})
 }
 
 func (d *drillScreen) sendPanel() string {
@@ -304,9 +304,9 @@ func keyedTiming(c keyer.Char) []string {
 }
 
 func (d *drillScreen) keyHelp() string {
-	k := d.cfg.Keying
+	s := d.cfg.Settings
 	if d.keys.kind == keyer.Straight {
-		return keyName(k.Straight) + " key"
+		return keyName(s.StraightKey) + " key"
 	}
-	return fmt.Sprintf("%s dit   %s dah", keyName(k.Dit), keyName(k.Dah))
+	return fmt.Sprintf("%s dit   %s dah", keyName(s.DitKey), keyName(s.DahKey))
 }

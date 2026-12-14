@@ -108,10 +108,11 @@ Release events by input source:
 Terminal support changes between releases, so the program checks at runtime.
 Bubble Tea v2 requests the kitty protocol and reports the result through
 `KeyboardEnhancementsMsg`; the app also counts any release event it receives as
-support. The menu's Send row names the keyer and its keys, and left and right
-arrows change it. Without release events the drill uses the tap paddle, and
-the menu says straight key and iambic need release events the terminal has not
-sent. `morse keytest` prints each event the terminal delivers, with its time;
+support. The menu's Send row names the keyer and its keys; the settings
+screen chooses the keyer. Without release events the drill uses the tap paddle
+in place of the chosen keyer, the menu says straight key and iambic need
+release events the terminal has not sent, and the saved choice stays for the
+next terminal that sends them. `morse keytest` prints each event the terminal delivers, with its time;
 its output format is the one the decoder test fixtures use.
 
 Bubble Tea v2.0.8 reads the Windows console in virtual terminal input mode,
@@ -121,9 +122,10 @@ Windows Terminal for its win32-input-mode (`CSI ? 9001 h`) would deliver key-up
 records that Bubble Tea's decoder already parses; that needs testing on
 Windows.
 
-Defaults: Space for the straight key, `[` for dit and `]` for dah. The flags
-`-keyer`, `-straight-key`, `-dit-key` and `-dah-key` change them, using Bubble
-Tea key names. A held key repeats: the drill ignores presses the kitty protocol
+Defaults: Space for the straight key, `[` for dit and `]` for dah. The
+settings screen rebinds them from the next key pressed, and the flags
+`-keyer`, `-straight-key`, `-dit-key` and `-dah-key` override them for one run,
+using Bubble Tea key names. A held key repeats: the drill ignores presses the kitty protocol
 marks as repeats, and a second press without a release in between where
 releases arrive.
 
@@ -169,6 +171,31 @@ only `jfreymuth/pulse` v0.1.3 built static and reached the default sink. A
 later backend writes to ALSA through kernel ioctls in pure Go for systems with
 no sound server.
 
+## Settings and progress
+
+`internal/store` keeps two JSON files in `morse/` under the user config
+directory: `settings.json` and `progress.json`. Each carries a format version,
+and writes go to a temporary file renamed over the old one.
+
+`settings.json` holds character and Farnsworth speed, tone frequency and
+volume, answers per session, the pause after a correct answer, the keyer and
+the three key bindings. A missing file means the defaults, and a missing field
+keeps its default. The command-line flags of `morse train` and `morse play`
+override the saved settings for one run; `-settings PATH` names another file.
+
+The settings screen, opened with O from the menu, changes each setting with
+left and right and saves it at once. A change made there applies to the
+current run and to the file; a flag given for the run stays out of the file. A
+tone or volume change plays a sample of the new tone. Binding rows take the
+next key pressed, and the program refuses Esc, Tab, Enter, Ctrl+C and a dit
+key equal to the dah key.
+
+Progress resets by course: listen, read (which Read and Flash share), send, or
+all. The settings screen has a row for each, confirmed with Y.
+`morse reset [MODE...]` does the same from the command line, asks before
+clearing, and takes `-y` to skip the question. A reset leaves the settings
+alone.
+
 ## Frontend
 
 The frontend is a TUI on Bubble Tea v2: listening and reading in any terminal,
@@ -191,7 +218,7 @@ internal/keyer/        straight key decoder, iambic and tap keyers
 internal/audio/        synthesizer
 internal/audio/output/ platform output: pulse on Linux, oto on Windows and macOS
 internal/content/      embedded word lists, Q-codes, abbreviations, phrases
-internal/store/        settings and progress under os.UserConfigDir
+internal/store/        settings and progress files
 internal/tui/          terminal frontend
 ```
 
@@ -373,8 +400,7 @@ through a temporary file and a rename.
 
 5. Content: words, callsigns, Q-codes, abbreviations, prosigns, phrases; group
    copy (five-character groups typed during playback); word and phrase copy.
-6. Progress and statistics: per-character accuracy and response-time history;
-   settings screen.
+6. Progress and statistics: per-character accuracy and response-time history.
 7. Hardware keying through serial port control lines, given a cgo-free serial
    library on all three platforms.
 8. Release: versioned binaries with checksums from `make dist`; pure Go ALSA

@@ -70,10 +70,8 @@ func (m *menu) update(msg tea.Msg) (screen, tea.Cmd) {
 		m.selected = (m.selected + len(menuItems) - 1) % len(menuItems)
 	case "down", "j":
 		m.selected = (m.selected + 1) % len(menuItems)
-	case "left":
-		m.cycleKeyer(-1)
-	case "right":
-		m.cycleKeyer(1)
+	case "o":
+		return newSettings(m.cfg), nil
 	case "enter", "space":
 		return m.start(menuItems[m.selected])
 	default:
@@ -92,7 +90,7 @@ func (m *menu) start(item menuItem) (screen, tea.Cmd) {
 		m.notice = fmt.Sprintf("Listen needs audio: %v", m.cfg.SoundError)
 		return m, nil
 	}
-	if k := m.cfg.Keying.Effective(); item.present == presentSend && k != keyer.Straight && m.cfg.Sound == nil {
+	if k := m.cfg.keyer(); item.present == presentSend && k != keyer.Straight && m.cfg.Sound == nil {
 		m.notice = fmt.Sprintf("The %s needs audio to time its elements: %v", k.Label(), m.cfg.SoundError)
 		return m, nil
 	}
@@ -116,55 +114,39 @@ func (m *menu) view() string {
 		line := fmt.Sprintf("%s%s  %-7s %s", cursor, keyStyle.Render(strings.ToUpper(item.key)), item.name, dimStyle.Render(item.about))
 		rows = append(rows, line, "      "+dimStyle.Render(progressLine(rec.Course)))
 		if item.present == presentSend {
-			for _, l := range keyerLines(m.cfg.Keying) {
+			for _, l := range keyerLines(m.cfg) {
 				rows = append(rows, "      "+l)
 			}
 		}
 	}
 	rows = append(rows, "")
-	speed := fmt.Sprintf("%g WPM", m.cfg.Speed.WPM)
-	if m.cfg.Speed.FWPM > 0 && m.cfg.Speed.FWPM < m.cfg.Speed.WPM {
-		speed += fmt.Sprintf(", Farnsworth %g WPM", m.cfg.Speed.FWPM)
+	s := m.cfg.Settings
+	speed := fmt.Sprintf("%g WPM", s.WPM)
+	if s.FWPM > 0 && s.FWPM < s.WPM {
+		speed += fmt.Sprintf(", Farnsworth %g WPM", s.FWPM)
 	}
-	rows = append(rows, dimStyle.Render(fmt.Sprintf("%s   %s per session   Read and Flash share progress", speed, plural(m.cfg.Session, "answer"))))
+	rows = append(rows, dimStyle.Render(fmt.Sprintf("%s   %s per session   Read and Flash share progress", speed, plural(s.Session, "answer"))))
 	if m.cfg.Sound == nil {
 		rows = append(rows, badStyle.Render(fmt.Sprintf("No audio: %v", m.cfg.SoundError)))
 	}
 	if m.notice != "" {
 		rows = append(rows, badStyle.Render(m.notice))
 	}
-	rows = append(rows, "", dimStyle.Render("L R F S start   up/down and enter select   left/right keyer   Q quit"))
+	rows = append(rows, "", dimStyle.Render("L R F S start   O settings   up/down and enter select   Q quit"))
 	return lipgloss.JoinVertical(lipgloss.Left, rows...)
-}
-
-// cycleKeyer moves the keyer choice through the kinds the terminal supports.
-func (m *menu) cycleKeyer(step int) {
-	k := &m.cfg.Keying
-	var kinds []keyer.Kind
-	for _, kind := range keyer.Kinds {
-		if k.Releases || !kind.NeedsReleases() {
-			kinds = append(kinds, kind)
-		}
-	}
-	i := 0
-	for j, kind := range kinds {
-		if kind == k.Effective() {
-			i = j
-		}
-	}
-	k.Keyer = kinds[(i+step+len(kinds))%len(kinds)]
 }
 
 // keyerLines describes the send drill's keyer and its keys, and why the
 // keyers that need key releases are unavailable when they are.
-func keyerLines(k Keying) []string {
-	kind := k.Effective()
-	keys := fmt.Sprintf("%s dit  %s dah", keyName(k.Dit), keyName(k.Dah))
+func keyerLines(cfg *Config) []string {
+	s := cfg.Settings
+	kind := cfg.keyer()
+	keys := fmt.Sprintf("%s dit  %s dah", keyName(s.DitKey), keyName(s.DahKey))
 	if kind == keyer.Straight {
-		keys = keyName(k.Straight)
+		keys = keyName(s.StraightKey)
 	}
 	lines := []string{dimStyle.Render("keyer: ") + kind.Label() + dimStyle.Render(" on "+keys)}
-	if !k.Releases {
+	if !cfg.Releases {
 		lines = append(lines, dimStyle.Render("Straight key and iambic need key release events,"),
 			dimStyle.Render("and this terminal has sent none."))
 	}

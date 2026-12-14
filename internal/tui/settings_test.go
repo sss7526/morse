@@ -1,0 +1,238 @@
+package tui
+
+import (
+	"errors"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/sss7526/morse/internal/drill"
+	"github.com/sss7526/morse/internal/keyer"
+	"github.com/sss7526/morse/internal/store"
+)
+
+// settingsScreen opens the settings screen and records each save.
+func openSettings(t *testing.T, progress *store.File) (*harness, *[]store.Settings) {
+	t.Helper()
+	h := newHarness(t, progress)
+	var saves []store.Settings
+	h.cfg.SaveSettings = func(s store.Settings) error {
+		saves = append(saves, s)
+		return nil
+	}
+	h.press("o")
+	require.IsType(t, &settingsScreen{}, h.app.current)
+	return h, &saves
+}
+
+// selectRow moves the cursor to the row labeled label.
+func (h *harness) selectRow(label string) {
+	h.t.Helper()
+	for range settingRows {
+		s := h.app.current.(*settingsScreen)
+		if settingRows[s.selected].label == label {
+			return
+		}
+		h.press("down")
+	}
+	h.t.Fatalf("no settings row %q", label)
+}
+
+func TestSettingsShowsCurrentValues(t *testing.T) {
+	h, _ := openSettings(t, nil)
+	view := h.view()
+	for _, want := range []string{
+		"Character speed      20 WPM",
+		"Farnsworth speed     off",
+		"Tone                 600 Hz",
+		"Volume               40%",
+		"Answers per session  50",
+		"Pause after correct  0.5 s",
+		"Keyer                straight key",
+		"Straight key         Space",
+		"Dit paddle           [",
+		"Reset all progress",
+	} {
+		assert.Contains(t, view, want)
+	}
+	h.press("esc")
+	assert.IsType(t, &menu{}, h.app.current)
+}
+
+func TestSettingsAdjustSavesAtOnce(t *testing.T) {
+	h, saves := openSettings(t, nil)
+	h.press("right")
+	h.press("l")
+	assert.InDelta(t, 22, h.cfg.Settings.WPM, 0)
+	require.Len(t, *saves, 2)
+	assert.InDelta(t, 22, (*saves)[1].WPM, 0)
+	assert.Contains(t, h.view(), "22 WPM")
+
+	h.press("left")
+	assert.InDelta(t, 21, h.cfg.Settings.WPM, 0)
+}
+
+func TestSettingsKeepFlagOverridesOutOfTheFile(t *testing.T) {
+	h, saves := openSettings(t, nil)
+	h.cfg.Settings.WPM = 30 // as -wpm 30 sets it for one run
+	h.selectRow("Volume")
+	h.press("right")
+	require.Len(t, *saves, 1)
+	assert.InDelta(t, 20, (*saves)[0].WPM, 0, "the flag's speed stays out of the file")
+	assert.InDelta(t, 0.45, (*saves)[0].Volume, 1e-9)
+
+	h.selectRow("Character speed")
+	h.press("right")
+	assert.InDelta(t, 31, (*saves)[1].WPM, 0, "an edited setting saves its new value")
+}
+
+func TestSettingsToneChangePlaysASample(t *testing.T) {
+	h, _ := openSettings(t, nil)
+	h.selectRow("Tone")
+	h.press("right")
+	assert.Equal(t, [][2]float64{{610, 0.4}}, h.sound.tones)
+	require.Len(t, h.sound.plays, 1)
+	assert.Equal(t, toneSample, h.sound.plays[0].spans)
+
+	h.selectRow("Answers per session")
+	h.press("right")
+	assert.Len(t, h.sound.plays, 1, "other settings play nothing")
+}
+
+func TestSettingsSteps(t *testing.T) {
+	s := store.DefaultSettings()
+	stepFWPM(&s, -1)
+	assert.Zero(t, s.FWPM)
+	stepFWPM(&s, 1)
+	assert.InDelta(t, 5, s.FWPM, 0)
+	s.FWPM = 19
+	stepFWPM(&s, 1)
+	assert.InDelta(t, 19, s.FWPM, 0, "Farnsworth stays below the character speed")
+	stepWPM(&s, -1)
+	assert.Zero(t, s.FWPM, "lowering the character speed to the Farnsworth speed turns it off")
+
+	s.WPM = 60
+	stepWPM(&s, 1)
+	assert.InDelta(t, 60, s.WPM, 0)
+
+	s.Tone = store.MaxTone
+	stepTone(&s, 1)
+	assert.InDelta(t, store.MaxTone, s.Tone, 0)
+	s.Tone = 605
+	stepTone(&s, -1)
+	assert.InDelta(t, 600, s.Tone, 0)
+
+	s.Volume = 1
+	stepVolume(&s, 1)
+	assert.InDelta(t, 1, s.Volume, 0)
+	for range 25 {
+		stepVolume(&s, -1)
+	}
+	assert.Zero(t, s.Volume)
+
+	s.Session = 3
+	stepSession(&s, 1)
+	assert.Equal(t, 5, s.Session)
+	s.Session = 52
+	stepSession(&s, -1)
+	assert.Equal(t, 50, s.Session)
+	stepSession(&s, 1)
+	assert.Equal(t, 55, s.Session)
+
+	s.PauseMS = 0
+	stepPause(&s, -1)
+	assert.Zero(t, s.PauseMS)
+	s.PauseMS = 250
+	stepPause(&s, 1)
+	assert.Equal(t, 300, s.PauseMS)
+
+	s.Keyer = keyer.Tap
+	stepKeyer(&s, 1)
+	assert.Equal(t, keyer.Straight, s.Keyer)
+	stepKeyer(&s, -1)
+	assert.Equal(t, keyer.Tap, s.Keyer)
+}
+
+func TestSettingsKeyerOffersEveryKind(t *testing.T) {
+	h, saves := openSettings(t, nil)
+	h.cfg.Releases = false
+	h.selectRow("Keyer")
+	h.press("right")
+	assert.Equal(t, keyer.IambicA, h.cfg.Settings.Keyer, "the choice saves for terminals that send releases")
+	assert.Contains(t, h.view(), "iambic A  (tap paddle here: no key releases)")
+	assert.Equal(t, keyer.IambicA, (*saves)[0].Keyer)
+}
+
+func TestSettingsRebind(t *testing.T) {
+	h, saves := openSettings(t, nil)
+	h.selectRow("Dit paddle")
+	h.press("enter")
+	assert.Contains(t, h.view(), "Press the new key for dit paddle. Esc cancels.")
+	h.press("z")
+	assert.Equal(t, "z", h.cfg.Settings.DitKey)
+	require.Len(t, *saves, 1)
+	assert.Contains(t, h.view(), "Dit paddle           z")
+
+	h.press("enter")
+	h.press("esc")
+	assert.Equal(t, "z", h.cfg.Settings.DitKey, "Esc cancels the rebind")
+	assert.IsType(t, &settingsScreen{}, h.app.current, "and stays on the screen")
+
+	h.press("enter")
+	h.press("]")
+	assert.Equal(t, "z", h.cfg.Settings.DitKey)
+	assert.Contains(t, h.view(), "] is the dah paddle. Choose another key.")
+
+	h.selectRow("Dah paddle")
+	h.press("enter")
+	h.press("z")
+	assert.Contains(t, h.view(), "z is the dit paddle. Choose another key.")
+
+	h.press("enter")
+	h.press("tab")
+	assert.Contains(t, h.view(), "tab controls the drills. Choose another key.")
+	assert.Equal(t, "]", h.cfg.Settings.DahKey)
+
+	h.selectRow("Straight key")
+	h.press("enter")
+	h.press("z")
+	assert.Equal(t, "z", h.cfg.Settings.StraightKey, "the straight key may share a paddle's key")
+	assert.Len(t, *saves, 2)
+}
+
+func TestSettingsResetNeedsConfirmation(t *testing.T) {
+	progress := seen(4, drill.Listen, drill.Read, drill.Send)
+	h, _ := openSettings(t, progress)
+	h.selectRow("Reset send progress")
+	h.press("enter")
+	assert.Contains(t, h.view(), "Reset send progress? Y resets, any other key cancels.")
+	h.press("n")
+	assert.Contains(t, h.view(), "Reset canceled.")
+	assert.Contains(t, progress.Modes, drill.Send)
+	assert.Zero(t, h.saves)
+
+	h.press("enter")
+	h.press("y")
+	assert.NotContains(t, progress.Modes, drill.Send)
+	assert.Contains(t, progress.Modes, drill.Listen)
+	assert.Equal(t, 1, h.saves)
+	assert.Contains(t, h.view(), "Send progress reset.")
+
+	h.selectRow("Reset all progress")
+	h.press("enter")
+	h.press("y")
+	assert.Empty(t, progress.Modes)
+	assert.Contains(t, h.view(), "All progress reset.")
+
+	h.press("esc")
+	assert.Contains(t, h.view(), "level 2 of 41")
+}
+
+func TestSettingsSaveError(t *testing.T) {
+	h, _ := openSettings(t, nil)
+	h.cfg.SaveSettings = func(store.Settings) error { return errors.New("disk full") }
+	h.press("right")
+	assert.Contains(t, h.view(), "settings not saved: disk full")
+	assert.InDelta(t, 21, h.cfg.Settings.WPM, 0, "the change still applies to this run")
+}

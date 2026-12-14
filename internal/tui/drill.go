@@ -68,7 +68,7 @@ type drillScreen struct {
 }
 
 func newDrill(cfg *Config, present presentation) (*drillScreen, error) {
-	durations, err := cfg.Speed.Durations()
+	durations, err := cfg.Settings.Speed().Durations()
 	if err != nil {
 		return nil, err
 	}
@@ -76,11 +76,11 @@ func newDrill(cfg *Config, present presentation) (*drillScreen, error) {
 	d := &drillScreen{
 		cfg:       cfg,
 		present:   present,
-		session:   drill.NewSession(present.kind(), record, cfg.Session, cfg.Rand),
+		session:   drill.NewSession(present.kind(), record, cfg.Settings.Session, cfg.Rand),
 		durations: durations,
 	}
 	if present == presentSend {
-		if d.keys, err = newKeyState(cfg.Keying, durations); err != nil {
+		if d.keys, err = newKeyState(cfg.keyer(), durations); err != nil {
 			return nil, err
 		}
 	}
@@ -261,7 +261,7 @@ func (d *drillScreen) intro() tea.Cmd {
 		}
 		done = d.cfg.Sound.Play(d.spans, gap)
 	}
-	return after(done, d.cfg.Latency+d.cfg.Pause, nextMsg{d.token})
+	return after(done, d.cfg.Latency+d.cfg.Settings.Pause(), nextMsg{d.token})
 }
 
 func (d *drillScreen) feedback(res drill.Result) tea.Cmd {
@@ -270,7 +270,7 @@ func (d *drillScreen) feedback(res drill.Result) tea.Cmd {
 		return d.sendFeedback(res.Correct)
 	}
 	if d.present != presentListen {
-		hold := d.cfg.Pause
+		hold := d.cfg.Settings.Pause()
 		if !res.Correct {
 			hold = wrongHold
 		}
@@ -282,7 +282,7 @@ func (d *drillScreen) feedback(res drill.Result) tea.Cmd {
 		answer := timing.Timeline([]code.Word{{res.Answer}}, d.durations)
 		done = d.cfg.Sound.Play(answer, compareGap)
 	}
-	return after(done, d.cfg.Latency+d.cfg.Pause, nextMsg{d.token})
+	return after(done, d.cfg.Latency+d.cfg.Settings.Pause(), nextMsg{d.token})
 }
 
 func (d *drillScreen) pause() screen {

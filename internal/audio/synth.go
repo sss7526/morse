@@ -46,7 +46,7 @@ type Keyer interface {
 }
 
 // Synth renders mono float32 samples. The audio backend calls Render from its
-// own goroutine; Play, Stop, SetKey and SetKeyer may run on any goroutine.
+// own goroutine; its other methods may run on any goroutine.
 type Synth struct {
 	rate float64
 
@@ -73,11 +73,8 @@ func NewSynth(sampleRate int, tone Tone) (*Synth, error) {
 		return nil, fmt.Errorf("%w: sample rate %d", ErrTone, sampleRate)
 	}
 	rate := float64(sampleRate)
-	if !(tone.Frequency > 0) || tone.Frequency >= rate/2 {
-		return nil, fmt.Errorf("%w: frequency %v Hz, want above 0 and below %v", ErrTone, tone.Frequency, rate/2)
-	}
-	if !(tone.Volume >= 0 && tone.Volume <= 1) {
-		return nil, fmt.Errorf("%w: volume %v, want 0 to 1", ErrTone, tone.Volume)
+	if err := checkTone(rate, tone.Frequency, tone.Volume); err != nil {
+		return nil, err
 	}
 	if tone.Ramp < 0 {
 		return nil, fmt.Errorf("%w: ramp %v", ErrTone, tone.Ramp)
@@ -93,6 +90,29 @@ func NewSynth(sampleRate int, tone Tone) (*Synth, error) {
 		volume: tone.Volume,
 		gain:   gain,
 	}, nil
+}
+
+func checkTone(rate, frequency, volume float64) error {
+	if !(frequency > 0) || frequency >= rate/2 {
+		return fmt.Errorf("%w: frequency %v Hz, want above 0 and below %v", ErrTone, frequency, rate/2)
+	}
+	if !(volume >= 0 && volume <= 1) {
+		return fmt.Errorf("%w: volume %v, want 0 to 1", ErrTone, volume)
+	}
+	return nil
+}
+
+// SetTone changes the frequency and volume from the next sample on. The
+// phase carries over, so the waveform stays continuous.
+func (s *Synth) SetTone(frequency, volume float64) error {
+	if err := checkTone(s.rate, frequency, volume); err != nil {
+		return err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.step = 2 * math.Pi * frequency / s.rate
+	s.volume = volume
+	return nil
 }
 
 func (s *Synth) samples(d time.Duration) int64 {

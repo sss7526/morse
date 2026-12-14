@@ -1,5 +1,5 @@
-// Package store saves training progress as JSON in the user's config
-// directory.
+// Package store saves settings and training progress as JSON in the user's
+// config directory.
 package store
 
 import (
@@ -32,6 +32,18 @@ func (f *File) Record(kind drill.Kind, order string) *drill.Record {
 	r := drill.NewRecord(order)
 	f.Modes[kind] = r
 	return r
+}
+
+// Reset deletes the progress of each kind, or of every mode when kinds is
+// empty.
+func (f *File) Reset(kinds ...drill.Kind) {
+	if len(kinds) == 0 {
+		clear(f.Modes)
+		return
+	}
+	for _, k := range kinds {
+		delete(f.Modes, k)
+	}
 }
 
 // DefaultPath returns morse/progress.json under os.UserConfigDir.
@@ -79,7 +91,11 @@ func Load(path string) (*File, error) {
 // Save writes f to path through a temporary file in the same directory and a
 // rename, so a crash mid-write leaves the previous file intact.
 func Save(path string, f *File) error {
-	data, err := json.MarshalIndent(f, "", "  ")
+	return writeJSON(path, f)
+}
+
+func writeJSON(path string, v any) error {
+	data, err := json.MarshalIndent(v, "", "  ")
 	if err != nil {
 		return fmt.Errorf("store: %w", err)
 	}
@@ -87,7 +103,7 @@ func Save(path string, f *File) error {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return fmt.Errorf("store: %w", err)
 	}
-	tmp, err := os.CreateTemp(dir, ".progress-*.json")
+	tmp, err := os.CreateTemp(dir, "."+filepath.Base(path)+"-*")
 	if err != nil {
 		return fmt.Errorf("store: %w", err)
 	}

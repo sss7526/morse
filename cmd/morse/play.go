@@ -33,13 +33,10 @@ func parsePlay(args []string, stderr io.Writer) (playConfig, error) {
 	fs := flag.NewFlagSet("play", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	fs.Usage = func() {
-		_, _ = fmt.Fprintln(stderr, "usage: morse play [flags] TEXT\n\nWhitespace separates words, and <AR> writes a prosign.\n\nflags:")
+		_, _ = fmt.Fprintf(stderr, "usage: morse play [flags] TEXT\n\nWhitespace separates words, and <AR> writes a prosign.\n%s\n\nflags:\n", settingsUsage)
 		fs.PrintDefaults()
 	}
-	fs.Float64Var(&cfg.speed.WPM, "wpm", 20, "character speed in words per minute")
-	fs.Float64Var(&cfg.speed.FWPM, "fwpm", 0, "Farnsworth effective speed in words per minute; 0 sends at -wpm")
-	fs.Float64Var(&cfg.tone.Frequency, "tone", audio.DefaultTone.Frequency, "tone frequency in hertz")
-	fs.Float64Var(&cfg.tone.Volume, "volume", audio.DefaultTone.Volume, "peak amplitude from 0 to 1")
+	sf := addSettingFlags(fs, false)
 	fs.DurationVar(&cfg.tone.Ramp, "ramp", audio.DefaultTone.Ramp, "rise and fall time of each element")
 	fs.DurationVar(&cfg.latency, "latency", 20*time.Millisecond, "output buffer length to request")
 	fs.DurationVar(&cfg.leadIn, "lead-in", 100*time.Millisecond, "silence before the first element, which gives an output device waking from suspend time to start")
@@ -57,6 +54,12 @@ func parsePlay(args []string, stderr io.Writer) (playConfig, error) {
 	if err != nil {
 		return cfg, err
 	}
+	settings, _, _, err := sf.load()
+	if err != nil {
+		return cfg, err
+	}
+	cfg.speed = settings.Speed()
+	cfg.tone.Frequency, cfg.tone.Volume = settings.Tone, settings.Volume
 	durations, err := cfg.speed.Durations()
 	if err != nil {
 		return cfg, err

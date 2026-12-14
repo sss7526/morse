@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"os"
 	"runtime/debug"
 	"testing"
 
@@ -15,6 +16,23 @@ func buildInfo(mainVersion string) func() (*debug.BuildInfo, bool) {
 }
 
 func noBuildInfo() (*debug.BuildInfo, bool) { return nil, false }
+
+// TestMain points the user config directory at a temporary one, so no test
+// reads or writes the real settings and progress.
+func TestMain(m *testing.M) {
+	dir, err := os.MkdirTemp("", "morse-test-")
+	if err != nil {
+		panic(err)
+	}
+	for _, k := range []string{"XDG_CONFIG_HOME", "HOME", "AppData"} {
+		if err := os.Setenv(k, dir); err != nil {
+			panic(err)
+		}
+	}
+	code := m.Run()
+	_ = os.RemoveAll(dir)
+	os.Exit(code)
+}
 
 func TestResolveVersion(t *testing.T) {
 	tests := []struct {

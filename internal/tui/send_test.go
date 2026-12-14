@@ -32,8 +32,8 @@ func (h *harness) release(key string) tea.Cmd {
 func sendDrill(t *testing.T, kind keyer.Kind, releases bool) (*harness, *drillScreen) {
 	t.Helper()
 	h := newHarness(t, seen(2, drill.Send))
-	h.cfg.Keying.Keyer = kind
-	h.cfg.Keying.Releases = releases
+	h.cfg.Settings.Keyer = kind
+	h.cfg.Releases = releases
 	h.press("s")
 	h.advance()
 	d := h.drill()
@@ -268,46 +268,34 @@ func TestSendIntroShowsAndPlaysTheCode(t *testing.T) {
 	assert.Empty(t, h.sound.keys, "keys do nothing during an introduction")
 }
 
-func TestMenuKeyerChoice(t *testing.T) {
+func TestMenuShowsKeyer(t *testing.T) {
 	h := newHarness(t, nil)
-	h.cfg.Keying.Releases = false
+	h.cfg.Releases = false
 	view := h.view()
 	assert.Contains(t, view, "tap paddle on [ dit  ] dah")
 	assert.Contains(t, view, "Straight key and iambic need key release events,")
-	h.press("right")
-	assert.Equal(t, keyer.Tap, h.cfg.Keying.Keyer, "tap is the only choice without releases")
 
 	h.send(tea.KeyboardEnhancementsMsg{Flags: 3})
-	assert.True(t, h.cfg.Keying.Releases)
-	h.cfg.Keying.Keyer = keyer.Straight
+	assert.True(t, h.cfg.Releases)
 	view = h.view()
 	assert.Contains(t, view, "straight key on Space")
 	assert.NotContains(t, view, "need key release events")
-
-	var seenKinds []keyer.Kind
-	for range keyer.Kinds {
-		h.press("right")
-		seenKinds = append(seenKinds, h.cfg.Keying.Keyer)
-	}
-	assert.Equal(t, []keyer.Kind{keyer.IambicA, keyer.IambicB, keyer.Tap, keyer.Straight}, seenKinds)
-	h.press("left")
-	assert.Equal(t, keyer.Tap, h.cfg.Keying.Keyer)
 }
 
 func TestReleaseEventMarksReleasesSupported(t *testing.T) {
 	h := newHarness(t, nil)
-	h.cfg.Keying.Releases = false
+	h.cfg.Releases = false
 	h.send(tea.KeyboardEnhancementsMsg{Flags: 1})
-	assert.False(t, h.cfg.Keying.Releases, "disambiguation alone reports no releases")
+	assert.False(t, h.cfg.Releases, "disambiguation alone reports no releases")
 	h.release("x")
-	assert.True(t, h.cfg.Keying.Releases)
+	assert.True(t, h.cfg.Releases)
 }
 
 func TestMenuPaddleNeedsSound(t *testing.T) {
 	h := newHarness(t, nil)
 	h.cfg.Sound = nil
 	h.cfg.SoundError = assert.AnError
-	h.cfg.Keying.Keyer = keyer.IambicA
+	h.cfg.Settings.Keyer = keyer.IambicA
 	h.press("s")
 	assert.IsType(t, &menu{}, h.app.current)
 	assert.Contains(t, h.view(), "The iambic A needs audio to time its elements")

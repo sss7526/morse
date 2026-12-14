@@ -15,7 +15,6 @@ import (
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/store"
-	"github.com/sss7526/morse/internal/timing"
 	"github.com/sss7526/morse/internal/tui"
 )
 
@@ -38,17 +37,49 @@ func TestParseTrainDefaults(t *testing.T) {
 	cfg, err := parseTrain(nil, &bytes.Buffer{})
 
 	require.NoError(t, err)
-	assert.Equal(t, timing.Speed{WPM: 20}, cfg.tui.Speed)
-	assert.Equal(t, 50, cfg.tui.Session)
-	assert.Equal(t, 500*time.Millisecond, cfg.tui.Pause)
-	assert.Equal(t, filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "morse", "progress.json"), cfg.progress)
-	assert.Equal(t, tui.Keying{Keyer: keyer.Straight, Straight: "space", Dit: "[", Dah: "]"}, cfg.tui.Keying)
+	assert.Equal(t, store.DefaultSettings(), cfg.settings)
+	assert.Equal(t, store.DefaultSettings(), cfg.saved)
+	dir := filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "morse")
+	assert.Equal(t, filepath.Join(dir, "progress.json"), cfg.progress)
+	assert.Equal(t, filepath.Join(dir, "settings.json"), cfg.settingsPath)
 }
 
-func TestParseTrainKeying(t *testing.T) {
-	cfg, err := parseTrain([]string{"-progress", "p.json", "-keyer", "iambic-b", "-dit-key", "z", "-dah-key", "x", "-straight-key", "ctrl+space"}, &bytes.Buffer{})
+func TestParseTrainFlags(t *testing.T) {
+	cfg, err := parseTrain([]string{
+		"-wpm", "25", "-fwpm", "15", "-tone", "700", "-volume", "0.2", "-session", "30", "-pause", "1s",
+		"-keyer", "iambic-b", "-dit-key", "z", "-dah-key", "x", "-straight-key", "ctrl+space",
+	}, &bytes.Buffer{})
 	require.NoError(t, err)
-	assert.Equal(t, tui.Keying{Keyer: keyer.IambicB, Straight: "ctrl+space", Dit: "z", Dah: "x"}, cfg.tui.Keying)
+	want := store.Settings{
+		Version: store.SettingsVersion, WPM: 25, FWPM: 15, Tone: 700, Volume: 0.2, Session: 30, PauseMS: 1000,
+		Keyer: keyer.IambicB, StraightKey: "ctrl+space", DitKey: "z", DahKey: "x",
+	}
+	assert.Equal(t, want, cfg.settings)
+	assert.Equal(t, store.DefaultSettings(), cfg.saved, "flags leave the saved settings alone")
+}
+
+func TestParseTrainReadsSavedSettings(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "settings.json")
+	saved := store.DefaultSettings()
+	saved.WPM, saved.Tone, saved.Keyer = 18, 650, keyer.Tap
+	require.NoError(t, store.SaveSettings(path, saved))
+
+	cfg, err := parseTrain([]string{"-settings", path, "-tone", "800"}, &bytes.Buffer{})
+
+	require.NoError(t, err)
+	assert.Equal(t, saved, cfg.saved)
+	assert.InDelta(t, 18, cfg.settings.WPM, 0, "an unset flag keeps the saved value")
+	assert.InDelta(t, 800, cfg.settings.Tone, 0, "a set flag overrides it")
+	assert.Equal(t, keyer.Tap, cfg.settings.Keyer)
+	assert.Equal(t, path, cfg.settingsPath)
+}
+
+func TestParseTrainRejectsBadSettingsFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "settings.json")
+	require.NoError(t, os.WriteFile(path, []byte(`{"version": 1, "volume": 3}`), 0o600))
+	var stderr bytes.Buffer
+	assert.Equal(t, 2, run([]string{"-settings", path}, &bytes.Buffer{}, &stderr))
+	assert.Contains(t, stderr.String(), path)
 }
 
 func TestParseTrainErrors(t *testing.T) {
@@ -60,6 +91,8 @@ func TestParseTrainErrors(t *testing.T) {
 		{"-latency", "0s"},
 		{"extra"},
 		{"-nosuchflag"},
+		{"-tone", "50"},
+		{"-volume", "2"},
 		{"-keyer", "bug"},
 		{"-dit-key", ""},
 		{"-straight-key", "esc"},
@@ -109,7 +142,25 @@ func TestTrainFlagsWithoutSubcommand(t *testing.T) {
 	code := run([]string{"-wpm", "25", "-progress", path}, &bytes.Buffer{}, &bytes.Buffer{})
 
 	assert.Equal(t, 0, code)
-	assert.InDelta(t, 25.0, (*got).Speed.WPM, 0)
+	assert.InDelta(t, 25.0, (*got).Settings.WPM, 0)
+}
+
+func TestTrainSavesSettingsToTheSettingsFile(t *testing.T) {
+	fakeOutput(t)
+	got := fakeProgram(t)
+	dir := t.TempDir()
+	path := filepath.Join(dir, "s.json")
+
+	code := run([]string{"-progress", filepath.Join(dir, "p.json"), "-settings", path, "-wpm", "30"}, &bytes.Buffer{}, &bytes.Buffer{})
+
+	require.Equal(t, 0, code)
+	saved := (*got).Saved
+	saved.Volume = 0.25
+	require.NoError(t, (*got).SaveSettings(saved))
+	reloaded, err := store.LoadSettings(path)
+	require.NoError(t, err)
+	assert.Equal(t, saved, reloaded)
+	assert.InDelta(t, 20, reloaded.WPM, 0)
 }
 
 func TestTrainWithoutAudio(t *testing.T) {

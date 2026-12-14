@@ -1,0 +1,362 @@
+package tui
+
+import (
+	"fmt"
+	"math"
+	"strings"
+	"time"
+
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
+
+	"github.com/sss7526/morse/internal/drill"
+	"github.com/sss7526/morse/internal/keyer"
+	"github.com/sss7526/morse/internal/store"
+	"github.com/sss7526/morse/internal/timing"
+)
+
+// toneSample is what the settings screen plays after a tone or volume
+// change.
+var toneSample = []timing.Span{{Down: true, Duration: 300 * time.Millisecond}}
+
+// settingRow is one line of the settings screen. A row with adjust changes
+// by steps on left and right, a row with bind takes the next key pressed, and
+// a row without value resets progress after a confirmation.
+type settingRow struct {
+	label  string
+	value  func(*Config) string
+	adjust func(s *store.Settings, dir int)
+	bind   func(s *store.Settings) *string
+	reset  []drill.Kind // the modes a reset row clears; nil clears every mode
+	gap    bool         // a blank line comes before the row
+}
+
+func (r settingRow) isReset() bool {
+	return r.value == nil
+}
+
+var settingRows = []settingRow{
+	{label: "Character speed", value: func(c *Config) string { return fmt.Sprintf("%g WPM", c.Settings.WPM) }, adjust: stepWPM},
+	{label: "Farnsworth speed", value: farnsworthValue, adjust: stepFWPM},
+	{label: "Tone", value: func(c *Config) string { return fmt.Sprintf("%g Hz", c.Settings.Tone) }, adjust: stepTone},
+	{label: "Volume", value: func(c *Config) string { return fmt.Sprintf("%.0f%%", c.Settings.Volume*100) }, adjust: stepVolume},
+	{label: "Answers per session", value: func(c *Config) string { return fmt.Sprint(c.Settings.Session) }, adjust: stepSession},
+	{label: "Pause after correct", value: func(c *Config) string { return fmt.Sprintf("%.1f s", c.Settings.Pause().Seconds()) }, adjust: stepPause},
+	{label: "Keyer", value: keyerValue, adjust: stepKeyer},
+	{label: "Straight key", value: func(c *Config) string { return keyName(c.Settings.StraightKey) }, bind: func(s *store.Settings) *string { return &s.StraightKey }},
+	{label: "Dit paddle", value: func(c *Config) string { return keyName(c.Settings.DitKey) }, bind: func(s *store.Settings) *string { return &s.DitKey }},
+	{label: "Dah paddle", value: func(c *Config) string { return keyName(c.Settings.DahKey) }, bind: func(s *store.Settings) *string { return &s.DahKey }},
+	{label: "Reset listen progress", reset: []drill.Kind{drill.Listen}, gap: true},
+	{label: "Reset read and flash progress", reset: []drill.Kind{drill.Read}},
+	{label: "Reset send progress", reset: []drill.Kind{drill.Send}},
+	{label: "Reset all progress"},
+}
+
+func farnsworthValue(c *Config) string {
+	s := c.Settings
+	if s.FWPM <= 0 || s.FWPM >= s.WPM {
+		return "off"
+	}
+	return fmt.Sprintf("%g WPM", s.FWPM)
+}
+
+func keyerValue(c *Config) string {
+	k := c.Settings.Keyer
+	if k != c.keyer() {
+		return k.Label() + dimStyle.Render("  (tap paddle here: no key releases)")
+	}
+	return k.Label()
+}
+
+const (
+	minWPM, maxWPM         = 5, 60
+	minSession, maxSession = 5, 500
+	sessionStep            = 5
+	maxPauseMS, pauseStep  = 3000, 100
+	toneStep               = 10
+	volumeSteps            = 20 // 5% each
+)
+
+func stepWPM(s *store.Settings, dir int) {
+	s.WPM = clamp(math.Round(s.WPM)+float64(dir), minWPM, maxWPM)
+	if s.FWPM >= s.WPM {
+		s.FWPM = 0
+	}
+}
+
+// stepFWPM moves through off and minWPM up to one below the character speed.
+func stepFWPM(s *store.Settings, dir int) {
+	f := math.Round(s.FWPM)
+	switch {
+	case dir > 0 && f < minWPM:
+		f = minWPM
+	case dir > 0:
+		f++
+	case f <= minWPM:
+		f = 0
+	default:
+		f--
+	}
+	if f < s.WPM {
+		s.FWPM = f
+	}
+}
+
+func stepTone(s *store.Settings, dir int) {
+	s.Tone = clamp(math.Round(s.Tone/toneStep+float64(dir))*toneStep, store.MinTone, store.MaxTone)
+}
+
+func stepVolume(s *store.Settings, dir int) {
+	s.Volume = clamp(math.Round(s.Volume*volumeSteps+float64(dir))/volumeSteps, 0, 1)
+}
+
+func stepSession(s *store.Settings, dir int) {
+	s.Session = int(clamp(float64(snap(s.Session, sessionStep, dir)), minSession, maxSession))
+}
+
+func stepPause(s *store.Settings, dir int) {
+	s.PauseMS = int(clamp(float64(snap(s.PauseMS, pauseStep, dir)), 0, maxPauseMS))
+}
+
+func stepKeyer(s *store.Settings, dir int) {
+	i := 0
+	for j, k := range keyer.Kinds {
+		if k == s.Keyer {
+			i = j
+		}
+	}
+	n := len(keyer.Kinds)
+	s.Keyer = keyer.Kinds[(i+dir+n)%n]
+}
+
+// snap moves v to the next multiple of step in direction dir.
+func snap(v, step, dir int) int {
+	if dir > 0 {
+		return (v/step + 1) * step
+	}
+	return (v - 1) / step * step
+}
+
+func clamp(v, lo, hi float64) float64 {
+	return math.Min(math.Max(v, lo), hi)
+}
+
+type settingsScreen struct {
+	cfg      *Config
+	selected int
+	binding  bool // the next key press sets the selected row's binding
+	confirm  bool // the next key press confirms or cancels the selected reset
+	notice   string
+}
+
+func newSettings(cfg *Config) *settingsScreen {
+	return &settingsScreen{cfg: cfg}
+}
+
+func (s *settingsScreen) init() tea.Cmd { return nil }
+
+func (s *settingsScreen) update(msg tea.Msg) (screen, tea.Cmd) {
+	key, ok := msg.(tea.KeyPressMsg)
+	if !ok {
+		return s, nil
+	}
+	row := settingRows[s.selected]
+	switch {
+	case s.binding:
+		if key.IsRepeat {
+			return s, nil
+		}
+		s.binding = false
+		if key.String() == "esc" {
+			s.notice = ""
+			return s, nil
+		}
+		name := key.String()
+		if msg := bindingConflict(s.cfg.Settings, row, name); msg != "" {
+			s.notice = msg
+			return s, nil
+		}
+		return s, s.change(func(st *store.Settings) { *row.bind(st) = name })
+	case s.confirm:
+		s.confirm = false
+		if key.String() != "y" {
+			s.notice = "Reset canceled."
+			return s, nil
+		}
+		s.resetProgress(row)
+		return s, nil
+	}
+
+	s.notice = ""
+	switch key.String() {
+	case "esc", "q":
+		return newMenu(s.cfg), nil
+	case "up", "k":
+		s.selected = (s.selected + len(settingRows) - 1) % len(settingRows)
+	case "down", "j":
+		s.selected = (s.selected + 1) % len(settingRows)
+	case "left", "h", "right", "l":
+		if row.adjust != nil {
+			dir := 1
+			if key.String() == "left" || key.String() == "h" {
+				dir = -1
+			}
+			return s, s.change(func(st *store.Settings) { row.adjust(st, dir) })
+		}
+	case "enter", "space":
+		switch {
+		case row.bind != nil:
+			s.binding = true
+		case row.isReset():
+			s.confirm = true
+		}
+	}
+	return s, nil
+}
+
+// change applies edit to the settings in effect, carries the settings it
+// changed into the saved ones, and saves them. A tone or volume change plays
+// a sample of the new tone.
+func (s *settingsScreen) change(edit func(*store.Settings)) tea.Cmd {
+	before := s.cfg.Settings
+	after := before
+	edit(&after)
+	saved := s.cfg.Saved
+	carry(&saved, before, after)
+	if err := after.Validate(); err != nil {
+		s.notice = err.Error()
+		return nil
+	}
+	if err := saved.Validate(); err != nil {
+		s.notice = "the saved settings would be invalid: " + err.Error()
+		return nil
+	}
+	s.cfg.Settings, s.cfg.Saved = after, saved
+	if s.cfg.SaveSettings != nil {
+		if err := s.cfg.SaveSettings(saved); err != nil {
+			s.notice = "settings not saved: " + err.Error()
+		}
+	}
+	if s.cfg.Sound != nil && (after.Tone != before.Tone || after.Volume != before.Volume) {
+		if err := s.cfg.Sound.SetTone(after.Tone, after.Volume); err != nil {
+			s.notice = err.Error()
+			return nil
+		}
+		s.cfg.Sound.Stop()
+		s.cfg.Sound.Play(toneSample, 0)
+	}
+	return nil
+}
+
+// bindingConflict explains why name cannot be row's binding, or returns ""
+// when it can.
+func bindingConflict(s store.Settings, row settingRow, name string) string {
+	if store.ReservedKeys[name] {
+		return fmt.Sprintf("%s controls the drills. Choose another key.", keyName(name))
+	}
+	var other string
+	switch row.bind(&s) {
+	case &s.DitKey:
+		other = "dah paddle"
+	case &s.DahKey:
+		other = "dit paddle"
+	}
+	after := s
+	*row.bind(&after) = name
+	if after.DitKey != after.DahKey {
+		return ""
+	}
+	return fmt.Sprintf("%s is the %s. Choose another key.", keyName(name), other)
+}
+
+// carry copies into saved each setting that differs between before and
+// after.
+func carry(saved *store.Settings, before, after store.Settings) {
+	if after.WPM != before.WPM {
+		saved.WPM = after.WPM
+	}
+	if after.FWPM != before.FWPM {
+		saved.FWPM = after.FWPM
+	}
+	if after.Tone != before.Tone {
+		saved.Tone = after.Tone
+	}
+	if after.Volume != before.Volume {
+		saved.Volume = after.Volume
+	}
+	if after.Session != before.Session {
+		saved.Session = after.Session
+	}
+	if after.PauseMS != before.PauseMS {
+		saved.PauseMS = after.PauseMS
+	}
+	if after.Keyer != before.Keyer {
+		saved.Keyer = after.Keyer
+	}
+	if after.StraightKey != before.StraightKey {
+		saved.StraightKey = after.StraightKey
+	}
+	if after.DitKey != before.DitKey {
+		saved.DitKey = after.DitKey
+	}
+	if after.DahKey != before.DahKey {
+		saved.DahKey = after.DahKey
+	}
+}
+
+func (s *settingsScreen) resetProgress(row settingRow) {
+	s.cfg.Progress.Reset(row.reset...)
+	what := strings.TrimPrefix(row.label, "Reset ")
+	s.notice = strings.ToUpper(what[:1]) + what[1:] + " reset."
+	if s.cfg.Save != nil {
+		if err := s.cfg.Save(s.cfg.Progress); err != nil {
+			s.notice = "progress not saved: " + err.Error()
+		}
+	}
+}
+
+func (s *settingsScreen) view() string {
+	rows := []string{titleStyle.Render("Settings"), ""}
+	width := 0
+	for _, r := range settingRows {
+		if !r.isReset() {
+			width = max(width, len(r.label))
+		}
+	}
+	for i, r := range settingRows {
+		if r.gap {
+			rows = append(rows, "")
+		}
+		cursor := "  "
+		if i == s.selected {
+			cursor = titleStyle.Render("> ")
+		}
+		line := cursor + r.label
+		if !r.isReset() {
+			line = fmt.Sprintf("%s%-*s  %s", cursor, width, r.label, r.value(s.cfg))
+		}
+		rows = append(rows, line)
+	}
+	rows = append(rows, "", s.status())
+	rows = append(rows, "", dimStyle.Render("up/down select   left/right change   Enter rebind or reset   Esc menu"))
+	return lipgloss.JoinVertical(lipgloss.Left, rows...)
+}
+
+// status is the line under the list: a prompt while a key press is
+// awaited, the last notice, or a hint for the selected row.
+func (s *settingsScreen) status() string {
+	row := settingRows[s.selected]
+	switch {
+	case s.binding:
+		return keyStyle.Render(fmt.Sprintf("Press the new key for %s. Esc cancels.", strings.ToLower(row.label)))
+	case s.confirm:
+		return badStyle.Render(row.label + "? Y resets, any other key cancels.")
+	case s.notice != "":
+		return keyStyle.Render(s.notice)
+	case row.adjust != nil:
+		return dimStyle.Render("Left and right change it; changes save at once.")
+	case row.bind != nil:
+		return dimStyle.Render("Enter, then press the key to use.")
+	}
+	return dimStyle.Render("Enter, then Y to confirm.")
+}

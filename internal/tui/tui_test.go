@@ -13,7 +13,6 @@ import (
 	"github.com/sss7526/morse/internal/audio"
 	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/drill"
-	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/koch"
 	"github.com/sss7526/morse/internal/store"
 	"github.com/sss7526/morse/internal/timing"
@@ -29,6 +28,12 @@ type fakeSound struct {
 	stops int
 	keys  []bool // SetKey calls in order
 	keyer audio.Keyer
+	tones [][2]float64
+}
+
+func (f *fakeSound) SetTone(frequency, volume float64) error {
+	f.tones = append(f.tones, [2]float64{frequency, volume})
+	return nil
 }
 
 func (f *fakeSound) SetKey(down bool) { f.keys = append(f.keys, down) }
@@ -62,14 +67,13 @@ func newHarness(t *testing.T, progress *store.File) *harness {
 	h.cfg = &Config{
 		Sound:    h.sound,
 		Latency:  20 * time.Millisecond,
-		Speed:    timing.Speed{WPM: 20},
-		Session:  50,
-		Pause:    500 * time.Millisecond,
+		Settings: store.DefaultSettings(),
+		Saved:    store.DefaultSettings(),
+		Releases: true,
 		Progress: progress,
 		Save:     func(*store.File) error { h.saves++; return nil },
 		Rand:     rand.New(rand.NewPCG(1, 2)), // #nosec G404 -- tests need a repeatable sequence.
 		Now:      func() time.Time { return h.now },
-		Keying:   Keying{Keyer: keyer.Straight, Straight: "space", Dit: "[", Dah: "]", Releases: true},
 	}
 	h.app = New(h.cfg)
 	return h
@@ -287,7 +291,7 @@ func TestPauseResumeAndEnd(t *testing.T) {
 
 func TestSessionRunsToResults(t *testing.T) {
 	h := newHarness(t, seen(3, drill.Read))
-	h.cfg.Session = 3
+	h.cfg.Settings.Session = 3
 	h.press("r")
 	for range 3 {
 		h.advance()

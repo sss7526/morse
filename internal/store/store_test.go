@@ -80,6 +80,28 @@ func TestLoadFillsMissingMaps(t *testing.T) {
 	assert.NotNil(t, f.Modes[drill.Read].Stats)
 }
 
+func TestReset(t *testing.T) {
+	f := &File{Version: Version, Modes: map[drill.Kind]*drill.Record{}}
+	for _, k := range []drill.Kind{drill.Listen, drill.Read, drill.Send} {
+		f.Record(k, koch.LCWO)
+	}
+	f.Reset(drill.Send, drill.Listen)
+	assert.Equal(t, []drill.Kind{drill.Read}, kinds(f))
+
+	f.Record(drill.Send, koch.LCWO)
+	f.Reset()
+	assert.Empty(t, f.Modes)
+	assert.NotNil(t, f.Modes, "a reset file still takes new records")
+}
+
+func kinds(f *File) []drill.Kind {
+	var out []drill.Kind
+	for k := range f.Modes {
+		out = append(out, k)
+	}
+	return out
+}
+
 func TestDefaultPath(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", "/tmp/config-home")
 	t.Setenv("HOME", "/tmp/home")

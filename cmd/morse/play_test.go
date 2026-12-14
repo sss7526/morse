@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"errors"
+	"path/filepath"
 	"sync"
 	"testing"
 	"time"
@@ -10,7 +11,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/sss7526/morse/internal/audio"
 	"github.com/sss7526/morse/internal/audio/output"
+	"github.com/sss7526/morse/internal/store"
 	"github.com/sss7526/morse/internal/timing"
 )
 
@@ -78,6 +81,21 @@ func TestParsePlay(t *testing.T) {
 	assert.Equal(t, 17, downs)
 	assert.Equal(t, d.Dah, cfg.spans[0].Duration)
 	assert.Empty(t, stderr.String())
+}
+
+func TestParsePlayUsesSavedSettings(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "settings.json")
+	saved := store.DefaultSettings()
+	saved.WPM, saved.Tone, saved.Volume = 15, 700, 0.3
+	require.NoError(t, store.SaveSettings(path, saved))
+
+	cfg, err := parsePlay([]string{"-settings", path, "-volume", "0.1", "e"}, &bytes.Buffer{})
+
+	require.NoError(t, err)
+	assert.Equal(t, timing.Speed{WPM: 15}, cfg.speed)
+	assert.InDelta(t, 700, cfg.tone.Frequency, 0)
+	assert.InDelta(t, 0.1, cfg.tone.Volume, 0)
+	assert.Equal(t, audio.DefaultTone.Ramp, cfg.tone.Ramp)
 }
 
 func TestParsePlayErrors(t *testing.T) {
