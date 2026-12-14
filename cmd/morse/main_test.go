@@ -47,7 +47,7 @@ func TestRunVersion(t *testing.T) {
 }
 
 func TestRunUsage(t *testing.T) {
-	for _, args := range [][]string{nil, {"bogus"}, {"version", "extra"}} {
+	for _, args := range [][]string{{"bogus"}, {"version", "extra"}} {
 		var stdout, stderr bytes.Buffer
 
 		code := run(args, &stdout, &stderr)

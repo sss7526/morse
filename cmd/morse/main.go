@@ -5,28 +5,33 @@ import (
 	"io"
 	"os"
 	"runtime/debug"
+	"strings"
 )
 
 // make dist sets version through -ldflags "-X main.version=...".
 var version string
 
-const usage = `usage: morse <command> [arguments]
+const usage = `usage: morse [command] [arguments]
 
 commands:
+  train [flags]       run the trainer (the default); morse train -h lists the flags
   play [flags] TEXT   play TEXT in Morse; morse play -h lists the flags
   version             print the version
 `
+
+var helpFlags = map[string]bool{"-h": true, "-help": true, "--help": true}
 
 func main() {
 	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
 }
 
 func run(args []string, stdout, stderr io.Writer) int {
-	if len(args) == 0 {
-		_, _ = fmt.Fprint(stderr, usage)
-		return 2
+	if len(args) == 0 || strings.HasPrefix(args[0], "-") && !helpFlags[args[0]] {
+		return train(args, stderr)
 	}
 	switch args[0] {
+	case "train":
+		return train(args[1:], stderr)
 	case "play":
 		return play(args[1:], stdout, stderr)
 	case "version":

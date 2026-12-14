@@ -1,0 +1,93 @@
+package koch
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func record(p *Progress, correct, wrong int) (promotions int) {
+	for range wrong {
+		if p.Record(false) {
+			promotions++
+		}
+	}
+	for range correct {
+		if p.Record(true) {
+			promotions++
+		}
+	}
+	return promotions
+}
+
+func TestNewProgress(t *testing.T) {
+	p := NewProgress(LCWO)
+
+	require.NoError(t, p.Validate())
+	assert.Equal(t, []rune("KM"), p.Characters())
+	assert.Equal(t, 'M', p.Newest())
+	assert.False(t, p.Complete())
+}
+
+func TestPromotionNeedsAFullWindow(t *testing.T) {
+	p := NewProgress(LCWO)
+
+	assert.Zero(t, record(&p, Window-1, 0))
+	assert.Equal(t, StartLevel, p.Level)
+
+	assert.True(t, p.Record(true))
+	assert.Equal(t, StartLevel+1, p.Level)
+	assert.Equal(t, 'U', p.Newest())
+	assert.Empty(t, p.Recent)
+}
+
+func TestPromotionAtExactlyPassPercent(t *testing.T) {
+	p := NewProgress(LCWO)
+	wrong := Window * (100 - PassPercent) / 100
+
+	assert.Equal(t, 1, record(&p, Window-wrong, wrong))
+}
+
+func TestNoPromotionBelowPassPercent(t *testing.T) {
+	p := NewProgress(LCWO)
+	wrong := Window*(100-PassPercent)/100 + 1
+
+	assert.Zero(t, record(&p, Window-wrong, wrong))
+	assert.Equal(t, StartLevel, p.Level)
+	assert.Len(t, p.Recent, Window)
+}
+
+func TestWindowSlides(t *testing.T) {
+	p := NewProgress(LCWO)
+	record(&p, 0, Window)
+
+	// Each correct answer pushes out one wrong one; the window passes once
+	// no more than 10% of it is wrong.
+	needed := Window - Window*(100-PassPercent)/100
+	assert.Zero(t, record(&p, needed-1, 0))
+	assert.True(t, p.Record(true))
+}
+
+func TestCompleteCourseStopsPromoting(t *testing.T) {
+	p := Progress{Order: "KMU", Level: 3}
+	require.NoError(t, p.Validate())
+	require.True(t, p.Complete())
+
+	assert.Zero(t, record(&p, Window, 0))
+	assert.Equal(t, 3, p.Level)
+}
+
+func TestValidate(t *testing.T) {
+	for _, p := range []Progress{
+		{Order: "K", Level: 1},
+		{Order: "KK", Level: 2},
+		{Order: "Km", Level: 2},
+		{Order: "K#", Level: 2},
+		{Order: "KMU", Level: 1},
+		{Order: "KMU", Level: 4},
+		{Order: "KMU", Level: 2, Recent: make([]bool, Window+1)},
+	} {
+		assert.ErrorIs(t, p.Validate(), ErrProgress, "%+v", p)
+	}
+}

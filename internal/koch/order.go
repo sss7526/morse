@@ -1,4 +1,5 @@
-// Package koch holds the Koch method course order.
+// Package koch holds the Koch method course: its character order and a
+// training mode's progress through it.
 package koch
 
 // LCWO is the course order of lcwo.net, from $kochchar in its inc/functions.php.

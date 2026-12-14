@@ -4,7 +4,7 @@ A Morse code trainer for amateur radio operators, built on the Koch method.
 Each platform gets one Go binary, built with `CGO_ENABLED=0`, with every asset
 embedded.
 
-Status: milestones 0 through 2 are done. Milestones 0 through 4 make up the proof of
+Status: milestones 0 through 3 are done. Milestones 0 through 4 make up the proof of
 concept.
 
 ## Constraints
@@ -32,8 +32,10 @@ characters, callsigns, Q-codes and abbreviations, prosigns, QSO phrases.
 
 ### Koch progression
 
-- The course starts with K and M and adds one character when accuracy over a
-  sliding window of recent prompts reaches 90%. M3 settles the window size.
+- The course starts with K and M and adds one character when accuracy over the
+  last 50 answers at the current level reaches 90%. The window carries across
+  sessions. Each mode keeps its own course: listening, reading and keying are
+  separate skills.
 - Character speed stays fixed (default 20 WPM). Farnsworth spacing lowers the
   effective speed when the learner sets one.
 - The default order follows LCWO:
@@ -42,7 +44,10 @@ characters, callsigns, Q-codes and abbreviations, prosigns, QSO phrases.
   Users can supply their own order.
 - Prompt selection weights each learned character by its recent error rate and
   response time. The newest character carries extra weight until its accuracy
-  reaches the others'.
+  reaches the others'. No character comes up three times in a row.
+- A drill introduces each newly unlocked character, and each unlocked
+  character with no answers yet, before asking for it: listen mode plays it
+  three times, and the read modes show its pattern.
 
 ### Timing
 
@@ -56,18 +61,19 @@ characters, callsigns, Q-codes and abbreviations, prosigns, QSO phrases.
 
 ## Interaction model
 
-- One keypress on the mode menu starts a drill. The first prompt plays at once,
-  and each answer schedules the next prompt after a configurable pause. The
-  drill has no play button.
+- One keypress on the mode menu starts a drill. The first prompt follows a
+  0.8 s get-ready pause, and each answer schedules the next prompt after a
+  configurable pause. The drill has no play button.
 - The drill accepts an answer from the prompt's first element onward. An answer
   given before the prompt finishes counts, and its response time records it as
   early.
 - Every keypress during a drill goes to the drill. Controls sit on keys that
-  are never answers: Esc pauses and opens the menu, Tab replays the prompt.
-  Group and word modes add Enter to submit and Backspace to correct.
-- After a wrong answer the screen shows the correct character, and the program
+  are never answers: Esc pauses, Tab replays the prompt. While paused, Enter
+  resumes and Esc ends the session on its results screen. Group and word modes
+  add Enter to submit and Backspace to correct.
+- After a wrong answer the screen shows the correct character. Listen mode then
   plays the expected code followed by the code of the key pressed, so the
-  learner hears both.
+  learner hears both; the read modes show both patterns.
 - Response time runs from the end of the prompt's last element to the keypress.
 - The drill screen shows the active character set as a grid. The pressed key
   lights its cell.
@@ -174,7 +180,7 @@ timers into engine calls and render what the engine returns.
 | `make fmt-check`, `make fmt` | `gofmt -d`, `gofmt -w` |
 | `make test` | `github.com/rakyll/gotest` v0.0.7 |
 | `make lint` | golangci-lint v2.15.0, installed to `bin/`, once each with GOOS linux, darwin and windows: errcheck, errorlint, govet, ineffassign, staticcheck, unused, gosec, modernize, testifylint |
-| `make vuln` | govulncheck v1.3.0 |
+| `make vuln` | govulncheck v1.11.0 |
 | `make build` | `go build ./...` |
 | `make dist` | `CGO_ENABLED=0` binaries for linux, darwin and windows on amd64 and arm64, written to `dist/` |
 | `make static-check` | runs `make dist`, then fails when a binary's build info records cgo, when a Linux binary has an ELF interpreter or a `DT_NEEDED` entry, or when the Linux dependency graph contains purego |
@@ -260,7 +266,7 @@ audio) by recording the default sink's monitor while the static binary played:
 - Windows and macOS binaries build and lint clean. Neither has run on real
   hardware yet.
 
-### Milestone 3: Koch listening and reading drills
+### Milestone 3: Koch listening and reading drills ✓
 
 **Goal:** a full Koch session without touching the mouse.
 
@@ -274,6 +280,22 @@ audio) by recording the default sink's monitor while the static binary played:
 - An answer given during playback scores.
 - A learner who reaches 90% gets the next character.
 - The level survives a restart.
+
+**Result:** `morse` with no arguments opens the menu: L listen, R read
+(pattern), F read (flash). Read and flash share one course. Progress saves
+after every answer to `morse/progress.json` under the user config directory,
+through a temporary file and a rename.
+
+- The TUI tests drive the app with key presses and timer messages against a
+  fake sound player and clock. They cover a session from menu to results,
+  answers during playback (scored with a negative response time), unlocking U
+  at 90% over 50 answers with its introduction, and the level reloading from
+  the saved file.
+- In a pseudo-terminal, the static binary ran a read session to its results
+  screen, saved the answers, and exited on `q` and on ctrl+c with status 0.
+- With the monitor recorded, listen mode played the K and M introductions
+  (three times each, 400 ms apart) and the first prompt, every mark within
+  0.1 ms of its length.
 
 ### Milestone 4: Keying
 

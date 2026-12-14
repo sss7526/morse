@@ -1,0 +1,383 @@
+package tui
+
+import (
+	"math/rand/v2"
+	"path/filepath"
+	"testing"
+	"time"
+
+	tea "charm.land/bubbletea/v2"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/sss7526/morse/internal/code"
+	"github.com/sss7526/morse/internal/drill"
+	"github.com/sss7526/morse/internal/koch"
+	"github.com/sss7526/morse/internal/store"
+	"github.com/sss7526/morse/internal/timing"
+)
+
+type play struct {
+	spans []timing.Span
+	delay time.Duration
+}
+
+type fakeSound struct {
+	plays []play
+	stops int
+}
+
+func (f *fakeSound) Play(spans []timing.Span, delay time.Duration) <-chan struct{} {
+	f.plays = append(f.plays, play{spans, delay})
+	return make(chan struct{})
+}
+
+func (f *fakeSound) Stop() { f.stops++ }
+
+type harness struct {
+	t     *testing.T
+	app   App
+	sound *fakeSound
+	now   time.Time
+	saves int
+	cfg   *Config
+}
+
+var t0 = time.Date(2026, 12, 14, 12, 0, 0, 0, time.UTC)
+
+func newHarness(t *testing.T, progress *store.File) *harness {
+	t.Helper()
+	h := &harness{t: t, sound: &fakeSound{}, now: t0}
+	if progress == nil {
+		progress = &store.File{Version: store.Version, Modes: map[drill.Kind]*drill.Record{}}
+	}
+	h.cfg = &Config{
+		Sound:    h.sound,
+		Latency:  20 * time.Millisecond,
+		Speed:    timing.Speed{WPM: 20},
+		Session:  50,
+		Pause:    500 * time.Millisecond,
+		Progress: progress,
+		Save:     func(*store.File) error { h.saves++; return nil },
+		Rand:     rand.New(rand.NewPCG(1, 2)), // #nosec G404 -- tests need a repeatable sequence.
+		Now:      func() time.Time { return h.now },
+	}
+	h.app = New(h.cfg)
+	return h
+}
+
+// seen returns progress whose modes have stats for their unlocked characters,
+// so drills skip the introductions.
+func seen(level int, kinds ...drill.Kind) *store.File {
+	f := &store.File{Version: store.Version, Modes: map[drill.Kind]*drill.Record{}}
+	for _, kind := range kinds {
+		r := f.Record(kind, koch.LCWO)
+		r.Course.Level = level
+		for _, c := range r.Course.Characters() {
+			r.Stats[string(c)] = &drill.CharStats{Results: []bool{true}}
+		}
+	}
+	return f
+}
+
+func (h *harness) send(msg tea.Msg) tea.Cmd {
+	h.t.Helper()
+	model, cmd := h.app.Update(msg)
+	h.app = model.(App)
+	return cmd
+}
+
+func keyMsg(key string) tea.KeyPressMsg {
+	switch key {
+	case "esc":
+		return tea.KeyPressMsg{Code: tea.KeyEscape}
+	case "tab":
+		return tea.KeyPressMsg{Code: tea.KeyTab}
+	case "enter":
+		return tea.KeyPressMsg{Code: tea.KeyEnter}
+	case "ctrl+c":
+		return tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl}
+	}
+	r := []rune(key)[0]
+	return tea.KeyPressMsg{Code: r, Text: key}
+}
+
+func (h *harness) press(key string) tea.Cmd {
+	h.t.Helper()
+	return h.send(keyMsg(key))
+}
+
+func (h *harness) drill() *drillScreen {
+	h.t.Helper()
+	d, ok := h.app.current.(*drillScreen)
+	require.True(h.t, ok, "current screen is %T", h.app.current)
+	return d
+}
+
+// advance delivers the drill's pending next prompt.
+func (h *harness) advance() {
+	h.t.Helper()
+	h.send(nextMsg{h.drill().token})
+}
+
+func (h *harness) other(text string) string {
+	if text == "K" {
+		return "M"
+	}
+	return "K"
+}
+
+func TestMenuStartsListenDrill(t *testing.T) {
+	h := newHarness(t, nil)
+	assert.Contains(t, h.app.View().Content, "level 2 of 41")
+
+	cmd := h.press("l")
+
+	d := h.drill()
+	assert.Equal(t, presentListen, d.present)
+	assert.Equal(t, phaseReady, d.phase)
+	assert.NotNil(t, cmd)
+	assert.Contains(t, h.app.View().Content, "Get ready")
+}
+
+func TestListenIntroducesThenDrills(t *testing.T) {
+	h := newHarness(t, nil)
+	h.press("l")
+
+	h.advance()
+	d := h.drill()
+	assert.Equal(t, phaseIntro, d.phase)
+	assert.Equal(t, "K", d.prompt.Symbol.Text)
+	assert.Len(t, h.sound.plays, introRepeats)
+	assert.Contains(t, h.app.View().Content, "New character")
+
+	h.advance()
+	assert.Equal(t, "M", h.drill().prompt.Symbol.Text)
+
+	h.advance()
+	assert.Equal(t, phasePrompt, h.drill().phase)
+	assert.Len(t, h.sound.plays, 2*introRepeats+1)
+}
+
+func TestListenCorrectAnswer(t *testing.T) {
+	h := newHarness(t, seen(2, drill.Listen))
+	h.press("l")
+	h.advance()
+	d := h.drill()
+	length := timing.Total(d.spans)
+	h.now = h.now.Add(length + 20*time.Millisecond + 300*time.Millisecond)
+
+	h.press(d.prompt.Symbol.Text)
+
+	require.NotNil(t, d.result)
+	assert.True(t, d.result.Correct)
+	assert.Equal(t, 300*time.Millisecond, d.result.Response)
+	assert.Equal(t, phaseFeedback, d.phase)
+	assert.Equal(t, 1, h.saves)
+	assert.Len(t, h.sound.plays, 1, "a correct answer replays nothing")
+	assert.Contains(t, h.app.View().Content, "correct, 0.30 s")
+}
+
+func TestListenAnswerDuringPlaybackScores(t *testing.T) {
+	h := newHarness(t, seen(2, drill.Listen))
+	h.press("l")
+	h.advance()
+	d := h.drill()
+	h.now = h.now.Add(50 * time.Millisecond)
+
+	h.press(d.prompt.Symbol.Text)
+
+	require.NotNil(t, d.result)
+	assert.True(t, d.result.Correct)
+	assert.Negative(t, d.result.Response)
+	assert.Contains(t, h.app.View().Content, "before the end")
+}
+
+func TestListenWrongAnswerReplaysBoth(t *testing.T) {
+	h := newHarness(t, seen(2, drill.Listen))
+	h.press("l")
+	h.advance()
+	d := h.drill()
+	wrong := h.other(d.prompt.Symbol.Text)
+
+	h.press(wrong)
+
+	require.NotNil(t, d.result)
+	assert.False(t, d.result.Correct)
+	require.Len(t, h.sound.plays, 3)
+	assert.Equal(t, play{d.spans, compareGap}, h.sound.plays[1])
+	sym, _ := code.Character([]rune(wrong)[0])
+	assert.Equal(t, play{timing.Timeline([]code.Word{{sym}}, d.durations), compareGap}, h.sound.plays[2])
+	assert.Contains(t, h.app.View().Content, "you pressed "+wrong)
+}
+
+func TestControlKeysAreNotAnswers(t *testing.T) {
+	h := newHarness(t, seen(2, drill.Listen))
+	h.press("l")
+	h.advance()
+
+	h.send(tea.KeyPressMsg{Code: 'k', Text: "k", Mod: tea.ModAlt})
+	h.press("#")
+	h.send(tea.KeyPressMsg{Code: tea.KeyF1})
+
+	assert.Nil(t, h.drill().result, "alt+k, # and F1 are no answers")
+	assert.Equal(t, phasePrompt, h.drill().phase)
+}
+
+func TestTabReplaysAndIgnoresStaleEnd(t *testing.T) {
+	h := newHarness(t, seen(2, drill.Listen))
+	h.press("l")
+	h.advance()
+	d := h.drill()
+	stale := d.token
+
+	h.press("tab")
+
+	assert.Len(t, h.sound.plays, 2)
+	assert.Positive(t, h.sound.stops)
+	assert.NotEqual(t, stale, d.token)
+	h.now = h.now.Add(10 * time.Second)
+	h.send(endedMsg{stale})
+	h.now = h.now.Add(-10*time.Second + 100*time.Millisecond)
+	h.press(d.prompt.Symbol.Text)
+	assert.Negative(t, d.result.Response, "the stale end did not move the expected end")
+}
+
+func TestPauseResumeAndEnd(t *testing.T) {
+	h := newHarness(t, seen(2, drill.Listen))
+	h.press("l")
+	h.advance()
+
+	h.press("esc")
+	d := h.drill()
+	assert.Equal(t, phasePaused, d.phase)
+	assert.Contains(t, h.app.View().Content, "Paused")
+	h.press("k")
+	assert.Nil(t, d.result, "paused drills take no answers")
+
+	h.press("enter")
+	assert.Equal(t, phasePrompt, d.phase)
+	assert.Len(t, h.sound.plays, 2, "resuming replays the prompt")
+
+	h.press("esc")
+	h.press("esc")
+	_, ok := h.app.current.(*results)
+	assert.True(t, ok)
+	assert.Contains(t, h.app.View().Content, "Listen session")
+
+	h.press("enter")
+	_, ok = h.app.current.(*menu)
+	assert.True(t, ok)
+}
+
+func TestSessionRunsToResults(t *testing.T) {
+	h := newHarness(t, seen(3, drill.Read))
+	h.cfg.Session = 3
+	h.press("r")
+	for range 3 {
+		h.advance()
+		d := h.drill()
+		assert.Contains(t, h.app.View().Content, bars(d.spans, d.durations))
+		h.press(d.prompt.Symbol.Text)
+	}
+
+	h.advance()
+
+	r, ok := h.app.current.(*results)
+	require.True(t, ok)
+	assert.Equal(t, 3, r.summary.Correct)
+	assert.Contains(t, h.app.View().Content, "3 answers, 3 correct (100%)")
+	assert.Empty(t, h.sound.plays, "read drills play no sound")
+}
+
+func TestFlashLamp(t *testing.T) {
+	h := newHarness(t, seen(2, drill.Read))
+	h.press("f")
+	h.advance()
+	d := h.drill()
+
+	h.send(lampMsg{d.token, true})
+	assert.True(t, d.lit)
+	h.send(lampMsg{d.token - 1, false})
+	assert.True(t, d.lit, "stale lamp edge ignored")
+	h.send(lampMsg{d.token, false})
+	assert.False(t, d.lit)
+}
+
+func TestUnlockShowsAndIntroduces(t *testing.T) {
+	progress := seen(2, drill.Listen)
+	for range koch.Window - 1 {
+		progress.Modes[drill.Listen].Course.Record(true)
+	}
+	h := newHarness(t, progress)
+	h.press("l")
+	h.advance()
+
+	h.press(h.drill().prompt.Symbol.Text)
+
+	assert.Equal(t, 'U', h.drill().result.Unlocked)
+	assert.Contains(t, h.app.View().Content, "Unlocked U")
+	h.advance()
+	assert.Equal(t, phaseIntro, h.drill().phase)
+	assert.Equal(t, "U", h.drill().prompt.Symbol.Text)
+}
+
+func TestLevelSurvivesRestart(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "progress.json")
+	progress := seen(2, drill.Listen)
+	for range koch.Window - 1 {
+		progress.Modes[drill.Listen].Course.Record(true)
+	}
+	h := newHarness(t, progress)
+	h.cfg.Save = func(f *store.File) error { return store.Save(path, f) }
+	h.press("l")
+	h.advance()
+	h.press(h.drill().prompt.Symbol.Text)
+
+	loaded, err := store.Load(path)
+	require.NoError(t, err)
+	restarted := newHarness(t, loaded)
+
+	assert.Contains(t, restarted.app.View().Content, "level 3 of 41  K M U")
+}
+
+func TestListenNeedsSound(t *testing.T) {
+	h := newHarness(t, nil)
+	h.cfg.Sound = nil
+	h.cfg.SoundError = assert.AnError
+
+	h.press("l")
+
+	_, ok := h.app.current.(*menu)
+	assert.True(t, ok)
+	assert.Contains(t, h.app.View().Content, "Listen needs audio")
+}
+
+func TestCtrlCQuitsFromDrill(t *testing.T) {
+	h := newHarness(t, seen(2, drill.Listen))
+	h.press("l")
+	h.advance()
+
+	cmd := h.press("ctrl+c")
+
+	require.NotNil(t, cmd)
+	assert.Equal(t, tea.Quit(), cmd())
+}
+
+func TestMenuNavigation(t *testing.T) {
+	h := newHarness(t, nil)
+
+	h.press("down")
+	h.send(tea.KeyPressMsg{Code: tea.KeyDown})
+	h.press("enter")
+
+	assert.Equal(t, presentFlash, h.drill().present)
+}
+
+func TestBars(t *testing.T) {
+	d, err := timing.Speed{WPM: 20}.Durations()
+	require.NoError(t, err)
+	k, _ := code.Character('K')
+
+	assert.Equal(t, "▄▄▄▄▄▄  ▄▄  ▄▄▄▄▄▄", bars(timing.Timeline([]code.Word{{k}}, d), d))
+}

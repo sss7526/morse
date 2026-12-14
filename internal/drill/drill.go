@@ -1,0 +1,361 @@
+// Package drill runs Koch character drills: it chooses prompts, scores
+// answers, times responses, and records progress. It takes every timestamp
+// as an argument and never reads the clock.
+package drill
+
+import (
+	"fmt"
+	"math/rand/v2"
+	"slices"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/sss7526/morse/internal/code"
+	"github.com/sss7526/morse/internal/koch"
+)
+
+// Kind is a training mode.
+type Kind string
+
+const (
+	// Listen plays a character and asks for its key.
+	Listen Kind = "listen"
+	// Read shows a character's code and asks for its key.
+	Read Kind = "read"
+)
+
+// historyLength is how many answers per character CharStats keeps.
+const historyLength = 10
+
+// CharStats tracks one character's recent answers within one mode.
+type CharStats struct {
+	// Results holds the latest answers, newest last.
+	Results []bool `json:"results"`
+	// Response is a moving average of correct-answer response times. Zero
+	// means no correct answer yet.
+	Response time.Duration `json:"response"`
+}
+
+func (c *CharStats) accuracy() (float64, bool) {
+	if c == nil || len(c.Results) == 0 {
+		return 0, false
+	}
+	right := 0
+	for _, ok := range c.Results {
+		if ok {
+			right++
+		}
+	}
+	return float64(right) / float64(len(c.Results)), true
+}
+
+// Record is one mode's saved state.
+type Record struct {
+	Course koch.Progress `json:"course"`
+	// Stats is keyed by character.
+	Stats map[string]*CharStats `json:"stats"`
+}
+
+// NewRecord starts a record for a course in order.
+func NewRecord(order string) *Record {
+	return &Record{Course: koch.NewProgress(order), Stats: map[string]*CharStats{}}
+}
+
+// Validate checks the course and that every stats key is a character.
+func (r *Record) Validate() error {
+	if err := r.Course.Validate(); err != nil {
+		return err
+	}
+	for key, stats := range r.Stats {
+		if utf8.RuneCountInString(key) != 1 || stats == nil {
+			return fmt.Errorf("drill: invalid stats entry %q", key)
+		}
+	}
+	return nil
+}
+
+// Prompt is one character to present.
+type Prompt struct {
+	Symbol code.Symbol
+	// Intro marks a new character to show and play without asking for an
+	// answer.
+	Intro bool
+}
+
+// Result is one scored answer.
+type Result struct {
+	Prompt  code.Symbol
+	Answer  code.Symbol
+	Correct bool
+	// Response runs from the end of the prompt to the answer. It is negative
+	// for an answer given before the prompt finished.
+	Response time.Duration
+	// Unlocked holds the character this answer unlocked, or zero.
+	Unlocked rune
+}
+
+// Session is one run of prompts in a mode.
+type Session struct {
+	kind    Kind
+	record  *Record
+	rng     *rand.Rand
+	length  int
+	results []Result
+	intros  []rune
+	current *Prompt
+	end     time.Time
+	waiting bool
+	last    []rune
+}
+
+// NewSession starts a session of length answers. Characters the record has
+// no answers for are introduced first.
+func NewSession(kind Kind, record *Record, length int, rng *rand.Rand) *Session {
+	s := &Session{kind: kind, record: record, rng: rng, length: length}
+	for _, r := range record.Course.Characters() {
+		if _, seen := record.Stats[string(r)]; !seen {
+			s.intros = append(s.intros, r)
+		}
+	}
+	return s
+}
+
+func (s *Session) Kind() Kind { return s.kind }
+
+// Course returns the course as it stands now.
+func (s *Session) Course() koch.Progress { return s.record.Course }
+
+// Done reports whether the session has its full count of answers.
+func (s *Session) Done() bool { return len(s.results) >= s.length }
+
+// Results returns the answers scored so far.
+func (s *Session) Results() []Result { return slices.Clone(s.results) }
+
+// Length returns the number of answers the session asks for.
+func (s *Session) Length() int { return s.length }
+
+// Next chooses the next prompt. Introductions come first; after that each
+// unlocked character is drawn with a weight from its stats. Next returns
+// false once the session is done.
+func (s *Session) Next() (Prompt, bool) {
+	if s.Done() {
+		s.current, s.waiting = nil, false
+		return Prompt{}, false
+	}
+	var p Prompt
+	if len(s.intros) > 0 {
+		p = Prompt{Symbol: symbol(s.intros[0]), Intro: true}
+		s.intros = s.intros[1:]
+	} else {
+		p = Prompt{Symbol: symbol(s.pick())}
+	}
+	s.current, s.end, s.waiting = &p, time.Time{}, !p.Intro
+	return p, true
+}
+
+// Expect sets when the current prompt finishes presenting. Callers set it
+// once when they start the prompt, from its expected length, and may set it
+// again when it really finishes.
+func (s *Session) Expect(end time.Time) { s.end = end }
+
+// Answer scores text as the answer to the current prompt. It returns false,
+// and changes nothing, when no prompt awaits an answer or text is not a single
+// character with a Morse pattern.
+func (s *Session) Answer(text string, now time.Time) (Result, bool) {
+	if !s.waiting || utf8.RuneCountInString(text) != 1 {
+		return Result{}, false
+	}
+	r, _ := utf8.DecodeRuneInString(text)
+	answer, ok := code.Character(r)
+	if !ok {
+		return Result{}, false
+	}
+	s.waiting = false
+
+	res := Result{
+		Prompt:   s.current.Symbol,
+		Answer:   answer,
+		Correct:  answer.Text == s.current.Symbol.Text,
+		Response: now.Sub(s.end),
+	}
+	s.stats(res.Prompt.Text).add(res.Correct, res.Response)
+	if s.record.Course.Record(res.Correct) {
+		res.Unlocked = s.record.Course.Newest()
+		s.intros = append(s.intros, res.Unlocked)
+	}
+	s.results = append(s.results, res)
+	s.last = append(s.last, []rune(res.Prompt.Text)[0])
+	if len(s.last) > 2 {
+		s.last = s.last[1:]
+	}
+	return res, true
+}
+
+func (s *Session) stats(text string) *CharStats {
+	st, ok := s.record.Stats[text]
+	if !ok {
+		st = &CharStats{}
+		s.record.Stats[text] = st
+	}
+	return st
+}
+
+// responseWeight is the share a new response time takes in the moving
+// average.
+const responseWeight = 0.3
+
+func (c *CharStats) add(correct bool, response time.Duration) {
+	c.Results = append(c.Results, correct)
+	if len(c.Results) > historyLength {
+		c.Results = c.Results[len(c.Results)-historyLength:]
+	}
+	if !correct {
+		return
+	}
+	response = max(response, 0)
+	if c.Response == 0 {
+		c.Response = response
+		return
+	}
+	c.Response = time.Duration(float64(c.Response)*(1-responseWeight) + float64(response)*responseWeight)
+}
+
+// weights returns one selection weight per character. A character starts at
+// 1, gains up to 2 for errors and up to 1 for responding slower than the
+// median, and the newest character doubles while its accuracy trails the
+// others'. A character drawn twice in a row drops to zero.
+func weights(chars []rune, stats map[string]*CharStats, newest rune, last []rune) []float64 {
+	var responses []time.Duration
+	for _, r := range chars {
+		if st := stats[string(r)]; st != nil && st.Response > 0 {
+			responses = append(responses, st.Response)
+		}
+	}
+	var median time.Duration
+	if len(responses) > 0 {
+		slices.Sort(responses)
+		median = responses[len(responses)/2]
+	}
+
+	var othersAcc float64
+	others := 0
+	for _, r := range chars {
+		if r == newest {
+			continue
+		}
+		if acc, ok := stats[string(r)].accuracy(); ok {
+			othersAcc += acc
+			others++
+		}
+	}
+	if others > 0 {
+		othersAcc /= float64(others)
+	}
+
+	w := make([]float64, len(chars))
+	for i, r := range chars {
+		st := stats[string(r)]
+		acc, _ := st.accuracy()
+		w[i] = 1 + 2*(1-acc)
+		if median > 0 && st != nil && st.Response > 0 {
+			w[i] += min(1, max(0, float64(st.Response)/float64(median)-1))
+		}
+		if r == newest && acc < othersAcc {
+			w[i] *= 2
+		}
+	}
+	if len(chars) > 1 && len(last) == 2 && last[0] == last[1] {
+		if i := slices.Index(chars, last[1]); i >= 0 {
+			w[i] = 0
+		}
+	}
+	return w
+}
+
+func (s *Session) pick() rune {
+	chars := s.record.Course.Characters()
+	w := weights(chars, s.record.Stats, s.record.Course.Newest(), s.last)
+	var total float64
+	for _, v := range w {
+		total += v
+	}
+	x := s.rng.Float64() * total
+	for i, v := range w {
+		if x < v {
+			return chars[i]
+		}
+		x -= v
+	}
+	return chars[len(chars)-1]
+}
+
+func symbol(r rune) code.Symbol {
+	sym, _ := code.Character(r)
+	return sym
+}
+
+// Summary describes a finished or stopped session.
+type Summary struct {
+	Kind    Kind
+	Answers int
+	Correct int
+	// MeanResponse averages the response times of correct answers, counting
+	// early answers as zero.
+	MeanResponse time.Duration
+	Chars        []CharSummary
+	Unlocked     []rune
+	Course       koch.Progress
+}
+
+// CharSummary counts one character's answers in a session.
+type CharSummary struct {
+	Text    string
+	Answers int
+	Correct int
+}
+
+// Summary totals the session's answers, with characters in course order.
+func (s *Session) Summary() Summary {
+	sum := Summary{Kind: s.kind, Answers: len(s.results), Course: s.record.Course}
+	byChar := map[string]*CharSummary{}
+	var responses time.Duration
+	for _, res := range s.results {
+		cs, ok := byChar[res.Prompt.Text]
+		if !ok {
+			cs = &CharSummary{Text: res.Prompt.Text}
+			byChar[res.Prompt.Text] = cs
+		}
+		cs.Answers++
+		if res.Correct {
+			cs.Correct++
+			sum.Correct++
+			responses += max(res.Response, 0)
+		}
+		if res.Unlocked != 0 {
+			sum.Unlocked = append(sum.Unlocked, res.Unlocked)
+		}
+	}
+	if sum.Correct > 0 {
+		sum.MeanResponse = responses / time.Duration(sum.Correct)
+	}
+	for _, r := range s.record.Course.Order {
+		if cs, ok := byChar[string(r)]; ok {
+			sum.Chars = append(sum.Chars, *cs)
+		}
+	}
+	return sum
+}
+
+// Percent formats correct out of total as a whole percentage.
+func Percent(correct, total int) string {
+	if total == 0 {
+		return "-"
+	}
+	return fmt.Sprintf("%d%%", correct*100/total)
+}
+
+// Label returns the mode's display name.
+func (k Kind) Label() string {
+	return strings.ToUpper(string(k[:1])) + string(k[1:])
+}

@@ -7,7 +7,7 @@ LDFLAGS := -s -w -X main.version=$(VERSION)
 
 GOTEST_VERSION        := v0.0.7
 GOLANGCI_LINT_VERSION := v2.15.0
-GOVULNCHECK_VERSION   := v1.3.0
+GOVULNCHECK_VERSION   := v1.11.0
 
 GOLANGCI_LINT_FLAGS := run --verbose --color always \
 	--enable-only=errcheck,errorlint,govet,ineffassign,staticcheck,unused,gosec,modernize,testifylint \
