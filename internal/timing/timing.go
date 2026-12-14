@@ -1,0 +1,111 @@
+// Package timing lays out encoded words as key-down and key-up spans at a
+// given speed, on the PARIS standard with optional Farnsworth spacing.
+package timing
+
+import (
+	"errors"
+	"fmt"
+	"math"
+	"time"
+
+	"github.com/sss7526/morse/internal/code"
+)
+
+// Speed holds a character speed and an optional Farnsworth effective speed,
+// both in words per minute.
+type Speed struct {
+	WPM float64
+	// FWPM stretches the character and word gaps so that text averages this
+	// speed. Zero means WPM.
+	FWPM float64
+}
+
+// Durations holds the element and gap lengths for one Speed.
+type Durations struct {
+	Dit        time.Duration
+	Dah        time.Duration
+	ElementGap time.Duration
+	CharGap    time.Duration
+	WordGap    time.Duration
+}
+
+// ErrSpeed reports a Speed that Durations rejects.
+var ErrSpeed = errors.New("timing: invalid speed")
+
+// Durations returns the lengths for s. Elements and the gaps inside a
+// character run at WPM. The character and word gaps follow the ARRL
+// Farnsworth formula: with c = WPM and s = FWPM, a word adds
+// ta = (60c - 37.2s) / (sc) seconds of gap time, split 3/19 per character gap
+// and 7/19 per word gap. At s = c the gaps come out at 3 and 7 dits.
+func (s Speed) Durations() (Durations, error) {
+	if !(s.WPM > 0) || math.IsInf(s.WPM, 0) {
+		return Durations{}, fmt.Errorf("%w: WPM %v, want a positive finite number", ErrSpeed, s.WPM)
+	}
+	fwpm := s.FWPM
+	if fwpm == 0 {
+		fwpm = s.WPM
+	}
+	if !(fwpm > 0) || fwpm > s.WPM {
+		return Durations{}, fmt.Errorf("%w: FWPM %v, want greater than 0 and at most WPM %v", ErrSpeed, s.FWPM, s.WPM)
+	}
+	dit := 1.2 / s.WPM
+	ta := (60*s.WPM - 37.2*fwpm) / (fwpm * s.WPM)
+	return Durations{
+		Dit:        seconds(dit),
+		Dah:        seconds(3 * dit),
+		ElementGap: seconds(dit),
+		CharGap:    seconds(3 * ta / 19),
+		WordGap:    seconds(7 * ta / 19),
+	}, nil
+}
+
+func seconds(s float64) time.Duration {
+	return time.Duration(math.Round(s * float64(time.Second)))
+}
+
+// Span is a stretch of key-down (tone) or key-up (silence).
+type Span struct {
+	Down     bool
+	Duration time.Duration
+}
+
+// Timeline lays out words as alternating key-down and key-up spans. It starts
+// at the first element's key-down and ends at the last element's key-up
+// edge, so callers add any silence before or after.
+func Timeline(words []code.Word, d Durations) []Span {
+	var spans []Span
+	gap := func(length time.Duration) {
+		if len(spans) > 0 {
+			spans = append(spans, Span{Duration: length})
+		}
+	}
+	for wi, word := range words {
+		for si, sym := range word {
+			for ei, el := range sym.Pattern {
+				switch {
+				case ei > 0:
+					gap(d.ElementGap)
+				case si > 0:
+					gap(d.CharGap)
+				case wi > 0:
+					gap(d.WordGap)
+				}
+				length := d.Dit
+				if el == '-' {
+					length = d.Dah
+				}
+				spans = append(spans, Span{Down: true, Duration: length})
+			}
+		}
+	}
+	return spans
+}
+
+// Total returns the summed length of spans.
+func Total(spans []Span) time.Duration {
+	var total time.Duration
+	for _, s := range spans {
+		total += s.Duration
+	}
+	return total
+}

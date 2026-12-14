@@ -4,7 +4,7 @@ A Morse code trainer for amateur radio operators, built on the Koch method.
 Each platform gets one Go binary, built with `CGO_ENABLED=0`, with every asset
 embedded.
 
-Status: milestone 0 is done. Milestones 0 through 4 make up the proof of
+Status: milestones 0 and 1 are done. Milestones 0 through 4 make up the proof of
 concept.
 
 ## Constraints
@@ -38,8 +38,8 @@ characters, callsigns, Q-codes and abbreviations, prosigns, QSO phrases.
   effective speed when the learner sets one.
 - The default order follows LCWO:
   `K M U R E S N A P T L W I . J Z = F O Y , V G 5 / Q 9 2 H 3 8 B ? 4 7 C 1 D 6 0 X`.
-  M1 checks it against lcwo.net when it writes the table. Users can supply
-  their own order.
+  `internal/koch` copies it from `$kochchar` in LCWO's `inc/functions.php`.
+  Users can supply their own order.
 - Prompt selection weights each learned character by its recent error rate and
   response time. The newest character carries extra weight until its accuracy
   reaches the others'.
@@ -206,19 +206,26 @@ links oto v3.5.1: it names `/lib64/ld-linux-x86-64.so.2`, `libdl.so.2`,
 `libpthread.so.0` and `libc.so.6`, and that build's dependency graph contains
 `github.com/ebitengine/purego`.
 
-### Milestone 1: Code and timing
+### Milestone 1: Code and timing ✓
 
 **Goal:** text in, exact element timelines out.
 
 **Deliverables:**
-- Character table: letters, digits, ITU punctuation, prosigns AR, SK, BT, KN
+- Character table: letters, digits, 18 punctuation marks, 11 prosigns
 - Text to elements, with prosigns written as `<AR>`
 - PARIS and Farnsworth timelines
 
 **Done when:**
 - Table tests cover every character.
-- `PARIS ` at 20 WPM spans 50 dits, 3.000 s.
-- Farnsworth gaps match the ARRL formula at reference speeds.
+- `PARIS` plus one word gap spans 50 dits: 3.000 s at 20 WPM.
+- With Farnsworth spacing, `PARIS` plus one word gap lasts 60/FWPM seconds.
+
+**Result:** `internal/code` checks letters against the Morse binary tree,
+digits against their dit-count rule, and punctuation and prosigns against
+explicit lists. The only prosigns that share a pattern with a character are
+AR (+), AS (&), BT (=) and KN ((). `internal/timing` passes the PARIS checks at
+eight speed pairs from 5 to 35 WPM. Changing K's pattern or the formula's 37.2
+constant fails the tests.
 
 ### Milestone 2: Audio
 

@@ -1,0 +1,185 @@
+package code
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// morseTree lists the letters of the Morse binary tree in breadth-first order,
+// with '_' for nodes that hold no letter. A pattern walks from the root at
+// node 1: a dit to node 2n, a dah to node 2n+1. Node n sits at morseTree[n-2].
+const morseTree = "ETIANMSURWDKGOHVF_L_PJBXCYZQ__"
+
+func treeLetter(t *testing.T, pattern string) byte {
+	t.Helper()
+	node := 1
+	for _, el := range pattern {
+		node *= 2
+		if el == '-' {
+			node++
+		}
+	}
+	require.Less(t, node-2, len(morseTree), "pattern %q runs past the tree", pattern)
+	return morseTree[node-2]
+}
+
+func TestLettersMatchTree(t *testing.T) {
+	for r := 'A'; r <= 'Z'; r++ {
+		sym, ok := Character(r)
+		require.True(t, ok, "missing %c", r)
+		assert.Equal(t, byte(r), treeLetter(t, sym.Pattern), "%c = %s", r, sym.Pattern)
+	}
+}
+
+// Digits 1 to 5 start with n dits, 6 to 9 with n-5 dahs; 0 is five dahs.
+func TestDigitsFollowCountRule(t *testing.T) {
+	for n := 1; n <= 10; n++ {
+		var want string
+		if n <= 5 {
+			want = strings.Repeat(".", n) + strings.Repeat("-", 5-n)
+		} else {
+			want = strings.Repeat("-", n-5) + strings.Repeat(".", 10-n)
+		}
+		r := rune('0' + n%10)
+		sym, ok := Character(r)
+		require.True(t, ok, "missing %c", r)
+		assert.Equal(t, want, sym.Pattern, "digit %c", r)
+	}
+}
+
+func TestPunctuation(t *testing.T) {
+	want := map[rune]string{
+		'.': ".-.-.-", ',': "--..--", '?': "..--..", '\'': ".----.",
+		'!': "-.-.--", '/': "-..-.", '(': "-.--.", ')': "-.--.-",
+		'&': ".-...", ':': "---...", ';': "-.-.-.", '=': "-...-",
+		'+': ".-.-.", '-': "-....-", '_': "..--.-", '"': ".-..-.",
+		'$': "...-..-", '@': ".--.-.",
+	}
+	for r, pattern := range want {
+		sym, ok := Character(r)
+		require.True(t, ok, "missing %q", r)
+		assert.Equal(t, pattern, sym.Pattern, "%q", r)
+	}
+	assert.Len(t, Characters(), 26+10+len(want))
+}
+
+func TestProsigns(t *testing.T) {
+	want := map[string]string{
+		"AR": ".-.-.", "AS": ".-...", "BK": "-...-.-", "BT": "-...-",
+		"CL": "-.-..-..", "CT": "-.-.-", "HH": "........", "KN": "-.--.",
+		"SK": "...-.-", "SN": "...-.", "SOS": "...---...",
+	}
+	for name, pattern := range want {
+		sym, ok := Prosign(name)
+		require.True(t, ok, "missing <%s>", name)
+		assert.Equal(t, "<"+name+">", sym.Text)
+		assert.Equal(t, pattern, sym.Pattern, "<%s>", name)
+	}
+	assert.Len(t, Prosigns(), len(want))
+}
+
+func TestPatternsUseOnlyDitsAndDahs(t *testing.T) {
+	for _, sym := range append(Characters(), Prosigns()...) {
+		assert.NotEmpty(t, sym.Pattern, sym.Text)
+		assert.Empty(t, strings.Trim(sym.Pattern, ".-"), "%s = %q", sym.Text, sym.Pattern)
+	}
+}
+
+func TestPatternCollisions(t *testing.T) {
+	byPattern := map[string]string{}
+	for _, sym := range Characters() {
+		other, dup := byPattern[sym.Pattern]
+		assert.False(t, dup, "%s and %s share %s", other, sym.Text, sym.Pattern)
+		byPattern[sym.Pattern] = sym.Text
+	}
+
+	prosignPatterns := map[string]string{}
+	shared := map[string]string{}
+	for _, sym := range Prosigns() {
+		other, dup := prosignPatterns[sym.Pattern]
+		assert.False(t, dup, "%s and %s share %s", other, sym.Text, sym.Pattern)
+		prosignPatterns[sym.Pattern] = sym.Text
+		if char, ok := byPattern[sym.Pattern]; ok {
+			shared[sym.Text] = char
+		}
+	}
+	assert.Equal(t, map[string]string{"<AR>": "+", "<AS>": "&", "<BT>": "=", "<KN>": "("}, shared)
+}
+
+func TestCharacterFoldsCase(t *testing.T) {
+	sym, ok := Character('k')
+	require.True(t, ok)
+	assert.Equal(t, Symbol{Text: "K", Pattern: "-.-"}, sym)
+
+	_, ok = Character('#')
+	assert.False(t, ok)
+}
+
+func TestProsignFoldsCase(t *testing.T) {
+	sym, ok := Prosign("sk")
+	require.True(t, ok)
+	assert.Equal(t, Symbol{Text: "<SK>", Pattern: "...-.-"}, sym)
+
+	_, ok = Prosign("XX")
+	assert.False(t, ok)
+}
+
+func patterns(words []Word) [][]string {
+	out := make([][]string, len(words))
+	for i, w := range words {
+		for _, sym := range w {
+			out[i] = append(out[i], sym.Text+" "+sym.Pattern)
+		}
+	}
+	return out
+}
+
+func TestEncode(t *testing.T) {
+	tests := []struct {
+		name string
+		text string
+		want [][]string
+	}{
+		{"empty", "", [][]string{}},
+		{"whitespace only", " \t\n ", [][]string{}},
+		{"one word", "cq", [][]string{{"C -.-.", "Q --.-"}}},
+		{
+			"whitespace runs separate words",
+			"  CQ \t DE\nK1  ",
+			[][]string{{"C -.-.", "Q --.-"}, {"D -..", "E ."}, {"K -.-", "1 .----"}},
+		},
+		{"prosign alone", "<ar>", [][]string{{"<AR> .-.-."}}},
+		{"prosign inside a word", "73<SK>", [][]string{{"7 --...", "3 ...--", "<SK> ...-.-"}}},
+		{"punctuation", "5NN?", [][]string{{"5 .....", "N -.", "N -.", "? ..--.."}}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			words, err := Encode(tt.text)
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, patterns(words))
+		})
+	}
+}
+
+func TestEncodeErrors(t *testing.T) {
+	tests := []struct {
+		text string
+		want string
+	}{
+		{"CQ #", `code: '#' at byte 3 has no Morse code`},
+		{"73 <SK", `code: unterminated prosign at byte 3`},
+		{"<XX>", `code: unknown prosign <XX> at byte 0`},
+		{"A\xffB", `code: '�' at byte 1 has no Morse code`},
+		{"é", `code: 'é' at byte 0 has no Morse code`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.text, func(t *testing.T) {
+			words, err := Encode(tt.text)
+			require.EqualError(t, err, tt.want)
+			assert.Nil(t, words)
+		})
+	}
+}
