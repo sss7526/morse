@@ -1,0 +1,290 @@
+# Plan
+
+A Morse code trainer for amateur radio operators, built on the Koch method.
+Each platform gets one Go binary, built with `CGO_ENABLED=0`, with every asset
+embedded.
+
+Status: milestone 0 is done. Milestones 0 through 4 make up the proof of
+concept.
+
+## Constraints
+
+- `CGO_ENABLED=0` on every target. Linux binaries are statically linked: no ELF
+  interpreter and no `DT_NEEDED` entries. macOS binaries link libSystem, as
+  every macOS binary does. Windows binaries load system DLLs through `syscall`.
+- Assets ship inside the binary through `embed`.
+- The keyboard drives every screen. No screen requires a mouse, and no screen
+  has a text field that needs focus before it accepts input.
+- `make` runs local CI, and the GitHub workflow calls the same targets.
+
+## Training model
+
+Three modes share one content source:
+
+| mode | prompt | answer |
+|---|---|---|
+| listen | the program plays a character | the learner presses its key |
+| read | the program shows the character's code | the learner presses its key |
+| key | the program shows a character | the learner keys it in Morse |
+
+Content sources, in build order: Koch characters, words made only of learned
+characters, callsigns, Q-codes and abbreviations, prosigns, QSO phrases.
+
+### Koch progression
+
+- The course starts with K and M and adds one character when accuracy over a
+  sliding window of recent prompts reaches 90%. M3 settles the window size.
+- Character speed stays fixed (default 20 WPM). Farnsworth spacing lowers the
+  effective speed when the learner sets one.
+- The default order follows LCWO:
+  `K M U R E S N A P T L W I . J Z = F O Y , V G 5 / Q 9 2 H 3 8 B ? 4 7 C 1 D 6 0 X`.
+  M1 checks it against lcwo.net when it writes the table. Users can supply
+  their own order.
+- Prompt selection weights each learned character by its recent error rate and
+  response time. The newest character carries extra weight until its accuracy
+  reaches the others'.
+
+### Timing
+
+- PARIS standard: a dit lasts 1200/WPM milliseconds. A dah lasts 3 dits, the
+  gap inside a character 1, the gap between characters 3, the gap between
+  words 7.
+- Farnsworth spacing follows the ARRL formula (KE3Z). For character speed `c`
+  and effective speed `s`, the added delay per word is
+  `ta = (60c - 37.2s) / (s * c)` seconds. The character gap becomes `3ta/19`
+  and the word gap `7ta/19`.
+
+## Interaction model
+
+- One keypress on the mode menu starts a drill. The first prompt plays at once,
+  and each answer schedules the next prompt after a configurable pause. The
+  drill has no play button.
+- The drill accepts an answer from the prompt's first element onward. An answer
+  given before the prompt finishes counts, and its response time records it as
+  early.
+- Every keypress during a drill goes to the drill. Controls sit on keys that
+  are never answers: Esc pauses and opens the menu, Tab replays the prompt.
+  Group and word modes add Enter to submit and Backspace to correct.
+- After a wrong answer the screen shows the correct character, and the program
+  plays the expected code followed by the code of the key pressed, so the
+  learner hears both.
+- Response time runs from the end of the prompt's last element to the keypress.
+- The drill screen shows the active character set as a grid. The pressed key
+  lights its cell.
+- Reading mode has two presentations: the static pattern (`-.-`), and a timed
+  flash that lights a block for each element at the set speed.
+- Keying feedback shows the decoded character beside the target, a timing strip
+  with each element's length against the ideal, the dit/dah ratio, and spacing
+  errors.
+
+## Keying input
+
+| keyer | keys | needs key release |
+|---|---|---|
+| straight key | one key; press length decides dit or dah, silence length decides character and word breaks | yes |
+| iambic paddle | one key for dit, one for dah; Iambic A and B with element memory | yes |
+| tap paddle | one key per element; each press queues one element and the keyer sends it at the set speed | no |
+
+The straight key decoder tracks the learner's dit length with a moving average,
+so it follows the learner's speed as it changes.
+
+Release events by input source:
+
+| input source | release events |
+|---|---|
+| Windows console (Windows Terminal, conhost) | yes, through Win32 input records |
+| kitty keyboard protocol terminals: kitty, foot, Ghostty, WezTerm, Alacritty, iTerm2 | yes |
+| VTE terminals (GNOME Terminal, Terminator, Tilix), Konsole, macOS Terminal.app | no |
+
+Terminal support changes between releases, so the program checks at runtime.
+Bubble Tea v2 requests the kitty protocol and reports the result through
+`KeyboardEnhancementsMsg`. The TUI offers straight key and iambic where release
+events arrive and tap paddle everywhere. `morse keytest` prints the events the
+terminal delivers.
+
+The program uses no global keyboard hook. On Linux a hook reads evdev, which
+requires root or membership in the `input` group. Under `sudo` the process
+loses `XDG_RUNTIME_DIR` and cannot find the user's PulseAudio socket, and the
+hook receives keystrokes from every window.
+
+Key bindings are configurable. USB paddle adapters appear as keyboards, so
+their keys bind like any other.
+
+## Audio
+
+- One output stream opens at startup and stays open. A stream opened per prompt
+  adds startup delay that clips the first element.
+- The synthesizer renders a 48 kHz mono sine from a phase accumulator and
+  shapes every key-down and key-up with a raised-cosine ramp (default 5 ms) to
+  suppress key clicks.
+- It mixes two sources: scheduled timelines for prompts, and live key state for
+  sidetone.
+- Target: 30 ms or less from key press to sidetone. M2 measures the backend
+  latency and M4 measures key-to-sidetone.
+
+| platform | backend | linkage |
+|---|---|---|
+| Linux | `github.com/jfreymuth/pulse`: the PulseAudio native protocol in pure Go; PipeWire serves it through pipewire-pulse | static |
+| Windows | `github.com/ebitengine/oto/v3`: WASAPI through `syscall` | system DLLs |
+| macOS | `github.com/ebitengine/oto/v3`: AudioToolbox through purego | libSystem |
+
+oto stays out of Linux builds. Its Linux ALSA fallback loads libasound through
+purego, and a `CGO_ENABLED=0` build that links oto v3.5.1 comes out dynamically
+linked with `/lib64/ld-linux-x86-64.so.2` as its interpreter. A probe linking
+only `jfreymuth/pulse` v0.1.3 built static and reached the default sink. A
+later backend writes to ALSA through kernel ioctls in pure Go for systems with
+no sound server.
+
+## Frontend
+
+The frontend is a TUI on Bubble Tea v2: listening and reading in any terminal,
+keying as the keyer table describes.
+
+A graphical frontend would use a native toolkit such as Gio, Fyne or
+Ebitengine. On Linux each of them needs cgo or loads system libraries at
+runtime, so a GUI waits on a change to the static-binary constraint. The drill
+engine and keyers carry no frontend code, so a GUI would reuse them unchanged.
+
+## Layout
+
+```
+cmd/morse/             entry point and subcommands
+internal/code/         character table, prosigns, text to elements
+internal/timing/       PARIS and Farnsworth timing, element timelines
+internal/koch/         course order, level, promotion rule
+internal/drill/        drill engine: prompt selection, scoring, response time
+internal/keyer/        straight key decoder, iambic and tap keyers
+internal/audio/        synthesizer and backend interface
+internal/audio/pulse/  Linux backend
+internal/audio/oto/    Windows and macOS backend
+internal/content/      embedded word lists, Q-codes, abbreviations, phrases
+internal/store/        settings and progress under os.UserConfigDir
+internal/tui/          terminal frontend
+```
+
+The drill engine and the keyers take timestamps as input and never read the
+clock, so tests drive them with exact times. Frontends turn key events and
+timers into engine calls and render what the engine returns.
+
+## Local CI
+
+| target | runs |
+|---|---|
+| `make ci` | fmt-check, test, lint, build, static-check, vuln |
+| `make fmt-check`, `make fmt` | `gofmt -d`, `gofmt -w` |
+| `make test` | `github.com/rakyll/gotest` v0.0.7 |
+| `make lint` | golangci-lint v2.15.0: errcheck, errorlint, govet, ineffassign, staticcheck, unused, gosec, modernize, testifylint |
+| `make vuln` | govulncheck v1.3.0 |
+| `make build` | `go build ./...` |
+| `make dist` | `CGO_ENABLED=0` binaries for linux, darwin and windows on amd64 and arm64, written to `dist/` |
+| `make static-check` | runs `make dist`, then fails when a binary's build info records cgo, when a Linux binary has an ELF interpreter or a `DT_NEEDED` entry, or when the Linux dependency graph contains purego |
+
+`make help` lists every target.
+
+Tests use `github.com/stretchr/testify`.
+
+## Milestones
+
+### Milestone 0: Repository and CI ✓
+
+**Goal:** a repository where `make ci` gates every change.
+
+**Deliverables:**
+- Makefile with the targets above and `.gitignore`
+- GitHub workflow that runs `make ci`
+- `cmd/morse` stub that prints its version
+
+**Done when:**
+- `make ci` passes.
+- `make dist` writes six binaries.
+- `make static-check` passes on the stub and fails on a Linux build that links
+  oto.
+
+**Result:** `make ci` passes. The Linux binaries are 1.6 MB and statically
+linked. `internal/cmd/linkcheck` rejects a `CGO_ENABLED=0` Linux build that
+links oto v3.5.1: it names `/lib64/ld-linux-x86-64.so.2`, `libdl.so.2`,
+`libpthread.so.0` and `libc.so.6`, and that build's dependency graph contains
+`github.com/ebitengine/purego`.
+
+### Milestone 1: Code and timing
+
+**Goal:** text in, exact element timelines out.
+
+**Deliverables:**
+- Character table: letters, digits, ITU punctuation, prosigns AR, SK, BT, KN
+- Text to elements, with prosigns written as `<AR>`
+- PARIS and Farnsworth timelines
+
+**Done when:**
+- Table tests cover every character.
+- `PARIS ` at 20 WPM spans 50 dits, 3.000 s.
+- Farnsworth gaps match the ARRL formula at reference speeds.
+
+### Milestone 2: Audio
+
+**Goal:** clean, clickless tone from a static binary.
+
+**Deliverables:**
+- Synthesizer with raised-cosine shaping and timeline playback
+- Pulse backend for Linux, oto backend for Windows and macOS
+- `morse play [--wpm N] [--fwpm N] [--tone HZ] TEXT`
+
+**Done when:**
+- Synthesizer tests confirm sample counts against the timeline at 48 kHz and
+  bound the largest step between adjacent samples.
+- `morse play "CQ CQ DE"` from the static Linux binary plays every element in
+  full, the first included, without clicks.
+- Backend latency is measured and recorded here.
+- Windows and macOS binaries build; a run on real hardware is recorded when
+  one is available.
+
+### Milestone 3: Koch listening and reading drills
+
+**Goal:** a full Koch session without touching the mouse.
+
+**Deliverables:**
+- Drill engine and Koch course state
+- TUI mode menu, listen drill, read drill (pattern and flash), results screen
+- Koch level persisted under `os.UserConfigDir`
+
+**Done when:**
+- A session runs from menu to results on the keyboard alone.
+- An answer given during playback scores.
+- A learner who reaches 90% gets the next character.
+- The level survives a restart.
+
+### Milestone 4: Keying
+
+**Goal:** keyed characters decode correctly with live sidetone.
+
+**Deliverables:**
+- `morse keytest`
+- Straight key decoder, Iambic A and B keyer, tap paddle
+- Sidetone from live key state
+- TUI key drill with timing strip
+
+**Done when:**
+- Decoder tests built from recorded timestamp sequences pass at 15, 20 and
+  25 WPM.
+- On a kitty protocol terminal, straight key and iambic decode keyed characters
+  correctly.
+- On a VTE terminal the TUI offers tap paddle and states why straight key and
+  iambic are unavailable.
+- Key-to-sidetone latency is measured and recorded here.
+
+### After the proof of concept
+
+5. Content: words, callsigns, Q-codes, abbreviations, prosigns, phrases; group
+   copy (five-character groups typed during playback); word and phrase copy.
+6. Progress and statistics: per-character accuracy and response-time history;
+   settings screen.
+7. Hardware keying through serial port control lines, given a cgo-free serial
+   library on all three platforms.
+8. Release: versioned binaries with checksums from `make dist`; pure Go ALSA
+   backend.
+
+## Open decisions
+
+- Word list sources: each list embedded in the binary needs a license that
+  permits redistribution.
+- Project license.

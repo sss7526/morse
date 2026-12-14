@@ -1,0 +1,59 @@
+package main
+
+import (
+	"bytes"
+	"runtime/debug"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+)
+
+func buildInfo(mainVersion string) func() (*debug.BuildInfo, bool) {
+	return func() (*debug.BuildInfo, bool) {
+		return &debug.BuildInfo{Main: debug.Module{Version: mainVersion}}, true
+	}
+}
+
+func noBuildInfo() (*debug.BuildInfo, bool) { return nil, false }
+
+func TestResolveVersion(t *testing.T) {
+	tests := []struct {
+		name      string
+		linked    string
+		buildInfo func() (*debug.BuildInfo, bool)
+		want      string
+	}{
+		{"linked version wins", "v1.2.3", buildInfo("v0.9.0"), "v1.2.3"},
+		{"module version", "", buildInfo("v0.9.0"), "v0.9.0"},
+		{"devel module version", "", buildInfo("(devel)"), "devel"},
+		{"empty module version", "", buildInfo(""), "devel"},
+		{"no build info", "", noBuildInfo, "devel"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, resolveVersion(tt.linked, tt.buildInfo))
+		})
+	}
+}
+
+func TestRunVersion(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+
+	code := run([]string{"version"}, &stdout, &stderr)
+
+	assert.Equal(t, 0, code)
+	assert.Regexp(t, `^morse \S+\n$`, stdout.String())
+	assert.Empty(t, stderr.String())
+}
+
+func TestRunUsage(t *testing.T) {
+	for _, args := range [][]string{nil, {"bogus"}, {"version", "extra"}} {
+		var stdout, stderr bytes.Buffer
+
+		code := run(args, &stdout, &stderr)
+
+		assert.Equal(t, 2, code, "args %q", args)
+		assert.Empty(t, stdout.String(), "args %q", args)
+		assert.Contains(t, stderr.String(), "usage: morse", "args %q", args)
+	}
+}

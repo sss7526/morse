@@ -1,0 +1,196 @@
+# Morse trainer build and local CI.
+
+BINARY  := morse
+MODULE  := $(shell go list -m)
+VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo devel)
+LDFLAGS := -s -w -X main.version=$(VERSION)
+
+GOTEST_VERSION        := v0.0.7
+GOLANGCI_LINT_VERSION := v2.15.0
+GOVULNCHECK_VERSION   := v1.3.0
+
+GOLANGCI_LINT_FLAGS := run --verbose --color always \
+	--enable-only=errcheck,errorlint,govet,ineffassign,staticcheck,unused,gosec,modernize,testifylint \
+	--timeout=5m
+
+PLATFORMS := linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64
+
+.DEFAULT_GOAL := help
+
+##@ Help
+
+## help: show available targets and variables
+.PHONY: help
+help:
+	@awk ' \
+		/^##@/ { \
+			printf "\n\033[1m%s\033[0m\n", substr($$0, 5) \
+		} \
+		/^## [a-z][a-z0-9_-]*:/ { \
+			colon = index($$0, ":"); \
+			target = substr($$0, 4, colon - 4); \
+			desc = substr($$0, colon + 2); \
+			printf "  \033[36m%-30s\033[0m %s\n", target, desc \
+		} \
+	' $(MAKEFILE_LIST)
+	@echo ""
+	@echo "Variables:"
+	@echo "  VERSION=<string>   version linked into dist and install builds (default: git describe)"
+	@echo "  PROFILE=<path>     coverage profile for coverage-report (default: coverage/project.coverprofile)"
+	@echo ""
+
+##@ CI
+
+## ci: run fmt-check, test, lint, build, static-check, and vuln
+.PHONY: ci
+ci: fmt-check test lint build static-check vuln
+
+##@ Formatting
+
+## fmt-check: fail if gofmt would change any Go file
+.PHONY: fmt-check
+fmt-check:
+	@diff=$$(gofmt -d .); \
+	if [ -n "$$diff" ]; then \
+		printf '%s\n' "$$diff"; \
+		echo "fmt-check: run make fmt"; \
+		exit 1; \
+	fi
+
+## fmt: format every Go file with gofmt
+.PHONY: fmt
+fmt:
+	gofmt -w .
+
+##@ Testing
+
+## test: run all tests
+.PHONY: test
+test:
+	@GOTEST_SKIPNOTESTS=true go run github.com/rakyll/gotest@$(GOTEST_VERSION) -v ./...
+
+##@ Linting
+
+## lint: run golangci-lint
+.PHONY: lint
+lint:
+	@go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCI_LINT_VERSION) $(GOLANGCI_LINT_FLAGS) ./...
+
+##@ Building
+
+## build: build all packages for the host platform
+.PHONY: build
+build:
+	go build ./...
+
+## dist: build CGO_ENABLED=0 binaries for every platform into dist/
+.PHONY: dist
+dist:
+	@mkdir -p dist
+	@set -e; for platform in $(PLATFORMS); do \
+		os=$${platform%/*}; arch=$${platform#*/}; \
+		case $$os in windows) ext=.exe ;; *) ext= ;; esac; \
+		out=dist/$(BINARY)-$$os-$$arch$$ext; \
+		echo "dist: $$out"; \
+		CGO_ENABLED=0 GOOS=$$os GOARCH=$$arch go build -trimpath -ldflags '$(LDFLAGS)' -o $$out ./cmd/$(BINARY); \
+	done
+
+## static-check: fail if the Linux build pulls in purego or a dist binary links dynamically or with cgo
+.PHONY: static-check
+static-check: dist
+	@deps=$$(CGO_ENABLED=0 GOOS=linux go list -deps ./...) || exit 1; \
+	if printf '%s\n' "$$deps" | grep -q '^github.com/ebitengine/purego'; then \
+		echo "static-check: the Linux dependency graph contains purego, which needs the dynamic loader"; \
+		exit 1; \
+	fi
+	@go run ./internal/cmd/linkcheck dist/$(BINARY)-*
+
+##@ Vulnerability
+
+## vuln: run govulncheck
+.PHONY: vuln
+vuln:
+	@go run golang.org/x/vuln/cmd/govulncheck@$(GOVULNCHECK_VERSION) -show verbose,color ./...
+
+##@ Module management
+
+## upgrade: upgrade dependencies to their latest versions
+.PHONY: upgrade
+upgrade:
+	go get -u ./...
+	go mod tidy
+
+## tidy: run go mod tidy
+.PHONY: tidy
+tidy:
+	go mod tidy
+
+##@ Installation
+
+## install: install morse to GOPATH/bin
+.PHONY: install
+install:
+	CGO_ENABLED=0 go install -trimpath -ldflags '$(LDFLAGS)' ./cmd/$(BINARY)
+
+## uninstall: remove morse from GOPATH/bin
+.PHONY: uninstall
+uninstall:
+	rm -f $(shell go env GOPATH)/bin/$(BINARY)
+
+##@ Coverage
+
+## test-coverage: run all tests with a coverage profile in coverage/
+.PHONY: test-coverage
+test-coverage:
+	@mkdir -p coverage
+	go test -covermode=atomic -coverprofile=coverage/project.coverprofile ./...
+
+## coverage-report: print per-package coverage from the most recent profile
+.PHONY: coverage-report
+coverage-report:
+	@PROFILE=$${PROFILE:-coverage/project.coverprofile}; \
+	if [ ! -f "$$PROFILE" ]; then \
+		echo "No coverage profile found at $$PROFILE"; \
+		echo "Run 'make test-coverage' first, or set PROFILE= to point at an existing .coverprofile"; \
+		exit 1; \
+	fi; \
+	awk -v module="$(MODULE)/" ' \
+		NR == 1 { next } \
+		{ \
+			block = $$1; stmts = $$2 + 0; count = $$3 + 0; \
+			if (!(block in seen)) { \
+				seen[block] = 1; \
+				file = block; \
+				sub(/:.*$$/, "", file); \
+				sub(/\/[^\/]+\.go$$/, "", file); \
+				if (index(file, module) == 1) file = substr(file, length(module) + 1); \
+				pkg[block] = file; \
+				blkstmts[block] = stmts \
+			} \
+			if (count > 0) hit[block] = 1 \
+		} \
+		END { \
+			for (b in blkstmts) { p = pkg[b]; total[p] += blkstmts[b]; if (b in hit) covered[p] += blkstmts[b] } \
+			for (p in total) if (total[p] > 0) printf "%.1f %s\n", 100 * covered[p] / total[p], p \
+		} \
+	' "$$PROFILE" | sort -rn | awk ' \
+		BEGIN { printf "\n%-38s  %5s  %s\n", "package", "cover", "bar"; \
+		        printf "%-38s  %5s  %s\n", "-------", "-----", "---" } \
+		{ \
+			pct = $$1; pkg = $$2; \
+			filled = int(pct / 5); empty = 20 - filled; \
+			bar = ""; for (i=0; i<filled; i++) bar = bar "█"; \
+			for (i=0; i<empty; i++) bar = bar "░"; \
+			printf "%-38s  %4.1f%%  %s\n", pkg, pct, bar \
+		} \
+	'
+	@echo ""
+	@go tool cover -func="$${PROFILE:-coverage/project.coverprofile}" | grep '^total:'
+
+##@ Cleanup
+
+## clean: remove dist/ and coverage profiles
+.PHONY: clean
+clean:
+	rm -rf dist
+	rm -f coverage/*.coverprofile
