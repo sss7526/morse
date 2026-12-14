@@ -13,11 +13,12 @@ import (
 type results struct {
 	cfg     *Config
 	summary drill.Summary
+	present presentation
 	status  string
 }
 
-func newResults(cfg *Config, summary drill.Summary, status string) *results {
-	return &results{cfg: cfg, summary: summary, status: status}
+func newResults(cfg *Config, summary drill.Summary, present presentation, status string) *results {
+	return &results{cfg: cfg, summary: summary, present: present, status: status}
 }
 
 func (r *results) init() tea.Cmd { return nil }
@@ -39,12 +40,12 @@ func (r *results) update(msg tea.Msg) (screen, tea.Cmd) {
 func (r *results) view() string {
 	s := r.summary
 	rows := []string{
-		titleStyle.Render(s.Kind.Label() + " session"),
+		titleStyle.Render(menuItems[r.present].name + " session"),
 		"",
-		fmt.Sprintf("%d answers, %d correct (%s)", s.Answers, s.Correct, drill.Percent(s.Correct, s.Answers)),
+		fmt.Sprintf("%s, %d correct (%s)", plural(s.Answers, "answer"), s.Correct, drill.Percent(s.Correct, s.Answers)),
 	}
 	if s.Correct > 0 {
-		rows = append(rows, fmt.Sprintf("mean response %.2f s after the character ended", s.MeanResponse.Seconds()))
+		rows = append(rows, fmt.Sprintf("mean response %.2f s %s", s.MeanResponse.Seconds(), responseFrom(r.present)))
 	}
 	if len(s.Chars) > 0 {
 		rows = append(rows, "")
@@ -62,6 +63,24 @@ func (r *results) view() string {
 	}
 	rows = append(rows, "", dimStyle.Render("Enter menu   Q quit"))
 	return lipgloss.JoinVertical(lipgloss.Left, rows...)
+}
+
+func plural(n int, noun string) string {
+	if n == 1 {
+		return "1 " + noun
+	}
+	return fmt.Sprintf("%d %ss", n, noun)
+}
+
+// responseFrom says where a drill's response time starts.
+func responseFrom(p presentation) string {
+	switch p {
+	case presentPattern:
+		return "after the pattern appeared"
+	case presentSend:
+		return "from the character appearing to the first key press"
+	}
+	return "after the character ended"
 }
 
 // charRow draws one character's accuracy as a 20-cell bar.

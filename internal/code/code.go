@@ -62,6 +62,7 @@ var prosigns = []entry{
 var (
 	characterIndex = index(characters)
 	prosignIndex   = index(prosigns)
+	patternIndex   = reverse(characters)
 )
 
 func index(entries []entry) map[string]string {
@@ -70,6 +71,24 @@ func index(entries []entry) map[string]string {
 		m[e.text] = e.pattern
 	}
 	return m
+}
+
+func reverse(entries []entry) map[string]string {
+	m := make(map[string]string, len(entries))
+	for _, e := range entries {
+		m[e.pattern] = e.text
+	}
+	return m
+}
+
+// Decode returns the character whose pattern is pattern. A pattern shared
+// with a prosign decodes to the character.
+func Decode(pattern string) (Symbol, bool) {
+	text, ok := patternIndex[pattern]
+	if !ok {
+		return Symbol{}, false
+	}
+	return Symbol{Text: text, Pattern: pattern}, true
 }
 
 // Character returns the symbol for r. Lowercase letters fold to uppercase.

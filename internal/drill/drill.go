@@ -23,6 +23,8 @@ const (
 	Listen Kind = "listen"
 	// Read shows a character's code and asks for its key.
 	Read Kind = "read"
+	// Send shows a character and asks for its code on a key or paddle.
+	Send Kind = "send"
 )
 
 // historyLength is how many answers per character CharStats keeps.
@@ -88,8 +90,8 @@ type Result struct {
 	Prompt  code.Symbol
 	Answer  code.Symbol
 	Correct bool
-	// Response runs from the end of the prompt to the answer. It is negative
-	// for an answer given before the prompt finished.
+	// Response runs from the time passed to Expect to the answer. It is
+	// negative for an answer given before the prompt finished.
 	Response time.Duration
 	// Unlocked holds the character this answer unlocked, or zero.
 	Unlocked rune
@@ -171,8 +173,25 @@ func (s *Session) Answer(text string, now time.Time) (Result, bool) {
 	if !ok {
 		return Result{}, false
 	}
-	s.waiting = false
+	return s.score(answer, now), true
+}
 
+// AnswerPattern scores a keyed pattern as the answer to the current prompt.
+// A pattern with no character scores wrong, with an empty Answer.Text. It
+// returns false, and changes nothing, when no prompt awaits an answer.
+func (s *Session) AnswerPattern(pattern string, now time.Time) (Result, bool) {
+	if !s.waiting {
+		return Result{}, false
+	}
+	answer, ok := code.Decode(pattern)
+	if !ok {
+		answer = code.Symbol{Pattern: pattern}
+	}
+	return s.score(answer, now), true
+}
+
+func (s *Session) score(answer code.Symbol, now time.Time) Result {
+	s.waiting = false
 	res := Result{
 		Prompt:   s.current.Symbol,
 		Answer:   answer,
@@ -189,7 +208,7 @@ func (s *Session) Answer(text string, now time.Time) (Result, bool) {
 	if len(s.last) > 2 {
 		s.last = s.last[1:]
 	}
-	return res, true
+	return res
 }
 
 func (s *Session) stats(text string) *CharStats {

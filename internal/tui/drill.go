@@ -64,6 +64,7 @@ type drillScreen struct {
 	lit      bool
 	result   *drill.Result
 	status   string
+	keys     *keyState // send drill only
 }
 
 func newDrill(cfg *Config, present presentation) (*drillScreen, error) {
@@ -72,17 +73,28 @@ func newDrill(cfg *Config, present presentation) (*drillScreen, error) {
 		return nil, err
 	}
 	record := cfg.Progress.Record(present.kind(), koch.LCWO)
-	return &drillScreen{
+	d := &drillScreen{
 		cfg:       cfg,
 		present:   present,
 		session:   drill.NewSession(present.kind(), record, cfg.Session, cfg.Rand),
 		durations: durations,
-	}, nil
+	}
+	if present == presentSend {
+		if d.keys, err = newKeyState(cfg.Keying, durations); err != nil {
+			return nil, err
+		}
+	}
+	return d, nil
 }
 
 func (d *drillScreen) init() tea.Cmd {
 	d.token++
-	return tick(readyDelay, nextMsg{d.token})
+	ready := tick(readyDelay, nextMsg{d.token})
+	if d.keys == nil || d.keys.paddle == nil || d.cfg.Sound == nil {
+		return ready
+	}
+	d.cfg.Sound.SetKeyer(d.keys.paddle)
+	return tea.Batch(ready, waitElement(d.keys.paddle))
 }
 
 func tick(after time.Duration, msg tea.Msg) tea.Cmd {
@@ -118,11 +130,26 @@ func (d *drillScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 		}
 	case tea.KeyPressMsg:
 		return d.key(msg)
+	case tea.KeyReleaseMsg:
+		if d.keys != nil {
+			return d.keyUp(msg)
+		}
+	case elementMsg:
+		if d.keys != nil {
+			return d.element(msg)
+		}
+	case flushMsg:
+		if d.keys != nil {
+			return d.flush(msg)
+		}
 	}
 	return d, nil
 }
 
 func (d *drillScreen) key(msg tea.KeyPressMsg) (screen, tea.Cmd) {
+	if msg.IsRepeat {
+		return d, nil
+	}
 	switch d.phase {
 	case phasePaused:
 		switch msg.String() {
@@ -143,7 +170,12 @@ func (d *drillScreen) key(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 	case "esc":
 		return d.pause(), nil
 	case "tab":
-		return d, d.presentPrompt()
+		if d.present != presentSend {
+			return d, d.presentPrompt()
+		}
+	}
+	if d.keys != nil {
+		return d.keyDown(msg)
 	}
 	text := answerText(msg)
 	if text == "" {
@@ -167,6 +199,9 @@ func (d *drillScreen) next() (screen, tea.Cmd) {
 	d.prompt = p
 	d.result = nil
 	d.spans = timing.Timeline([]code.Word{{p.Symbol}}, d.durations)
+	if d.keys != nil {
+		d.resetKeys()
+	}
 	if p.Intro {
 		d.phase = phaseIntro
 		return d, d.intro()
@@ -211,6 +246,9 @@ func (d *drillScreen) flash() tea.Cmd {
 
 func (d *drillScreen) intro() tea.Cmd {
 	d.token++
+	if d.present == presentSend && d.cfg.Sound != nil {
+		d.cfg.Sound.Play(d.spans, 0)
+	}
 	if d.present != presentListen {
 		return tick(introHold, nextMsg{d.token})
 	}
@@ -228,6 +266,9 @@ func (d *drillScreen) intro() tea.Cmd {
 
 func (d *drillScreen) feedback(res drill.Result) tea.Cmd {
 	d.token++
+	if d.present == presentSend {
+		return d.sendFeedback(res.Correct)
+	}
 	if d.present != presentListen {
 		hold := d.cfg.Pause
 		if !res.Correct {
@@ -252,6 +293,9 @@ func (d *drillScreen) pause() screen {
 	d.paused = d.phase
 	d.phase = phasePaused
 	d.lit = false
+	if d.keys != nil {
+		d.resetKeys()
+	}
 	return d
 }
 
@@ -270,8 +314,11 @@ func (d *drillScreen) finish() (screen, tea.Cmd) {
 	if d.cfg.Sound != nil {
 		d.cfg.Sound.Stop()
 	}
+	if d.keys != nil {
+		d.closeKeys()
+	}
 	d.save()
-	return newResults(d.cfg, d.session.Summary(), d.status), nil
+	return newResults(d.cfg, d.session.Summary(), d.present, d.status), nil
 }
 
 func (d *drillScreen) save() {
@@ -319,9 +366,14 @@ func (d *drillScreen) panel() string {
 		}
 		return strings.Join(lines, "\n")
 	case phaseFeedback:
+		if d.present == presentSend {
+			return d.sendPanel()
+		}
 		return d.feedbackPanel()
 	}
 	switch d.present {
+	case presentSend:
+		return keyStyle.Render(d.prompt.Symbol.Text) + "\n\n" + dimStyle.Render("key the character shown")
 	case presentListen:
 		return "?\n\n" + dimStyle.Render("press the character you hear")
 	case presentFlash:
@@ -377,8 +429,11 @@ func (d *drillScreen) help() string {
 	case phasePaused:
 		return "Enter resume   Esc end session"
 	case phasePrompt:
-		if d.present == presentPattern {
+		switch d.present {
+		case presentPattern:
 			return "Esc pause"
+		case presentSend:
+			return d.keyHelp() + "   Esc pause"
 		}
 		return "Tab replay   Esc pause"
 	default:

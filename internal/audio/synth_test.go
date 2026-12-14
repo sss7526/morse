@@ -215,3 +215,88 @@ func TestNoClicks(t *testing.T) {
 	}
 	assert.LessOrEqual(t, float64(peak), limit)
 }
+
+// scriptKeyer returns its elements in order, then false, and records the
+// sample position of each call.
+type scriptKeyer struct {
+	s     *Synth
+	marks []time.Duration
+	space time.Duration
+	calls []int64
+}
+
+func (k *scriptKeyer) Next() (time.Duration, time.Duration, bool) {
+	k.calls = append(k.calls, k.s.pos)
+	if len(k.marks) == 0 {
+		return 0, 0, false
+	}
+	m := k.marks[0]
+	k.marks = k.marks[1:]
+	return m, k.space, true
+}
+
+// downRuns renders n samples one at a time and returns the [start, end)
+// sample ranges where the envelope rises or holds.
+func downRuns(s *Synth, n int) []mark {
+	var runs []mark
+	buf := make([]float32, 1)
+	prev := 0
+	for i := range n {
+		s.Render(buf)
+		rising := s.level > prev || s.level == len(s.gain)-1
+		prev = s.level
+		switch {
+		case rising && (len(runs) == 0 || runs[len(runs)-1].end != int64(i)):
+			runs = append(runs, mark{int64(i), int64(i) + 1})
+		case rising:
+			runs[len(runs)-1].end++
+		}
+	}
+	return runs
+}
+
+func TestKeyerElementsLandOnSamples(t *testing.T) {
+	s := newSynth(t, DefaultTone)
+	k := &scriptKeyer{s: s, marks: []time.Duration{180 * time.Millisecond, 60 * time.Millisecond}, space: 60 * time.Millisecond}
+	s.SetKeyer(k)
+
+	// One sample per Render call, so every call may poll: elements still
+	// start exactly where the previous space ends.
+	runs := downRuns(s, 20000)
+
+	assert.Equal(t, []mark{{0, 8640}, {11520, 14400}}, runs)
+	assert.Equal(t, []int64{0, 11520, 17280}, k.calls[:3])
+}
+
+func TestKeyerPollsOncePerRenderWhileIdle(t *testing.T) {
+	s := newSynth(t, DefaultTone)
+	k := &scriptKeyer{s: s}
+	s.SetKeyer(k)
+	for range 10 {
+		render(s, 480)
+	}
+	assert.Len(t, k.calls, 10)
+	assert.Equal(t, int64(480), k.calls[1])
+}
+
+func TestKeyerElementEndingMidBlockContinuesInBlock(t *testing.T) {
+	s := newSynth(t, DefaultTone)
+	k := &scriptKeyer{s: s, marks: []time.Duration{10 * time.Millisecond, 10 * time.Millisecond}, space: 5 * time.Millisecond}
+	s.SetKeyer(k)
+	render(s, 4800)
+	assert.Equal(t, []int64{0, 720, 1440}, k.calls)
+}
+
+func TestSetKeyerNilEndsTheMark(t *testing.T) {
+	s := newSynth(t, DefaultTone)
+	ramp := len(s.gain) - 1
+	k := &scriptKeyer{s: s, marks: []time.Duration{time.Second}, space: 0}
+	s.SetKeyer(k)
+	g := gains(s, ramp+10)
+	assert.InDelta(t, 1.0, g[len(g)-1], 1e-12)
+
+	s.SetKeyer(nil)
+	g = gains(s, ramp+10)
+	assert.Zero(t, g[len(g)-1])
+	assert.Len(t, k.calls, 1)
+}

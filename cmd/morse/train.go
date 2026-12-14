@@ -12,6 +12,7 @@ import (
 
 	"github.com/sss7526/morse/internal/audio"
 	"github.com/sss7526/morse/internal/audio/output"
+	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/store"
 	"github.com/sss7526/morse/internal/tui"
 )
@@ -45,6 +46,11 @@ func parseTrain(args []string, stderr io.Writer) (trainConfig, error) {
 	fs.DurationVar(&cfg.tui.Pause, "pause", 500*time.Millisecond, "gap after a correct answer before the next prompt")
 	fs.DurationVar(&cfg.latency, "latency", 20*time.Millisecond, "output buffer length to request")
 	fs.StringVar(&cfg.progress, "progress", "", "progress file (default: morse/progress.json in the user config directory)")
+	kind := fs.String("keyer", string(keyer.Straight), "send drill keyer: straight, iambic-a, iambic-b or tap; a terminal without key release events gets tap")
+	k := &cfg.tui.Keying
+	fs.StringVar(&k.Straight, "straight-key", "space", "straight key binding")
+	fs.StringVar(&k.Dit, "dit-key", "[", "dit paddle binding")
+	fs.StringVar(&k.Dah, "dah-key", "]", "dah paddle binding")
 	if err := fs.Parse(args); err != nil {
 		return cfg, err
 	}
@@ -64,6 +70,13 @@ func parseTrain(args []string, stderr io.Writer) (trainConfig, error) {
 	if cfg.latency <= 0 {
 		return cfg, fmt.Errorf("latency %v, want a positive duration", cfg.latency)
 	}
+	var err error
+	if k.Keyer, err = keyer.ParseKind(*kind); err != nil {
+		return cfg, err
+	}
+	if err := checkBindings(*k); err != nil {
+		return cfg, err
+	}
 	if cfg.progress == "" {
 		path, err := store.DefaultPath()
 		if err != nil {
@@ -72,6 +85,24 @@ func parseTrain(args []string, stderr io.Writer) (trainConfig, error) {
 		cfg.progress = path
 	}
 	return cfg, nil
+}
+
+// reservedKeys control the drill, so no key or paddle can use them.
+var reservedKeys = map[string]bool{"esc": true, "tab": true, "enter": true, "ctrl+c": true}
+
+func checkBindings(k tui.Keying) error {
+	for _, b := range []struct{ flag, name string }{{"straight-key", k.Straight}, {"dit-key", k.Dit}, {"dah-key", k.Dah}} {
+		if b.name == "" {
+			return fmt.Errorf("-%s is empty", b.flag)
+		}
+		if reservedKeys[b.name] {
+			return fmt.Errorf("-%s %q: the drill uses %s", b.flag, b.name, b.name)
+		}
+	}
+	if k.Dit == k.Dah {
+		return fmt.Errorf("-dit-key and -dah-key are both %q", k.Dit)
+	}
+	return nil
 }
 
 func train(args []string, stderr io.Writer) int {

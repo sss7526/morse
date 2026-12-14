@@ -13,6 +13,7 @@ import (
 
 	"github.com/sss7526/morse/internal/audio/output"
 	"github.com/sss7526/morse/internal/drill"
+	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/store"
 	"github.com/sss7526/morse/internal/timing"
 	"github.com/sss7526/morse/internal/tui"
@@ -41,6 +42,13 @@ func TestParseTrainDefaults(t *testing.T) {
 	assert.Equal(t, 50, cfg.tui.Session)
 	assert.Equal(t, 500*time.Millisecond, cfg.tui.Pause)
 	assert.Equal(t, filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "morse", "progress.json"), cfg.progress)
+	assert.Equal(t, tui.Keying{Keyer: keyer.Straight, Straight: "space", Dit: "[", Dah: "]"}, cfg.tui.Keying)
+}
+
+func TestParseTrainKeying(t *testing.T) {
+	cfg, err := parseTrain([]string{"-progress", "p.json", "-keyer", "iambic-b", "-dit-key", "z", "-dah-key", "x", "-straight-key", "ctrl+space"}, &bytes.Buffer{})
+	require.NoError(t, err)
+	assert.Equal(t, tui.Keying{Keyer: keyer.IambicB, Straight: "ctrl+space", Dit: "z", Dah: "x"}, cfg.tui.Keying)
 }
 
 func TestParseTrainErrors(t *testing.T) {
@@ -52,10 +60,31 @@ func TestParseTrainErrors(t *testing.T) {
 		{"-latency", "0s"},
 		{"extra"},
 		{"-nosuchflag"},
+		{"-keyer", "bug"},
+		{"-dit-key", ""},
+		{"-straight-key", "esc"},
+		{"-dah-key", "tab"},
+		{"-dit-key", "x", "-dah-key", "x"},
 	} {
-		_, err := parseTrain(args, &bytes.Buffer{})
+		_, err := parseTrain(append([]string{"-progress", "p.json"}, args...), &bytes.Buffer{})
 		assert.Error(t, err, "args %q", args)
 	}
+}
+
+func TestKeytestCommand(t *testing.T) {
+	previous := runKeytest
+	t.Cleanup(func() { runKeytest = previous })
+	calls := 0
+	runKeytest = func() error { calls++; return nil }
+	assert.Equal(t, 0, run([]string{"keytest"}, &bytes.Buffer{}, &bytes.Buffer{}))
+	assert.Equal(t, 1, calls)
+
+	var stderr bytes.Buffer
+	runKeytest = func() error { return errors.New("no terminal") }
+	assert.Equal(t, 1, run([]string{"keytest"}, &bytes.Buffer{}, &stderr))
+	assert.Equal(t, "morse: no terminal\n", stderr.String())
+
+	assert.Equal(t, 2, run([]string{"keytest", "extra"}, &bytes.Buffer{}, &bytes.Buffer{}))
 }
 
 func TestBareMorseRunsTrainer(t *testing.T) {

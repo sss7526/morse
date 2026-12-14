@@ -4,7 +4,7 @@ A Morse code trainer for amateur radio operators, built on the Koch method.
 Each platform gets one Go binary, built with `CGO_ENABLED=0`, with every asset
 embedded.
 
-Status: milestones 0 through 3 are done. Milestones 0 through 4 make up the proof of
+Status: milestones 0 through 4 are done. Milestones 0 through 4 make up the proof of
 concept.
 
 ## Constraints
@@ -25,7 +25,7 @@ Three modes share one content source:
 |---|---|---|
 | listen | the program plays a character | the learner presses its key |
 | read | the program shows the character's code | the learner presses its key |
-| key | the program shows a character | the learner keys it in Morse |
+| send | the program shows a character | the learner keys it in Morse |
 
 Content sources, in build order: Koch characters, words made only of learned
 characters, callsigns, Q-codes and abbreviations, prosigns, QSO phrases.
@@ -34,7 +34,7 @@ characters, callsigns, Q-codes and abbreviations, prosigns, QSO phrases.
 
 - The course starts with K and M and adds one character when accuracy over the
   last 50 answers at the current level reaches 90%. The window carries across
-  sessions. Each mode keeps its own course: listening, reading and keying are
+  sessions. Each mode keeps its own course: listening, reading and sending are
   separate skills.
 - Character speed stays fixed (default 20 WPM). Farnsworth spacing lowers the
   effective speed when the learner sets one.
@@ -47,7 +47,8 @@ characters, callsigns, Q-codes and abbreviations, prosigns, QSO phrases.
   reaches the others'. No character comes up three times in a row.
 - A drill introduces each newly unlocked character, and each unlocked
   character with no answers yet, before asking for it: listen mode plays it
-  three times, and the read modes show its pattern.
+  three times, the read modes show its pattern, and the send drill shows its
+  pattern and plays it once.
 
 ### Timing
 
@@ -79,15 +80,17 @@ characters, callsigns, Q-codes and abbreviations, prosigns, QSO phrases.
   lights its cell.
 - Reading mode has two presentations: the static pattern (`-.-`), and a timed
   flash that lights a block for each element at the set speed.
-- Keying feedback shows the decoded character beside the target, a timing strip
-  with each element's length against the ideal, the dit/dah ratio, and spacing
-  errors.
+- The send drill ends a character after a silence of two dits, scores the
+  decoded character, and times the response from the prompt to the first key
+  press. Its feedback draws the character's code above what was sent, on one
+  time scale. For a straight key it adds the speed the keyed dits imply, the
+  dah to dit ratio, and each gap in dits. A wrong answer plays the code.
 
 ## Keying input
 
 | keyer | keys | needs key release |
 |---|---|---|
-| straight key | one key; press length decides dit or dah, silence length decides character and word breaks | yes |
+| straight key | one key; press length decides dit or dah, and a silence of two dits ends the character | yes |
 | iambic paddle | one key for dit, one for dah; Iambic A and B with element memory | yes |
 | tap paddle | one key per element; each press queues one element and the keyer sends it at the set speed | no |
 
@@ -98,23 +101,47 @@ Release events by input source:
 
 | input source | release events |
 |---|---|
-| Windows console (Windows Terminal, conhost) | yes, through Win32 input records |
+| Windows Terminal, conhost | only through the kitty protocol query; see below |
 | kitty keyboard protocol terminals: kitty, foot, Ghostty, WezTerm, Alacritty, iTerm2 | yes |
 | VTE terminals (GNOME Terminal, Terminator, Tilix), Konsole, macOS Terminal.app | no |
 
 Terminal support changes between releases, so the program checks at runtime.
 Bubble Tea v2 requests the kitty protocol and reports the result through
-`KeyboardEnhancementsMsg`. The TUI offers straight key and iambic where release
-events arrive and tap paddle everywhere. `morse keytest` prints the events the
-terminal delivers.
+`KeyboardEnhancementsMsg`; the app also counts any release event it receives as
+support. The menu's Send row names the keyer and its keys, and left and right
+arrows change it. Without release events the drill uses the tap paddle, and
+the menu says straight key and iambic need release events the terminal has not
+sent. `morse keytest` prints each event the terminal delivers, with its time;
+its output format is the one the decoder test fixtures use.
+
+Bubble Tea v2.0.8 reads the Windows console in virtual terminal input mode,
+which passes key-down characters and drops key-up records. A Windows terminal
+therefore sends releases only if it answers the kitty protocol query. Asking
+Windows Terminal for its win32-input-mode (`CSI ? 9001 h`) would deliver key-up
+records that Bubble Tea's decoder already parses; that needs testing on
+Windows.
+
+Defaults: Space for the straight key, `[` for dit and `]` for dah. The flags
+`-keyer`, `-straight-key`, `-dit-key` and `-dah-key` change them, using Bubble
+Tea key names. A held key repeats: the drill ignores presses the kitty protocol
+marks as repeats, and a second press without a release in between where
+releases arrive.
+
+The straight key sets the synthesizer's live key state. A paddle keyer runs on
+the synthesizer's sample clock: the synthesizer asks it for the next element
+on the sample where the previous element's space ends, so element lengths are
+exact whatever the key event timing. While idle, the keyer is asked once per
+render block. The keyer reports each element it starts to the drill, which
+decodes them with the decoder at the set speed.
 
 The program uses no global keyboard hook. On Linux a hook reads evdev, which
 requires root or membership in the `input` group. Under `sudo` the process
 loses `XDG_RUNTIME_DIR` and cannot find the user's PulseAudio socket, and the
 hook receives keystrokes from every window.
 
-Key bindings are configurable. USB paddle adapters appear as keyboards, so
-their keys bind like any other.
+USB paddle adapters appear as keyboards, so their keys bind like any other.
+Adapters that send bare modifier keys, such as left and right Ctrl, need the
+kitty protocol's report-all-keys mode, which the program does not request.
 
 ## Audio
 
@@ -123,11 +150,11 @@ their keys bind like any other.
 - The synthesizer renders a 48 kHz mono sine from a phase accumulator and
   shapes every key-down and key-up with a raised-cosine ramp (default 5 ms) to
   suppress key clicks.
-- It mixes two sources: scheduled timelines for prompts, and live key state for
-  sidetone.
+- It mixes three sources: scheduled timelines for prompts, live key state for
+  straight key sidetone, and a paddle keyer.
 - Target: 30 ms or less from key press to sidetone. On the Linux development
-  machine (PipeWire) the output side measures 10.7 ms; M4 measures
-  key-to-sidetone.
+  machine (PipeWire, default 20 ms request) a key press reaches the sound
+  server's mix 16.2 ms later (median; M4 result), and the sink adds 2.7 ms.
 
 | platform | backend | linkage |
 |---|---|---|
@@ -168,8 +195,9 @@ internal/store/        settings and progress under os.UserConfigDir
 internal/tui/          terminal frontend
 ```
 
-The drill engine and the keyers take timestamps as input and never read the
-clock, so tests drive them with exact times. Frontends turn key events and
+The drill engine and the decoder take timestamps as input and never read the
+clock, and a paddle keyer advances only when asked for its next element, so
+tests drive them with exact times. Frontends turn key events and
 timers into engine calls and render what the engine returns.
 
 ## Local CI
@@ -297,7 +325,7 @@ through a temporary file and a rename.
   (three times each, 400 ms apart) and the first prompt, every mark within
   0.1 ms of its length.
 
-### Milestone 4: Keying
+### Milestone 4: Keying ✓
 
 **Goal:** keyed characters decode correctly with live sidetone.
 
@@ -315,6 +343,31 @@ through a temporary file and a rename.
 - On a VTE terminal the TUI offers tap paddle and states why straight key and
   iambic are unavailable.
 - Key-to-sidetone latency is measured and recorded here.
+
+**Result:** the menu's S starts the send drill, with its own Koch course.
+
+- `internal/keyer` holds the straight key decoder, the iambic A and B keyer
+  with element memory, and the tap paddle. The decoder classifies marks at two
+  dits and ends characters at two dits of silence; for a straight key it moves
+  its dit estimate a quarter of the way toward each mark.
+- Decoder fixtures in `internal/keyer/testdata` hold 15, 20 and 25 WPM straight
+  key sequences in `morse keytest` format. A script generated them with random
+  timing: marks 0.85 to 1.2 dits for a dit and 2.7 to 3.5 for a dah, element
+  gaps 0.7 to 1.5 dits, character gaps 2.8 to 4.5 dits, and a 10 percent speed
+  drift. Each fixture keys the whole Koch set, and the decoder reads all three
+  from a 20 WPM start. Recordings of real keying from `morse keytest` can join
+  them as further fixtures.
+- In a pseudo-terminal that answers the kitty protocol query, the static
+  binary decoded 6 of 6 prompts with each of straight key, iambic A, iambic B
+  and tap paddle, keyed from timed press and release sequences. In a
+  pseudo-terminal that does not answer, the menu offered the tap paddle with
+  the release note, and the tap paddle decoded 6 of 6.
+- Key-to-sidetone: twelve Space presses written to the pseudo-terminal at
+  logged times, against tone onsets (half amplitude) recorded from the sink
+  monitor and corrected by the 2.3 ms capture latency the server reported.
+  Press to onset measured 14.8 to 18.7 ms, median 16.2 ms. The sink reported
+  2.7 ms more to the speaker. The measurement excludes the terminal emulator's
+  own handling of the key.
 
 ### After the proof of concept
 

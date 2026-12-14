@@ -1,5 +1,5 @@
-// Package audio renders Morse tone: a sine keyed by scheduled timelines and
-// by live key state, with a raised-cosine ramp on every key edge.
+// Package audio renders Morse tone: a sine keyed by scheduled timelines, by
+// live key state and by a keyer, with a raised-cosine ramp on every key edge.
 package audio
 
 import (
@@ -36,8 +36,17 @@ type waiter struct {
 	done chan struct{}
 }
 
+// Keyer supplies elements for the synthesizer to send. Render calls Next on
+// the sample where the previous element's space ends, and once per Render
+// call while Next keeps returning false.
+type Keyer interface {
+	// Next returns the next element's mark and the space after it, or false
+	// when no element is due.
+	Next() (mark, space time.Duration, ok bool)
+}
+
 // Synth renders mono float32 samples. The audio backend calls Render from its
-// own goroutine; Play, Stop and SetKey may run on any goroutine.
+// own goroutine; Play, Stop, SetKey and SetKeyer may run on any goroutine.
 type Synth struct {
 	rate float64
 
@@ -52,6 +61,11 @@ type Synth struct {
 	marks   []mark
 	live    bool
 	waiters []waiter
+
+	keyer   Keyer
+	keyMark int64 // sample where the keyer's current mark ends
+	keyFree int64 // sample where the space after it ends
+	keyPoll bool  // whether to ask the keyer again in this Render call
 }
 
 func NewSynth(sampleRate int, tone Tone) (*Synth, error) {
@@ -132,10 +146,21 @@ func (s *Synth) SetKey(down bool) {
 	s.live = down
 }
 
+// SetKeyer attaches k, or detaches the keyer when k is nil. A mark the
+// previous keyer was sending falls at once.
+func (s *Synth) SetKeyer(k Keyer) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.keyer = k
+	s.keyMark = s.pos
+	s.keyFree = s.pos
+}
+
 func (s *Synth) Render(out []float32) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
+	s.keyPoll = true
 	for i := range out {
 		out[i] = s.next()
 	}
@@ -156,7 +181,15 @@ func (s *Synth) next() float32 {
 	for len(s.marks) > 0 && s.marks[0].end <= s.pos {
 		s.marks = s.marks[1:]
 	}
-	down := s.live || (len(s.marks) > 0 && s.marks[0].start <= s.pos)
+	if s.keyer != nil && s.keyPoll && s.pos >= s.keyFree {
+		if mark, space, ok := s.keyer.Next(); ok {
+			s.keyMark = s.pos + s.samples(mark)
+			s.keyFree = s.keyMark + s.samples(space)
+		} else {
+			s.keyPoll = false
+		}
+	}
+	down := s.live || s.pos < s.keyMark || (len(s.marks) > 0 && s.marks[0].start <= s.pos)
 	switch {
 	case down && s.level < len(s.gain)-1:
 		s.level++

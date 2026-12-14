@@ -16,6 +16,7 @@ const usage = `usage: morse [command] [arguments]
 commands:
   train [flags]       run the trainer (the default); morse train -h lists the flags
   play [flags] TEXT   play TEXT in Morse; morse play -h lists the flags
+  keytest             print the key events the terminal sends
   version             print the version
 `
 
@@ -34,6 +35,11 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return train(args[1:], stderr)
 	case "play":
 		return play(args[1:], stdout, stderr)
+	case "keytest":
+		if len(args) != 1 {
+			break
+		}
+		return keytest(stderr)
 	case "version":
 		if len(args) != 1 {
 			break

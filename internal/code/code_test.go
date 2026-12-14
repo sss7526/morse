@@ -109,6 +109,22 @@ func TestPatternCollisions(t *testing.T) {
 	assert.Equal(t, map[string]string{"<AR>": "+", "<AS>": "&", "<BT>": "=", "<KN>": "("}, shared)
 }
 
+func TestDecodeInvertsCharacters(t *testing.T) {
+	for _, sym := range Characters() {
+		got, ok := Decode(sym.Pattern)
+		if assert.True(t, ok, sym.Text) {
+			assert.Equal(t, sym, got)
+		}
+	}
+	for _, pattern := range []string{"", "........", ".-.-.-.-", "x"} {
+		_, ok := Decode(pattern)
+		assert.False(t, ok, pattern)
+	}
+	sk, ok := Decode("...-.-")
+	assert.False(t, ok, "SK is a prosign with no character")
+	assert.Empty(t, sk)
+}
+
 func TestCharacterFoldsCase(t *testing.T) {
 	sym, ok := Character('k')
 	require.True(t, ok)

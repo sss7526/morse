@@ -2,6 +2,8 @@ package tui
 
 import (
 	"strings"
+	"time"
+	"unicode/utf8"
 
 	"charm.land/lipgloss/v2"
 
@@ -34,7 +36,7 @@ var (
 // The panel keeps one size in every phase, so the lines around it stay put.
 const (
 	panelWidth  = 44
-	panelHeight = 11
+	panelHeight = 12
 )
 
 // unitCells is the number of terminal cells drawn per dit length.
@@ -43,14 +45,56 @@ const unitCells = 2
 // bars draws a timeline as a timing diagram: a dit is a short bar, a dah a
 // bar three times as long, and gaps are spaces in proportion.
 func bars(spans []timing.Span, d timing.Durations) string {
+	return draw(spans, d.Dit/unitCells)
+}
+
+// strip draws timelines one above another on a shared time scale, unitCells
+// cells per dit, or narrower when the longest timeline would pass maxCells.
+// Every row is padded to the same width, so centered rows stay aligned.
+func strip(rows [][]timing.Span, dit time.Duration, maxCells int) []string {
+	cell := dit / unitCells
+	if longest := maxTotal(rows); longest > cell*time.Duration(maxCells) {
+		cell = longest / time.Duration(maxCells)
+	}
+	out := make([]string, len(rows))
+	width := 0
+	for i, r := range rows {
+		out[i] = draw(r, cell)
+		width = max(width, utf8.RuneCountInString(out[i]))
+	}
+	for i := range out {
+		out[i] += strings.Repeat(" ", width-utf8.RuneCountInString(out[i]))
+	}
+	return out
+}
+
+func maxTotal(rows [][]timing.Span) time.Duration {
+	var longest time.Duration
+	for _, r := range rows {
+		longest = max(longest, timing.Total(r))
+	}
+	return longest
+}
+
+// draw renders spans with each edge on the cell nearest its cumulative time,
+// so rounding never accumulates. Every span gets at least one cell, so marks
+// stay apart.
+func draw(spans []timing.Span, cell time.Duration) string {
 	var b strings.Builder
+	var elapsed time.Duration
+	drawn := 0
 	for _, s := range spans {
-		units := int((s.Duration + d.Dit/2) / d.Dit)
-		cells := strings.Repeat(" ", units*unitCells)
-		if s.Down {
-			cells = strings.Repeat("▄", units*unitCells)
+		if s.Duration <= 0 {
+			continue
 		}
-		b.WriteString(cells)
+		elapsed += s.Duration
+		n := max(int((elapsed+cell/2)/cell)-drawn, 1)
+		glyph := " "
+		if s.Down {
+			glyph = "▄"
+		}
+		b.WriteString(strings.Repeat(glyph, n))
+		drawn += n
 	}
 	return b.String()
 }

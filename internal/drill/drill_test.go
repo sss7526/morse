@@ -127,6 +127,36 @@ func TestAnswerIgnoresNonAnswers(t *testing.T) {
 	assert.Len(t, s.Results(), 1)
 }
 
+func TestAnswerPattern(t *testing.T) {
+	s := NewSession(Send, seenRecord(2), 5, seeded())
+	_, ok := s.AnswerPattern("-.-", t0)
+	assert.False(t, ok, "before any prompt")
+
+	p := next(t, s)
+	s.Expect(t0)
+	res, ok := s.AnswerPattern(p.Symbol.Pattern, t0.Add(300*time.Millisecond))
+	require.True(t, ok)
+	assert.True(t, res.Correct)
+	assert.Equal(t, p.Symbol, res.Answer)
+	assert.Equal(t, 300*time.Millisecond, res.Response)
+
+	_, ok = s.AnswerPattern(p.Symbol.Pattern, t0)
+	assert.False(t, ok, "second answer to one prompt")
+
+	p = next(t, s)
+	res, ok = s.AnswerPattern(".-.-.-.-", t0)
+	require.True(t, ok)
+	assert.False(t, res.Correct)
+	assert.Empty(t, res.Answer.Text)
+	assert.Equal(t, ".-.-.-.-", res.Answer.Pattern)
+	assert.Equal(t, []bool{true, false}, s.record.Stats[p.Symbol.Text].Results)
+
+	next(t, s)
+	res, ok = s.AnswerPattern("-...-", t0)
+	require.True(t, ok)
+	assert.Equal(t, "=", res.Answer.Text, "a pattern shared with BT decodes to the character")
+}
+
 func TestUnlockQueuesIntroduction(t *testing.T) {
 	r := seenRecord(2)
 	for range koch.Window - 1 {
@@ -287,4 +317,5 @@ func TestPercentAndLabel(t *testing.T) {
 	assert.Equal(t, "66%", Percent(2, 3))
 	assert.Equal(t, "Listen", Listen.Label())
 	assert.Equal(t, "Read", Read.Label())
+	assert.Equal(t, "Send", Send.Label())
 }

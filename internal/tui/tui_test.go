@@ -10,8 +10,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/sss7526/morse/internal/audio"
 	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/drill"
+	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/koch"
 	"github.com/sss7526/morse/internal/store"
 	"github.com/sss7526/morse/internal/timing"
@@ -25,7 +27,13 @@ type play struct {
 type fakeSound struct {
 	plays []play
 	stops int
+	keys  []bool // SetKey calls in order
+	keyer audio.Keyer
 }
+
+func (f *fakeSound) SetKey(down bool) { f.keys = append(f.keys, down) }
+
+func (f *fakeSound) SetKeyer(k audio.Keyer) { f.keyer = k }
 
 func (f *fakeSound) Play(spans []timing.Span, delay time.Duration) <-chan struct{} {
 	f.plays = append(f.plays, play{spans, delay})
@@ -61,6 +69,7 @@ func newHarness(t *testing.T, progress *store.File) *harness {
 		Save:     func(*store.File) error { h.saves++; return nil },
 		Rand:     rand.New(rand.NewPCG(1, 2)), // #nosec G404 -- tests need a repeatable sequence.
 		Now:      func() time.Time { return h.now },
+		Keying:   Keying{Keyer: keyer.Straight, Straight: "space", Dit: "[", Dah: "]", Releases: true},
 	}
 	h.app = New(h.cfg)
 	return h
@@ -97,6 +106,12 @@ func keyMsg(key string) tea.KeyPressMsg {
 		return tea.KeyPressMsg{Code: tea.KeyEnter}
 	case "ctrl+c":
 		return tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl}
+	case "space":
+		return tea.KeyPressMsg{Code: tea.KeySpace, Text: " "}
+	case "left":
+		return tea.KeyPressMsg{Code: tea.KeyLeft}
+	case "right":
+		return tea.KeyPressMsg{Code: tea.KeyRight}
 	}
 	r := []rune(key)[0]
 	return tea.KeyPressMsg{Code: r, Text: key}
