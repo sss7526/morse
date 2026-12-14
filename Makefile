@@ -13,6 +13,12 @@ GOLANGCI_LINT_FLAGS := run --verbose --color always \
 	--enable-only=errcheck,errorlint,govet,ineffassign,staticcheck,unused,gosec,modernize,testifylint \
 	--timeout=5m
 
+# lint installs golangci-lint here instead of using go run: go run would build
+# the linter itself for the GOOS being linted.
+GOLANGCI_LINT := bin/golangci-lint-$(GOLANGCI_LINT_VERSION)
+
+LINT_GOOS := linux darwin windows
+
 PLATFORMS := linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64
 
 .DEFAULT_GOAL := help
@@ -71,10 +77,18 @@ test:
 
 ##@ Linting
 
-## lint: run golangci-lint
+## lint: run golangci-lint once for each of linux, darwin and windows
 .PHONY: lint
-lint:
-	@go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCI_LINT_VERSION) $(GOLANGCI_LINT_FLAGS) ./...
+lint: $(GOLANGCI_LINT)
+	@set -e; for os in $(LINT_GOOS); do \
+		echo "lint: GOOS=$$os"; \
+		GOOS=$$os $(GOLANGCI_LINT) $(GOLANGCI_LINT_FLAGS) ./...; \
+	done
+
+$(GOLANGCI_LINT):
+	@mkdir -p bin
+	GOOS= GOARCH= GOBIN=$(CURDIR)/bin go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCI_LINT_VERSION)
+	mv bin/golangci-lint $@
 
 ##@ Building
 
@@ -189,8 +203,8 @@ coverage-report:
 
 ##@ Cleanup
 
-## clean: remove dist/ and coverage profiles
+## clean: remove dist/, bin/ and coverage profiles
 .PHONY: clean
 clean:
-	rm -rf dist
+	rm -rf dist bin
 	rm -f coverage/*.coverprofile

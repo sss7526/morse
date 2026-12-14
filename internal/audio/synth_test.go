@@ -1,0 +1,217 @@
+package audio
+
+import (
+	"math"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/sss7526/morse/internal/code"
+	"github.com/sss7526/morse/internal/timing"
+)
+
+const rate = 48000
+
+func newSynth(t *testing.T, tone Tone) *Synth {
+	t.Helper()
+	s, err := NewSynth(rate, tone)
+	require.NoError(t, err)
+	return s
+}
+
+// gains renders n samples one at a time and returns the envelope gain applied
+// to each.
+func gains(s *Synth, n int) []float64 {
+	out := make([]float64, n)
+	buf := make([]float32, 1)
+	for i := range out {
+		s.Render(buf)
+		out[i] = s.gain[s.level]
+	}
+	return out
+}
+
+func render(s *Synth, n int) []float32 {
+	out := make([]float32, n)
+	s.Render(out)
+	return out
+}
+
+func closed(ch <-chan struct{}) bool {
+	select {
+	case <-ch:
+		return true
+	default:
+		return false
+	}
+}
+
+func timeline(t *testing.T, text string, wpm float64) []timing.Span {
+	t.Helper()
+	words, err := code.Encode(text)
+	require.NoError(t, err)
+	d, err := timing.Speed{WPM: wpm}.Durations()
+	require.NoError(t, err)
+	return timing.Timeline(words, d)
+}
+
+func TestNewSynthErrors(t *testing.T) {
+	for _, tc := range []struct {
+		rate int
+		tone Tone
+	}{
+		{0, DefaultTone},
+		{rate, Tone{Frequency: 0, Volume: 0.5}},
+		{rate, Tone{Frequency: rate / 2, Volume: 0.5}},
+		{rate, Tone{Frequency: math.NaN(), Volume: 0.5}},
+		{rate, Tone{Frequency: 600, Volume: 1.5}},
+		{rate, Tone{Frequency: 600, Volume: -0.1}},
+		{rate, Tone{Frequency: 600, Volume: math.NaN()}},
+		{rate, Tone{Frequency: 600, Volume: 0.5, Ramp: -time.Millisecond}},
+	} {
+		_, err := NewSynth(tc.rate, tc.tone)
+		assert.ErrorIs(t, err, ErrTone, "rate %d tone %+v", tc.rate, tc.tone)
+	}
+}
+
+func TestSilentWithNothingScheduled(t *testing.T) {
+	s := newSynth(t, DefaultTone)
+
+	for _, v := range render(s, rate/10) {
+		require.Zero(t, v)
+	}
+}
+
+func TestPlaySchedulesMarksOnSamples(t *testing.T) {
+	s := newSynth(t, DefaultTone)
+
+	s.Play(timeline(t, "K", 20), 0)
+
+	// 20 WPM: dit 60 ms = 2880 samples, dah 8640.
+	assert.Equal(t, []mark{{0, 8640}, {11520, 14400}, {17280, 25920}}, s.marks)
+	assert.Equal(t, int64(25920), s.queued)
+}
+
+func TestPlayQueuesAfterScheduledTimeline(t *testing.T) {
+	s := newSynth(t, DefaultTone)
+	render(s, 1000)
+
+	s.Play(timeline(t, "E", 20), 10*time.Millisecond)
+	s.Play(timeline(t, "E", 20), 100*time.Millisecond)
+
+	assert.Equal(t, []mark{{1480, 4360}, {9160, 12040}}, s.marks)
+}
+
+func TestMarkEnvelope(t *testing.T) {
+	s := newSynth(t, DefaultTone)
+	ramp := len(s.gain) - 1
+	require.Equal(t, 240, ramp)
+
+	s.Play([]timing.Span{{Duration: 10 * time.Millisecond}, {Down: true, Duration: 60 * time.Millisecond}}, 0)
+	g := gains(s, 4000)
+
+	start, end := 480, 480+2880
+	for i := range start {
+		require.Zero(t, g[i], "sample %d before the mark", i)
+	}
+	assert.Greater(t, g[start], 0.0)
+	assert.Less(t, g[start+ramp-2], 1.0)
+	for i := start + ramp - 1; i < end; i++ {
+		require.InDelta(t, 1.0, g[i], 1e-12, "sample %d inside the mark", i)
+	}
+	assert.Less(t, g[end], 1.0)
+	assert.Greater(t, g[end+ramp-2], 0.0)
+	for i := end + ramp - 1; i < len(g); i++ {
+		require.Zero(t, g[i], "sample %d after the fall", i)
+	}
+
+	// The two ramps are mirror images, so the envelope's area equals the
+	// mark's length in samples.
+	var area float64
+	for _, v := range g {
+		area += v
+	}
+	assert.InDelta(t, float64(end-start), area, 1e-9)
+}
+
+func TestDoneClosesAfterFinalFall(t *testing.T) {
+	s := newSynth(t, DefaultTone)
+	spans := timeline(t, "PARIS", 20)
+	end := int(s.samples(timing.Total(spans)))
+	ramp := len(s.gain) - 1
+
+	done := s.Play(spans, 0)
+	render(s, end+ramp-1)
+	assert.False(t, closed(done))
+	render(s, 1)
+	assert.True(t, closed(done))
+}
+
+func TestStopFallsWithoutCutting(t *testing.T) {
+	s := newSynth(t, DefaultTone)
+	done := s.Play(timeline(t, "T", 5), 0)
+	render(s, rate/10)
+
+	s.Stop()
+
+	assert.True(t, closed(done))
+	assert.Empty(t, s.marks)
+	g := gains(s, len(s.gain))
+	assert.Greater(t, g[0], 0.9)
+	assert.Zero(t, g[len(g)-1])
+}
+
+func TestLiveKey(t *testing.T) {
+	s := newSynth(t, DefaultTone)
+	ramp := len(s.gain) - 1
+
+	s.SetKey(true)
+	g := gains(s, ramp+10)
+	assert.InDelta(t, 1.0, g[len(g)-1], 1e-12)
+
+	s.SetKey(false)
+	g = gains(s, ramp+10)
+	assert.Zero(t, g[len(g)-1])
+}
+
+func TestFrequency(t *testing.T) {
+	s := newSynth(t, Tone{Frequency: 700, Volume: 0.5, Ramp: 5 * time.Millisecond})
+	s.SetKey(true)
+	render(s, rate)
+
+	out := render(s, rate)
+
+	crossings := 0
+	for i := 1; i < len(out); i++ {
+		if (out[i-1] < 0) != (out[i] < 0) {
+			crossings++
+		}
+	}
+	assert.InDelta(t, 2*700, crossings, 2)
+}
+
+// A hard-keyed tone can jump by the full amplitude between two samples. With
+// ramps, no step exceeds the sine's own slope plus the steepest ramp step.
+func TestNoClicks(t *testing.T) {
+	tone := Tone{Frequency: 600, Volume: 1, Ramp: 5 * time.Millisecond}
+	s := newSynth(t, tone)
+	ramp := float64(len(s.gain) - 1)
+	limit := tone.Volume * (2*math.Pi*tone.Frequency/rate + math.Pi/(2*ramp))
+
+	s.Play(timeline(t, "CQ CQ DE <AR>", 30), 0)
+	out := render(s, rate)
+	s.Stop()
+	out = append(out, render(s, rate/10)...)
+	s.SetKey(true)
+	out = append(out, render(s, 37)...)
+	s.SetKey(false)
+	out = append(out, render(s, rate/10)...)
+
+	var peak float32
+	for i := 1; i < len(out); i++ {
+		peak = max(peak, float32(math.Abs(float64(out[i]-out[i-1]))))
+	}
+	assert.LessOrEqual(t, float64(peak), limit)
+}

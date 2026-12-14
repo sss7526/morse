@@ -10,16 +10,36 @@ import (
 // make dist sets version through -ldflags "-X main.version=...".
 var version string
 
+const usage = `usage: morse <command> [arguments]
+
+commands:
+  play [flags] TEXT   play TEXT in Morse; morse play -h lists the flags
+  version             print the version
+`
+
 func main() {
 	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
 }
 
 func run(args []string, stdout, stderr io.Writer) int {
-	if len(args) == 1 && args[0] == "version" {
+	if len(args) == 0 {
+		_, _ = fmt.Fprint(stderr, usage)
+		return 2
+	}
+	switch args[0] {
+	case "play":
+		return play(args[1:], stdout, stderr)
+	case "version":
+		if len(args) != 1 {
+			break
+		}
 		_, _ = fmt.Fprintf(stdout, "morse %s\n", resolveVersion(version, debug.ReadBuildInfo))
 		return 0
+	case "help", "-h", "-help", "--help":
+		_, _ = fmt.Fprint(stdout, usage)
+		return 0
 	}
-	_, _ = fmt.Fprintln(stderr, "usage: morse version")
+	_, _ = fmt.Fprint(stderr, usage)
 	return 2
 }
 

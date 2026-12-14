@@ -4,7 +4,7 @@ A Morse code trainer for amateur radio operators, built on the Koch method.
 Each platform gets one Go binary, built with `CGO_ENABLED=0`, with every asset
 embedded.
 
-Status: milestones 0 and 1 are done. Milestones 0 through 4 make up the proof of
+Status: milestones 0 through 2 are done. Milestones 0 through 4 make up the proof of
 concept.
 
 ## Constraints
@@ -119,8 +119,9 @@ their keys bind like any other.
   suppress key clicks.
 - It mixes two sources: scheduled timelines for prompts, and live key state for
   sidetone.
-- Target: 30 ms or less from key press to sidetone. M2 measures the backend
-  latency and M4 measures key-to-sidetone.
+- Target: 30 ms or less from key press to sidetone. On the Linux development
+  machine (PipeWire) the output side measures 10.7 ms; M4 measures
+  key-to-sidetone.
 
 | platform | backend | linkage |
 |---|---|---|
@@ -154,9 +155,8 @@ internal/timing/       PARIS and Farnsworth timing, element timelines
 internal/koch/         course order, level, promotion rule
 internal/drill/        drill engine: prompt selection, scoring, response time
 internal/keyer/        straight key decoder, iambic and tap keyers
-internal/audio/        synthesizer and backend interface
-internal/audio/pulse/  Linux backend
-internal/audio/oto/    Windows and macOS backend
+internal/audio/        synthesizer
+internal/audio/output/ platform output: pulse on Linux, oto on Windows and macOS
 internal/content/      embedded word lists, Q-codes, abbreviations, phrases
 internal/store/        settings and progress under os.UserConfigDir
 internal/tui/          terminal frontend
@@ -173,7 +173,7 @@ timers into engine calls and render what the engine returns.
 | `make ci` | fmt-check, test, lint, build, static-check, vuln |
 | `make fmt-check`, `make fmt` | `gofmt -d`, `gofmt -w` |
 | `make test` | `github.com/rakyll/gotest` v0.0.7 |
-| `make lint` | golangci-lint v2.15.0: errcheck, errorlint, govet, ineffassign, staticcheck, unused, gosec, modernize, testifylint |
+| `make lint` | golangci-lint v2.15.0, installed to `bin/`, once each with GOOS linux, darwin and windows: errcheck, errorlint, govet, ineffassign, staticcheck, unused, gosec, modernize, testifylint |
 | `make vuln` | govulncheck v1.3.0 |
 | `make build` | `go build ./...` |
 | `make dist` | `CGO_ENABLED=0` binaries for linux, darwin and windows on amd64 and arm64, written to `dist/` |
@@ -227,14 +227,14 @@ AR (+), AS (&), BT (=) and KN ((). `internal/timing` passes the PARIS checks at
 eight speed pairs from 5 to 35 WPM. Changing K's pattern or the formula's 37.2
 constant fails the tests.
 
-### Milestone 2: Audio
+### Milestone 2: Audio ✓
 
 **Goal:** clean, clickless tone from a static binary.
 
 **Deliverables:**
 - Synthesizer with raised-cosine shaping and timeline playback
 - Pulse backend for Linux, oto backend for Windows and macOS
-- `morse play [--wpm N] [--fwpm N] [--tone HZ] TEXT`
+- `morse play [-wpm N] [-fwpm N] [-tone HZ] [-volume V] [-latency D] [-v] TEXT`
 
 **Done when:**
 - Synthesizer tests confirm sample counts against the timeline at 48 kHz and
@@ -244,6 +244,21 @@ constant fails the tests.
 - Backend latency is measured and recorded here.
 - Windows and macOS binaries build; a run on real hardware is recorded when
   one is available.
+
+**Result:** measured on the Linux development machine (PipeWire, built-in
+audio) by recording the default sink's monitor while the static binary played:
+
+- `CQ CQ DE` at 20 WPM: all 20 marks and every gap land within 0.1 ms of the
+  timeline, and the first mark arrives complete after the 100 ms lead-in. The
+  peak amplitude measures the requested 0.25.
+- Output latency, as `morse play -v` reports it from the PulseAudio latency
+  query: 10.7 ms for a 5 or 10 ms request, 17.7 ms for 20 ms (the default),
+  32.7 ms for 40 ms. At each setting, `PARIS PARIS` at 30 WPM came through
+  with all 28 marks within 0.5 ms of length.
+- The synthesizer tests bound every sample-to-sample step by the sine's slope
+  plus the steepest ramp step, including after `Stop` cuts a mark short.
+- Windows and macOS binaries build and lint clean. Neither has run on real
+  hardware yet.
 
 ### Milestone 3: Koch listening and reading drills
 
