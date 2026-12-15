@@ -67,6 +67,7 @@ var menuItems = []menuItem{
 	{"l", presentListen, "Listen", []materialChoice{
 		{drill.Characters, "hear a character, press its key"},
 		{drill.Groups, "hear groups of five characters, type them"},
+		{drill.Words, "hear a word, type it"},
 	}},
 	{"r", presentPattern, "Read", []materialChoice{{drill.Characters, "see a character's pattern, press its key"}}},
 	{"f", presentFlash, "Flash", []materialChoice{{drill.Characters, "watch a lamp key a character, press its key"}}},
@@ -159,7 +160,30 @@ func (m *menu) cycle(forward bool) {
 	}
 }
 
+// characterLevel returns the level of item's character course: the level a
+// new course starts at when the file has none.
+func (m *menu) characterLevel(item menuItem) int {
+	r := m.cfg.Progress.Find(drill.Course{Kind: item.present.kind(), Material: drill.Characters})
+	if r == nil {
+		return koch.StartLevel
+	}
+	return r.Course.Level
+}
+
+// opens returns the level of item's character course at which mat opens, and
+// whether that course has reached it. A material that is always open returns
+// level 0.
+func (m *menu) opens(item menuItem, mat drill.Material) (level int, open bool) {
+	level = mat.Opens(koch.LCWO)
+	return level, level == 0 || m.characterLevel(item) >= level
+}
+
 func (m *menu) start(item menuItem) (screen, tea.Cmd) {
+	material := item.materials[m.choice(item)].material
+	if level, open := m.opens(item, material); !open {
+		m.notice = fmt.Sprintf("%s open when %s characters reach level %d.", material.Label(), item.name, level)
+		return m, nil
+	}
 	if item.present == presentListen && m.cfg.Sound == nil {
 		m.notice = fmt.Sprintf("Listen needs audio: %v", m.cfg.SoundError)
 		return m, nil
@@ -168,7 +192,7 @@ func (m *menu) start(item menuItem) (screen, tea.Cmd) {
 		m.notice = fmt.Sprintf("The %s needs audio to time its elements: %v", k.Label(), m.cfg.SoundError)
 		return m, nil
 	}
-	d, err := newDrill(m.cfg, item.present, item.materials[m.choice(item)].material)
+	d, err := newDrill(m.cfg, item.present, material)
 	if err != nil {
 		m.notice = err.Error()
 		return m, nil
@@ -185,9 +209,10 @@ func (m *menu) view() string {
 			cursor = titleStyle.Render("> ")
 		}
 		c := item.materials[m.choice(item)]
-		rec := m.cfg.Progress.Find(drill.Course{Kind: item.present.kind(), Material: c.material})
+		course := drill.Course{Kind: item.present.kind(), Material: c.material}
+		rec := m.cfg.Progress.Find(course)
 		if rec == nil {
-			rec = drill.NewRecord(koch.LCWO)
+			rec = drill.NewCourseRecord(course, koch.LCWO)
 		}
 		left, right := " ", " "
 		if i == m.selected && len(item.materials) > 1 {
@@ -195,9 +220,15 @@ func (m *menu) view() string {
 		}
 		label := c.material.Label()
 		pad := strings.Repeat(" ", max(0, materialWidth-len(label)))
+		about, progress := c.about, progressLine(rec.Course)
+		if level, open := m.opens(item, c.material); !open {
+			label = dimStyle.Render(label)
+			about = fmt.Sprintf("opens at %s level %d", item.name, level)
+			progress = fmt.Sprintf("locked until characters reach level %d (now %d)", level, m.characterLevel(item))
+		}
 		line := fmt.Sprintf("%s%s  %-7s %s %s %s%s  %s", cursor, keyStyle.Render(strings.ToUpper(item.key)), item.name,
-			left, label, right, pad, dimStyle.Render(c.about))
-		rows = append(rows, line, "      "+dimStyle.Render(progressLine(rec.Course)))
+			left, label, right, pad, dimStyle.Render(about))
+		rows = append(rows, line, "      "+dimStyle.Render(progress))
 		if item.present == presentSend {
 			for _, l := range keyerLines(m.cfg) {
 				rows = append(rows, "      "+l)

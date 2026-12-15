@@ -241,7 +241,9 @@ func TestSettingsResetOneListenMaterial(t *testing.T) {
 	assert.Contains(t, h.view(), "Reset listen progress  ‹ All ›")
 
 	h.press("left")
-	assert.Contains(t, h.view(), "‹ Groups ›", "left wraps around")
+	assert.Contains(t, h.view(), "‹ Words ›", "left wraps around")
+	h.press("left")
+	assert.Contains(t, h.view(), "‹ Groups ›")
 	h.press("enter")
 	assert.Contains(t, h.view(), "Reset listen groups progress? Y resets")
 	h.press("y")
@@ -250,6 +252,8 @@ func TestSettingsResetOneListenMaterial(t *testing.T) {
 	assert.Contains(t, h.view(), "Listen groups progress reset.")
 	assert.Equal(t, 1, h.saves)
 
+	h.press("right")
+	assert.Contains(t, h.view(), "‹ Words ›")
 	h.press("right")
 	assert.Contains(t, h.view(), "‹ All ›")
 	h.press("right")

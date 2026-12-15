@@ -424,10 +424,54 @@ func TestMenuCyclesAndSavesListenMaterial(t *testing.T) {
 	assert.Contains(t, view, "Read      Characters    see a character's pattern")
 
 	h.press("right")
+	assert.Equal(t, drill.Words, h.cfg.Settings.Materials.Listen)
+	h.press("right")
 	assert.Equal(t, drill.Characters, h.cfg.Settings.Materials.Listen, "right wraps around")
 	h.press("left")
-	assert.Equal(t, drill.Groups, h.cfg.Settings.Materials.Listen)
-	assert.Len(t, saved, 3)
+	assert.Equal(t, drill.Words, h.cfg.Settings.Materials.Listen)
+	assert.Len(t, saved, 4)
+}
+
+var listenWords = drill.Course{Kind: drill.Listen, Material: drill.Words}
+
+func TestMenuLocksWordsBelowTheirLevel(t *testing.T) {
+	h := newHarness(t, seen(7, drill.Listen))
+	h.press("right")
+	h.press("right")
+	view := ansi.Strip(h.app.View().Content)
+	assert.Contains(t, view, "Listen  ‹ Words ›       opens at Listen level 8")
+	assert.Contains(t, view, "locked until characters reach level 8 (now 7)")
+
+	h.press("l")
+
+	_, ok := h.app.current.(*menu)
+	assert.True(t, ok, "the menu stays open")
+	assert.Contains(t, h.app.View().Content, "Words open when Listen characters reach level 8.")
+	assert.Nil(t, h.cfg.Progress.Find(listenWords))
+}
+
+func TestMenuLocksWordsWithoutACharacterCourse(t *testing.T) {
+	h := newHarness(t, nil)
+	h.cfg.Settings.Materials.Listen = drill.Words
+
+	h.press("l")
+
+	assert.Contains(t, ansi.Strip(h.app.View().Content), "locked until characters reach level 8 (now 2)")
+	assert.Empty(t, h.cfg.Progress.Modes)
+}
+
+func TestMenuOpensWordsAtTheirLevel(t *testing.T) {
+	h := newHarness(t, seen(8, drill.Listen))
+	h.cfg.Settings.Materials.Listen = drill.Words
+	view := ansi.Strip(h.app.View().Content)
+	assert.Contains(t, view, "Listen  ‹ Words ›       hear a word, type it")
+	assert.Contains(t, view, "level 8 of 26")
+
+	h.press("l")
+
+	d := h.drill()
+	assert.Equal(t, drill.Words, d.material)
+	assert.Equal(t, koch.Progress{Order: "KMURESNAPTLWIJZFOYVGQHBCDX", Level: 8}, d.session.Course())
 }
 
 func TestMenuRowWithOneMaterialIgnoresLeftAndRight(t *testing.T) {
