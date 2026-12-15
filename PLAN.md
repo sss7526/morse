@@ -28,23 +28,32 @@ Three modes share one content source:
 | read | the program shows the character's code | the learner presses its key |
 | send | the program shows a character | the learner keys it in Morse |
 
-Group copy (milestone 5) plays five-character groups in the listen course.
+Group copy (milestone 5) plays five-character groups by ear.
 
 ### Materials
 
-Each skill plays one of several materials, chosen on the menu (milestone 6).
-Characters and groups draw from the skill's unlocked characters, and each
-character answered counts toward the skill's Koch course.
+Each skill plays one of several materials, chosen on the menu (milestone 6),
+and each material in a skill is a Koch course of its own (milestone 7). A
+material's course follows the Koch order with the 90% rule over 50 answers:
+at level N it uses only the first N characters of the order. Answers in one
+material never count toward another. Copying a stream of groups tests more
+than recognizing one character at a time, and a word list cannot be steered
+toward the newest and weakest characters the way the character and group
+drills are, so mixing their answers into one window would move the 90% bar
+with how a learner splits their time. A learner who finishes the character
+course and then opens groups starts groups at K and M, not at 41 possible
+characters.
 
-Later materials (words, callsigns, Q-codes and abbreviations, phrases) also
-use only the skill's unlocked characters, so each grows as the course does.
-They do not count toward unlocking characters. The character and group drills
-draw the newest and weakest characters more often, which keeps the 90% rule a
-test of the whole set; a word list cannot be steered that way, and familiar
-words are easier to copy than random characters. Each later material climbs a
-ladder of its own instead, from short and common items to long and rare ones,
-moving up on its own accuracy. A learner who opens a material after finishing
-the character course still starts at the bottom of its ladder.
+A material's course introduces each new character as its skill does, except
+a character that the same skill's character course has already introduced.
+
+Words and callsigns follow the same model. The words course uses words
+spelled only with its unlocked characters and starts at the first level that
+spells enough of them to drill; the callsigns course starts at the first
+level that includes a digit. A material whose course starts above level 2
+stays locked on the menu until the same skill's character course reaches its
+start level, so its first lesson holds only characters the learner has met
+one at a time.
 
 Content sources, in build order: Koch characters, five-character groups of
 learned characters, words made only of learned characters, callsigns, Q-codes
@@ -54,8 +63,9 @@ and abbreviations, prosigns, QSO phrases.
 
 - The course starts with K and M and adds one character when accuracy over the
   last 50 answers at the current level reaches 90%. The window carries across
-  sessions. Each mode keeps its own course: listening, reading and sending are
-  separate skills.
+  sessions. Each skill keeps its own course: listening, reading and sending
+  are separate skills. Within a skill, each material keeps its own course
+  (see Materials).
 - Character speed stays fixed (default 20 WPM). Farnsworth spacing lowers the
   effective speed when the learner sets one.
 - The default order follows LCWO:
@@ -93,7 +103,7 @@ and abbreviations, prosigns, QSO phrases.
   are never answers: Esc pauses, Tab replays the prompt. While paused, Enter
   resumes and Esc ends the session on its results screen. Group copy
   (milestone 5) adds Enter or Space to submit and Backspace to correct, and
-  word copy (milestone 7) uses the same keys.
+  word copy (milestone 8) uses the same keys.
 - After a wrong answer the screen shows the correct character. Listen mode then
   plays the expected code followed by the code of the key pressed, so the
   learner hears both; the read modes show both patterns.
@@ -223,11 +233,14 @@ tone or volume change plays a sample of the new tone. Binding rows take the
 next key pressed, and the program refuses Esc, Tab, Enter, Ctrl+C and a dit
 key equal to the dah key.
 
-Progress resets by course: listen, read (which Read and Flash share), send, or
-all. The settings screen has a row for each, confirmed with Y.
-`morse reset [MODE...]` does the same from the command line, asks before
-clearing, and takes `-y` to skip the question. Resetting send also clears the
-saved straight key dit length. A reset leaves the settings alone.
+Progress resets by skill: listen, read (which Read and Flash share), send, or
+all, and within a skill by material. The settings screen has a row for each
+skill, confirmed with Y; left and right on a row choose all of the skill's
+courses or one material's. `morse reset [MODE...]` does the same from the
+command line, where a mode is a skill alone or a skill and material such as
+`listen:groups`. It asks before clearing, and takes `-y` to skip the
+question. Resetting send's characters also clears the saved straight key dit
+length. A reset leaves the settings alone.
 
 ## Frontend
 
@@ -255,7 +268,7 @@ internal/tui/          terminal frontend
 internal/cmd/linkcheck binary inspection for make static-check and release builds
 ```
 
-Milestone 7 adds `internal/content/` for the embedded word lists, Q-codes,
+Milestone 8 adds `internal/content/` for the embedded word lists, Q-codes,
 abbreviations and phrases.
 
 The drill engine and the decoder take timestamps as input and never read the
@@ -480,20 +493,17 @@ Group copy plays groups of five characters drawn from the unlocked set. The
 learner types each group while it plays, and each character in the group
 counts as one answer.
 
-**Course.** Group copy shares the listen course, as Flash shares Read's. Both
-train copying by ear, so a learner at level 20 in Listen starts groups at
-level 20, and resetting listen progress resets both. Each sent character adds
-one answer to the course window: ten groups fill the 50-answer window, and the
-90% rule promotes as it does in Listen. A character unlocked partway through a
-group joins from the next group, after its introduction, which plays it three
-times as Listen does.
+**Course.** Groups keep a Koch course of their own (milestone 7). Each sent
+character adds one answer to its window: ten groups fill the 50-answer
+window, and the 90% rule promotes as it does in Listen. A character unlocked
+partway through a group joins from the next group, after its introduction.
 
-Group answers update each character's accuracy and leave its response time
-alone. A character typed during a group trails its sound by the learner's
-copy-behind delay, which a single-character response does not include, and the
-Listen drill weights its prompts by those response times.
+Group answers record each character's accuracy and no response time. A
+character typed during a group trails its sound by the learner's copy-behind
+delay, which a single-character response does not include.
 
-**Groups.** The drill draws each character of a group with the Listen weights:
+**Groups.** The drill draws each character of a group with the weights that
+single characters use:
 missed and slow characters come up more often, and the newest character keeps
 its extra weight. No character comes up three times in a row, inside a group
 or across two groups. A session holds the fewest groups that reach the answers
@@ -562,7 +572,7 @@ mean response time, which group copy does not measure.
   tie-break.
 - Session tests show that every group character comes from the unlocked set,
   that no character comes up three times in a row across a group boundary,
-  that each sent character records one answer in the listen course and leaves
+  that each sent character records one answer in the groups course and leaves
   response times unchanged, that a character unlocked mid-group gets its
   introduction before the next group, and that a 50-answer session runs ten
   groups.
@@ -586,8 +596,8 @@ mean response time, which group copy does not measure.
 - In a pseudo-terminal, the binary ran a two-group session at 20 WPM with
   Farnsworth 10 WPM. `KMKMK` typed for `MMKMK` scored 4 of 5, an empty answer
   scored 5 misses, the results screen read "10 answers, 4 correct (40%)" and
-  "2 groups, 0 copied without an error", and the progress file held 10
-  answers in the listen course.
+  "2 groups, 0 copied without an error", and the progress file held the 10
+  group answers.
 - A group session ran by hand from menu to results.
 
 ### Milestone 6: Skills and materials ✓
@@ -624,11 +634,9 @@ takes one key.
   once.
 - The drill header and the results title add the material when it is not
   characters: `Listen · Groups`.
-- The listen course's reset row reads "Reset listen progress", and `morse reset`
-  takes `listen` for it.
-- A later material that needs more characters than the course has unlocked
-  will show in the cycle, dimmed, with what it needs, and will not start.
-  Milestone 7 adds the first such material.
+- A material that is locked (see Materials) will show in the cycle, dimmed,
+  with what it needs, and will not start. Milestone 8 adds the first such
+  material.
 
 **Deliverables:**
 - Material selector on the menu, saved in `settings.json`
@@ -658,15 +666,54 @@ takes one key.
   Listen row.
 - A Listen groups session ran by hand from the menu.
 
-### After milestone 6
+### Milestone 7: A course per material
 
-7. Content: words, callsigns, Q-codes, abbreviations, prosigns, phrases, each
-   a material on the skills it suits, with its own ladder; groups for Send and
+**Goal:** each material keeps its own Koch course, so finishing one material
+never opens another at full difficulty.
+
+- `progress.json` keys each course by skill and material: `listen` for
+  Listen's characters, and `listen:groups` for its groups. A key without a
+  material names the character course, so v0.1.0 files load unchanged. An
+  unknown key is an error.
+- Groups keep their own level, window and per-character accuracy. A group
+  answer counts in the groups course only, and a single-character answer in
+  the character course only.
+- The groups course introduces each new character by playing it three times,
+  unless Listen's character course has answers for it.
+- The progress line under each menu row shows the course of the row's
+  material and follows left and right.
+- The settings screen's listen reset row takes left and right to choose All,
+  Characters or Groups. `morse reset listen` clears every Listen course, and
+  `morse reset listen:groups` or `listen:characters` clears one.
+
+**Deliverables:**
+- Course keys in `internal/drill` and `internal/store`
+- Groups on their own course, with introductions skipped for characters the
+  character course introduced
+- Menu progress line, settings reset row and `morse reset` by material
+- README and PLAN updates
+
+**Done when:**
+- Store tests cover course keys: a v0.1.0 file, a round trip with a groups
+  course, an unknown key rejected, and resets of one course, of a skill, and
+  of everything.
+- Session tests show introductions skipped for characters another record
+  knows, at the start and at an unlock.
+- TUI tests show a group answer leaving the character course alone, the
+  groups course starting at level 2 with a character course at level 10, the
+  menu line following the material, and the reset row's choices.
+- `morse reset` tests cover a skill, a skill and material, and an unknown
+  material.
+
+### After milestone 7
+
+8. Content: words, callsigns, Q-codes, abbreviations, prosigns, phrases, each
+   a material on the skills it suits with its own course; groups for Send and
    Flash.
-8. Progress and statistics: per-character accuracy and response-time history.
-9. Hardware keying through serial port control lines, given a cgo-free serial
-   library on all three platforms.
-10. A pure Go ALSA backend.
+9. Progress and statistics: per-character accuracy and response-time history.
+10. Hardware keying through serial port control lines, given a cgo-free serial
+    library on all three platforms.
+11. A pure Go ALSA backend.
 
 ## Open decisions
 
