@@ -1,118 +1,151 @@
 # morse
 
 A Morse code trainer for the terminal, built on the Koch method. It drills
-listening, reading and sending one character at a time. For sending, the
-keyboard serves as a straight key or a paddle. Each platform gets one Go binary built
-with `CGO_ENABLED=0`; the Linux binaries are statically linked.
+copying by ear, reading code, and sending with your keyboard as a straight key
+or a paddle.
+
+## How it teaches
+
+The Koch method plays every character at full speed from the first lesson, so
+you learn each one as a single sound at the speed you will hear on the air.
+You start with two characters, K and M. When you answer 90% of your last 50
+correctly, the next character joins, in the same order LCWO.net uses.
+Characters you miss or answer slowly come up more often.
 
 ## Install
 
-Building needs Go 1.27.5 or later.
+You need Go 1.27.5 or later, from <https://go.dev/dl/>.
+
+With Go alone:
 
 ```
-make install    # installs morse to GOBIN, or GOPATH/bin when GOBIN is unset
-make dist       # writes binaries for Linux, macOS and Windows on amd64 and arm64 to dist/
+go install github.com/sss7526/morse/cmd/morse@latest
 ```
 
-On Linux, `morse` plays sound through PulseAudio, or through PipeWire with
-pipewire-pulse. The Windows and macOS binaries build, but have not run on real
-hardware.
+Or from a clone, with git and make:
+
+```
+git clone https://github.com/sss7526/morse.git
+cd morse
+make install
+```
+
+Both put `morse` in Go's bin folder: `~/go/bin` on Linux and macOS,
+`%USERPROFILE%\go\bin` on Windows, or the folder named by `GOBIN` if you set
+it. If your shell answers `morse: command not found`, add the folder to your
+PATH, and add the same line to `~/.bashrc` or `~/.zshrc` to keep it:
+
+```
+export PATH="$PATH:$(go env GOPATH)/bin"
+```
+
+On Linux, sound plays through PulseAudio, or through PipeWire with its
+PulseAudio support (pipewire-pulse), which most desktop distributions run.
+morse is tested on Linux. The macOS and Windows versions build, but have not
+been tried on real hardware yet.
 
 ## Drills
 
-`morse` opens the menu.
+Run `morse` to open the menu, then press a letter to start a drill:
 
-| key | drill | the learner |
+| key | drill | you |
 |---|---|---|
-| L | Listen | hears a character and presses its key |
-| R | Read | sees a character's pattern (`-.-`) and presses its key |
-| F | Flash | watches a lamp key a character and presses its key |
-| S | Send | sees a character and keys it in Morse |
+| L | Listen | hear a character and type it |
+| R | Read | see its dot-dash pattern and type the character |
+| F | Flash | watch a lamp blink the character and type it |
+| S | Send | see a character and key it in Morse |
 
-O opens the settings and Q quits.
+O opens the settings, and Q quits. Ctrl+C quits from anywhere.
 
-Each course starts with K and M and adds the next character, in LCWO's order,
-when accuracy over the last 50 answers reaches 90%. Listen, Read and Send keep
-separate courses, and Flash shares Read's. A drill introduces each new
-character before asking for it. Progress saves after every answer.
+Listen, Read and Send each keep their own course, since copying, reading and
+sending are separate skills. Flash shares Read's course. A drill introduces
+each new character before asking for it: Listen plays it three times, Read and
+Flash show its pattern, and Send shows the pattern and plays it once.
 
-During a drill, Esc pauses; Enter then resumes and Esc ends the session on its
-results screen. Tab replays the prompt in Listen, Read and Flash. After a
-wrong answer the drill shows the correct character, and Listen plays its code
-and then the code of the key pressed. After every Send answer the drill draws
-the character's code above what was keyed, on one time scale, and after a
-wrong one it plays the code.
+During a drill:
 
-## Keying
+- Esc pauses. Enter or Space resumes, and Esc again ends the session.
+- Tab replays the prompt in Listen, Read and Flash.
+- A wrong answer shows the right character. Listen then plays the right code
+  and the code of the key you pressed, so you hear both.
+
+Each session ends on a summary: your accuracy, your mean response time, a bar
+for each character, and any character you unlocked. Progress saves after every
+answer, so you can quit at any time.
+
+## Sending
+
+The Send drill reads your keying from the keyboard. Choose a keyer in the
+settings:
 
 | keyer | default keys | how it keys |
 |---|---|---|
-| straight key | Space | The key sounds while held. A press of two dits or more is a dah. |
-| iambic A, iambic B | `[` dit, `]` dah | Holding a paddle repeats its element, holding both alternates them, and a tap during an element is sent next. Releasing both paddles during an element ends the sequence after it in mode A, and adds one element of the other kind in mode B. |
-| tap paddle | `[` dit, `]` dah | Each press queues one element. |
+| straight key | Space | The tone sounds while you hold the key. A press of two dits or more is a dah. |
+| iambic A, iambic B | `[` dit, `]` dah | Hold a paddle to repeat its element, or squeeze both to alternate dits and dahs. A tap during an element is sent next. |
+| tap paddle | `[` dit, `]` dah | Each press sends one element. |
 
-The paddle keyers send at the character speed. In the send drill, a silence of
-three dits ends a character.
+- **Straight key:** morse learns your speed as you key and remembers it between
+  sessions, so you can send slower than the speed you copy at. Leave three dits
+  of silence to finish a character.
+- **Iambic:** when you release a squeeze, mode A finishes the element it is
+  sending and stops, and mode B adds one more element of the other kind. The
+  paddles send at the character speed.
+- After each answer the drill draws the character's correct timing above what
+  you keyed. For a straight key it also shows your speed, your dah to dit
+  ratio, and each gap in dits. A wrong answer plays the correct code.
 
-The straight key decoder follows the learner's dit length as it changes, and
-the send course saves it after each answer, so the next session starts from
-the learner's own speed. Resetting send progress clears it.
+You can bind the keys to any others in the settings, the arrow keys included.
 
-The straight key and the iambic keyers need key release events. Terminals that
-support the kitty keyboard protocol send them: kitty, foot, Ghostty, WezTerm,
-Alacritty and iTerm2. GNOME Terminal, Terminator, Tilix, Konsole and macOS
-Terminal.app do not, and there the send drill uses the tap paddle. `morse
-keytest` prints each key event the terminal sends, with its time.
+### Terminals
+
+The straight key and the iambic paddles need to know when you release a key.
+Terminals that support the kitty keyboard protocol report it: kitty, foot,
+Ghostty, WezTerm, Alacritty and iTerm2. GNOME Terminal, Terminator, Tilix,
+Konsole and macOS Terminal.app do not, and in those the Send drill uses the tap
+paddle. Run `morse keytest` to see what your terminal reports.
 
 ## Settings
 
-The settings screen changes a setting with left and right and saves it at
-once.
+Press O on the menu. Up and down choose a setting, and left and right change it
+and save it at once.
 
-| setting | default |
+| setting | default | |
+|---|---|---|
+| Character speed | 20 WPM | the speed of each character |
+| Farnsworth speed | off | lengthens the gaps between characters in `morse play` |
+| Tone | 600 Hz | |
+| Volume | 40% | |
+| Answers per session | 50 | |
+| Pause after correct | 0.5 s | the wait before the next prompt |
+| Keyer | straight key | see [Sending](#sending) |
+| Straight key, Dit paddle, Dah paddle | Space, `[`, `]` | press Enter, then the new key |
+
+Esc, Tab, Enter and Ctrl+C control the drills and cannot be bound. The bottom
+of the settings screen resets the progress of one course, or of all of them,
+after you confirm.
+
+Your settings and progress are two files, `settings.json` and `progress.json`,
+in a `morse` folder:
+
+| system | folder |
 |---|---|
-| Character speed | 20 WPM |
-| Farnsworth speed | off |
-| Tone | 600 Hz |
-| Volume | 40% |
-| Answers per session | 50 |
-| Pause after correct | 0.5 s |
-| Keyer | straight key |
-| Straight key, Dit paddle, Dah paddle | Space, `[`, `]` |
-
-A binding row takes the next key pressed after Enter. Esc, Tab, Enter and
-Ctrl+C control the drills and cannot be bound. The screen also resets the
-progress of one course, or of all of them, after confirmation.
-
-`settings.json` and `progress.json` live in a `morse` folder under the user
-config directory:
-
-| platform | folder |
-|---|---|
-| Linux | `$XDG_CONFIG_HOME/morse`, or `~/.config/morse` when `XDG_CONFIG_HOME` is unset |
+| Linux | `~/.config/morse`, or `$XDG_CONFIG_HOME/morse` if you set `XDG_CONFIG_HOME` |
 | macOS | `~/Library/Application Support/morse` |
 | Windows | `%AppData%\morse`, usually `C:\Users\NAME\AppData\Roaming\morse` |
-
-The flags of `morse train` and `morse play` override the saved settings for
-one run without changing the file. `-settings` and `-progress` name other
-files.
 
 ## Commands
 
 ```
-morse [train] [flags]      run the trainer; morse train -h lists the flags
-morse play [flags] TEXT    play TEXT in Morse; <AR> writes a prosign
-morse reset [-y] [MODE...] clear the progress of listen, read, flash, send or all
-morse keytest              print the key events the terminal sends
-morse version              print the version
+morse                    open the trainer
+morse play "CQ CQ DE"    play text in Morse at your saved speed and tone
+morse reset send         clear the send course; also listen, read, flash or all
+morse keytest            show the key events your terminal sends
+morse version            print the version
 ```
 
-## Development
-
-`make ci` runs formatting, tests, lint for Linux, macOS and Windows, the build,
-a check that no binary uses cgo and that the Linux binaries link statically,
-and govulncheck. `make help` lists every target. `PLAN.md` holds the design,
-the measurements behind it and the milestones.
+`morse play` writes prosigns as `<AR>`. `morse reset` asks before it clears
+anything, and with no course named it clears them all. Flags change a setting
+for one run without saving it: `morse train -h` and `morse play -h` list them.
 
 ## License
 
