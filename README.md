@@ -2,7 +2,8 @@
 
 A Morse code trainer for the terminal, built on the Koch method. It drills
 copying by ear, reading code, and sending with your keyboard as a straight key
-or a paddle. Copying by ear plays single characters or groups of five.
+or a paddle. Copying by ear plays single characters, groups of five, or common
+English words.
 
 ## How it teaches
 
@@ -11,8 +12,8 @@ you learn each one as a single sound at the speed you will hear on the air.
 You start with two characters, K and M. When you answer 90% of your last 50
 correctly, the next character joins, in the same order LCWO.net uses.
 Characters you miss or answer slowly come up more often. Listening, reading
-and sending each keep their own progress, and groups keep theirs apart from
-single characters.
+and sending each keep their own progress, and groups and words keep theirs
+apart from single characters.
 
 ## Install
 
@@ -92,7 +93,7 @@ Run `morse` to open the menu, then press a letter to start a drill:
 
 | key | drill | you |
 |---|---|---|
-| L | Listen | hear a character, or a group of five, and type it |
+| L | Listen | hear a character, a group of five, or a word, and type it |
 | R | Read | see its dot-dash pattern and type the character |
 | F | Flash | watch a lamp blink the character and type it |
 | S | Send | see a character and key it in Morse |
@@ -101,19 +102,20 @@ O opens the settings, and Q quits. Ctrl+C quits from anywhere.
 
 Each menu row shows its drill's material, the kind of prompt it plays. Left
 and right change the material on the highlighted row: Listen plays Characters,
-one at a time, or Groups of five. morse remembers your choice.
+one at a time, Groups of five, or Words. morse remembers your choice.
 
 Each material in Listen, Read and Send keeps its own course, since copying,
 reading and sending are separate skills, and copying a stream of groups is
-harder than copying one character at a time. Every course starts at K and M
-and unlocks characters in the same order, and answers in one course never
-count toward another. The progress line under each menu row shows the course
+harder than copying one character at a time. Character and group courses
+start at K and M, and the words course starts further in (see
+[Words](#words)). Every course unlocks characters in the same order, and
+answers in one course never count toward another. The progress line under each menu row shows the course
 of the material it plays. Flash shares Read's courses.
 
 A drill introduces each new character before asking for it: Listen plays it
 three times, Read and Flash show its pattern, and Send shows the pattern and
-plays it once. A groups course skips the introduction of a character you have
-already answered as a single character.
+plays it once. A groups or words course skips the introduction of a character
+you have already answered as a single character.
 
 During a drill:
 
@@ -124,7 +126,8 @@ During a drill:
 
 Each session ends on a summary: your accuracy, your mean response time, a bar
 for each character, and any character you unlocked. A groups session shows
-how many groups you copied without an error in place of the response time.
+how many groups you copied without an error in place of the response time,
+and a words session counts words and how many you copied right.
 Progress saves after every answer, so you can quit at any time.
 
 ### Groups
@@ -145,6 +148,24 @@ The check lines your copy up with what was sent, so a character you miss
 counts against that character alone. Copying `KMSU` for `KMRSU` scores R
 missed and the other four right. The screen then shows what was sent above
 what you typed, and a group with a mistake plays again.
+
+### Words
+
+Choose Words on the Listen row to hear common English words, one at a time:
+1,770 of the most frequent words in film and TV subtitles. The words course
+uses the 26 letters alone, in the usual order, and starts with K M U R E S N
+A, the first eight, which spell enough words to drill. H joins at level 22 of
+the words course, so THE, THAT and HAVE wait until then. The Words choice opens
+once your Listen characters reach level 8, where A joins, so a words session
+never plays a letter you have not met on its own.
+
+Type the word as you hear it. The screen shows a cursor in place of a slot per
+letter, so it does not give the word's length away. When the word has
+finished, Enter or Space checks your copy. A word counts as one answer, right
+only when you copy every letter, so the 90% bar runs over your last 50 words.
+Each letter still counts toward its own accuracy, which picks the words: a
+weak letter comes up in more of them. Tab, Esc and a missed word work as in
+groups.
 
 ## Sending
 
@@ -185,7 +206,7 @@ and save it at once.
 | setting | default | |
 |---|---|---|
 | Character speed | 20 WPM | the speed of each character |
-| Farnsworth speed | off | lengthens the gaps between characters in groups and in `morse play` |
+| Farnsworth speed | off | lengthens the gaps between characters in groups, words and `morse play` |
 | Tone | 600 Hz | |
 | Volume | 40% | |
 | Answers per session | 50 | |
@@ -196,7 +217,7 @@ and save it at once.
 Esc, Tab, Enter and Ctrl+C control the drills and cannot be bound. The bottom
 of the settings screen resets progress after you confirm: a skill's courses,
 or all of them. On the Reset listen progress row, left and right choose every
-listen course or only its characters or groups.
+listen course or only its characters, groups or words.
 
 Your settings and progress are two files, `settings.json` and `progress.json`,
 in a `morse` folder:
@@ -219,10 +240,19 @@ morse version              print the version
 ```
 
 `morse play` writes prosigns as `<AR>`. `morse reset` asks before it clears
-anything, and with nothing named it clears every course. Flags change a setting
+anything, and with nothing named it clears every course. A material is
+characters, groups or words: `morse reset listen:words` clears the words
+course alone. Flags change a setting
 for one run without saving it: `morse train -h` and `morse play -h` list them.
 
 ## License
 
 MIT. See `LICENSE`. The release downloads also hold a `licenses` folder with
 the licenses of Go and of the libraries that morse is built from.
+
+The word list comes from Hermit Dave's
+[FrequencyWords](https://github.com/hermitdave/FrequencyWords), a frequency
+list built from OpenSubtitles, and carries its license,
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+`internal/content/NOTICE`, which the downloads carry as
+`licenses/words/NOTICE`, states the list's source and how morse changed it.

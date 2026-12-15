@@ -1,6 +1,7 @@
 # Milestone 8: Words and callsigns
 
-Status: planned. No slice has started.
+Status: slice 8.1 is built and awaits a run by hand. Slices 8.2 and 8.3 have
+not started.
 
 Milestone 8 adds two materials, Words and Callsigns, to the Listen and Send
 skills, and gives Send the Groups material Listen already has. Each new
