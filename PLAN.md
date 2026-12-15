@@ -4,9 +4,8 @@ A Morse code trainer for amateur radio operators, built on the Koch method.
 Each platform gets one Go binary, built with `CGO_ENABLED=0`, with every asset
 embedded.
 
-Status: milestones 0 through 4 are done. They make up the proof of concept,
-released as v0.1.0. Milestone 5, group copy, is built and waits on a run by
-hand.
+Status: milestones 0 through 5 are done. Milestones 0 through 4 make up the
+proof of concept, released as v0.1.0. Milestone 5 adds group copy.
 
 ## Constraints
 
@@ -455,7 +454,7 @@ through a temporary file and a rename.
   2.7 ms more to the speaker. The measurement excludes the terminal emulator's
   own handling of the key.
 
-### Milestone 5: Group copy
+### Milestone 5: Group copy ✓
 
 **Goal:** copy five-character groups by ear, typed as they play, with the
 Farnsworth spacing between characters.
@@ -572,6 +571,7 @@ mean response time, which group copy does not measure.
   scored 5 misses, the results screen read "10 answers, 4 correct (40%)" and
   "2 groups, 0 copied without an error", and the progress file held 10
   answers in the listen course.
+- A group session ran by hand from menu to results.
 
 ### After milestone 5
 
