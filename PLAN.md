@@ -37,27 +37,29 @@ and each material in a skill is a Koch course of its own (milestone 7). A
 material's course follows the Koch order with the 90% rule over 50 answers:
 at level N it uses only the first N characters of the order. Answers in one
 material never count toward another. Copying a stream of groups tests more
-than recognizing one character at a time, and a word list cannot be steered
-toward the newest and weakest characters the way the character and group
-drills are, so mixing their answers into one window would move the 90% bar
-with how a learner splits their time. A learner who finishes the character
+than recognizing one character at a time, and a word is copied or missed
+whole, so mixing their answers into one window would move the 90% bar with
+how a learner splits their time. A learner who finishes the character
 course and then opens groups starts groups at K and M, not at 41 possible
 characters.
 
 A material's course introduces each new character as its skill does, except
 a character that the same skill's character course has already introduced.
 
-Words and callsigns follow the same model. The words course uses words
-spelled only with its unlocked characters and starts at the first level that
-spells enough of them to drill; the callsigns course starts at the first
-level that includes a digit. A material whose course starts above level 2
-stays locked on the menu until the same skill's character course reaches its
-start level, so its first lesson holds only characters the learner has met
-one at a time.
+Words and callsigns follow the same model, each over the characters its
+items use: the words course over the 26 letters in Koch order, the callsigns
+course over the letters, the digits and `/`. Each starts at the first level
+with enough items to drill: words at level 8 (KMURESNA), callsigns at level
+21, the first with a digit. A material opens on the menu once the same
+skill's character course has unlocked every character of its first lesson,
+words at level 8 and callsigns at level 24, so its first lesson holds only
+characters the learner has met one at a time. A word or a callsign is one
+answer, right only when copied exactly. `docs/plans/milestone-8.md` holds
+the details.
 
-Content sources, in build order: Koch characters, five-character groups of
-learned characters, words made only of learned characters, callsigns, Q-codes
-and abbreviations, prosigns, QSO phrases.
+Content sources, in build order: Koch characters, five-character groups,
+words and callsigns (milestone 8), then prosigns, Q-codes, abbreviations and
+QSO phrases (milestone 9).
 
 ### Koch progression
 
@@ -268,8 +270,8 @@ internal/tui/          terminal frontend
 internal/cmd/linkcheck binary inspection for make static-check and release builds
 ```
 
-Milestone 8 adds `internal/content/` for the embedded word lists, Q-codes,
-abbreviations and phrases.
+Milestone 8 adds `internal/content/` for the embedded word list and the
+callsign generator; milestone 9 adds Q-codes, abbreviations and phrases there.
 
 The drill engine and the decoder take timestamps as input and never read the
 clock, and a paddle keyer advances only when asked for its next element, so
@@ -725,20 +727,32 @@ never opens another at full difficulty.
   lookup, the reset scope or the key check in turn fails at least one test.
 - A groups session ran by hand on its own course.
 
-### After milestone 7
+### Milestone 8: Words and callsigns
 
-8. Content: words, callsigns, Q-codes, abbreviations, prosigns, phrases, each
-   a material on the skills it suits with its own course; groups for Send and
-   Flash.
-9. Progress and statistics: per-character accuracy and response-time history.
-10. Hardware keying through serial port control lines, given a cgo-free serial
-    library on all three platforms.
-11. A pure Go ALSA backend.
+**Goal:** Listen and Send offer Words and Callsigns, and Send offers Groups,
+each on a course of its own, with Words and Callsigns locked until the
+character course has unlocked their first lesson.
+
+`docs/plans/milestone-8.md` holds the slice plan: its decisions, the word
+list's source and measurements, the predictions still to settle, and each
+step with its tests.
+
+- 8.1 Listen words, the material model, and locked materials.
+- 8.2 Send groups and Send words, after a keying recording settles the gaps.
+- 8.3 Listen and Send callsigns.
+
+### After milestone 8
+
+9. Prosigns, Q-codes, abbreviations and QSO phrases, each a material on the
+   skills it suits with its own course; groups for Flash.
+10. Progress and statistics: per-character accuracy and response-time
+    history.
+11. Hardware keying through serial port control lines, given a cgo-free
+    serial library on all three platforms.
+12. A pure Go ALSA backend.
 
 ## Open decisions
 
-- Word list sources: each list embedded in the binary needs a license that
-  permits redistribution.
 - Paddle speed: the paddle keyers send at the character speed, which the
   listening drills share. A learner who keys slower than they copy would need
   a separate keying speed setting.
