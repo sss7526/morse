@@ -46,19 +46,25 @@ func sendDrill(t *testing.T, kind keyer.Kind, releases bool) (*harness, *drillSc
 // then lets the character gap pass and delivers the flush.
 func (h *harness) keyStraight(pattern string) {
 	h.t.Helper()
+	h.keyStraightAt(pattern, 60*ms)
+}
+
+// keyStraightAt keys pattern with exact timing for a dit of dit.
+func (h *harness) keyStraightAt(pattern string, dit time.Duration) {
+	h.t.Helper()
 	for i, e := range pattern {
 		if i > 0 {
-			h.now = h.now.Add(60 * ms)
+			h.now = h.now.Add(dit)
 		}
 		h.press("space")
-		length := 60 * ms
+		length := dit
 		if e == '-' {
-			length = 180 * ms
+			length = 3 * dit
 		}
 		h.now = h.now.Add(length)
 		h.release("space")
 	}
-	h.now = h.now.Add(200 * ms)
+	h.now = h.now.Add((sendCharGap + 1) * dit)
 	h.send(flushMsg{h.drill().token})
 }
 
@@ -118,11 +124,11 @@ func TestSendCharacterEndsOnlyAfterTheGap(t *testing.T) {
 	h.press("space")
 	h.now = h.now.Add(180 * ms)
 	h.release("space")
-	h.now = h.now.Add(100 * ms)
+	h.now = h.now.Add(170 * ms)
 	h.send(flushMsg{d.token})
-	assert.Equal(t, phasePrompt, d.phase, "100 ms is under two dits")
+	assert.Equal(t, phasePrompt, d.phase, "170 ms is under three dits")
 
-	h.now = h.now.Add(20 * ms)
+	h.now = h.now.Add(10 * ms)
 	h.send(flushMsg{d.token})
 	assert.Equal(t, phaseFeedback, d.phase)
 	assert.Equal(t, "-", d.keys.char.Pattern)
@@ -165,6 +171,27 @@ func TestSendReleaseOutsidePromptStopsSidetone(t *testing.T) {
 	require.Equal(t, phasePrompt, d.phase)
 	h.keyStraight(d.prompt.Symbol.Pattern)
 	assert.True(t, d.result.Correct, "the pause discarded the half-keyed character")
+}
+
+func TestSendStraightKeyResumesTheSavedDit(t *testing.T) {
+	progress := seen(2, drill.Send)
+	record := progress.Modes[drill.Send]
+	record.StraightDit = 100 * ms
+	h := newHarness(t, progress)
+	h.cfg.Settings.Keyer = keyer.Straight
+	h.press("s")
+	h.advance()
+	d := h.drill()
+	require.Equal(t, phasePrompt, d.phase)
+	assert.Equal(t, 100*ms, d.keys.decoder.Dit(), "the saved dit, not the 60 ms of 20 WPM")
+
+	h.keyStraightAt(d.prompt.Symbol.Pattern, 120*ms)
+
+	require.Equal(t, phaseFeedback, d.phase)
+	assert.True(t, d.result.Correct)
+	assert.Greater(t, record.StraightDit, 100*ms, "the estimate moved toward the 120 ms keyed")
+	assert.Equal(t, d.keys.decoder.Dit(), record.StraightDit)
+	assert.Equal(t, 1, h.saves, "the answer saved the new estimate")
 }
 
 func TestSendStraightKeyWithoutSound(t *testing.T) {
@@ -213,12 +240,17 @@ func TestSendTapPaddle(t *testing.T) {
 	assert.Equal(t, d.prompt.Symbol.Pattern, got)
 	assert.Equal(t, phasePrompt, d.phase)
 
-	h.now = h.now.Add(100 * ms)
+	h.now = h.now.Add(110 * ms)
+	h.send(flushMsg{d.token})
+	assert.Equal(t, phasePrompt, d.phase, "the last element's space and 110 ms are under three dits")
+
+	h.now = h.now.Add(10 * ms)
 	h.send(flushMsg{d.token})
 	require.Equal(t, phaseFeedback, d.phase)
 	assert.True(t, d.result.Correct)
 	assert.Equal(t, 250*ms, d.result.Response)
 	assert.NotContains(t, h.view(), "dah/dit", "keyer timing is exact, so no timing summary")
+	assert.Zero(t, h.cfg.Progress.Modes[drill.Send].StraightDit, "a paddle saves no straight key dit")
 }
 
 func TestSendIambicKeysOnPaddleReleases(t *testing.T) {

@@ -80,7 +80,7 @@ func newDrill(cfg *Config, present presentation) (*drillScreen, error) {
 		durations: durations,
 	}
 	if present == presentSend {
-		if d.keys, err = newKeyState(cfg.keyer(), durations); err != nil {
+		if d.keys, err = newKeyState(cfg.keyer(), durations, record); err != nil {
 			return nil, err
 		}
 	}

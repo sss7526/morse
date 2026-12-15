@@ -7,6 +7,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/timing"
 )
@@ -25,7 +26,8 @@ type (
 )
 
 // keyState is the send drill's keying: the keyer, the decoder reading it,
-// and the keys held down.
+// the keys held down, and the course record that keeps the straight key's
+// dit length between sessions.
 type keyState struct {
 	kind    keyer.Kind
 	paddle  keyer.Paddle // nil for a straight key
@@ -33,15 +35,28 @@ type keyState struct {
 	// down holds the bindings currently held, so a repeated press without a
 	// release in between counts once. It stays empty on terminals that send
 	// no releases.
-	down  map[string]bool
-	first time.Time // the current prompt's first key press
-	char  keyer.Char
+	down   map[string]bool
+	first  time.Time // the current prompt's first key press
+	char   keyer.Char
+	record *drill.Record
 }
 
-func newKeyState(kind keyer.Kind, d timing.Durations) (*keyState, error) {
-	ks := &keyState{kind: kind, down: map[string]bool{}}
+// sendCharGap is the silence, in dits, that ends a character in the send
+// drill: a full character gap. The drill asks for one character at a time,
+// so waiting a dit longer than keyer.CharGap delays the feedback by that dit
+// and keeps a learner's uneven gaps inside a character from splitting it.
+const sendCharGap = 3
+
+// newKeyState starts a straight key's decoder from the dit length record
+// saved from earlier sessions, or from the set speed when it has none.
+func newKeyState(kind keyer.Kind, d timing.Durations, record *drill.Record) (*keyState, error) {
+	ks := &keyState{kind: kind, down: map[string]bool{}, record: record}
 	if ks.kind == keyer.Straight {
-		ks.decoder = keyer.NewDecoder(d.Dit, true)
+		dit := d.Dit
+		if record.StraightDit > 0 {
+			dit = record.StraightDit
+		}
+		ks.decoder = keyer.NewDecoder(dit, sendCharGap, true)
 		return ks, nil
 	}
 	paddle, err := keyer.NewPaddle(ks.kind, d)
@@ -49,7 +64,7 @@ func newKeyState(kind keyer.Kind, d timing.Durations) (*keyState, error) {
 		return nil, err
 	}
 	ks.paddle = paddle
-	ks.decoder = keyer.NewDecoder(d.Dit, false)
+	ks.decoder = keyer.NewDecoder(d.Dit, sendCharGap, false)
 	return ks, nil
 }
 
@@ -185,6 +200,8 @@ func (d *drillScreen) keyed(c keyer.Char) (screen, tea.Cmd) {
 	ks.char = c
 	if ks.paddle != nil {
 		ks.paddle.Reset()
+	} else {
+		ks.record.StraightDit = ks.decoder.Dit()
 	}
 	d.result = &res
 	d.phase = phaseFeedback

@@ -29,6 +29,7 @@ func TestSaveAndLoadRoundTrip(t *testing.T) {
 	r.Course.Level = 5
 	r.Course.Recent = []bool{true, false, true}
 	r.Stats["K"] = &drill.CharStats{Results: []bool{true, true}, Response: 420 * time.Millisecond}
+	f.Record(drill.Send, koch.LCWO).StraightDit = 98 * time.Millisecond
 
 	require.NoError(t, Save(path, f))
 	loaded, err := Load(path)

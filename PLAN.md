@@ -80,7 +80,7 @@ characters, callsigns, Q-codes and abbreviations, prosigns, QSO phrases.
   lights its cell.
 - Reading mode has two presentations: the static pattern (`-.-`), and a timed
   flash that lights a block for each element at the set speed.
-- The send drill ends a character after a silence of two dits, scores the
+- The send drill ends a character after a silence of three dits, scores the
   decoded character, and times the response from the prompt to the first key
   press. Its feedback draws the character's code above what was sent, on one
   time scale. For a straight key it adds the speed the keyed dits imply, the
@@ -90,12 +90,22 @@ characters, callsigns, Q-codes and abbreviations, prosigns, QSO phrases.
 
 | keyer | keys | needs key release |
 |---|---|---|
-| straight key | one key; press length decides dit or dah, and a silence of two dits ends the character | yes |
+| straight key | one key; press length decides dit or dah, and a silence ends the character | yes |
 | iambic paddle | one key for dit, one for dah; Iambic A and B with element memory | yes |
 | tap paddle | one key per element; each press queues one element and the keyer sends it at the set speed | no |
 
 The straight key decoder tracks the learner's dit length with a moving average,
-so it follows the learner's speed as it changes.
+so it follows the learner's speed as it changes. A mark of two dits or more is
+a dah. The decoder ends a character after a silence its caller sets: two dits
+for a stream of characters, the midpoint between the element gap and the
+character gap, and three in the send drill, which asks for one character at a
+time. The send course saves the estimate after each answer, and the next
+send session starts its straight key decoder from it. A course with no saved
+estimate starts from the character speed. A learner who keys slower than the
+character speed then has the course's first marks read against a short dit.
+The course opens with K and M, which both start with a dah: a slow dah still
+reads as a dah against a short dit, and moves the estimate toward the
+learner's speed.
 
 Release events by input source:
 
@@ -193,8 +203,8 @@ key equal to the dah key.
 Progress resets by course: listen, read (which Read and Flash share), send, or
 all. The settings screen has a row for each, confirmed with Y.
 `morse reset [MODE...]` does the same from the command line, asks before
-clearing, and takes `-y` to skip the question. A reset leaves the settings
-alone.
+clearing, and takes `-y` to skip the question. Resetting send also clears the
+saved straight key dit length. A reset leaves the settings alone.
 
 ## Frontend
 
@@ -375,15 +385,19 @@ through a temporary file and a rename.
 
 - `internal/keyer` holds the straight key decoder, the iambic A and B keyer
   with element memory, and the tap paddle. The decoder classifies marks at two
-  dits and ends characters at two dits of silence; for a straight key it moves
-  its dit estimate a quarter of the way toward each mark.
+  dits and ends characters after a silence its caller sets; for a straight key
+  it moves its dit estimate a quarter of the way toward each mark.
 - Decoder fixtures in `internal/keyer/testdata` hold 15, 20 and 25 WPM straight
   key sequences in `morse keytest` format. A script generated them with random
   timing: marks 0.85 to 1.2 dits for a dit and 2.7 to 3.5 for a dah, element
   gaps 0.7 to 1.5 dits, character gaps 2.8 to 4.5 dits, and a 10 percent speed
   drift. Each fixture keys the whole Koch set, and the decoder reads all three
-  from a 20 WPM start. Recordings of real keying from `morse keytest` can join
-  them as further fixtures.
+  from a 20 WPM start with a two-dit character gap. A fourth fixture records
+  K M R S keyed by hand in kitty at about 12 WPM: dits 89 to 134 ms, gaps inside
+  a character 52 to 165 ms. Read as one stream from a 20 WPM start it decodes
+  correctly. Read from 20 WPM as the first character, R decodes as M then E: the
+  first dit reads as a dah, and the 165 ms gap ends the character. Started from
+  the dit estimate that decoding K and M produced, R decodes.
 - In a pseudo-terminal that answers the kitty protocol query, the static
   binary decoded 6 of 6 prompts with each of straight key, iambic A, iambic B
   and tap paddle, keyed from timed press and release sequences. In a

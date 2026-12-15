@@ -57,6 +57,9 @@ type Record struct {
 	Course koch.Progress `json:"course"`
 	// Stats is keyed by character.
 	Stats map[string]*CharStats `json:"stats"`
+	// StraightDit is the learner's dit length on a straight key, as the send
+	// drill's decoder last estimated it. Zero means no estimate yet.
+	StraightDit time.Duration `json:"straight_dit,omitempty"`
 }
 
 // NewRecord starts a record for a course in order.
@@ -64,10 +67,14 @@ func NewRecord(order string) *Record {
 	return &Record{Course: koch.NewProgress(order), Stats: map[string]*CharStats{}}
 }
 
-// Validate checks the course and that every stats key is a character.
+// Validate checks the course, that every stats key is a character, and that
+// the straight key dit is not negative.
 func (r *Record) Validate() error {
 	if err := r.Course.Validate(); err != nil {
 		return err
+	}
+	if r.StraightDit < 0 {
+		return fmt.Errorf("drill: straight key dit %v is negative", r.StraightDit)
 	}
 	for key, stats := range r.Stats {
 		if utf8.RuneCountInString(key) != 1 || stats == nil {

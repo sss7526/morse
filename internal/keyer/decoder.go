@@ -9,9 +9,10 @@ const (
 	// A mark at least dahUnits dits long is a dah: the midpoint between a
 	// dit (1) and a dah (3).
 	dahUnits = 2
-	// Silence of charGapUnits dits ends a character: the midpoint between
-	// the element gap (1) and the character gap (3).
-	charGapUnits = 2
+	// CharGap is the silence, in dits, that ends a character in a stream of
+	// characters: the midpoint between the element gap (1) and the character
+	// gap (3).
+	CharGap = 2
 	// adaptWeight is the share each mark takes in the dit estimate.
 	adaptWeight = 0.25
 	minDit      = 20 * time.Millisecond  // 60 WPM
@@ -67,20 +68,22 @@ func (c Char) mean(e Element) time.Duration {
 
 // Decoder turns key-down and key-up times into characters. It classifies a
 // mark by comparing its length with a dit estimate, and ends a character
-// after a silence of charGapUnits dits. An adaptive decoder moves the
+// after a silence of a set number of dits. An adaptive decoder moves the
 // estimate toward each mark it reads, so it follows the keyer's speed.
 type Decoder struct {
-	dit    time.Duration
-	adapt  bool
-	down   bool
-	downAt time.Time
-	lastUp time.Time
-	marks  []Mark
+	dit     time.Duration
+	charGap float64
+	adapt   bool
+	down    bool
+	downAt  time.Time
+	lastUp  time.Time
+	marks   []Mark
 }
 
-// NewDecoder returns a decoder that starts from dit.
-func NewDecoder(dit time.Duration, adapt bool) *Decoder {
-	return &Decoder{dit: min(max(dit, minDit), maxDit), adapt: adapt}
+// NewDecoder returns a decoder that starts from dit and ends a character
+// after a silence of charGap dits.
+func NewDecoder(dit time.Duration, charGap float64, adapt bool) *Decoder {
+	return &Decoder{dit: min(max(dit, minDit), maxDit), charGap: charGap, adapt: adapt}
 }
 
 // Dit returns the current dit estimate.
@@ -126,7 +129,7 @@ func (d *Decoder) Deadline() (time.Time, bool) {
 	if d.down || len(d.marks) == 0 {
 		return time.Time{}, false
 	}
-	return d.lastUp.Add(charGapUnits * d.dit), true
+	return d.lastUp.Add(time.Duration(d.charGap * float64(d.dit))), true
 }
 
 // Flush returns the current character once now reaches its deadline.

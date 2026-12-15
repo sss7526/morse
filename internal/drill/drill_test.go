@@ -309,7 +309,11 @@ func TestRecordValidate(t *testing.T) {
 
 	r = NewRecord(koch.LCWO)
 	r.Course.Level = 99
-	assert.ErrorIs(t, r.Validate(), koch.ErrProgress)
+	require.ErrorIs(t, r.Validate(), koch.ErrProgress)
+
+	r = NewRecord(koch.LCWO)
+	r.StraightDit = -time.Millisecond
+	require.Error(t, r.Validate())
 }
 
 func TestPercentAndLabel(t *testing.T) {

@@ -1,0 +1,25 @@
+# Straight key on space in kitty, keyed by hand at about 12 WPM: dits 89 to
+# 134 ms, dahs 263 to 307 ms, gaps inside a character 52 to 165 ms.
+# expect: K M R S
+   5.220  press    space
+   5.527  release  space  held 307 ms
+   5.617  press    space
+   5.715  release  space  held 98 ms
+   5.767  press    space
+   6.030  release  space  held 263 ms
+  18.630  press    space
+  18.915  release  space  held 284 ms
+  19.027  press    space
+  19.311  release  space  held 284 ms
+  21.292  press    space
+  21.427  release  space  held 134 ms
+  21.502  press    space
+  21.787  release  space  held 285 ms
+  21.952  press    space
+  22.072  release  space  held 119 ms
+  23.175  press    space
+  23.280  release  space  held 105 ms
+  23.377  press    space
+  23.467  release  space  held 89 ms
+  23.580  press    space
+  23.708  release  space  held 127 ms
