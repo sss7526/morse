@@ -7,7 +7,7 @@ with `CGO_ENABLED=0`; the Linux binaries are statically linked.
 
 ## Install
 
-Building needs Go 1.27.4 or later.
+Building needs Go 1.27.5 or later.
 
 ```
 make install    # installs morse to GOBIN, or GOPATH/bin when GOBIN is unset

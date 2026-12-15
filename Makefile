@@ -6,7 +6,7 @@ VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo deve
 LDFLAGS := -s -w -X main.version=$(VERSION)
 
 GOTEST_VERSION        := v0.0.7
-GOLANGCI_LINT_VERSION := v2.15.0
+GOLANGCI_LINT_VERSION := v2.16.0
 GOVULNCHECK_VERSION   := v1.11.0
 
 GOLANGCI_LINT_FLAGS := run --verbose --color always \
@@ -14,8 +14,10 @@ GOLANGCI_LINT_FLAGS := run --verbose --color always \
 	--timeout=5m
 
 # lint installs golangci-lint here instead of using go run: go run would build
-# the linter itself for the GOOS being linted.
-GOLANGCI_LINT := bin/golangci-lint-$(GOLANGCI_LINT_VERSION)
+# the linter itself for the GOOS being linted. The name carries the Go version,
+# so a Go upgrade rebuilds the linter: golangci-lint refuses a module whose go
+# line names a newer Go language version than the Go that built it.
+GOLANGCI_LINT := bin/golangci-lint-$(GOLANGCI_LINT_VERSION)-$(shell go env GOVERSION)
 
 LINT_GOOS := linux darwin windows
 

@@ -248,7 +248,7 @@ timers into engine calls and render what the engine returns.
 | `make ci` | fmt-check, test, lint, build, static-check, vuln |
 | `make fmt-check`, `make fmt` | `gofmt -d`, `gofmt -w` |
 | `make test` | `github.com/rakyll/gotest` v0.0.7 |
-| `make lint` | golangci-lint v2.15.0, installed to `bin/`, once each with GOOS linux, darwin and windows: errcheck, errorlint, govet, ineffassign, staticcheck, unused, gosec, modernize, testifylint |
+| `make lint` | golangci-lint v2.16.0, installed to `bin/` and rebuilt for each Go version, once each with GOOS linux, darwin and windows: errcheck, errorlint, govet, ineffassign, staticcheck, unused, gosec, modernize, testifylint |
 | `make vuln` | govulncheck v1.11.0 |
 | `make build` | `go build ./...` |
 | `make dist` | `CGO_ENABLED=0` binaries for linux, darwin and windows on amd64 and arm64, written to `dist/` |
