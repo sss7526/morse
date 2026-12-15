@@ -263,7 +263,8 @@ cmd/morse/             entry point and subcommands
 internal/code/         character table, prosigns, text to elements
 internal/timing/       PARIS and Farnsworth timing, element timelines
 internal/koch/         course order, level, promotion rule
-internal/drill/        drill engine: prompt selection, scoring, response time, group alignment
+internal/drill/        drill engine: prompt selection, scoring, response time, item alignment
+internal/content/      embedded word list
 internal/keyer/        straight key decoder, iambic and tap keyers
 internal/audio/        synthesizer
 internal/audio/output/ platform output: pulse on Linux, oto on Windows and macOS
@@ -272,8 +273,8 @@ internal/tui/          terminal frontend
 internal/cmd/linkcheck binary inspection for make static-check and release builds
 ```
 
-Milestone 8 adds `internal/content/` for the embedded word list and the
-callsign generator; milestone 9 adds Q-codes, abbreviations and phrases there.
+Slice 8.3 adds the callsign generator to `internal/content/`, and milestone 9
+adds Q-codes, abbreviations and phrases there.
 
 The drill engine and the decoder take timestamps as input and never read the
 clock, and a paddle keyer advances only when asked for its next element, so
@@ -724,7 +725,7 @@ never opens another at full difficulty.
   reset Listen's groups, characters or both from the settings row, whose
   choice returns to All when the cursor leaves it.
 - `morse reset` tests clear `listen:groups`, `listen:characters` and
-  `flash:characters`, and reject `listen:words`.
+  `flash:characters`, and reject an unknown material.
 - Breaking the separate record, the skipped introductions, the menu's course
   lookup, the reset scope or the key check in turn fails at least one test.
 - A groups session ran by hand on its own course.

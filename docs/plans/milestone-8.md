@@ -223,7 +223,7 @@ Add `internal/content/` with the list, its notice and the code that reads it.
 
    ```go
    // Package content holds the items the word-like materials play: an
-   // embedded word list and a callsign generator.
+   // embedded word list.
    package content
 
    // MinWords is the fewest words a level must spell for the words course to
@@ -405,8 +405,11 @@ A rename and a counting change; group copy behaves as before.
    - `TestParseMaterial`: accepts words; rejects callsigns until slice 8.3.
    - `TestWordSessionDrawsSpellableWords`: 200 items at level 8 use only
      `KMURESNA` and come from the list.
-   - `TestWordSessionNeverRepeatsAnItem`: no two consecutive items are equal
-     over 200 draws at level 10.
+   - `TestWordSessionRarelyRepeatsAnItem`: at level 15 with a weak Z, whose
+     two words (REALIZE, SIZE) the draw then favors, 2,000 items hold fewer
+     than 20 repeats. One draw per item gives about 100; the redraw gives
+     about 2. At level 10 the pools are large enough that 200 items never
+     repeat with or without the redraw.
    - `TestWordAnswerCountsOneAnswer`: a right copy adds one true to
      `Course.Recent`; a wrong one adds one false; `Score` counts one each.
    - `TestWordAnswerUpdatesLetterAccuracy`: copying MAKE as MAKS adds a true
@@ -434,7 +437,9 @@ A rename and a counting change; group copy behaves as before.
 2. Add `func (m *menu) opens(item menuItem, mat drill.Material) (level int,
    open bool)`: `level` is `mat.Opens(koch.LCWO)`; `open` is true when
    `level` is 0 or the skill's character course (found with
-   `Progress.Find`, level 0 when absent) has reached it.
+   `Progress.Find`) has reached it. A skill with no character course counts
+   as level `koch.StartLevel`, the level a new course starts at, and the
+   locked row reads `(now 2)`.
 3. View: a locked choice renders its label with `dimStyle`, its description
    as `opens at Listen level 8`, and its progress line as
    `locked until characters reach level 8 (now 3)`. An open choice with no
@@ -685,6 +690,8 @@ the step 8.2.0 spacing.
      letter, Q, and `/`), `TestCallsignSuffixNeverStartsWithQ`.
    - `TestCallsignsStart`: 21 over the callsign order.
    - `TestCallsignsWithNoDigit`: "".
+
+5. Extend the package comment in `words.go` to name the callsign generator.
 
 ### Step 8.3.2: The Callsigns material
 

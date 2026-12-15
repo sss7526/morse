@@ -109,8 +109,9 @@ reading and sending are separate skills, and copying a stream of groups is
 harder than copying one character at a time. Character and group courses
 start at K and M, and the words course starts further in (see
 [Words](#words)). Every course unlocks characters in the same order, and
-answers in one course never count toward another. The progress line under each menu row shows the course
-of the material it plays. Flash shares Read's courses.
+answers in one course never count toward another. The progress line under
+each menu row shows the course of the material it plays. Flash shares Read's
+courses.
 
 A drill introduces each new character before asking for it: Listen plays it
 three times, Read and Flash show its pattern, and Send shows the pattern and
@@ -242,8 +243,8 @@ morse version              print the version
 `morse play` writes prosigns as `<AR>`. `morse reset` asks before it clears
 anything, and with nothing named it clears every course. A material is
 characters, groups or words: `morse reset listen:words` clears the words
-course alone. Flags change a setting
-for one run without saving it: `morse train -h` and `morse play -h` list them.
+course alone. Flags change a setting for one run without saving it:
+`morse train -h` and `morse play -h` list them.
 
 ## License
 

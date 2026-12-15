@@ -137,8 +137,8 @@ type Session struct {
 }
 
 // NewSession starts a session of length answers in course c. A course with
-// no material plays characters. Characters the record has no answers for are
-// introduced first.
+// no material plays characters. The session first introduces the characters
+// the record has no answers for.
 func NewSession(c Course, record *Record, length int, rng *rand.Rand) *Session {
 	material := c.Material
 	if material == "" {
@@ -175,7 +175,8 @@ func (s *Session) knows(r rune) bool {
 }
 
 // count records one answer toward the course. It returns the character the
-// answer unlocked, or zero, and queues that character's introduction.
+// answer unlocked, or zero, and queues that character's introduction unless
+// the record passed to Know has answers for it.
 func (s *Session) count(correct bool) rune {
 	s.answered++
 	if correct {
@@ -372,8 +373,8 @@ func weights(chars []rune, stats map[string]*CharStats, newest rune, last []rune
 // pick draws the next character to play alone or in a group.
 func (s *Session) pick() rune { return s.draw(s.last) }
 
-// favor draws the character a whole item should hold. Items do not repeat
-// characters by the rule pick follows, so no recent run blocks one.
+// favor draws the character a whole item should hold. It skips pick's rule
+// against a third repeat, which spaces out characters played one by one.
 func (s *Session) favor() rune { return s.draw(nil) }
 
 // draw chooses an unlocked character by weight, with last the characters
@@ -411,8 +412,8 @@ type Summary struct {
 	Chars        []CharSummary
 	Unlocked     []rune
 	Course       koch.Progress
-	// Items counts the items answered in a session of groups, and FullItems
-	// those copied without an error.
+	// Items counts the items answered in a session of groups or words, and
+	// FullItems those copied without an error.
 	Items     int
 	FullItems int
 }
