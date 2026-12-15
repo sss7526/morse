@@ -129,10 +129,10 @@ vuln:
 
 ##@ Module management
 
-## upgrade: upgrade dependencies to their latest versions
+## upgrade: upgrade dependencies, test dependencies included, to their latest versions
 .PHONY: upgrade
 upgrade:
-	go get -u ./...
+	go get -u -t ./...
 	go mod tidy
 
 ## tidy: run go mod tidy

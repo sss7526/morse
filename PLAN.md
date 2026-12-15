@@ -126,7 +126,7 @@ release events the terminal has not sent, and the saved choice stays for the
 next terminal that sends them. `morse keytest` prints each event the terminal delivers, with its time;
 its output format is the one the decoder test fixtures use.
 
-Bubble Tea v2.0.8 reads the Windows console in virtual terminal input mode,
+Bubble Tea v2.3.0 reads the Windows console in virtual terminal input mode,
 which passes key-down characters and drops key-up records. A Windows terminal
 therefore sends releases only if it answers the kitty protocol query. Asking
 Windows Terminal for its win32-input-mode (`CSI ? 9001 h`) would deliver key-up
