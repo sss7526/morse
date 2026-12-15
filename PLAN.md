@@ -4,7 +4,8 @@ A Morse code trainer for amateur radio operators, built on the Koch method.
 Each platform gets one Go binary, built with `CGO_ENABLED=0`, with every asset
 embedded.
 
-Status: milestones 0 through 4 are done. They make up the proof of concept.
+Status: milestones 0 through 4 are done. They make up the proof of concept,
+released as v0.1.0. Milestone 5, group copy, is next.
 
 ## Constraints
 
@@ -26,8 +27,9 @@ Three modes share one content source:
 | read | the program shows the character's code | the learner presses its key |
 | send | the program shows a character | the learner keys it in Morse |
 
-Content sources, in build order: Koch characters, words made only of learned
-characters, callsigns, Q-codes and abbreviations, prosigns, QSO phrases.
+Content sources, in build order: Koch characters, five-character groups of
+learned characters, words made only of learned characters, callsigns, Q-codes
+and abbreviations, prosigns, QSO phrases.
 
 ### Koch progression
 
@@ -70,8 +72,9 @@ characters, callsigns, Q-codes and abbreviations, prosigns, QSO phrases.
   early.
 - Every keypress during a drill goes to the drill. Controls sit on keys that
   are never answers: Esc pauses, Tab replays the prompt. While paused, Enter
-  resumes and Esc ends the session on its results screen. Group and word modes
-  (milestone 5) will add Enter to submit and Backspace to correct.
+  resumes and Esc ends the session on its results screen. Group copy
+  (milestone 5) adds Enter or Space to submit and Backspace to correct, and
+  word copy (milestone 6) uses the same keys.
 - After a wrong answer the screen shows the correct character. Listen mode then
   plays the expected code followed by the code of the key pressed, so the
   learner hears both; the read modes show both patterns.
@@ -233,7 +236,7 @@ internal/tui/          terminal frontend
 internal/cmd/linkcheck binary inspection for make static-check and release builds
 ```
 
-Milestone 5 adds `internal/content/` for the embedded word lists, Q-codes,
+Milestone 6 adds `internal/content/` for the embedded word lists, Q-codes,
 abbreviations and phrases.
 
 The drill engine and the decoder take timestamps as input and never read the
@@ -449,14 +452,115 @@ through a temporary file and a rename.
   2.7 ms more to the speaker. The measurement excludes the terminal emulator's
   own handling of the key.
 
-### After the proof of concept
+### Milestone 5: Group copy
 
-5. Content: words, callsigns, Q-codes, abbreviations, prosigns, phrases; group
-   copy (five-character groups typed during playback); word and phrase copy.
-6. Progress and statistics: per-character accuracy and response-time history.
-7. Hardware keying through serial port control lines, given a cgo-free serial
+**Goal:** copy five-character groups by ear, typed as they play, with the
+Farnsworth spacing between characters.
+
+Group copy plays groups of five characters drawn from the unlocked set. The
+learner types each group while it plays, and each character in the group
+counts as one answer.
+
+**Course.** Group copy shares the listen course, as Flash shares Read's. Both
+train copying by ear, so a learner at level 20 in Listen starts groups at
+level 20, and resetting listen progress resets both. Each sent character adds
+one answer to the course window: ten groups fill the 50-answer window, and the
+90% rule promotes as it does in Listen. A character unlocked partway through a
+group joins from the next group, after its introduction, which plays it three
+times as Listen does.
+
+Group answers update each character's accuracy and leave its response time
+alone. A character typed during a group trails its sound by the learner's
+copy-behind delay, which a single-character response does not include, and the
+Listen drill weights its prompts by those response times.
+
+**Groups.** The drill draws each character of a group with the Listen weights:
+missed and slow characters come up more often, and the newest character keeps
+its extra weight. No character comes up three times in a row, inside a group
+or across two groups. A session holds the fewest groups that reach the answers
+per session setting, so the default of 50 answers makes ten groups. Groups are
+five characters long.
+
+**Playback.** Each group plays as one word on the PARIS timeline, so the gaps
+between its characters follow the Farnsworth speed. Group copy is the first
+drill where the Farnsworth setting changes what plays. The next group starts
+after the pause setting.
+
+**Input.**
+- The drill takes typing from the group's first element. Each key with a Morse
+  character adds that character to the answer, which shows under the prompt as
+  typed. The answer holds at most five characters, and the drill refuses keys
+  past that.
+- Backspace removes the last character.
+- Enter or Space submits once the group has finished playing. Before that they
+  do nothing, so an early press cannot cut a group short. An empty answer
+  scores five misses.
+- Tab replays the group and keeps the typed answer.
+- Esc pauses. Resuming plays the group again from the start with an empty
+  answer.
+
+**Scoring.** The drill aligns the answer with the sent group by edit distance,
+with a cost of one for a wrong character, a missed character and an extra
+character. Among the alignments with the fewest edits it takes one with the
+most matches. A sent character aligned with the same typed character is right.
+One aligned with a different character, or with none, is wrong. Extra typed
+characters add no answers; the five-character limit means an extra character
+only appears beside a missed one. A position-by-position comparison would mark
+every character after a missed one wrong, and the alignment marks only the
+missed one.
+
+| sent | typed | scored |
+|---|---|---|
+| `KMRSU` | `KMRSU` | 5 right |
+| `KMRSU` | `KMSU` | R missed, 4 right |
+| `KMRSU` | `KMRXU` | S wrong (X typed), 4 right |
+| `KMRSU` | `KMSRU` | R missed, R extra after S, 4 right |
+| `KMRSU` | `KXMRS` | X extra, U missed, 4 right |
+| `KMRSU` | nothing | 5 missed |
+
+**Feedback.** After a submit the panel shows the sent group above the answer,
+aligned column by column: matches in the right-answer color, wrong characters
+in the wrong-answer color, and a gap mark where a character was missed or an
+extra one typed. A group with an error plays once more while the comparison
+shows. The next group follows after the pause.
+
+**Results.** The results screen shows each character's accuracy, as the other
+drills do, and the number of groups copied without an error. It leaves out the
+mean response time, which group copy does not measure.
+
+**Menu.** G starts group copy.
+
+**Deliverables:**
+- Group drawing, alignment and scoring, and a count of groups copied in full,
+  in `internal/drill`
+- TUI group copy drill on G, with the typed answer, the comparison panel and
+  the results
+- README section on group copy
+
+**Done when:**
+- Alignment tests pass for each row of the table above, a full answer with one
+  wrong character, and the swap and extra-character cases with their
+  tie-break.
+- Session tests show that every group character comes from the unlocked set,
+  that no character comes up three times in a row across a group boundary,
+  that each sent character records one answer in the listen course and leaves
+  response times unchanged, that a character unlocked mid-group gets its
+  introduction before the next group, and that a 50-answer session runs ten
+  groups.
+- TUI tests cover typing during playback, Enter and Space ignored until the
+  group ends, Backspace, the five-character limit, Tab replay keeping the
+  answer, pause and resume, a group's character gaps at the Farnsworth length,
+  and a session from menu to results.
+- A group session runs by hand from menu to results.
+
+### After milestone 5
+
+6. Content: words, callsigns, Q-codes, abbreviations, prosigns, phrases; word
+   and phrase copy.
+7. Progress and statistics: per-character accuracy and response-time history.
+8. Hardware keying through serial port control lines, given a cgo-free serial
    library on all three platforms.
-8. A pure Go ALSA backend.
+9. A pure Go ALSA backend.
 
 ## Open decisions
 
