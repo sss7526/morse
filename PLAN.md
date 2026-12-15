@@ -5,7 +5,8 @@ Each platform gets one Go binary, built with `CGO_ENABLED=0`, with every asset
 embedded.
 
 Status: milestones 0 through 4 are done. They make up the proof of concept,
-released as v0.1.0. Milestone 5, group copy, is next.
+released as v0.1.0. Milestone 5, group copy, is built and waits on a run by
+hand.
 
 ## Constraints
 
@@ -26,6 +27,8 @@ Three modes share one content source:
 | listen | the program plays a character | the learner presses its key |
 | read | the program shows the character's code | the learner presses its key |
 | send | the program shows a character | the learner keys it in Morse |
+
+Group copy (milestone 5) plays five-character groups in the listen course.
 
 Content sources, in build order: Koch characters, five-character groups of
 learned characters, words made only of learned characters, callsigns, Q-codes
@@ -227,7 +230,7 @@ cmd/morse/             entry point and subcommands
 internal/code/         character table, prosigns, text to elements
 internal/timing/       PARIS and Farnsworth timing, element timelines
 internal/koch/         course order, level, promotion rule
-internal/drill/        drill engine: prompt selection, scoring, response time
+internal/drill/        drill engine: prompt selection, scoring, response time, group alignment
 internal/keyer/        straight key decoder, iambic and tap keyers
 internal/audio/        synthesizer
 internal/audio/output/ platform output: pulse on Linux, oto on Windows and macOS
@@ -552,6 +555,23 @@ mean response time, which group copy does not measure.
   answer, pause and resume, a group's character gaps at the Farnsworth length,
   and a session from menu to results.
 - A group session runs by hand from menu to results.
+
+**Result:** G on the menu starts group copy.
+
+- `internal/drill` scores groups with `Align`. Its tests pass for each row of
+  the scoring table and both tie-breaks. The session tests draw 100 groups at
+  level 6 with no character three times in a row, keep a saved response time
+  through a group answer, unlock U on the second character of a group with the
+  other three starting the next window, and run 5, 12 and 50 answer sessions
+  as 1, 3 and 10 groups.
+- The TUI tests cover the items listed above. Breaking each rule in turn (the
+  submit wait, the five-character limit, the answer cleared on pause, the
+  replay after a miss, the shared course) fails at least one of them.
+- In a pseudo-terminal, the binary ran a two-group session at 20 WPM with
+  Farnsworth 10 WPM. `KMKMK` typed for `MMKMK` scored 4 of 5, an empty answer
+  scored 5 misses, the results screen read "10 answers, 4 correct (40%)" and
+  "2 groups, 0 copied without an error", and the progress file held 10
+  answers in the listen course.
 
 ### After milestone 5
 

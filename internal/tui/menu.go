@@ -12,11 +12,13 @@ import (
 	"github.com/sss7526/morse/internal/koch"
 )
 
-// presentation is how a drill shows its prompts.
+// presentation is how a drill shows its prompts. The order matches
+// menuItems.
 type presentation int
 
 const (
 	presentListen presentation = iota
+	presentGroups
 	presentPattern
 	presentFlash
 	presentSend
@@ -24,12 +26,17 @@ const (
 
 func (p presentation) kind() drill.Kind {
 	switch p {
-	case presentListen:
+	case presentListen, presentGroups:
 		return drill.Listen
 	case presentSend:
 		return drill.Send
 	}
 	return drill.Read
+}
+
+// hears reports whether the drill plays its prompts and asks what was heard.
+func (p presentation) hears() bool {
+	return p == presentListen || p == presentGroups
 }
 
 type menuItem struct {
@@ -41,6 +48,7 @@ type menuItem struct {
 
 var menuItems = []menuItem{
 	{"l", presentListen, "Listen", "hear a character, press its key"},
+	{"g", presentGroups, "Groups", "hear groups of five characters, type them"},
 	{"r", presentPattern, "Read", "see a character's pattern, press its key"},
 	{"f", presentFlash, "Flash", "watch a lamp key a character, press its key"},
 	{"s", presentSend, "Send", "see a character, key it"},
@@ -86,8 +94,8 @@ func (m *menu) update(msg tea.Msg) (screen, tea.Cmd) {
 }
 
 func (m *menu) start(item menuItem) (screen, tea.Cmd) {
-	if item.present == presentListen && m.cfg.Sound == nil {
-		m.notice = fmt.Sprintf("Listen needs audio: %v", m.cfg.SoundError)
+	if item.present.hears() && m.cfg.Sound == nil {
+		m.notice = fmt.Sprintf("%s needs audio: %v", item.name, m.cfg.SoundError)
 		return m, nil
 	}
 	if k := m.cfg.keyer(); item.present == presentSend && k != keyer.Straight && m.cfg.Sound == nil {
@@ -125,14 +133,15 @@ func (m *menu) view() string {
 	if s.FWPM > 0 && s.FWPM < s.WPM {
 		speed += fmt.Sprintf(", Farnsworth %g WPM", s.FWPM)
 	}
-	rows = append(rows, dimStyle.Render(fmt.Sprintf("%s   %s per session   Read and Flash share progress", speed, plural(s.Session, "answer"))))
+	rows = append(rows, dimStyle.Render(fmt.Sprintf("%s   %s per session", speed, plural(s.Session, "answer"))),
+		dimStyle.Render("Listen and Groups share progress, as do Read and Flash"))
 	if m.cfg.Sound == nil {
 		rows = append(rows, badStyle.Render(fmt.Sprintf("No audio: %v", m.cfg.SoundError)))
 	}
 	if m.notice != "" {
 		rows = append(rows, badStyle.Render(m.notice))
 	}
-	rows = append(rows, "", dimStyle.Render("L R F S start   O settings   up/down and enter select   Q quit"))
+	rows = append(rows, "", dimStyle.Render("L G R F S start   O settings   up/down and enter select   Q quit"))
 	return lipgloss.JoinVertical(lipgloss.Left, rows...)
 }
 

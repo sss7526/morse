@@ -65,6 +65,13 @@ type drillScreen struct {
 	result   *drill.Result
 	status   string
 	keys     *keyState // send drill only
+
+	// Group copy only: the group playing, the answer typed so far, whether
+	// the group has finished playing, and the scored group.
+	sent   []code.Symbol
+	typed  []rune
+	played bool
+	group  *drill.GroupResult
 }
 
 func newDrill(cfg *Config, present presentation) (*drillScreen, error) {
@@ -123,6 +130,7 @@ func (d *drillScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 	case endedMsg:
 		if msg.token == d.token && d.phase == phasePrompt {
 			d.session.Expect(d.cfg.Now())
+			d.played = true
 		}
 	case lampMsg:
 		if msg.token == d.token {
@@ -177,6 +185,9 @@ func (d *drillScreen) key(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 	if d.keys != nil {
 		return d.keyDown(msg)
 	}
+	if d.present == presentGroups {
+		return d.groupKey(msg)
+	}
 	text := answerText(msg)
 	if text == "" {
 		return d, nil
@@ -192,6 +203,9 @@ func (d *drillScreen) key(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 }
 
 func (d *drillScreen) next() (screen, tea.Cmd) {
+	if d.present == presentGroups {
+		return d.nextGroup()
+	}
 	p, ok := d.session.Next()
 	if !ok {
 		return d.finish()
@@ -214,10 +228,11 @@ func (d *drillScreen) next() (screen, tea.Cmd) {
 // end.
 func (d *drillScreen) presentPrompt() tea.Cmd {
 	d.token++
+	d.played = false
 	now := d.cfg.Now()
 	length := timing.Total(d.spans)
 	switch d.present {
-	case presentListen:
+	case presentListen, presentGroups:
 		d.cfg.Sound.Stop()
 		d.sounding = d.cfg.Sound.Play(d.spans, 0)
 		d.session.Expect(now.Add(length + d.cfg.Latency))
@@ -249,7 +264,7 @@ func (d *drillScreen) intro() tea.Cmd {
 	if d.present == presentSend && d.cfg.Sound != nil {
 		d.cfg.Sound.Play(d.spans, 0)
 	}
-	if d.present != presentListen {
+	if !d.present.hears() {
 		return tick(introHold, nextMsg{d.token})
 	}
 	d.cfg.Sound.Stop()
@@ -293,6 +308,7 @@ func (d *drillScreen) pause() screen {
 	d.paused = d.phase
 	d.phase = phasePaused
 	d.lit = false
+	d.typed = nil
 	if d.keys != nil {
 		d.resetKeys()
 	}
@@ -361,17 +377,22 @@ func (d *drillScreen) panel() string {
 		return "Paused"
 	case phaseIntro:
 		lines := []string{dimStyle.Render("New character"), "", goodStyle.Render(d.prompt.Symbol.Text)}
-		if d.present != presentListen {
+		if !d.present.hears() {
 			lines = append(lines, "", bars(d.spans, d.durations))
 		}
 		return strings.Join(lines, "\n")
 	case phaseFeedback:
-		if d.present == presentSend {
+		switch d.present {
+		case presentSend:
 			return d.sendPanel()
+		case presentGroups:
+			return d.groupPanel()
 		}
 		return d.feedbackPanel()
 	}
 	switch d.present {
+	case presentGroups:
+		return d.typingPanel()
 	case presentSend:
 		return keyStyle.Render(d.prompt.Symbol.Text) + "\n\n" + dimStyle.Render("key the character shown")
 	case presentListen:
@@ -434,6 +455,8 @@ func (d *drillScreen) help() string {
 			return "Esc pause"
 		case presentSend:
 			return d.keyHelp() + "   Esc pause"
+		case presentGroups:
+			return "Enter submit   Backspace delete   Tab replay   Esc pause"
 		}
 		return "Tab replay   Esc pause"
 	default:

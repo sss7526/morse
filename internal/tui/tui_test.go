@@ -116,6 +116,8 @@ func keyMsg(key string) tea.KeyPressMsg {
 		return tea.KeyPressMsg{Code: tea.KeyLeft}
 	case "right":
 		return tea.KeyPressMsg{Code: tea.KeyRight}
+	case "backspace":
+		return tea.KeyPressMsg{Code: tea.KeyBackspace}
 	}
 	r := []rune(key)[0]
 	return tea.KeyPressMsg{Code: r, Text: key}
@@ -390,7 +392,7 @@ func TestMenuNavigation(t *testing.T) {
 	h.send(tea.KeyPressMsg{Code: tea.KeyDown})
 	h.press("enter")
 
-	assert.Equal(t, presentFlash, h.drill().present)
+	assert.Equal(t, presentPattern, h.drill().present)
 }
 
 func TestBars(t *testing.T) {

@@ -1,0 +1,251 @@
+package drill
+
+import (
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/sss7526/morse/internal/code"
+	"github.com/sss7526/morse/internal/koch"
+)
+
+// columns writes an alignment as sent/typed pairs, with _ for an empty side.
+func columns(pairs []Pair) string {
+	side := func(r rune) string {
+		if r == 0 {
+			return "_"
+		}
+		return string(r)
+	}
+	cols := make([]string, len(pairs))
+	for i, p := range pairs {
+		cols[i] = side(p.Sent) + side(p.Typed)
+	}
+	return strings.Join(cols, " ")
+}
+
+func TestAlign(t *testing.T) {
+	tests := []struct {
+		name  string
+		typed string
+		want  string
+	}{
+		{"exact copy", "KMRSU", "KK MM RR SS UU"},
+		{"missed character", "KMSU", "KK MM R_ SS UU"},
+		{"wrong character", "KMRXU", "KK MM RR SX UU"},
+		{"swapped pair takes the alignment with more matches", "KMSRU", "KK MM R_ SS _R UU"},
+		{"extra character beside a missed one", "KXMRS", "KK _X MM RR SS U_"},
+		{"two wrong characters", "KMEEU", "KK MM RE SE UU"},
+		{"empty answer", "", "K_ M_ R_ S_ U_"},
+		{"first character missed", "MRSU", "K_ MM RR SS UU"},
+		{"last character missed", "KMRS", "KK MM RR SS U_"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, columns(Align([]rune("KMRSU"), []rune(tt.typed))))
+		})
+	}
+}
+
+func TestAlignBreaksTies(t *testing.T) {
+	// K wrong and M missed ties with K missed and M wrong.
+	assert.Equal(t, "KE M_", columns(Align([]rune("KM"), []rune("E"))), "a wrong character goes before a missed one")
+	// K missed and typed after M ties with M typed before K and M missed.
+	assert.Equal(t, "K_ MM _K", columns(Align([]rune("KM"), []rune("MK"))), "a missed character goes before an extra one")
+	assert.Equal(t, "KM", columns(Align([]rune("K"), []rune("M"))), "one wrong character costs less than a missed and an extra one")
+}
+
+// setGroup replaces the group awaiting an answer.
+func setGroup(s *Session, text string) {
+	s.group = nil
+	for _, r := range text {
+		s.group = append(s.group, symbol(r))
+	}
+}
+
+func nextGroup(t *testing.T, s *Session) GroupPrompt {
+	t.Helper()
+	p, ok := s.NextGroup()
+	require.True(t, ok)
+	return p
+}
+
+func groupText(p GroupPrompt) string {
+	var b strings.Builder
+	for _, sym := range p.Symbols {
+		b.WriteString(sym.Text)
+	}
+	return b.String()
+}
+
+func TestNextGroupDrawsFromTheUnlockedSet(t *testing.T) {
+	s := NewSession(Listen, seenRecord(6), 500, seeded())
+	unlocked := string(s.Course().Characters())
+
+	var stream []rune
+	for range 100 {
+		p := nextGroup(t, s)
+		assert.False(t, p.Intro)
+		require.Len(t, p.Symbols, GroupLength)
+		for _, sym := range p.Symbols {
+			assert.Contains(t, unlocked, sym.Text)
+			stream = append(stream, []rune(sym.Text)[0])
+		}
+		_, ok := s.AnswerGroup("")
+		require.True(t, ok)
+	}
+
+	for i := 2; i < len(stream); i++ {
+		assert.False(t, stream[i] == stream[i-1] && stream[i] == stream[i-2],
+			"%c three times in a row at %d, across groups of %d", stream[i], i, GroupLength)
+	}
+}
+
+func TestNextGroupIntroducesUnseenCharactersFirst(t *testing.T) {
+	s := NewSession(Listen, NewRecord(koch.LCWO), 50, seeded())
+
+	k := nextGroup(t, s)
+	m := nextGroup(t, s)
+	group := nextGroup(t, s)
+
+	assert.Equal(t, GroupPrompt{Symbols: []code.Symbol{symbol('K')}, Intro: true}, k)
+	assert.Equal(t, GroupPrompt{Symbols: []code.Symbol{symbol('M')}, Intro: true}, m)
+	assert.False(t, group.Intro)
+	_, ok := s.AnswerGroup("K")
+	assert.True(t, ok)
+}
+
+func TestIntroGroupTakesNoAnswer(t *testing.T) {
+	s := NewSession(Listen, NewRecord(koch.LCWO), 50, seeded())
+	nextGroup(t, s)
+
+	_, ok := s.AnswerGroup("K")
+
+	assert.False(t, ok)
+	assert.Empty(t, s.Results())
+}
+
+func TestAnswerGroupRecordsEachSentCharacter(t *testing.T) {
+	record := seenRecord(2)
+	record.Stats["K"].Response = 300 * time.Millisecond
+	s := NewSession(Listen, record, 50, seeded())
+	nextGroup(t, s)
+	const sent = "KMKMK"
+	setGroup(s, sent)
+
+	g, ok := s.AnswerGroup("kmmk")
+
+	require.True(t, ok)
+	require.Len(t, g.Results, GroupLength)
+	assert.Equal(t, 4, g.Correct())
+	assert.False(t, g.Full())
+	for i, res := range g.Results {
+		assert.Equal(t, sent[i:i+1], res.Prompt.Text)
+		assert.Equal(t, i != 2, res.Correct, "character %d", i)
+		assert.Zero(t, res.Response)
+	}
+	assert.Empty(t, g.Results[2].Answer.Text, "the missed character has no answer")
+	assert.Len(t, record.Course.Recent, GroupLength)
+	assert.Equal(t, 300*time.Millisecond, record.Stats["K"].Response, "group answers leave response times alone")
+	answers := 0
+	for _, r := range "KM" {
+		answers += len(record.Stats[string(r)].Results) - 1
+	}
+	assert.Equal(t, GroupLength, answers)
+	assert.Len(t, s.Results(), GroupLength)
+}
+
+func TestAnswerGroupRefusesBadAnswers(t *testing.T) {
+	s := NewSession(Listen, seenRecord(2), 50, seeded())
+
+	_, ok := s.AnswerGroup("KMKMK")
+	assert.False(t, ok, "no group drawn yet")
+
+	nextGroup(t, s)
+	for _, typed := range []string{"KMKMKM", "KM#"} {
+		_, ok := s.AnswerGroup(typed)
+		assert.False(t, ok, typed)
+	}
+	assert.Empty(t, s.Results())
+
+	_, ok = s.AnswerGroup("KMKMK")
+	assert.True(t, ok)
+	_, ok = s.AnswerGroup("KMKMK")
+	assert.False(t, ok, "the group was already answered")
+}
+
+func TestAnswerGroupCountsFullGroups(t *testing.T) {
+	s := NewSession(Listen, seenRecord(2), 10, seeded())
+
+	g, ok := s.AnswerGroup(groupText(nextGroup(t, s)))
+	require.True(t, ok)
+	assert.True(t, g.Full())
+	nextGroup(t, s)
+	_, ok = s.AnswerGroup("")
+	require.True(t, ok)
+
+	sum := s.Summary()
+	assert.Equal(t, 2, sum.Groups)
+	assert.Equal(t, 1, sum.FullGroups)
+	assert.Equal(t, 10, sum.Answers)
+	assert.Equal(t, 5, sum.Correct)
+}
+
+func TestUnlockMidGroupIntroducesBeforeTheNextGroup(t *testing.T) {
+	record := seenRecord(2)
+	for range koch.Window - 2 {
+		record.Course.Record(true)
+	}
+	s := NewSession(Listen, record, 50, seeded())
+	sent := groupText(nextGroup(t, s))
+
+	g, ok := s.AnswerGroup(sent)
+
+	require.True(t, ok)
+	assert.Equal(t, 'U', g.Results[1].Unlocked, "the second character fills the window")
+	assert.Len(t, record.Course.Recent, GroupLength-2, "the rest of the group starts the next window")
+	intro := nextGroup(t, s)
+	assert.Equal(t, GroupPrompt{Symbols: []code.Symbol{symbol('U')}, Intro: true}, intro)
+	assert.Equal(t, []rune{'U'}, s.Summary().Unlocked)
+}
+
+func TestGroupSessionRunsTheFewestGroupsThatReachItsLength(t *testing.T) {
+	for _, tt := range []struct{ length, groups int }{{50, 10}, {5, 1}, {12, 3}} {
+		s := NewSession(Listen, seenRecord(4), tt.length, seeded())
+		groups := 0
+		for {
+			p, ok := s.NextGroup()
+			if !ok {
+				break
+			}
+			if p.Intro {
+				continue
+			}
+			groups++
+			_, ok = s.AnswerGroup(groupText(p))
+			require.True(t, ok)
+		}
+		assert.Equal(t, tt.groups, groups, "length %d", tt.length)
+		assert.True(t, s.Done())
+		assert.Len(t, s.Results(), tt.groups*GroupLength)
+	}
+}
+
+func TestNextGroupFavorsWeakCharacters(t *testing.T) {
+	record := seenRecord(4)
+	record.Stats["U"].Results = slices.Repeat([]bool{false}, historyLength)
+	s := NewSession(Listen, record, 5000, seeded())
+
+	counts := map[rune]int{}
+	for range 200 {
+		for _, sym := range nextGroup(t, s).Symbols {
+			counts[[]rune(sym.Text)[0]]++
+		}
+	}
+
+	assert.Greater(t, counts['U'], counts['K'])
+}

@@ -1,0 +1,227 @@
+package tui
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/charmbracelet/x/ansi"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/sss7526/morse/internal/code"
+	"github.com/sss7526/morse/internal/drill"
+	"github.com/sss7526/morse/internal/store"
+	"github.com/sss7526/morse/internal/timing"
+)
+
+// startGroups opens group copy on progress and plays the first group.
+func startGroups(t *testing.T, progress *store.File) (*harness, *drillScreen) {
+	t.Helper()
+	h := newHarness(t, progress)
+	h.press("g")
+	h.advance()
+	d := h.drill()
+	require.Equal(t, presentGroups, d.present)
+	require.Equal(t, phasePrompt, d.phase)
+	return h, d
+}
+
+// ended delivers the end of the group's playback.
+func (h *harness) ended() {
+	h.t.Helper()
+	h.send(endedMsg{h.drill().token})
+}
+
+func (h *harness) typeText(text string) {
+	h.t.Helper()
+	for _, r := range text {
+		h.press(string(r))
+	}
+}
+
+func sentText(d *drillScreen) string {
+	var b strings.Builder
+	for _, sym := range d.sent {
+		b.WriteString(sym.Text)
+	}
+	return b.String()
+}
+
+func TestGroupsPlaysAGroupAsOneWord(t *testing.T) {
+	h, d := startGroups(t, seen(4, drill.Listen))
+
+	require.Len(t, d.sent, drill.GroupLength)
+	require.Len(t, h.sound.plays, 1)
+	assert.Equal(t, timing.Timeline([]code.Word{d.sent}, d.durations), h.sound.plays[0].spans)
+	assert.Contains(t, h.app.View().Content, "Groups")
+	assert.Contains(t, h.app.View().Content, "type the group you hear")
+}
+
+func TestGroupsSpaceCharactersAtTheFarnsworthGap(t *testing.T) {
+	progress := seen(4, drill.Listen)
+	h := newHarness(t, progress)
+	h.cfg.Settings.WPM, h.cfg.Settings.FWPM = 20, 10
+	h.press("g")
+	h.advance()
+	d := h.drill()
+
+	require.Greater(t, d.durations.CharGap, 3*d.durations.Dit)
+	gaps := 0
+	for _, s := range h.sound.plays[0].spans {
+		if !s.Down && s.Duration == d.durations.CharGap {
+			gaps++
+		}
+	}
+	assert.Equal(t, drill.GroupLength-1, gaps)
+}
+
+func TestGroupsTypeDuringPlaybackAndSubmitAfter(t *testing.T) {
+	h, d := startGroups(t, seen(2, drill.Listen))
+	sent := sentText(d)
+
+	h.typeText(strings.ToLower(sent))
+	assert.Equal(t, sent, string(d.typed), "typing during playback, folded to upper case")
+	h.press("enter")
+	h.press("space")
+	assert.Equal(t, phasePrompt, d.phase, "Enter and Space wait for the group to end")
+	assert.Nil(t, d.group)
+
+	h.ended()
+	h.press("space")
+
+	assert.Equal(t, phaseFeedback, d.phase)
+	require.NotNil(t, d.group)
+	assert.True(t, d.group.Full())
+	assert.Equal(t, 1, h.saves)
+	assert.Len(t, h.sound.plays, 1, "a full copy replays nothing")
+	assert.Contains(t, h.app.View().Content, "5 of 5 right")
+}
+
+func TestGroupsBackspaceAndLengthLimit(t *testing.T) {
+	h, d := startGroups(t, seen(2, drill.Listen))
+
+	h.typeText("KMKMKMK")
+	assert.Equal(t, "KMKMK", string(d.typed), "the answer stops at the group's length")
+	h.press("backspace")
+	h.press("backspace")
+	assert.Equal(t, "KMK", string(d.typed))
+	h.press("#")
+	assert.Equal(t, "KMK", string(d.typed), "# has no Morse pattern")
+	assert.Contains(t, ansi.Strip(h.app.View().Content), "K M K "+gapMark+" "+gapMark)
+
+	for range 5 {
+		h.press("backspace")
+	}
+	assert.Empty(t, d.typed)
+}
+
+func TestGroupsMissReplaysTheGroup(t *testing.T) {
+	h, d := startGroups(t, seen(2, drill.Listen))
+	sent := sentText(d)
+
+	h.typeText(sent[:2] + sent[3:])
+	h.ended()
+	h.press("enter")
+
+	require.NotNil(t, d.group)
+	assert.False(t, d.group.Full())
+	assert.GreaterOrEqual(t, d.group.Correct(), 4)
+	require.Len(t, h.sound.plays, 2)
+	assert.Equal(t, play{d.spans, compareGap}, h.sound.plays[1])
+	view := h.app.View().Content
+	assert.Contains(t, view, "sent")
+	assert.Contains(t, view, "typed")
+	assert.Contains(t, view, gapMark)
+	assert.Contains(t, view, "4 of 5 right")
+}
+
+func TestGroupsEmptyAnswerScoresFiveMisses(t *testing.T) {
+	h, d := startGroups(t, seen(2, drill.Listen))
+	h.ended()
+
+	h.press("enter")
+
+	require.NotNil(t, d.group)
+	assert.Zero(t, d.group.Correct())
+	assert.Len(t, h.cfg.Progress.Modes[drill.Listen].Course.Recent, drill.GroupLength, "groups answer in the listen course")
+}
+
+func TestGroupsTabReplayKeepsTheAnswer(t *testing.T) {
+	h, d := startGroups(t, seen(2, drill.Listen))
+	h.typeText("KM")
+	h.ended()
+
+	h.press("tab")
+
+	assert.Len(t, h.sound.plays, 2)
+	assert.Equal(t, "KM", string(d.typed))
+	h.press("enter")
+	assert.Equal(t, phasePrompt, d.phase, "the replay has not ended")
+	h.ended()
+	h.press("enter")
+	assert.Equal(t, phaseFeedback, d.phase)
+}
+
+func TestGroupsPauseClearsTheAnswerAndResumeReplays(t *testing.T) {
+	h, d := startGroups(t, seen(2, drill.Listen))
+	h.typeText("KM")
+
+	h.press("esc")
+	assert.Equal(t, phasePaused, d.phase)
+	h.press("enter")
+
+	assert.Equal(t, phasePrompt, d.phase)
+	assert.Empty(t, d.typed)
+	assert.Len(t, h.sound.plays, 2, "resuming plays the group again")
+}
+
+func TestGroupsIntroduceUnseenCharacters(t *testing.T) {
+	h := newHarness(t, nil)
+	h.press("g")
+
+	h.advance()
+
+	d := h.drill()
+	assert.Equal(t, phaseIntro, d.phase)
+	assert.Equal(t, "K", d.prompt.Symbol.Text)
+	assert.Len(t, h.sound.plays, introRepeats)
+	assert.Contains(t, h.app.View().Content, "New character")
+}
+
+func TestGroupsSessionRunsToResults(t *testing.T) {
+	h := newHarness(t, seen(2, drill.Listen))
+	h.cfg.Settings.Session = 10
+	h.press("g")
+	for i := range 2 {
+		h.advance()
+		d := h.drill()
+		if i == 0 {
+			h.typeText(sentText(d))
+		}
+		h.ended()
+		h.press("enter")
+	}
+
+	h.advance()
+
+	r, ok := h.app.current.(*results)
+	require.True(t, ok)
+	view := h.app.View().Content
+	assert.Contains(t, view, "Groups session")
+	assert.Contains(t, view, "10 answers, 5 correct (50%)")
+	assert.Contains(t, view, "2 groups, 1 copied without an error")
+	assert.NotContains(t, view, "mean response")
+	assert.Equal(t, 2, r.summary.Groups)
+}
+
+func TestGroupsNeedSound(t *testing.T) {
+	h := newHarness(t, nil)
+	h.cfg.Sound = nil
+	h.cfg.SoundError = assert.AnError
+
+	h.press("g")
+
+	_, ok := h.app.current.(*menu)
+	assert.True(t, ok)
+	assert.Contains(t, h.app.View().Content, "Groups needs audio")
+}

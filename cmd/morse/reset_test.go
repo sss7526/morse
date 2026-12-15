@@ -86,8 +86,17 @@ func TestResetSeveralModes(t *testing.T) {
 	var stdout bytes.Buffer
 	code := run([]string{"reset", "-y", "-progress", path, "listen", "read", "flash"}, &stdout, &bytes.Buffer{})
 	assert.Equal(t, 0, code)
-	assert.Equal(t, "Reset listen, read and flash progress.\n", stdout.String())
+	assert.Equal(t, "Reset listen and groups, read and flash progress.\n", stdout.String())
 	assert.Equal(t, []drill.Kind{drill.Send}, modes(t, path))
+}
+
+func TestResetGroupsClearsTheListenCourse(t *testing.T) {
+	path := savedProgress(t)
+	var stdout bytes.Buffer
+	code := run([]string{"reset", "-y", "-progress", path, "groups", "listen"}, &stdout, &bytes.Buffer{})
+	assert.Equal(t, 0, code)
+	assert.Equal(t, "Reset listen and groups progress.\n", stdout.String())
+	assert.NotContains(t, modes(t, path), drill.Listen)
 }
 
 func TestResetWithNoFile(t *testing.T) {
@@ -106,5 +115,5 @@ func TestResetUsage(t *testing.T) {
 
 	stderr.Reset()
 	assert.Equal(t, 0, run([]string{"reset", "-h"}, &bytes.Buffer{}, &stderr))
-	assert.Contains(t, stderr.String(), "MODE is listen, read,\nflash, send, or all")
+	assert.Contains(t, stderr.String(), "MODE is listen,\ngroups, read, flash, send, or all")
 }

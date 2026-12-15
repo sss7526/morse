@@ -116,6 +116,11 @@ type Session struct {
 	end     time.Time
 	waiting bool
 	last    []rune
+
+	// group is the group awaiting an answer, or nil.
+	group      []code.Symbol
+	groups     int
+	fullGroups int
 }
 
 // NewSession starts a session of length answers. Characters the record has
@@ -211,11 +216,16 @@ func (s *Session) score(answer code.Symbol, now time.Time) Result {
 		s.intros = append(s.intros, res.Unlocked)
 	}
 	s.results = append(s.results, res)
-	s.last = append(s.last, []rune(res.Prompt.Text)[0])
+	s.remember([]rune(res.Prompt.Text)[0])
+	return res
+}
+
+// remember notes a character drawn, so pick can refuse a third in a row.
+func (s *Session) remember(r rune) {
+	s.last = append(s.last, r)
 	if len(s.last) > 2 {
 		s.last = s.last[1:]
 	}
-	return res
 }
 
 func (s *Session) stats(text string) *CharStats {
@@ -232,10 +242,7 @@ func (s *Session) stats(text string) *CharStats {
 const responseWeight = 0.3
 
 func (c *CharStats) add(correct bool, response time.Duration) {
-	c.Results = append(c.Results, correct)
-	if len(c.Results) > historyLength {
-		c.Results = c.Results[len(c.Results)-historyLength:]
-	}
+	c.addResult(correct)
 	if !correct {
 		return
 	}
@@ -245,6 +252,13 @@ func (c *CharStats) add(correct bool, response time.Duration) {
 		return
 	}
 	c.Response = time.Duration(float64(c.Response)*(1-responseWeight) + float64(response)*responseWeight)
+}
+
+func (c *CharStats) addResult(correct bool) {
+	c.Results = append(c.Results, correct)
+	if len(c.Results) > historyLength {
+		c.Results = c.Results[len(c.Results)-historyLength:]
+	}
 }
 
 // weights returns one selection weight per character. A character starts at
@@ -332,6 +346,10 @@ type Summary struct {
 	Chars        []CharSummary
 	Unlocked     []rune
 	Course       koch.Progress
+	// Groups counts the groups answered in a group session, and FullGroups
+	// those copied without an error.
+	Groups     int
+	FullGroups int
 }
 
 // CharSummary counts one character's answers in a session.
@@ -343,7 +361,13 @@ type CharSummary struct {
 
 // Summary totals the session's answers, with characters in course order.
 func (s *Session) Summary() Summary {
-	sum := Summary{Kind: s.kind, Answers: len(s.results), Course: s.record.Course}
+	sum := Summary{
+		Kind:       s.kind,
+		Answers:    len(s.results),
+		Course:     s.record.Course,
+		Groups:     s.groups,
+		FullGroups: s.fullGroups,
+	}
 	byChar := map[string]*CharSummary{}
 	var responses time.Duration
 	for _, res := range s.results {
