@@ -1,0 +1,19 @@
+version: "2"
+
+linters:
+  default: none
+  enable:
+    - errcheck
+    - errorlint
+    - gosec
+    - govet
+    - ineffassign
+    - modernize
+    - staticcheck
+    - testifylint
+    - unused
+  settings:
+    # modernize runs every analyzer unless told otherwise, so it needs no
+    # settings. testifylint leaves some checkers off by default.
+    testifylint:
+      enable-all: true

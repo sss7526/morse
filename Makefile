@@ -9,9 +9,8 @@ GOTEST_VERSION        := v0.0.7
 GOLANGCI_LINT_VERSION := v2.16.0
 GOVULNCHECK_VERSION   := v1.11.0
 
-GOLANGCI_LINT_FLAGS := run --verbose --color always \
-	--enable-only=errcheck,errorlint,govet,ineffassign,staticcheck,unused,gosec,modernize,testifylint \
-	--timeout=5m
+# .golangci.yml chooses the linters and their settings.
+GOLANGCI_LINT_FLAGS := run --verbose --color always --timeout=5m
 
 # lint installs golangci-lint here instead of using go run: go run would build
 # the linter itself for the GOOS being linted. The name carries the Go version,
