@@ -10,6 +10,7 @@ import (
 
 	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/drill"
+	"github.com/sss7526/morse/internal/koch"
 	"github.com/sss7526/morse/internal/store"
 	"github.com/sss7526/morse/internal/timing"
 )
@@ -56,7 +57,7 @@ func sentText(d *drillScreen) string {
 }
 
 func TestGroupsPlaysAGroupAsOneWord(t *testing.T) {
-	h, d := startGroups(t, seen(4, drill.Listen))
+	h, d := startGroups(t, seenCourses(4, listenGroups))
 
 	require.Len(t, d.sent, drill.GroupLength)
 	require.Len(t, h.sound.plays, 1)
@@ -66,7 +67,7 @@ func TestGroupsPlaysAGroupAsOneWord(t *testing.T) {
 }
 
 func TestGroupsSpaceCharactersAtTheFarnsworthGap(t *testing.T) {
-	progress := seen(4, drill.Listen)
+	progress := seenCourses(4, listenGroups)
 	h := newHarness(t, progress)
 	h.cfg.Settings.WPM, h.cfg.Settings.FWPM = 20, 10
 	h.startListenGroups()
@@ -84,7 +85,7 @@ func TestGroupsSpaceCharactersAtTheFarnsworthGap(t *testing.T) {
 }
 
 func TestGroupsTypeDuringPlaybackAndSubmitAfter(t *testing.T) {
-	h, d := startGroups(t, seen(2, drill.Listen))
+	h, d := startGroups(t, seenCourses(2, listenGroups))
 	sent := sentText(d)
 
 	h.typeText(strings.ToLower(sent))
@@ -106,7 +107,7 @@ func TestGroupsTypeDuringPlaybackAndSubmitAfter(t *testing.T) {
 }
 
 func TestGroupsBackspaceAndLengthLimit(t *testing.T) {
-	h, d := startGroups(t, seen(2, drill.Listen))
+	h, d := startGroups(t, seenCourses(2, listenGroups))
 
 	h.typeText("KMKMKMK")
 	assert.Equal(t, "KMKMK", string(d.typed), "the answer stops at the group's length")
@@ -124,7 +125,7 @@ func TestGroupsBackspaceAndLengthLimit(t *testing.T) {
 }
 
 func TestGroupsMissReplaysTheGroup(t *testing.T) {
-	h, d := startGroups(t, seen(2, drill.Listen))
+	h, d := startGroups(t, seenCourses(2, listenGroups))
 	sent := sentText(d)
 
 	h.typeText(sent[:2] + sent[3:])
@@ -144,18 +145,50 @@ func TestGroupsMissReplaysTheGroup(t *testing.T) {
 }
 
 func TestGroupsEmptyAnswerScoresFiveMisses(t *testing.T) {
-	h, d := startGroups(t, seen(2, drill.Listen))
+	h, d := startGroups(t, seenCourses(2, listenGroups))
 	h.ended()
 
 	h.press("enter")
 
 	require.NotNil(t, d.group)
 	assert.Zero(t, d.group.Correct())
-	assert.Len(t, h.cfg.Progress.Modes[drill.Listen].Course.Recent, drill.GroupLength, "groups answer in the listen course")
+	assert.Len(t, h.cfg.Progress.Modes["listen:groups"].Course.Recent, drill.GroupLength)
+}
+
+func TestGroupsLeaveTheCharacterCourseAlone(t *testing.T) {
+	progress := seenCourses(2, listenGroups)
+	chars := progress.Record(drill.Course{Kind: drill.Listen, Material: drill.Characters}, koch.LCWO)
+	chars.Course.Level = 10
+	h, d := startGroups(t, progress)
+	h.typeText(sentText(d))
+	h.ended()
+
+	h.press("enter")
+
+	assert.Equal(t, drill.GroupLength, d.group.Correct())
+	assert.Empty(t, chars.Course.Recent)
+	assert.Empty(t, chars.Stats)
+	assert.Len(t, progress.Modes["listen:groups"].Course.Recent, drill.GroupLength)
+}
+
+func TestGroupsStartAtTheBottomOfTheirCourse(t *testing.T) {
+	progress := seen(10, drill.Listen)
+	h := newHarness(t, progress)
+	h.startListenGroups()
+
+	h.advance()
+
+	d := h.drill()
+	assert.Equal(t, koch.StartLevel, d.session.Course().Level)
+	assert.NotEqual(t, phaseIntro, d.phase, "the character course introduced K and M")
+	for _, s := range d.sent {
+		assert.Contains(t, []string{"K", "M"}, s.Text)
+	}
+	assert.Equal(t, 10, progress.Modes["listen"].Course.Level)
 }
 
 func TestGroupsTabReplayKeepsTheAnswer(t *testing.T) {
-	h, d := startGroups(t, seen(2, drill.Listen))
+	h, d := startGroups(t, seenCourses(2, listenGroups))
 	h.typeText("KM")
 	h.ended()
 
@@ -171,7 +204,7 @@ func TestGroupsTabReplayKeepsTheAnswer(t *testing.T) {
 }
 
 func TestGroupsPauseClearsTheAnswerAndResumeReplays(t *testing.T) {
-	h, d := startGroups(t, seen(2, drill.Listen))
+	h, d := startGroups(t, seenCourses(2, listenGroups))
 	h.typeText("KM")
 
 	h.press("esc")
@@ -197,7 +230,7 @@ func TestGroupsIntroduceUnseenCharacters(t *testing.T) {
 }
 
 func TestGroupsSessionRunsToResults(t *testing.T) {
-	h := newHarness(t, seen(2, drill.Listen))
+	h := newHarness(t, seenCourses(2, listenGroups))
 	h.cfg.Settings.Session = 10
 	h.startListenGroups()
 	for i := range 2 {

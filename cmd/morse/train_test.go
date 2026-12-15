@@ -184,18 +184,18 @@ func TestTrainLoadsAndSavesProgress(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "p.json")
 	f, err := store.Load(path)
 	require.NoError(t, err)
-	f.Record(drill.Read, "KMU").Course.Level = 3
+	f.Record(drill.Course{Kind: drill.Read, Material: drill.Characters}, "KMU").Course.Level = 3
 	require.NoError(t, store.Save(path, f))
 
 	code := run([]string{"train", "-progress", path}, &bytes.Buffer{}, &bytes.Buffer{})
 
 	require.Equal(t, 0, code)
-	assert.Equal(t, 3, (*got).Progress.Modes[drill.Read].Course.Level)
-	(*got).Progress.Modes[drill.Read].Course.Level = 2
+	assert.Equal(t, 3, (*got).Progress.Modes["read"].Course.Level)
+	(*got).Progress.Modes["read"].Course.Level = 2
 	require.NoError(t, (*got).Save((*got).Progress))
 	reloaded, err := store.Load(path)
 	require.NoError(t, err)
-	assert.Equal(t, 2, reloaded.Modes[drill.Read].Course.Level)
+	assert.Equal(t, 2, reloaded.Modes["read"].Course.Level)
 }
 
 func TestTrainRejectsBadProgress(t *testing.T) {

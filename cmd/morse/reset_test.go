@@ -14,15 +14,17 @@ import (
 	"github.com/sss7526/morse/internal/store"
 )
 
-// savedProgress writes a progress file with every mode and returns its path.
+// savedProgress writes a progress file with every course and returns its
+// path.
 func savedProgress(t *testing.T) string {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "p.json")
 	f, err := store.Load(path)
 	require.NoError(t, err)
 	for _, k := range []drill.Kind{drill.Listen, drill.Read, drill.Send} {
-		f.Record(k, koch.LCWO).Course.Level = 5
+		f.Record(drill.Course{Kind: k, Material: drill.Characters}, koch.LCWO).Course.Level = 5
 	}
+	f.Record(drill.Course{Kind: drill.Listen, Material: drill.Groups}, koch.LCWO).Course.Level = 3
 	require.NoError(t, store.Save(path, f))
 	return path
 }
@@ -34,11 +36,11 @@ func withStdin(t *testing.T, input string) {
 	stdin = strings.NewReader(input)
 }
 
-func modes(t *testing.T, path string) []drill.Kind {
+func modes(t *testing.T, path string) []string {
 	t.Helper()
 	f, err := store.Load(path)
 	require.NoError(t, err)
-	var out []drill.Kind
+	var out []string
 	for k := range f.Modes {
 		out = append(out, k)
 	}
@@ -54,7 +56,7 @@ func TestResetOneModeAfterConfirmation(t *testing.T) {
 
 	assert.Equal(t, 0, code)
 	assert.Equal(t, "Reset send progress in "+path+"? [y/N] Reset send progress.\n", stdout.String())
-	assert.ElementsMatch(t, []drill.Kind{drill.Listen, drill.Read}, modes(t, path))
+	assert.ElementsMatch(t, []string{"listen", "listen:groups", "read"}, modes(t, path))
 }
 
 func TestResetDeclined(t *testing.T) {
@@ -65,7 +67,7 @@ func TestResetDeclined(t *testing.T) {
 		code := run([]string{"reset", "-progress", path}, &stdout, &bytes.Buffer{})
 		assert.Equal(t, 1, code, "answer %q", answer)
 		assert.Contains(t, stdout.String(), "Reset all progress in "+path+"? [y/N] Nothing reset.")
-		assert.Len(t, modes(t, path), 3)
+		assert.Len(t, modes(t, path), 4)
 	}
 }
 
@@ -87,7 +89,25 @@ func TestResetSeveralModes(t *testing.T) {
 	code := run([]string{"reset", "-y", "-progress", path, "listen", "read", "flash"}, &stdout, &bytes.Buffer{})
 	assert.Equal(t, 0, code)
 	assert.Equal(t, "Reset listen, read and flash progress.\n", stdout.String())
-	assert.Equal(t, []drill.Kind{drill.Send}, modes(t, path))
+	assert.Equal(t, []string{"send"}, modes(t, path))
+}
+
+func TestResetOneMaterial(t *testing.T) {
+	for arg, want := range map[string]struct {
+		what string
+		left []string
+	}{
+		"listen:groups":     {"listen groups", []string{"listen", "read", "send"}},
+		"listen:characters": {"listen characters", []string{"listen:groups", "read", "send"}},
+		"flash:characters":  {"read and flash characters", []string{"listen", "listen:groups", "send"}},
+	} {
+		path := savedProgress(t)
+		var stdout bytes.Buffer
+		code := run([]string{"reset", "-y", "-progress", path, arg}, &stdout, &bytes.Buffer{})
+		assert.Equal(t, 0, code, arg)
+		assert.Equal(t, "Reset "+want.what+" progress.\n", stdout.String(), arg)
+		assert.ElementsMatch(t, want.left, modes(t, path), arg)
+	}
 }
 
 func TestResetWithNoFile(t *testing.T) {
@@ -103,6 +123,10 @@ func TestResetUsage(t *testing.T) {
 	assert.Equal(t, 2, run([]string{"reset", "lisen"}, &bytes.Buffer{}, &stderr))
 	assert.Contains(t, stderr.String(), `unknown mode "lisen"`)
 	assert.Contains(t, stderr.String(), "usage: morse reset")
+
+	stderr.Reset()
+	assert.Equal(t, 2, run([]string{"reset", "listen:words"}, &bytes.Buffer{}, &stderr))
+	assert.Contains(t, stderr.String(), `unknown material "words"`)
 
 	stderr.Reset()
 	assert.Equal(t, 0, run([]string{"reset", "-h"}, &bytes.Buffer{}, &stderr))

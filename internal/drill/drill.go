@@ -117,6 +117,9 @@ type Session struct {
 	waiting bool
 	last    []rune
 
+	// known is another record whose characters need no introduction, or nil.
+	known *Record
+
 	// group is the group awaiting an answer, or nil.
 	group      []code.Symbol
 	groups     int
@@ -136,6 +139,29 @@ func NewSession(kind Kind, record *Record, length int, rng *rand.Rand) *Session 
 }
 
 func (s *Session) Kind() Kind { return s.kind }
+
+// Know skips the introduction of every character that other has answers
+// for, now and when the course unlocks it: the learner met those characters
+// in another course of the same skill.
+func (s *Session) Know(other *Record) {
+	s.known = other
+	s.intros = slices.DeleteFunc(s.intros, s.knows)
+}
+
+func (s *Session) knows(r rune) bool {
+	if s.known == nil {
+		return false
+	}
+	_, ok := s.known.Stats[string(r)]
+	return ok
+}
+
+// unlocked queues the introduction of a newly unlocked character.
+func (s *Session) unlocked(r rune) {
+	if !s.knows(r) {
+		s.intros = append(s.intros, r)
+	}
+}
 
 // Course returns the course as it stands now.
 func (s *Session) Course() koch.Progress { return s.record.Course }
@@ -213,7 +239,7 @@ func (s *Session) score(answer code.Symbol, now time.Time) Result {
 	s.stats(res.Prompt.Text).add(res.Correct, res.Response)
 	if s.record.Course.Record(res.Correct) {
 		res.Unlocked = s.record.Course.Newest()
-		s.intros = append(s.intros, res.Unlocked)
+		s.unlocked(res.Unlocked)
 	}
 	s.results = append(s.results, res)
 	s.remember([]rune(res.Prompt.Text)[0])

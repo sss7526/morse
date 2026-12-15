@@ -184,8 +184,11 @@ func (m *menu) view() string {
 		if i == m.selected {
 			cursor = titleStyle.Render("> ")
 		}
-		rec := m.cfg.Progress.Record(item.present.kind(), koch.LCWO)
 		c := item.materials[m.choice(item)]
+		rec := m.cfg.Progress.Find(drill.Course{Kind: item.present.kind(), Material: c.material})
+		if rec == nil {
+			rec = drill.NewRecord(koch.LCWO)
+		}
 		left, right := " ", " "
 		if i == m.selected && len(item.materials) > 1 {
 			left, right = titleStyle.Render("‹"), titleStyle.Render("›")

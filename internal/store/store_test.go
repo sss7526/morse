@@ -21,44 +21,80 @@ func TestLoadMissingFile(t *testing.T) {
 	assert.Empty(t, f.Modes)
 }
 
+var (
+	listen       = drill.Course{Kind: drill.Listen, Material: drill.Characters}
+	listenGroups = drill.Course{Kind: drill.Listen, Material: drill.Groups}
+	read         = drill.Course{Kind: drill.Read, Material: drill.Characters}
+	send         = drill.Course{Kind: drill.Send, Material: drill.Characters}
+)
+
 func TestSaveAndLoadRoundTrip(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "nested", "progress.json")
 	f, err := Load(path)
 	require.NoError(t, err)
-	r := f.Record(drill.Listen, koch.LCWO)
+	r := f.Record(listen, koch.LCWO)
 	r.Course.Level = 5
 	r.Course.Recent = []bool{true, false, true}
 	r.Stats["K"] = &drill.CharStats{Results: []bool{true, true}, Response: 420 * time.Millisecond}
-	f.Record(drill.Send, koch.LCWO).StraightDit = 98 * time.Millisecond
+	f.Record(listenGroups, koch.LCWO).Course.Level = 3
+	f.Record(send, koch.LCWO).StraightDit = 98 * time.Millisecond
 
 	require.NoError(t, Save(path, f))
 	loaded, err := Load(path)
 
 	require.NoError(t, err)
 	assert.Equal(t, f, loaded)
-	assert.Same(t, loaded.Modes[drill.Listen], loaded.Record(drill.Listen, koch.LCWO))
+	assert.Same(t, loaded.Modes["listen"], loaded.Record(listen, koch.LCWO))
+	assert.Equal(t, 3, loaded.Modes["listen:groups"].Course.Level)
 	entries, err := os.ReadDir(filepath.Dir(path))
 	require.NoError(t, err)
 	assert.Len(t, entries, 1, "no temporary files left behind")
 }
 
-func TestRecordCreatesPerMode(t *testing.T) {
-	f := &File{Version: Version, Modes: map[drill.Kind]*drill.Record{}}
+func TestRecordCreatesPerCourse(t *testing.T) {
+	f := &File{Version: Version, Modes: map[string]*drill.Record{}}
 
-	listen := f.Record(drill.Listen, koch.LCWO)
-	read := f.Record(drill.Read, koch.LCWO)
+	chars := f.Record(listen, koch.LCWO)
+	groups := f.Record(listenGroups, koch.LCWO)
+	other := f.Record(read, koch.LCWO)
 
-	assert.NotSame(t, listen, read)
-	assert.Equal(t, koch.StartLevel, read.Course.Level)
+	assert.NotSame(t, chars, groups)
+	assert.NotSame(t, chars, other)
+	assert.Equal(t, koch.StartLevel, groups.Course.Level)
+	assert.ElementsMatch(t, []string{"listen", "listen:groups", "read"}, keys(f))
+}
+
+func TestFindLeavesTheFileAlone(t *testing.T) {
+	f := &File{Version: Version, Modes: map[string]*drill.Record{}}
+
+	assert.Nil(t, f.Find(listenGroups))
+	assert.Empty(t, f.Modes)
+	r := f.Record(listenGroups, koch.LCWO)
+	assert.Same(t, r, f.Find(listenGroups))
+}
+
+func TestLoadReadsAFileWithoutMaterials(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "progress.json")
+	content := `{"version": 1, "modes": {"listen": {"course": {"order": "KMU", "level": 3}}, "send": {"course": {"order": "KMU", "level": 2}}}}`
+	require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
+
+	f, err := Load(path)
+
+	require.NoError(t, err)
+	assert.Equal(t, 3, f.Record(listen, koch.LCWO).Course.Level)
+	assert.Nil(t, f.Find(listenGroups))
 }
 
 func TestLoadRejectsBadFiles(t *testing.T) {
 	for name, content := range map[string]string{
-		"not json":      `{`,
-		"wrong version": `{"version": 2, "modes": {}}`,
-		"null record":   `{"version": 1, "modes": {"listen": null}}`,
-		"bad level":     `{"version": 1, "modes": {"listen": {"course": {"order": "KMU", "level": 9}}}}`,
-		"bad order":     `{"version": 1, "modes": {"listen": {"course": {"order": "K#", "level": 2}}}}`,
+		"not json":         `{`,
+		"wrong version":    `{"version": 2, "modes": {}}`,
+		"null record":      `{"version": 1, "modes": {"listen": null}}`,
+		"bad level":        `{"version": 1, "modes": {"listen": {"course": {"order": "KMU", "level": 9}}}}`,
+		"bad order":        `{"version": 1, "modes": {"listen": {"course": {"order": "K#", "level": 2}}}}`,
+		"unknown mode":     `{"version": 1, "modes": {"copy": {"course": {"order": "KMU", "level": 2}}}}`,
+		"unknown material": `{"version": 1, "modes": {"listen:words": {"course": {"order": "KMU", "level": 2}}}}`,
+		"characters key":   `{"version": 1, "modes": {"listen:characters": {"course": {"order": "KMU", "level": 2}}}}`,
 	} {
 		t.Run(name, func(t *testing.T) {
 			path := filepath.Join(t.TempDir(), "progress.json")
@@ -78,25 +114,46 @@ func TestLoadFillsMissingMaps(t *testing.T) {
 	f, err := Load(path)
 
 	require.NoError(t, err)
-	assert.NotNil(t, f.Modes[drill.Read].Stats)
+	assert.NotNil(t, f.Modes["read"].Stats)
 }
 
-func TestReset(t *testing.T) {
-	f := &File{Version: Version, Modes: map[drill.Kind]*drill.Record{}}
-	for _, k := range []drill.Kind{drill.Listen, drill.Read, drill.Send} {
-		f.Record(k, koch.LCWO)
+func everyCourse() *File {
+	f := &File{Version: Version, Modes: map[string]*drill.Record{}}
+	for _, c := range []drill.Course{listen, listenGroups, read, send} {
+		f.Record(c, koch.LCWO)
 	}
-	f.Reset(drill.Send, drill.Listen)
-	assert.Equal(t, []drill.Kind{drill.Read}, kinds(f))
+	return f
+}
 
-	f.Record(drill.Send, koch.LCWO)
+func TestResetClearsEveryCourseOfASkill(t *testing.T) {
+	f := everyCourse()
+
+	f.Reset(drill.Send, drill.Listen)
+
+	assert.Equal(t, []string{"read"}, keys(f))
+}
+
+func TestResetCourseClearsOneCourse(t *testing.T) {
+	f := everyCourse()
+
+	f.ResetCourse(listenGroups)
+	assert.ElementsMatch(t, []string{"listen", "read", "send"}, keys(f))
+
+	f.ResetCourse(listen)
+	assert.ElementsMatch(t, []string{"read", "send"}, keys(f))
+}
+
+func TestResetClearsAll(t *testing.T) {
+	f := everyCourse()
+
 	f.Reset()
+
 	assert.Empty(t, f.Modes)
 	assert.NotNil(t, f.Modes, "a reset file still takes new records")
 }
 
-func kinds(f *File) []drill.Kind {
-	var out []drill.Kind
+func keys(f *File) []string {
+	var out []string
 	for k := range f.Modes {
 		out = append(out, k)
 	}

@@ -175,7 +175,7 @@ func TestSendReleaseOutsidePromptStopsSidetone(t *testing.T) {
 
 func TestSendStraightKeyResumesTheSavedDit(t *testing.T) {
 	progress := seen(2, drill.Send)
-	record := progress.Modes[drill.Send]
+	record := progress.Modes["send"]
 	record.StraightDit = 100 * ms
 	h := newHarness(t, progress)
 	h.cfg.Settings.Keyer = keyer.Straight
@@ -250,7 +250,7 @@ func TestSendTapPaddle(t *testing.T) {
 	assert.True(t, d.result.Correct)
 	assert.Equal(t, 250*ms, d.result.Response)
 	assert.NotContains(t, h.view(), "dah/dit", "keyer timing is exact, so no timing summary")
-	assert.Zero(t, h.cfg.Progress.Modes[drill.Send].StraightDit, "a paddle saves no straight key dit")
+	assert.Zero(t, h.cfg.Progress.Modes["send"].StraightDit, "a paddle saves no straight key dit")
 }
 
 func TestSendIambicKeysOnPaddleReleases(t *testing.T) {

@@ -3,6 +3,7 @@ package tui
 import (
 	"fmt"
 	"math"
+	"slices"
 	"strings"
 	"time"
 
@@ -33,6 +34,38 @@ type settingRow struct {
 
 func (r settingRow) isReset() bool {
 	return r.value == nil
+}
+
+// scopes returns what left and right choose among on a reset row whose
+// skill offers more than one material: "" for every course of the skill,
+// then each material. It returns nil for any other row.
+func (r settingRow) scopes() []drill.Material {
+	if !r.isReset() || len(r.reset) != 1 {
+		return nil
+	}
+	var materials []drill.Material
+	for _, item := range menuItems {
+		if item.present.kind() != r.reset[0] {
+			continue
+		}
+		for _, c := range item.materials {
+			if !slices.Contains(materials, c.material) {
+				materials = append(materials, c.material)
+			}
+		}
+	}
+	if len(materials) < 2 {
+		return nil
+	}
+	return append([]drill.Material{""}, materials...)
+}
+
+// scopeLabel names one of a reset row's scopes.
+func scopeLabel(m drill.Material) string {
+	if m == "" {
+		return "All"
+	}
+	return m.Label()
 }
 
 var settingRows = []settingRow{
@@ -146,6 +179,7 @@ type settingsScreen struct {
 	selected int
 	binding  bool // the next key press sets the selected row's binding
 	confirm  bool // the next key press confirms or cancels the selected reset
+	scope    int  // the selected reset row's scope, an index into its scopes
 	notice   string
 }
 
@@ -193,15 +227,20 @@ func (s *settingsScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 		return newMenu(s.cfg), nil
 	case "up", "k":
 		s.selected = (s.selected + len(settingRows) - 1) % len(settingRows)
+		s.scope = 0
 	case "down", "j":
 		s.selected = (s.selected + 1) % len(settingRows)
+		s.scope = 0
 	case "left", "h", "right", "l":
+		dir := 1
+		if key.String() == "left" || key.String() == "h" {
+			dir = -1
+		}
 		if row.adjust != nil {
-			dir := 1
-			if key.String() == "left" || key.String() == "h" {
-				dir = -1
-			}
 			return s, s.change(func(st *store.Settings) { row.adjust(st, dir) })
+		}
+		if n := len(row.scopes()); n > 0 {
+			s.scope = (s.scope + n + dir) % n
 		}
 	case "enter", "space":
 		switch {
@@ -304,9 +343,23 @@ func carry(saved *store.Settings, before, after store.Settings) {
 	}
 }
 
-func (s *settingsScreen) resetProgress(row settingRow) {
-	s.cfg.Progress.Reset(row.reset...)
+// resetWhat names what the selected reset row clears in its current scope,
+// as in "listen groups progress".
+func (s *settingsScreen) resetWhat(row settingRow) string {
 	what := strings.TrimPrefix(row.label, "Reset ")
+	if scopes := row.scopes(); scopes != nil && scopes[s.scope] != "" {
+		what = strings.TrimSuffix(what, " progress") + " " + strings.ToLower(scopes[s.scope].Label()) + " progress"
+	}
+	return what
+}
+
+func (s *settingsScreen) resetProgress(row settingRow) {
+	what := s.resetWhat(row)
+	if scopes := row.scopes(); scopes != nil && scopes[s.scope] != "" {
+		s.cfg.Progress.ResetCourse(drill.Course{Kind: row.reset[0], Material: scopes[s.scope]})
+	} else {
+		s.cfg.Progress.Reset(row.reset...)
+	}
 	s.notice = strings.ToUpper(what[:1]) + what[1:] + " reset."
 	if s.cfg.Save != nil {
 		if err := s.cfg.Save(s.cfg.Progress); err != nil {
@@ -332,6 +385,9 @@ func (s *settingsScreen) view() string {
 			cursor = titleStyle.Render("> ")
 		}
 		line := cursor + r.label
+		if scopes := r.scopes(); scopes != nil && i == s.selected {
+			line += "  " + titleStyle.Render("‹") + " " + scopeLabel(scopes[s.scope]) + " " + titleStyle.Render("›")
+		}
 		if !r.isReset() {
 			line = fmt.Sprintf("%s%-*s  %s", cursor, width, r.label, r.value(s.cfg))
 		}
@@ -350,13 +406,15 @@ func (s *settingsScreen) status() string {
 	case s.binding:
 		return keyStyle.Render(fmt.Sprintf("Press the new key for %s. Esc cancels.", strings.ToLower(row.label)))
 	case s.confirm:
-		return badStyle.Render(row.label + "? Y resets, any other key cancels.")
+		return badStyle.Render("Reset " + s.resetWhat(row) + "? Y resets, any other key cancels.")
 	case s.notice != "":
 		return keyStyle.Render(s.notice)
 	case row.adjust != nil:
 		return dimStyle.Render("Left and right change it; changes save at once.")
 	case row.bind != nil:
 		return dimStyle.Render("Enter, then press the key to use.")
+	case row.scopes() != nil:
+		return dimStyle.Render("Left and right choose every course or one material. Enter, then Y to confirm.")
 	}
 	return dimStyle.Render("Enter, then Y to confirm.")
 }

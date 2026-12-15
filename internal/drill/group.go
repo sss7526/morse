@@ -110,7 +110,7 @@ func (s *Session) AnswerGroup(typed string) (GroupResult, bool) {
 		s.stats(res.Prompt.Text).addResult(res.Correct)
 		if s.record.Course.Record(res.Correct) {
 			res.Unlocked = s.record.Course.Newest()
-			s.intros = append(s.intros, res.Unlocked)
+			s.unlocked(res.Unlocked)
 		}
 		s.results = append(s.results, res)
 		g.Results = append(g.Results, res)

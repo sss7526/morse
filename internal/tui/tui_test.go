@@ -63,7 +63,7 @@ func newHarness(t *testing.T, progress *store.File) *harness {
 	t.Helper()
 	h := &harness{t: t, sound: &fakeSound{}, now: t0}
 	if progress == nil {
-		progress = &store.File{Version: store.Version, Modes: map[drill.Kind]*drill.Record{}}
+		progress = &store.File{Version: store.Version, Modes: map[string]*drill.Record{}}
 	}
 	h.cfg = &Config{
 		Sound:    h.sound,
@@ -83,9 +83,21 @@ func newHarness(t *testing.T, progress *store.File) *harness {
 // seen returns progress whose modes have stats for their unlocked characters,
 // so drills skip the introductions.
 func seen(level int, kinds ...drill.Kind) *store.File {
-	f := &store.File{Version: store.Version, Modes: map[drill.Kind]*drill.Record{}}
-	for _, kind := range kinds {
-		r := f.Record(kind, koch.LCWO)
+	courses := make([]drill.Course, len(kinds))
+	for i, k := range kinds {
+		courses[i] = drill.Course{Kind: k, Material: drill.Characters}
+	}
+	return seenCourses(level, courses...)
+}
+
+var listenGroups = drill.Course{Kind: drill.Listen, Material: drill.Groups}
+
+// seenCourses returns progress with each course at level and an answer for
+// each of its characters.
+func seenCourses(level int, courses ...drill.Course) *store.File {
+	f := &store.File{Version: store.Version, Modes: map[string]*drill.Record{}}
+	for _, c := range courses {
+		r := f.Record(c, koch.LCWO)
 		r.Course.Level = level
 		for _, c := range r.Course.Characters() {
 			r.Stats[string(c)] = &drill.CharStats{Results: []bool{true}}
@@ -329,7 +341,7 @@ func TestFlashLamp(t *testing.T) {
 func TestUnlockShowsAndIntroduces(t *testing.T) {
 	progress := seen(2, drill.Listen)
 	for range koch.Window - 1 {
-		progress.Modes[drill.Listen].Course.Record(true)
+		progress.Modes["listen"].Course.Record(true)
 	}
 	h := newHarness(t, progress)
 	h.press("l")
@@ -348,7 +360,7 @@ func TestLevelSurvivesRestart(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "progress.json")
 	progress := seen(2, drill.Listen)
 	for range koch.Window - 1 {
-		progress.Modes[drill.Listen].Course.Record(true)
+		progress.Modes["listen"].Course.Record(true)
 	}
 	h := newHarness(t, progress)
 	h.cfg.Save = func(f *store.File) error { return store.Save(path, f) }
@@ -442,6 +454,27 @@ func TestMenuStartsTheSavedMaterial(t *testing.T) {
 	d := h.drill()
 	assert.Equal(t, drill.Groups, d.material)
 	assert.Len(t, d.sent, drill.GroupLength)
+}
+
+func TestMenuProgressFollowsTheMaterial(t *testing.T) {
+	progress := seen(10, drill.Listen)
+	progress.Record(listenGroups, koch.LCWO).Course.Level = 3
+	h := newHarness(t, progress)
+	assert.Contains(t, h.app.View().Content, "level 10 of 41")
+
+	h.press("right")
+
+	assert.Contains(t, h.app.View().Content, "level 3 of 41")
+	assert.NotContains(t, h.app.View().Content, "level 10 of 41")
+}
+
+func TestMenuDoesNotCreateACourse(t *testing.T) {
+	h := newHarness(t, nil)
+
+	h.press("right")
+	_ = h.app.View()
+
+	assert.Empty(t, h.cfg.Progress.Modes)
 }
 
 func TestMenuShowsCharactersForAMaterialTheRowLacks(t *testing.T) {

@@ -101,10 +101,17 @@ Each row of the menu shows what its drill plays. Left and right change it for
 the highlighted row: Listen plays single characters or groups of five, and
 morse remembers your choice.
 
-Listen, Read and Send each keep their own course, since copying, reading and
-sending are separate skills. Flash shares Read's course. A drill introduces
-each new character before asking for it: Listen plays it three times, Read and
-Flash show its pattern, and Send shows the pattern and plays it once.
+Each material in Listen, Read and Send keeps its own course, since copying,
+reading and sending are separate skills, and copying a stream of groups is
+harder than copying one character at a time. Every course starts at K and M
+and unlocks characters in the same order, and answers in one course never
+count toward another. The progress line under each menu row shows the course
+of the material it plays. Flash shares Read's courses.
+
+A drill introduces each new character before asking for it: Listen plays it
+three times, Read and Flash show its pattern, and Send shows the pattern and
+plays it once. A groups course skips the introduction of a character you have
+already answered as a single character.
 
 During a drill:
 
@@ -124,7 +131,8 @@ Choose Groups on the Listen row to hear five characters at a time, with the
 character gaps your Farnsworth setting gives. Type them as you hear them; the
 answer stops at five characters, and Backspace corrects. When the group has
 finished, Enter or Space checks your copy. Each character counts as one answer
-toward the 90% that unlocks the next one, so ten groups make 50 answers.
+toward the 90% that unlocks the next character in the groups course, so ten
+groups make 50 answers.
 
 The check lines your copy up with what was sent, so a character you miss
 counts against that character alone. Copying `KMSU` for `KMRSU` scores R
@@ -179,8 +187,9 @@ and save it at once.
 | Straight key, Dit paddle, Dah paddle | Space, `[`, `]` | press Enter, then the new key |
 
 Esc, Tab, Enter and Ctrl+C control the drills and cannot be bound. The bottom
-of the settings screen resets the progress of one course, or of all of them,
-after you confirm.
+of the settings screen resets progress after you confirm: a skill's courses,
+or all of them. On the listen row, left and right choose every listen course
+or only its characters or groups.
 
 Your settings and progress are two files, `settings.json` and `progress.json`,
 in a `morse` folder:
@@ -194,15 +203,16 @@ in a `morse` folder:
 ## Commands
 
 ```
-morse                    open the trainer
-morse play "CQ CQ DE"    play text in Morse at your saved speed and tone
-morse reset send         clear the send course; also listen, read, flash or all
-morse keytest            show the key events your terminal sends
-morse version            print the version
+morse                      open the trainer
+morse play "CQ CQ DE"      play text in Morse at your saved speed and tone
+morse reset send           clear the send courses; also listen, read, flash or all
+morse reset listen:groups  clear one material's course
+morse keytest              show the key events your terminal sends
+morse version              print the version
 ```
 
 `morse play` writes prosigns as `<AR>`. `morse reset` asks before it clears
-anything, and with no course named it clears them all. Flags change a setting
+anything, and with nothing named it clears every course. Flags change a setting
 for one run without saving it: `morse train -h` and `morse play -h` list them.
 
 ## License

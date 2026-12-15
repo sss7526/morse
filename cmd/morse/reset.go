@@ -18,9 +18,10 @@ import (
 const resetUsage = `usage: morse reset [flags] [MODE...]
 
 Clears saved progress after asking for confirmation. MODE is listen, read,
-flash, send, or all; read and flash name the one course the Read and Flash
-drills share. With no MODE, reset clears all progress. Settings stay as
-they are.
+flash, send, or all; read and flash name the progress the Read and Flash
+drills share. A mode alone clears every material's course in it, and a mode
+and material such as listen:groups or listen:characters clears one. With no
+MODE, reset clears all progress. Settings stay as they are.
 
 flags:
 `
@@ -42,7 +43,7 @@ func reset(args []string, stdout, stderr io.Writer) int {
 		}
 		return 2
 	}
-	kinds, what, err := resetTargets(flags.Args())
+	targets, what, err := resetTargets(flags.Args())
 	if err != nil {
 		_, _ = fmt.Fprintln(stderr, "morse reset:", err)
 		flags.Usage()
@@ -71,7 +72,16 @@ func reset(args []string, stdout, stderr io.Writer) int {
 			return 1
 		}
 	}
-	progress.Reset(kinds...)
+	if targets == nil {
+		progress.Reset()
+	}
+	for _, t := range targets {
+		if t.Material == "" {
+			progress.Reset(t.Kind)
+		} else {
+			progress.ResetCourse(t)
+		}
+	}
 	if err := store.Save(*path, progress); err != nil {
 		_, _ = fmt.Fprintln(stderr, "morse reset:", err)
 		return 1
@@ -80,30 +90,42 @@ func reset(args []string, stdout, stderr io.Writer) int {
 	return 0
 }
 
-// resetTargets returns the modes named in args, or none for all modes, and
-// how to describe them.
-func resetTargets(args []string) ([]drill.Kind, string, error) {
-	var kinds []drill.Kind
+// resetTargets returns the courses named in args, or nil for all progress,
+// and how to describe them. A target without a material stands for every
+// course of its mode.
+func resetTargets(args []string) ([]drill.Course, string, error) {
+	var targets []drill.Course
 	var names []string
 	for _, a := range args {
 		if a == "all" {
 			return nil, "all progress", nil
 		}
-		k, ok := resetModes[a]
+		mode, material, found := strings.Cut(a, ":")
+		k, ok := resetModes[mode]
 		if !ok {
-			return nil, "", fmt.Errorf("unknown mode %q", a)
+			return nil, "", fmt.Errorf("unknown mode %q", mode)
 		}
-		if slices.Contains(kinds, k) {
+		t := drill.Course{Kind: k}
+		name := mode
+		if k == drill.Read {
+			name = "read and flash"
+		}
+		if found {
+			m, err := drill.ParseMaterial(material)
+			if err != nil {
+				return nil, "", err
+			}
+			t.Material = m
+			name += " " + string(m)
+		}
+		if slices.Contains(targets, t) {
 			continue
 		}
-		if k == drill.Read {
-			a = "read and flash"
-		}
-		kinds = append(kinds, k)
-		names = append(names, a)
+		targets = append(targets, t)
+		names = append(names, name)
 	}
-	if len(kinds) == 0 {
+	if len(targets) == 0 {
 		return nil, "all progress", nil
 	}
-	return kinds, strings.Join(names, ", ") + " progress", nil
+	return targets, strings.Join(names, ", ") + " progress", nil
 }

@@ -6,7 +6,8 @@ embedded.
 
 Status: milestones 0 through 6 are done. Milestones 0 through 4 make up the
 proof of concept, released as v0.1.0. Milestone 5 adds group copy, and
-milestone 6 the menu's choice of material.
+milestone 6 the menu's choice of material. Milestone 7, a course per
+material, is built and waits on a run by hand.
 
 ## Constraints
 
@@ -704,6 +705,25 @@ never opens another at full difficulty.
   menu line following the material, and the reset row's choices.
 - `morse reset` tests cover a skill, a skill and material, and an unknown
   material.
+
+**Result:** Listen's groups keep a course of their own under `listen:groups`.
+
+- `drill.Course` pairs a mode with a material and gives the progress file
+  key. Store tests load a file without materials, round-trip a groups course,
+  reject an unknown mode, an unknown material and `listen:characters`, and
+  reset one course, every course of a skill, and everything.
+- Drill tests skip the introductions of characters the character course has
+  answers for, at the start and at an unlock, and introduce everything when
+  there is no character course.
+- TUI tests answer a group without touching the character course, start
+  groups at level 2 with Listen at level 10 and no introductions for K and M,
+  show each material's level on the menu without creating a course, and
+  reset Listen's groups, characters or both from the settings row, whose
+  choice returns to All when the cursor leaves it.
+- `morse reset` tests clear `listen:groups`, `listen:characters` and
+  `flash:characters`, and reject `listen:words`.
+- Breaking the separate record, the skipped introductions, the menu's course
+  lookup, the reset scope or the key check in turn fails at least one test.
 
 ### After milestone 7
 

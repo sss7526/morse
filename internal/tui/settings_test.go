@@ -2,6 +2,8 @@ package tui
 
 import (
 	"errors"
+	"maps"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -9,6 +11,7 @@ import (
 
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
+	"github.com/sss7526/morse/internal/koch"
 	"github.com/sss7526/morse/internal/store"
 )
 
@@ -209,13 +212,13 @@ func TestSettingsResetNeedsConfirmation(t *testing.T) {
 	assert.Contains(t, h.view(), "Reset send progress? Y resets, any other key cancels.")
 	h.press("n")
 	assert.Contains(t, h.view(), "Reset canceled.")
-	assert.Contains(t, progress.Modes, drill.Send)
+	assert.Contains(t, progress.Modes, "send")
 	assert.Zero(t, h.saves)
 
 	h.press("enter")
 	h.press("y")
-	assert.NotContains(t, progress.Modes, drill.Send)
-	assert.Contains(t, progress.Modes, drill.Listen)
+	assert.NotContains(t, progress.Modes, "send")
+	assert.Contains(t, progress.Modes, "listen")
 	assert.Equal(t, 1, h.saves)
 	assert.Contains(t, h.view(), "Send progress reset.")
 
@@ -227,6 +230,58 @@ func TestSettingsResetNeedsConfirmation(t *testing.T) {
 
 	h.press("esc")
 	assert.Contains(t, h.view(), "level 2 of 41")
+}
+
+func TestSettingsResetOneListenMaterial(t *testing.T) {
+	progress := seenCourses(4, listenGroups)
+	progress.Record(drill.Course{Kind: drill.Listen, Material: drill.Characters}, koch.LCWO)
+	progress.Record(drill.Course{Kind: drill.Read, Material: drill.Characters}, koch.LCWO)
+	h, _ := openSettings(t, progress)
+	h.selectRow("Reset listen progress")
+	assert.Contains(t, h.view(), "Reset listen progress  ‹ All ›")
+
+	h.press("left")
+	assert.Contains(t, h.view(), "‹ Groups ›", "left wraps around")
+	h.press("enter")
+	assert.Contains(t, h.view(), "Reset listen groups progress? Y resets")
+	h.press("y")
+
+	assert.ElementsMatch(t, []string{"listen", "read"}, slices.Collect(maps.Keys(progress.Modes)))
+	assert.Contains(t, h.view(), "Listen groups progress reset.")
+	assert.Equal(t, 1, h.saves)
+
+	h.press("right")
+	assert.Contains(t, h.view(), "‹ All ›")
+	h.press("right")
+	h.press("enter")
+	h.press("y")
+	assert.Equal(t, []string{"read"}, slices.Collect(maps.Keys(progress.Modes)))
+	assert.Contains(t, h.view(), "Listen characters progress reset.")
+}
+
+func TestSettingsResetRowScopeStartsAtAll(t *testing.T) {
+	progress := seenCourses(4, listenGroups)
+	progress.Record(drill.Course{Kind: drill.Listen, Material: drill.Characters}, koch.LCWO)
+	h, _ := openSettings(t, progress)
+	h.selectRow("Reset listen progress")
+	h.press("right")
+	h.press("down")
+	assert.NotContains(t, h.view(), "‹", "rows with one material offer no choice")
+	h.press("right")
+	for range len(settingRows) - 1 {
+		h.press("down")
+	}
+	assert.Contains(t, h.view(), "‹ All ›", "down all the way around")
+	h.press("right")
+	for range len(settingRows) {
+		h.press("up")
+	}
+	assert.Contains(t, h.view(), "‹ All ›", "up all the way around")
+
+	h.press("enter")
+	h.press("y")
+	assert.Empty(t, progress.Modes)
+	assert.Contains(t, h.view(), "Listen progress reset.")
 }
 
 func TestSettingsSaveError(t *testing.T) {

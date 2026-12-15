@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 
 	"github.com/sss7526/morse/internal/drill"
 )
@@ -19,31 +20,45 @@ const Version = 1
 // File is the whole progress file.
 type File struct {
 	Version int `json:"version"`
-	// Modes is keyed by drill.Kind.
-	Modes map[drill.Kind]*drill.Record `json:"modes"`
+	// Modes is keyed by drill.Course.Key.
+	Modes map[string]*drill.Record `json:"modes"`
 }
 
-// Record returns the record for kind, creating one in order when the file
-// has none.
-func (f *File) Record(kind drill.Kind, order string) *drill.Record {
-	if r, ok := f.Modes[kind]; ok {
+// Record returns the record for c, creating one in order when the file has
+// none.
+func (f *File) Record(c drill.Course, order string) *drill.Record {
+	if r, ok := f.Modes[c.Key()]; ok {
 		return r
 	}
 	r := drill.NewRecord(order)
-	f.Modes[kind] = r
+	f.Modes[c.Key()] = r
 	return r
 }
 
-// Reset deletes the progress of each kind, or of every mode when kinds is
+// Find returns the record for c, or nil when the file has none.
+func (f *File) Find(c drill.Course) *drill.Record {
+	return f.Modes[c.Key()]
+}
+
+// Reset deletes every course of each kind, or all progress when kinds is
 // empty.
 func (f *File) Reset(kinds ...drill.Kind) {
 	if len(kinds) == 0 {
 		clear(f.Modes)
 		return
 	}
-	for _, k := range kinds {
-		delete(f.Modes, k)
+	for key := range f.Modes {
+		// Load accepts only keys that parse.
+		c, _ := drill.ParseCourse(key)
+		if slices.Contains(kinds, c.Kind) {
+			delete(f.Modes, key)
+		}
 	}
+}
+
+// ResetCourse deletes the progress of c alone.
+func (f *File) ResetCourse(c drill.Course) {
+	delete(f.Modes, c.Key())
 }
 
 // DefaultPath returns morse/progress.json under os.UserConfigDir.
@@ -59,7 +74,7 @@ func DefaultPath() (string, error) {
 func Load(path string) (*File, error) {
 	data, err := os.ReadFile(path) // #nosec G304 -- the path is the user's own progress file.
 	if errors.Is(err, fs.ErrNotExist) {
-		return &File{Version: Version, Modes: map[drill.Kind]*drill.Record{}}, nil
+		return &File{Version: Version, Modes: map[string]*drill.Record{}}, nil
 	}
 	if err != nil {
 		return nil, fmt.Errorf("store: %w", err)
@@ -72,9 +87,12 @@ func Load(path string) (*File, error) {
 		return nil, fmt.Errorf("store: %s: format version %d, want %d", path, f.Version, Version)
 	}
 	if f.Modes == nil {
-		f.Modes = map[drill.Kind]*drill.Record{}
+		f.Modes = map[string]*drill.Record{}
 	}
 	for kind, r := range f.Modes {
+		if _, err := drill.ParseCourse(kind); err != nil {
+			return nil, fmt.Errorf("store: %s: %w", path, err)
+		}
 		if r == nil {
 			return nil, fmt.Errorf("store: %s: mode %q has no record", path, kind)
 		}
