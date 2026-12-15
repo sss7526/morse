@@ -7,8 +7,7 @@ embedded.
 Status: milestones 0 through 7 are done. Milestones 0 through 4 make up the
 proof of concept, released as v0.1.0. Milestone 5 adds group copy, milestone
 6 the menu's choice of material, and milestone 7 a course per material.
-Milestone 8 is in progress: slice 8.1, Listen words, is built and awaits a run
-by hand.
+Milestone 8 is in progress: slice 8.1, Listen words, is done.
 
 ## Constraints
 
@@ -740,7 +739,7 @@ character course has unlocked their first lesson.
 list's source and measurements, the predictions still to settle, and each
 step with its tests.
 
-- 8.1 Listen words, the material model, and locked materials. Built:
+- 8.1 Listen words, the material model, and locked materials. Done:
   `internal/content` embeds the 1,770-word list with its CC BY-SA 4.0 notice;
   the drill engine plays groups and words through one item path; a words
   course runs over the letters from level 8; the menu locks Words until Listen

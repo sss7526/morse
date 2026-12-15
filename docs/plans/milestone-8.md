@@ -1,7 +1,6 @@
 # Milestone 8: Words and callsigns
 
-Status: slice 8.1 is built and awaits a run by hand. Slices 8.2 and 8.3 have
-not started.
+Status: slice 8.1 is done. Slices 8.2 and 8.3 have not started.
 
 Milestone 8 adds two materials, Words and Callsigns, to the Listen and Send
 skills, and gives Send the Groups material Listen already has. Each new
@@ -150,8 +149,9 @@ These are claims no measurement backs yet. Each names what settles it.
 
 **P1. A learner can reach 90% over the last 50 words at the words course's
 levels.** Whole-word scoring is stricter than per-character scoring.
-Settled by the run by hand at the end of slice 8.1. If it fails, the finding
-goes to a follow-up question; slice 8.1 does not change the unit.
+A run of a few words cannot measure it, so it settles over a learner's first
+full words sessions. If it fails, the finding goes to a follow-up question;
+milestone 8 does not change the unit.
 
 **P2. A 2-dit character gap splits a beginner's keyed words into the right
 characters.** The recording above supports the inside-a-character half. The
