@@ -4,8 +4,7 @@ A Morse code trainer for amateur radio operators, built on the Koch method.
 Each platform gets one Go binary, built with `CGO_ENABLED=0`, with every asset
 embedded.
 
-Status: milestones 0 through 4 are done. They make up the proof of concept,
-tagged v0.1.0.
+Status: milestones 0 through 4 are done. They make up the proof of concept.
 
 ## Constraints
 
