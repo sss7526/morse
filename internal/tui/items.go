@@ -51,7 +51,7 @@ func (d *drillScreen) itemKey(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 		return d, nil
 	}
 	text := answerText(msg)
-	if utf8.RuneCountInString(text) != 1 || len(d.typed) >= len(d.sent) {
+	if utf8.RuneCountInString(text) != 1 || len(d.typed) >= d.session.MaxTyped() {
 		return d, nil
 	}
 	sym, ok := code.Character([]rune(text)[0])
@@ -78,9 +78,14 @@ func (d *drillScreen) submitItem() (screen, tea.Cmd) {
 	return d, after(done, d.cfg.Latency+d.cfg.Settings.Pause(), nextMsg{d.token})
 }
 
-// typingPanel shows the answer typed so far, with a gap mark for each
-// character still to type.
+// typingPanel shows the answer typed so far. A group shows a gap mark for
+// each character still to type; a whole item shows a cursor, so the screen
+// does not give away the item's length.
 func (d *drillScreen) typingPanel() string {
+	if noun := d.material.Noun(); noun != "" {
+		return keyStyle.Render(string(d.typed)) + dimStyle.Render("_") + "\n\n" +
+			dimStyle.Render("type the "+noun+" you hear")
+	}
 	cells := make([]string, len(d.sent))
 	for i := range cells {
 		if i < len(d.typed) {
@@ -111,11 +116,18 @@ func (d *drillScreen) itemPanel() string {
 			typed[i] = style.Render(string(p.Typed))
 		}
 	}
+	verdict := fmt.Sprintf("%d of %d right", g.Correct(), len(g.Results))
+	if d.material.Whole() {
+		verdict = "missed"
+		if g.Full() {
+			verdict = "copied right"
+		}
+	}
 	lines := []string{
 		dimStyle.Render("sent  ") + strings.Join(sent, " "),
 		dimStyle.Render("typed ") + strings.Join(typed, " "),
 		"",
-		dimStyle.Render(fmt.Sprintf("%d of %d right", g.Correct(), len(g.Results))),
+		dimStyle.Render(verdict),
 	}
 	for _, r := range g.Unlocked {
 		lines = append(lines, "", goodStyle.Render(fmt.Sprintf("Unlocked %c", r)))

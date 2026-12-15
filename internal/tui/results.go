@@ -11,15 +11,15 @@ import (
 )
 
 type results struct {
-	cfg     *Config
-	summary drill.Summary
-	title   string
-	present presentation
-	status  string
+	cfg      *Config
+	summary  drill.Summary
+	present  presentation
+	material drill.Material
+	status   string
 }
 
-func newResults(cfg *Config, summary drill.Summary, title string, present presentation, status string) *results {
-	return &results{cfg: cfg, summary: summary, title: title, present: present, status: status}
+func newResults(cfg *Config, summary drill.Summary, present presentation, material drill.Material, status string) *results {
+	return &results{cfg: cfg, summary: summary, present: present, material: material, status: status}
 }
 
 func (r *results) init() tea.Cmd { return nil }
@@ -41,11 +41,13 @@ func (r *results) update(msg tea.Msg) (screen, tea.Cmd) {
 func (r *results) view() string {
 	s := r.summary
 	rows := []string{
-		titleStyle.Render(r.title + " session"),
+		titleStyle.Render(title(r.present, r.material) + " session"),
 		"",
 		fmt.Sprintf("%s, %d correct (%s)", plural(s.Answers, "answer"), s.Correct, drill.Percent(s.Correct, s.Answers)),
 	}
 	switch {
+	case r.material.Whole():
+		rows[2] = fmt.Sprintf("%s, %d copied right (%s)", plural(s.Answers, r.material.Noun()), s.Correct, drill.Percent(s.Correct, s.Answers))
 	case s.Items > 0:
 		rows = append(rows, fmt.Sprintf("%s, %d copied without an error", plural(s.Items, "group"), s.FullItems))
 	case s.Correct > 0:

@@ -191,7 +191,7 @@ func (d *drillScreen) key(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 	if d.keys != nil {
 		return d.keyDown(msg)
 	}
-	if d.material == drill.Groups {
+	if d.material.Sequence() {
 		return d.itemKey(msg)
 	}
 	text := answerText(msg)
@@ -209,7 +209,7 @@ func (d *drillScreen) key(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 }
 
 func (d *drillScreen) next() (screen, tea.Cmd) {
-	if d.material == drill.Groups {
+	if d.material.Sequence() {
 		return d.nextItem()
 	}
 	p, ok := d.session.Next()
@@ -340,7 +340,7 @@ func (d *drillScreen) finish() (screen, tea.Cmd) {
 		d.closeKeys()
 	}
 	d.save()
-	return newResults(d.cfg, d.session.Summary(), title(d.present, d.material), d.present, d.status), nil
+	return newResults(d.cfg, d.session.Summary(), d.present, d.material, d.status), nil
 }
 
 func (d *drillScreen) save() {
@@ -356,9 +356,13 @@ func (d *drillScreen) view() string {
 	course := d.session.Course()
 	right, answered := d.session.Score()
 	name := title(d.present, d.material)
-	header := fmt.Sprintf("%-6s   level %2d of %d   answers %3d/%d   correct %4s",
+	counted := "answers"
+	if noun := d.material.Noun(); noun != "" {
+		counted = noun + "s"
+	}
+	header := fmt.Sprintf("%-6s   level %2d of %d   %s %3d/%d   correct %4s",
 		name, course.Level, len([]rune(course.Order)),
-		answered, d.session.Length(), drill.Percent(right, answered))
+		counted, answered, d.session.Length(), drill.Percent(right, answered))
 	header = titleStyle.Render(header[:len(name)]) + header[len(name):]
 
 	rows := []string{header, "", panelStyle.Render(d.panel()), "", d.grid(course)}
@@ -385,12 +389,12 @@ func (d *drillScreen) panel() string {
 		switch {
 		case d.present == presentSend:
 			return d.sendPanel()
-		case d.material == drill.Groups:
+		case d.material.Sequence():
 			return d.itemPanel()
 		}
 		return d.feedbackPanel()
 	}
-	if d.material == drill.Groups {
+	if d.material.Sequence() {
 		return d.typingPanel()
 	}
 	switch d.present {
@@ -451,7 +455,7 @@ func (d *drillScreen) help() string {
 	case phasePaused:
 		return "Enter resume   Esc end session"
 	case phasePrompt:
-		if d.material == drill.Groups {
+		if d.material.Sequence() {
 			return "Enter submit   Backspace delete   Tab replay   Esc pause"
 		}
 		switch d.present {
