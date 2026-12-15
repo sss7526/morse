@@ -24,13 +24,14 @@ type File struct {
 	Modes map[string]*drill.Record `json:"modes"`
 }
 
-// Record returns the record for c, creating one in order when the file has
-// none.
-func (f *File) Record(c drill.Course, order string) *drill.Record {
+// Record returns the record for c, creating one over the base order when the
+// file has none: drill.NewCourseRecord picks the characters of base that c's
+// material uses and the level its course starts at.
+func (f *File) Record(c drill.Course, base string) *drill.Record {
 	if r, ok := f.Modes[c.Key()]; ok {
 		return r
 	}
-	r := drill.NewRecord(order)
+	r := drill.NewCourseRecord(c, base)
 	f.Modes[c.Key()] = r
 	return r
 }

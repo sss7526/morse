@@ -24,6 +24,7 @@ func TestLoadMissingFile(t *testing.T) {
 var (
 	listen       = drill.Course{Kind: drill.Listen, Material: drill.Characters}
 	listenGroups = drill.Course{Kind: drill.Listen, Material: drill.Groups}
+	listenWords  = drill.Course{Kind: drill.Listen, Material: drill.Words}
 	read         = drill.Course{Kind: drill.Read, Material: drill.Characters}
 	send         = drill.Course{Kind: drill.Send, Material: drill.Characters}
 )
@@ -37,6 +38,7 @@ func TestSaveAndLoadRoundTrip(t *testing.T) {
 	r.Course.Recent = []bool{true, false, true}
 	r.Stats["K"] = &drill.CharStats{Results: []bool{true, true}, Response: 420 * time.Millisecond}
 	f.Record(listenGroups, koch.LCWO).Course.Level = 3
+	f.Record(listenWords, koch.LCWO).Course.Recent = []bool{true}
 	f.Record(send, koch.LCWO).StraightDit = 98 * time.Millisecond
 
 	require.NoError(t, Save(path, f))
@@ -46,6 +48,7 @@ func TestSaveAndLoadRoundTrip(t *testing.T) {
 	assert.Equal(t, f, loaded)
 	assert.Same(t, loaded.Modes["listen"], loaded.Record(listen, koch.LCWO))
 	assert.Equal(t, 3, loaded.Modes["listen:groups"].Course.Level)
+	assert.Equal(t, 8, loaded.Modes["listen:words"].Course.Level)
 	entries, err := os.ReadDir(filepath.Dir(path))
 	require.NoError(t, err)
 	assert.Len(t, entries, 1, "no temporary files left behind")
@@ -62,6 +65,15 @@ func TestRecordCreatesPerCourse(t *testing.T) {
 	assert.NotSame(t, chars, other)
 	assert.Equal(t, koch.StartLevel, groups.Course.Level)
 	assert.ElementsMatch(t, []string{"listen", "listen:groups", "read"}, keys(f))
+}
+
+func TestRecordStartsAMaterialAtItsLevel(t *testing.T) {
+	f := &File{Version: Version, Modes: map[string]*drill.Record{}}
+
+	words := f.Record(listenWords, koch.LCWO)
+
+	assert.Equal(t, koch.Progress{Order: "KMURESNAPTLWIJZFOYVGQHBCDX", Level: 8}, words.Course)
+	assert.Same(t, words, f.Modes["listen:words"])
 }
 
 func TestFindLeavesTheFileAlone(t *testing.T) {
