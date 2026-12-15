@@ -114,4 +114,6 @@ a check that no binary uses cgo and that the Linux binaries link statically,
 and govulncheck. `make help` lists every target. `PLAN.md` holds the design,
 the measurements behind it and the milestones.
 
-The project has no license yet.
+## License
+
+MIT. See `LICENSE`.

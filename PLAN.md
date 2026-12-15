@@ -431,4 +431,3 @@ through a temporary file and a rename.
 - Paddle speed: the paddle keyers send at the character speed, which the
   listening drills share. A learner who keys slower than they copy would need
   a separate keying speed setting.
-- Project license.
