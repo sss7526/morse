@@ -184,7 +184,8 @@ no sound server.
 ## Settings and progress
 
 `internal/store` keeps two JSON files in `morse/` under the user config
-directory: `settings.json` and `progress.json`. Each carries a format version,
+directory that `os.UserConfigDir` returns: `settings.json` and
+`progress.json`. Each carries a format version,
 and writes go to a temporary file renamed over the old one.
 
 `settings.json` holds character and Farnsworth speed, tone frequency and

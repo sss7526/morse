@@ -84,10 +84,18 @@ A binding row takes the next key pressed after Enter. Esc, Tab, Enter and
 Ctrl+C control the drills and cannot be bound. The screen also resets the
 progress of one course, or of all of them, after confirmation.
 
-`settings.json` and `progress.json` live in `morse/` under the user config
-directory: on Linux, `~/.config/morse/`, or `morse/` under
-`$XDG_CONFIG_HOME` when it is set. The flags of `morse train` and `morse
-play` override the saved settings for one run without changing the file.
+`settings.json` and `progress.json` live in a `morse` folder under the user
+config directory:
+
+| platform | folder |
+|---|---|
+| Linux | `$XDG_CONFIG_HOME/morse`, or `~/.config/morse` when `XDG_CONFIG_HOME` is unset |
+| macOS | `~/Library/Application Support/morse` |
+| Windows | `%AppData%\morse`, usually `C:\Users\NAME\AppData\Roaming\morse` |
+
+The flags of `morse train` and `morse play` override the saved settings for
+one run without changing the file. `-settings` and `-progress` name other
+files.
 
 ## Commands
 
