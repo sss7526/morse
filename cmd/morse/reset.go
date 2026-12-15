@@ -17,20 +17,15 @@ import (
 
 const resetUsage = `usage: morse reset [flags] [MODE...]
 
-Clears saved progress after asking for confirmation. MODE is listen,
-groups, read, flash, send, or all. Listen and groups name the one course the
-Listen and Groups drills share, and read and flash the one the Read and
-Flash drills share. With no MODE, reset clears all progress. Settings stay
-as they are.
+Clears saved progress after asking for confirmation. MODE is listen, read,
+flash, send, or all; read and flash name the one course the Read and Flash
+drills share. With no MODE, reset clears all progress. Settings stay as
+they are.
 
 flags:
 `
 
-var resetModes = map[string]drill.Kind{
-	"listen": drill.Listen, "groups": drill.Listen,
-	"read": drill.Read, "flash": drill.Read,
-	"send": drill.Send,
-}
+var resetModes = map[string]drill.Kind{"listen": drill.Listen, "read": drill.Read, "flash": drill.Read, "send": drill.Send}
 
 func reset(args []string, stdout, stderr io.Writer) int {
 	flags := flag.NewFlagSet("reset", flag.ContinueOnError)
@@ -101,10 +96,7 @@ func resetTargets(args []string) ([]drill.Kind, string, error) {
 		if slices.Contains(kinds, k) {
 			continue
 		}
-		switch k {
-		case drill.Listen:
-			a = "listen and groups"
-		case drill.Read:
+		if k == drill.Read {
 			a = "read and flash"
 		}
 		kinds = append(kinds, k)

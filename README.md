@@ -90,39 +90,41 @@ Run `morse` to open the menu, then press a letter to start a drill:
 
 | key | drill | you |
 |---|---|---|
-| L | Listen | hear a character and type it |
-| G | Groups | hear five characters in a row and type them |
+| L | Listen | hear a character, or a group of five, and type it |
 | R | Read | see its dot-dash pattern and type the character |
 | F | Flash | watch a lamp blink the character and type it |
 | S | Send | see a character and key it in Morse |
 
 O opens the settings, and Q quits. Ctrl+C quits from anywhere.
 
+Each row of the menu shows what its drill plays. Left and right change it for
+the highlighted row: Listen plays single characters or groups of five, and
+morse remembers your choice.
+
 Listen, Read and Send each keep their own course, since copying, reading and
-sending are separate skills. Groups shares Listen's course, and Flash shares
-Read's. A drill introduces each new character before asking for it: Listen and
-Groups play it three times, Read and Flash show its pattern, and Send shows the
-pattern and plays it once.
+sending are separate skills. Flash shares Read's course. A drill introduces
+each new character before asking for it: Listen plays it three times, Read and
+Flash show its pattern, and Send shows the pattern and plays it once.
 
 During a drill:
 
 - Esc pauses. Enter or Space resumes, and Esc again ends the session.
-- Tab replays the prompt in Listen, Groups, Read and Flash.
+- Tab replays the prompt in Listen, Read and Flash.
 - A wrong answer shows the right character. Listen then plays the right code
   and the code of the key you pressed, so you hear both.
 
 Each session ends on a summary: your accuracy, your mean response time, a bar
-for each character, and any character you unlocked. Groups shows how many
-groups you copied without an error in place of the response time. Progress
-saves after every answer, so you can quit at any time.
+for each character, and any character you unlocked. A groups session shows
+how many groups you copied without an error in place of the response time.
+Progress saves after every answer, so you can quit at any time.
 
 ### Groups
 
-Groups plays five characters with the character gaps your Farnsworth setting
-gives. Type them as you hear them; the answer stops at five characters, and
-Backspace corrects. When the group has finished, Enter or Space checks your
-copy. Each character counts as one answer toward the 90% that unlocks the next
-one, so ten groups make 50 answers.
+Choose Groups on the Listen row to hear five characters at a time, with the
+character gaps your Farnsworth setting gives. Type them as you hear them; the
+answer stops at five characters, and Backspace corrects. When the group has
+finished, Enter or Space checks your copy. Each character counts as one answer
+toward the 90% that unlocks the next one, so ten groups make 50 answers.
 
 The check lines your copy up with what was sent, so a character you miss
 counts against that character alone. Copying `KMSU` for `KMRSU` scores R
@@ -168,7 +170,7 @@ and save it at once.
 | setting | default | |
 |---|---|---|
 | Character speed | 20 WPM | the speed of each character |
-| Farnsworth speed | off | lengthens the gaps between characters in Groups and `morse play` |
+| Farnsworth speed | off | lengthens the gaps between characters in groups and in `morse play` |
 | Tone | 600 Hz | |
 | Volume | 40% | |
 | Answers per session | 50 | |
@@ -194,7 +196,7 @@ in a `morse` folder:
 ```
 morse                    open the trainer
 morse play "CQ CQ DE"    play text in Morse at your saved speed and tone
-morse reset send         clear the send course; also listen, groups, read, flash or all
+morse reset send         clear the send course; also listen, read, flash or all
 morse keytest            show the key events your terminal sends
 morse version            print the version
 ```

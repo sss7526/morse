@@ -13,12 +13,13 @@ import (
 type results struct {
 	cfg     *Config
 	summary drill.Summary
+	title   string
 	present presentation
 	status  string
 }
 
-func newResults(cfg *Config, summary drill.Summary, present presentation, status string) *results {
-	return &results{cfg: cfg, summary: summary, present: present, status: status}
+func newResults(cfg *Config, summary drill.Summary, title string, present presentation, status string) *results {
+	return &results{cfg: cfg, summary: summary, title: title, present: present, status: status}
 }
 
 func (r *results) init() tea.Cmd { return nil }
@@ -40,7 +41,7 @@ func (r *results) update(msg tea.Msg) (screen, tea.Cmd) {
 func (r *results) view() string {
 	s := r.summary
 	rows := []string{
-		titleStyle.Render(menuItems[r.present].name + " session"),
+		titleStyle.Render(r.title + " session"),
 		"",
 		fmt.Sprintf("%s, %d correct (%s)", plural(s.Answers, "answer"), s.Correct, drill.Percent(s.Correct, s.Answers)),
 	}

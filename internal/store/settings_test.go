@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/timing"
 )
@@ -30,6 +31,7 @@ func TestSettingsRoundTrip(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "nested", "settings.json")
 	s := DefaultSettings()
 	s.WPM, s.FWPM, s.Tone, s.Keyer, s.DitKey = 25, 15, 700, keyer.IambicB, "z"
+	s.Materials.Listen, s.Materials.Flash = drill.Groups, drill.Characters
 
 	require.NoError(t, SaveSettings(path, s))
 	got, err := LoadSettings(path)
@@ -53,12 +55,23 @@ func TestLoadSettingsFillsMissingFields(t *testing.T) {
 	assert.Equal(t, want, s)
 }
 
+func TestLoadSettingsReadsMaterials(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "settings.json")
+	require.NoError(t, os.WriteFile(path, []byte(`{"version": 1, "materials": {"listen": "groups"}}`), 0o600))
+
+	s, err := LoadSettings(path)
+
+	require.NoError(t, err)
+	assert.Equal(t, Materials{Listen: drill.Groups}, s.Materials, "rows the file leaves out stay empty")
+}
+
 func TestLoadSettingsRejectsBadFiles(t *testing.T) {
 	for name, content := range map[string]string{
 		"not json":      `{`,
 		"wrong version": `{"version": 2}`,
 		"no version":    `{"wpm": 20}`,
 		"bad value":     `{"version": 1, "volume": 2}`,
+		"bad material":  `{"version": 1, "materials": {"read": "words"}}`,
 	} {
 		t.Run(name, func(t *testing.T) {
 			path := filepath.Join(t.TempDir(), "settings.json")
@@ -83,6 +96,7 @@ func TestSettingsValidate(t *testing.T) {
 		"empty binding":       func(s *Settings) { s.StraightKey = "" },
 		"reserved binding":    func(s *Settings) { s.DitKey = "esc" },
 		"same paddles":        func(s *Settings) { s.DahKey = s.DitKey },
+		"unknown material":    func(s *Settings) { s.Materials.Send = "phrases" },
 	} {
 		s := DefaultSettings()
 		change(&s)

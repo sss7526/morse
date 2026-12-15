@@ -10,6 +10,7 @@ import (
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/koch"
+	"github.com/sss7526/morse/internal/store"
 )
 
 // presentation is how a drill shows its prompts. The order matches
@@ -18,7 +19,6 @@ type presentation int
 
 const (
 	presentListen presentation = iota
-	presentGroups
 	presentPattern
 	presentFlash
 	presentSend
@@ -26,7 +26,7 @@ const (
 
 func (p presentation) kind() drill.Kind {
 	switch p {
-	case presentListen, presentGroups:
+	case presentListen:
 		return drill.Listen
 	case presentSend:
 		return drill.Send
@@ -34,24 +34,53 @@ func (p presentation) kind() drill.Kind {
 	return drill.Read
 }
 
-// hears reports whether the drill plays its prompts and asks what was heard.
-func (p presentation) hears() bool {
-	return p == presentListen || p == presentGroups
+// material returns the field of m that holds the material p plays.
+func (p presentation) material(m *store.Materials) *drill.Material {
+	switch p {
+	case presentListen:
+		return &m.Listen
+	case presentPattern:
+		return &m.Read
+	case presentFlash:
+		return &m.Flash
+	}
+	return &m.Send
 }
 
 type menuItem struct {
 	key     string
 	present presentation
 	name    string
-	about   string
+	// materials lists what the row offers, characters first.
+	materials []materialChoice
+}
+
+// materialWidth fits the longest material label, so the descriptions line up.
+const materialWidth = len("Characters")
+
+type materialChoice struct {
+	material drill.Material
+	about    string
 }
 
 var menuItems = []menuItem{
-	{"l", presentListen, "Listen", "hear a character, press its key"},
-	{"g", presentGroups, "Groups", "hear groups of five characters, type them"},
-	{"r", presentPattern, "Read", "see a character's pattern, press its key"},
-	{"f", presentFlash, "Flash", "watch a lamp key a character, press its key"},
-	{"s", presentSend, "Send", "see a character, key it"},
+	{"l", presentListen, "Listen", []materialChoice{
+		{drill.Characters, "hear a character, press its key"},
+		{drill.Groups, "hear groups of five characters, type them"},
+	}},
+	{"r", presentPattern, "Read", []materialChoice{{drill.Characters, "see a character's pattern, press its key"}}},
+	{"f", presentFlash, "Flash", []materialChoice{{drill.Characters, "watch a lamp key a character, press its key"}}},
+	{"s", presentSend, "Send", []materialChoice{{drill.Characters, "see a character, key it"}}},
+}
+
+// title names a drill: its skill, and its material when that is not
+// characters.
+func title(p presentation, m drill.Material) string {
+	name := menuItems[p].name
+	if m != "" && m != drill.Characters {
+		name += " · " + m.Label()
+	}
+	return name
 }
 
 type menu struct {
@@ -80,6 +109,8 @@ func (m *menu) update(msg tea.Msg) (screen, tea.Cmd) {
 		m.selected = (m.selected + 1) % len(menuItems)
 	case "o":
 		return newSettings(m.cfg), nil
+	case "left", "right":
+		m.cycle(key.String() == "right")
 	case "enter", "space":
 		return m.start(menuItems[m.selected])
 	default:
@@ -93,16 +124,51 @@ func (m *menu) update(msg tea.Msg) (screen, tea.Cmd) {
 	return m, nil
 }
 
+// choice returns the index of the material the settings choose for item, or
+// 0 when item does not offer it.
+func (m *menu) choice(item menuItem) int {
+	chosen := *item.present.material(&m.cfg.Settings.Materials)
+	for i, c := range item.materials {
+		if c.material == chosen {
+			return i
+		}
+	}
+	return 0
+}
+
+// cycle moves the selected row to its next or previous material and saves
+// the choice. No flag sets materials, so the run and the file always agree.
+func (m *menu) cycle(forward bool) {
+	item := menuItems[m.selected]
+	n := len(item.materials)
+	if n < 2 {
+		return
+	}
+	step := n - 1
+	if forward {
+		step = 1
+	}
+	next := item.materials[(m.choice(item)+step)%n].material
+	*item.present.material(&m.cfg.Settings.Materials) = next
+	*item.present.material(&m.cfg.Saved.Materials) = next
+	m.notice = ""
+	if m.cfg.SaveSettings != nil {
+		if err := m.cfg.SaveSettings(m.cfg.Saved); err != nil {
+			m.notice = "settings not saved: " + err.Error()
+		}
+	}
+}
+
 func (m *menu) start(item menuItem) (screen, tea.Cmd) {
-	if item.present.hears() && m.cfg.Sound == nil {
-		m.notice = fmt.Sprintf("%s needs audio: %v", item.name, m.cfg.SoundError)
+	if item.present == presentListen && m.cfg.Sound == nil {
+		m.notice = fmt.Sprintf("Listen needs audio: %v", m.cfg.SoundError)
 		return m, nil
 	}
 	if k := m.cfg.keyer(); item.present == presentSend && k != keyer.Straight && m.cfg.Sound == nil {
 		m.notice = fmt.Sprintf("The %s needs audio to time its elements: %v", k.Label(), m.cfg.SoundError)
 		return m, nil
 	}
-	d, err := newDrill(m.cfg, item.present)
+	d, err := newDrill(m.cfg, item.present, item.materials[m.choice(item)].material)
 	if err != nil {
 		m.notice = err.Error()
 		return m, nil
@@ -119,7 +185,15 @@ func (m *menu) view() string {
 			cursor = titleStyle.Render("> ")
 		}
 		rec := m.cfg.Progress.Record(item.present.kind(), koch.LCWO)
-		line := fmt.Sprintf("%s%s  %-7s %s", cursor, keyStyle.Render(strings.ToUpper(item.key)), item.name, dimStyle.Render(item.about))
+		c := item.materials[m.choice(item)]
+		left, right := " ", " "
+		if i == m.selected && len(item.materials) > 1 {
+			left, right = titleStyle.Render("‹"), titleStyle.Render("›")
+		}
+		label := c.material.Label()
+		pad := strings.Repeat(" ", max(0, materialWidth-len(label)))
+		line := fmt.Sprintf("%s%s  %-7s %s %s %s%s  %s", cursor, keyStyle.Render(strings.ToUpper(item.key)), item.name,
+			left, label, right, pad, dimStyle.Render(c.about))
 		rows = append(rows, line, "      "+dimStyle.Render(progressLine(rec.Course)))
 		if item.present == presentSend {
 			for _, l := range keyerLines(m.cfg) {
@@ -133,15 +207,14 @@ func (m *menu) view() string {
 	if s.FWPM > 0 && s.FWPM < s.WPM {
 		speed += fmt.Sprintf(", Farnsworth %g WPM", s.FWPM)
 	}
-	rows = append(rows, dimStyle.Render(fmt.Sprintf("%s   %s per session", speed, plural(s.Session, "answer"))),
-		dimStyle.Render("Listen and Groups share progress, as do Read and Flash"))
+	rows = append(rows, dimStyle.Render(fmt.Sprintf("%s   %s per session   Read and Flash share progress", speed, plural(s.Session, "answer"))))
 	if m.cfg.Sound == nil {
 		rows = append(rows, badStyle.Render(fmt.Sprintf("No audio: %v", m.cfg.SoundError)))
 	}
 	if m.notice != "" {
 		rows = append(rows, badStyle.Render(m.notice))
 	}
-	rows = append(rows, "", dimStyle.Render("L G R F S start   O settings   up/down and enter select   Q quit"))
+	rows = append(rows, "", dimStyle.Render("L R F S start   up/down select   left/right material   O settings   Q quit"))
 	return lipgloss.JoinVertical(lipgloss.Left, rows...)
 }
 

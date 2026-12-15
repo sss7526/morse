@@ -5,7 +5,8 @@ Each platform gets one Go binary, built with `CGO_ENABLED=0`, with every asset
 embedded.
 
 Status: milestones 0 through 5 are done. Milestones 0 through 4 make up the
-proof of concept, released as v0.1.0. Milestone 5 adds group copy.
+proof of concept, released as v0.1.0. Milestone 5 adds group copy. Milestone 6,
+skills and materials, is built and waits on a run by hand.
 
 ## Constraints
 
@@ -546,7 +547,7 @@ shows. The next group follows after the pause.
 drills do, and the number of groups copied without an error. It leaves out the
 mean response time, which group copy does not measure.
 
-**Menu.** G starts group copy.
+**Menu.** Groups is the Listen row's second material (milestone 6).
 
 **Deliverables:**
 - Group drawing, alignment and scoring, and a count of groups copied in full,
@@ -571,7 +572,7 @@ mean response time, which group copy does not measure.
   and a session from menu to results.
 - A group session runs by hand from menu to results.
 
-**Result:** G on the menu starts group copy.
+**Result:** Groups on the Listen row starts group copy.
 
 - `internal/drill` scores groups with `Align`. Its tests pass for each row of
   the scoring table and both tie-breaks. The session tests draw 100 groups at
@@ -641,6 +642,20 @@ takes one key.
 - Settings tests cover the `materials` field: round trip, missing entries,
   and an unknown material rejected.
 - A Listen groups session runs by hand from the menu.
+
+**Result:** the menu has four rows, and Listen offers Characters and Groups.
+
+- `drill.Material` names the materials, and `store.Settings` keeps one per
+  row in `materials`; the settings tests cover the round trip, a file that
+  names one row, and an unknown material.
+- The TUI tests cycle Listen's material both ways with a save each time,
+  leave a one-material row and the settings file alone on left and right,
+  start Listen with a saved Groups choice, and start Read with characters
+  when the file names a material Read lacks. Breaking the save, the saved
+  copy, the one-material guard or the start choice in turn fails at least one
+  of them.
+- The group copy tests from milestone 5 pass with Groups reached through the
+  Listen row.
 
 ### After milestone 6
 

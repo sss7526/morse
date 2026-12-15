@@ -14,14 +14,22 @@ import (
 	"github.com/sss7526/morse/internal/timing"
 )
 
+// startListenGroups chooses groups on the Listen row and starts it.
+func (h *harness) startListenGroups() {
+	h.t.Helper()
+	h.press("right")
+	h.press("l")
+}
+
 // startGroups opens group copy on progress and plays the first group.
 func startGroups(t *testing.T, progress *store.File) (*harness, *drillScreen) {
 	t.Helper()
 	h := newHarness(t, progress)
-	h.press("g")
+	h.startListenGroups()
 	h.advance()
 	d := h.drill()
-	require.Equal(t, presentGroups, d.present)
+	require.Equal(t, presentListen, d.present)
+	require.Equal(t, drill.Groups, d.material)
 	require.Equal(t, phasePrompt, d.phase)
 	return h, d
 }
@@ -53,7 +61,7 @@ func TestGroupsPlaysAGroupAsOneWord(t *testing.T) {
 	require.Len(t, d.sent, drill.GroupLength)
 	require.Len(t, h.sound.plays, 1)
 	assert.Equal(t, timing.Timeline([]code.Word{d.sent}, d.durations), h.sound.plays[0].spans)
-	assert.Contains(t, h.app.View().Content, "Groups")
+	assert.Contains(t, h.app.View().Content, "Listen · Groups")
 	assert.Contains(t, h.app.View().Content, "type the group you hear")
 }
 
@@ -61,7 +69,7 @@ func TestGroupsSpaceCharactersAtTheFarnsworthGap(t *testing.T) {
 	progress := seen(4, drill.Listen)
 	h := newHarness(t, progress)
 	h.cfg.Settings.WPM, h.cfg.Settings.FWPM = 20, 10
-	h.press("g")
+	h.startListenGroups()
 	h.advance()
 	d := h.drill()
 
@@ -177,7 +185,7 @@ func TestGroupsPauseClearsTheAnswerAndResumeReplays(t *testing.T) {
 
 func TestGroupsIntroduceUnseenCharacters(t *testing.T) {
 	h := newHarness(t, nil)
-	h.press("g")
+	h.startListenGroups()
 
 	h.advance()
 
@@ -191,7 +199,7 @@ func TestGroupsIntroduceUnseenCharacters(t *testing.T) {
 func TestGroupsSessionRunsToResults(t *testing.T) {
 	h := newHarness(t, seen(2, drill.Listen))
 	h.cfg.Settings.Session = 10
-	h.press("g")
+	h.startListenGroups()
 	for i := range 2 {
 		h.advance()
 		d := h.drill()
@@ -207,7 +215,7 @@ func TestGroupsSessionRunsToResults(t *testing.T) {
 	r, ok := h.app.current.(*results)
 	require.True(t, ok)
 	view := h.app.View().Content
-	assert.Contains(t, view, "Groups session")
+	assert.Contains(t, view, "Listen · Groups session")
 	assert.Contains(t, view, "10 answers, 5 correct (50%)")
 	assert.Contains(t, view, "2 groups, 1 copied without an error")
 	assert.NotContains(t, view, "mean response")
@@ -219,9 +227,9 @@ func TestGroupsNeedSound(t *testing.T) {
 	h.cfg.Sound = nil
 	h.cfg.SoundError = assert.AnError
 
-	h.press("g")
+	h.startListenGroups()
 
 	_, ok := h.app.current.(*menu)
 	assert.True(t, ok)
-	assert.Contains(t, h.app.View().Content, "Groups needs audio")
+	assert.Contains(t, h.app.View().Content, "Listen needs audio")
 }

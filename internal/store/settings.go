@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/timing"
 )
@@ -37,6 +38,16 @@ type Settings struct {
 	StraightKey string     `json:"straight_key"`
 	DitKey      string     `json:"dit_key"`
 	DahKey      string     `json:"dah_key"`
+	Materials   Materials  `json:"materials"`
+}
+
+// Materials holds the material each menu row plays. An empty field means
+// characters.
+type Materials struct {
+	Listen drill.Material `json:"listen,omitempty"`
+	Read   drill.Material `json:"read,omitempty"`
+	Flash  drill.Material `json:"flash,omitempty"`
+	Send   drill.Material `json:"send,omitempty"`
 }
 
 // DefaultSettings returns the settings a new learner starts with.
@@ -99,6 +110,14 @@ func (s Settings) Validate() error {
 	}
 	if s.DitKey == s.DahKey {
 		return fmt.Errorf("-dit-key and -dah-key are both %q", s.DitKey)
+	}
+	for _, m := range []drill.Material{s.Materials.Listen, s.Materials.Read, s.Materials.Flash, s.Materials.Send} {
+		if m == "" {
+			continue
+		}
+		if _, err := drill.ParseMaterial(string(m)); err != nil {
+			return err
+		}
 	}
 	return nil
 }

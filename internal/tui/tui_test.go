@@ -7,6 +7,7 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -392,7 +393,65 @@ func TestMenuNavigation(t *testing.T) {
 	h.send(tea.KeyPressMsg{Code: tea.KeyDown})
 	h.press("enter")
 
-	assert.Equal(t, presentPattern, h.drill().present)
+	assert.Equal(t, presentFlash, h.drill().present)
+}
+
+func TestMenuCyclesAndSavesListenMaterial(t *testing.T) {
+	h := newHarness(t, nil)
+	var saved []store.Settings
+	h.cfg.SaveSettings = func(s store.Settings) error { saved = append(saved, s); return nil }
+	assert.Contains(t, ansi.Strip(h.app.View().Content), "Listen  ‹ Characters ›  hear a character")
+
+	h.press("right")
+
+	assert.Equal(t, drill.Groups, h.cfg.Settings.Materials.Listen)
+	require.Len(t, saved, 1)
+	assert.Equal(t, drill.Groups, saved[0].Materials.Listen)
+	view := ansi.Strip(h.app.View().Content)
+	assert.Contains(t, view, "Listen  ‹ Groups ›      hear groups of five characters, type them")
+	assert.Contains(t, view, "Read      Characters    see a character's pattern")
+
+	h.press("right")
+	assert.Equal(t, drill.Characters, h.cfg.Settings.Materials.Listen, "right wraps around")
+	h.press("left")
+	assert.Equal(t, drill.Groups, h.cfg.Settings.Materials.Listen)
+	assert.Len(t, saved, 3)
+}
+
+func TestMenuRowWithOneMaterialIgnoresLeftAndRight(t *testing.T) {
+	h := newHarness(t, nil)
+	saves := 0
+	h.cfg.SaveSettings = func(store.Settings) error { saves++; return nil }
+	h.press("down")
+
+	h.press("right")
+	h.press("left")
+
+	assert.Equal(t, store.Materials{}, h.cfg.Settings.Materials)
+	assert.Zero(t, saves)
+	assert.NotContains(t, h.app.View().Content, "‹")
+}
+
+func TestMenuStartsTheSavedMaterial(t *testing.T) {
+	h := newHarness(t, seen(2, drill.Listen))
+	h.cfg.Settings.Materials.Listen = drill.Groups
+
+	h.press("l")
+	h.advance()
+
+	d := h.drill()
+	assert.Equal(t, drill.Groups, d.material)
+	assert.Len(t, d.sent, drill.GroupLength)
+}
+
+func TestMenuShowsCharactersForAMaterialTheRowLacks(t *testing.T) {
+	h := newHarness(t, seen(2, drill.Read))
+	h.cfg.Settings.Materials.Read = drill.Groups
+
+	h.press("r")
+	h.advance()
+
+	assert.Equal(t, drill.Characters, h.drill().material)
 }
 
 func TestBars(t *testing.T) {

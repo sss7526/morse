@@ -46,7 +46,7 @@ var settingRows = []settingRow{
 	{label: "Straight key", value: func(c *Config) string { return keyName(c.Settings.StraightKey) }, bind: func(s *store.Settings) *string { return &s.StraightKey }},
 	{label: "Dit paddle", value: func(c *Config) string { return keyName(c.Settings.DitKey) }, bind: func(s *store.Settings) *string { return &s.DitKey }},
 	{label: "Dah paddle", value: func(c *Config) string { return keyName(c.Settings.DahKey) }, bind: func(s *store.Settings) *string { return &s.DahKey }},
-	{label: "Reset listen and groups progress", reset: []drill.Kind{drill.Listen}, gap: true},
+	{label: "Reset listen progress", reset: []drill.Kind{drill.Listen}, gap: true},
 	{label: "Reset read and flash progress", reset: []drill.Kind{drill.Read}},
 	{label: "Reset send progress", reset: []drill.Kind{drill.Send}},
 	{label: "Reset all progress"},

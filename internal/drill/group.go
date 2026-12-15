@@ -1,6 +1,9 @@
 package drill
 
 import (
+	"fmt"
+	"strings"
+
 	"github.com/sss7526/morse/internal/code"
 )
 
@@ -118,4 +121,28 @@ func (s *Session) AnswerGroup(typed string) (GroupResult, bool) {
 	}
 	s.group = nil
 	return g, true
+}
+
+// Material is what a drill plays or shows.
+type Material string
+
+const (
+	// Characters presents one character at a time.
+	Characters Material = "characters"
+	// Groups presents GroupLength characters at a time.
+	Groups Material = "groups"
+)
+
+// ParseMaterial returns the material named name.
+func ParseMaterial(name string) (Material, error) {
+	switch m := Material(name); m {
+	case Characters, Groups:
+		return m, nil
+	}
+	return "", fmt.Errorf("drill: unknown material %q, want characters or groups", name)
+}
+
+// Label returns the material's display name.
+func (m Material) Label() string {
+	return strings.ToUpper(string(m[:1])) + string(m[1:])
 }
