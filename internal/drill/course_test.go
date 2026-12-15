@@ -41,17 +41,17 @@ func TestKnowSkipsIntroductionsTheOtherCourseGave(t *testing.T) {
 	chars := seenRecord(3)
 	groups := NewRecord(koch.LCWO)
 	groups.Course.Level = 4
-	s := NewSession(Listen, groups, 50, seeded())
+	s := NewSession(Course{Kind: Listen, Material: Groups}, groups, 50, seeded())
 
 	s.Know(chars)
 
-	assert.Equal(t, GroupPrompt{Symbols: []code.Symbol{symbol('R')}, Intro: true}, nextGroup(t, s),
+	assert.Equal(t, ItemPrompt{Symbols: []code.Symbol{symbol('R')}, Intro: true}, nextGroup(t, s),
 		"K, M and U have answers in the character course")
 	assert.False(t, nextGroup(t, s).Intro)
 }
 
 func TestKnowWithoutAnotherCourseIntroducesEverything(t *testing.T) {
-	s := NewSession(Listen, NewRecord(koch.LCWO), 50, seeded())
+	s := NewSession(Course{Kind: Listen, Material: Groups}, NewRecord(koch.LCWO), 50, seeded())
 
 	s.Know(nil)
 
@@ -73,11 +73,11 @@ func TestKnowSkipsTheIntroductionOfAnUnlockedCharacter(t *testing.T) {
 			for range koch.Window - 1 {
 				record.Course.Record(true)
 			}
-			s := NewSession(Listen, record, 50, seeded())
+			s := NewSession(Course{Kind: Listen, Material: Groups}, record, 50, seeded())
 			s.Know(seenRecord(tc.known))
 			sent := groupText(nextGroup(t, s))
 
-			g, ok := s.AnswerGroup(sent)
+			g, ok := s.AnswerItem(sent)
 
 			require.True(t, ok)
 			assert.Equal(t, 'U', g.Results[0].Unlocked)

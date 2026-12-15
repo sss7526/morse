@@ -104,32 +104,45 @@ type Result struct {
 	Unlocked rune
 }
 
-// Session is one run of prompts in a mode.
+// Session is one run of prompts in a course.
 type Session struct {
-	kind    Kind
-	record  *Record
-	rng     *rand.Rand
-	length  int
-	results []Result
-	intros  []rune
-	current *Prompt
-	end     time.Time
-	waiting bool
-	last    []rune
+	kind     Kind
+	material Material
+	record   *Record
+	rng      *rand.Rand
+	length   int
+	results  []Result
+	intros   []rune
+	current  *Prompt
+	end      time.Time
+	waiting  bool
+	last     []rune
 
 	// known is another record whose characters need no introduction, or nil.
 	known *Record
 
-	// group is the group awaiting an answer, or nil.
-	group      []code.Symbol
-	groups     int
-	fullGroups int
+	// answered counts the answers toward the course, and right those
+	// answered right.
+	answered int
+	right    int
+	// unlocks holds the characters the session unlocked, in order.
+	unlocks []rune
+
+	// item is the item awaiting an answer, or nil.
+	item      []code.Symbol
+	items     int
+	fullItems int
 }
 
-// NewSession starts a session of length answers. Characters the record has
-// no answers for are introduced first.
-func NewSession(kind Kind, record *Record, length int, rng *rand.Rand) *Session {
-	s := &Session{kind: kind, record: record, rng: rng, length: length}
+// NewSession starts a session of length answers in course c. A course with
+// no material plays characters. Characters the record has no answers for are
+// introduced first.
+func NewSession(c Course, record *Record, length int, rng *rand.Rand) *Session {
+	material := c.Material
+	if material == "" {
+		material = Characters
+	}
+	s := &Session{kind: c.Kind, material: material, record: record, rng: rng, length: length}
 	for _, r := range record.Course.Characters() {
 		if _, seen := record.Stats[string(r)]; !seen {
 			s.intros = append(s.intros, r)
@@ -139,6 +152,9 @@ func NewSession(kind Kind, record *Record, length int, rng *rand.Rand) *Session 
 }
 
 func (s *Session) Kind() Kind { return s.kind }
+
+// Material returns what the session plays.
+func (s *Session) Material() Material { return s.material }
 
 // Know skips the introduction of every character that other has answers
 // for, now and when the course unlocks it: the learner met those characters
@@ -156,18 +172,33 @@ func (s *Session) knows(r rune) bool {
 	return ok
 }
 
-// unlocked queues the introduction of a newly unlocked character.
-func (s *Session) unlocked(r rune) {
+// count records one answer toward the course. It returns the character the
+// answer unlocked, or zero, and queues that character's introduction.
+func (s *Session) count(correct bool) rune {
+	s.answered++
+	if correct {
+		s.right++
+	}
+	if !s.record.Course.Record(correct) {
+		return 0
+	}
+	r := s.record.Course.Newest()
+	s.unlocks = append(s.unlocks, r)
 	if !s.knows(r) {
 		s.intros = append(s.intros, r)
 	}
+	return r
 }
 
 // Course returns the course as it stands now.
 func (s *Session) Course() koch.Progress { return s.record.Course }
 
 // Done reports whether the session has its full count of answers.
-func (s *Session) Done() bool { return len(s.results) >= s.length }
+func (s *Session) Done() bool { return s.answered >= s.length }
+
+// Score returns the answers toward the course so far, and how many were
+// right.
+func (s *Session) Score() (right, answered int) { return s.right, s.answered }
 
 // Results returns the answers scored so far.
 func (s *Session) Results() []Result { return slices.Clone(s.results) }
@@ -237,10 +268,7 @@ func (s *Session) score(answer code.Symbol, now time.Time) Result {
 		Response: now.Sub(s.end),
 	}
 	s.stats(res.Prompt.Text).add(res.Correct, res.Response)
-	if s.record.Course.Record(res.Correct) {
-		res.Unlocked = s.record.Course.Newest()
-		s.unlocked(res.Unlocked)
-	}
+	res.Unlocked = s.count(res.Correct)
 	s.results = append(s.results, res)
 	s.remember([]rune(res.Prompt.Text)[0])
 	return res
@@ -372,10 +400,10 @@ type Summary struct {
 	Chars        []CharSummary
 	Unlocked     []rune
 	Course       koch.Progress
-	// Groups counts the groups answered in a group session, and FullGroups
+	// Items counts the items answered in a session of groups, and FullItems
 	// those copied without an error.
-	Groups     int
-	FullGroups int
+	Items     int
+	FullItems int
 }
 
 // CharSummary counts one character's answers in a session.
@@ -388,12 +416,15 @@ type CharSummary struct {
 // Summary totals the session's answers, with characters in course order.
 func (s *Session) Summary() Summary {
 	sum := Summary{
-		Kind:       s.kind,
-		Answers:    len(s.results),
-		Course:     s.record.Course,
-		Groups:     s.groups,
-		FullGroups: s.fullGroups,
+		Kind:      s.kind,
+		Answers:   s.answered,
+		Correct:   s.right,
+		Unlocked:  slices.Clone(s.unlocks),
+		Course:    s.record.Course,
+		Items:     s.items,
+		FullItems: s.fullItems,
 	}
+	var correct int
 	byChar := map[string]*CharSummary{}
 	var responses time.Duration
 	for _, res := range s.results {
@@ -405,15 +436,12 @@ func (s *Session) Summary() Summary {
 		cs.Answers++
 		if res.Correct {
 			cs.Correct++
-			sum.Correct++
+			correct++
 			responses += max(res.Response, 0)
 		}
-		if res.Unlocked != 0 {
-			sum.Unlocked = append(sum.Unlocked, res.Unlocked)
-		}
 	}
-	if sum.Correct > 0 {
-		sum.MeanResponse = responses / time.Duration(sum.Correct)
+	if correct > 0 {
+		sum.MeanResponse = responses / time.Duration(correct)
 	}
 	for _, r := range s.record.Course.Order {
 		if cs, ok := byChar[string(r)]; ok {

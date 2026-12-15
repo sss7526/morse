@@ -61,20 +61,20 @@ func TestAlignBreaksTies(t *testing.T) {
 
 // setGroup replaces the group awaiting an answer.
 func setGroup(s *Session, text string) {
-	s.group = nil
+	s.item = nil
 	for _, r := range text {
-		s.group = append(s.group, symbol(r))
+		s.item = append(s.item, symbol(r))
 	}
 }
 
-func nextGroup(t *testing.T, s *Session) GroupPrompt {
+func nextGroup(t *testing.T, s *Session) ItemPrompt {
 	t.Helper()
-	p, ok := s.NextGroup()
+	p, ok := s.NextItem()
 	require.True(t, ok)
 	return p
 }
 
-func groupText(p GroupPrompt) string {
+func groupText(p ItemPrompt) string {
 	var b strings.Builder
 	for _, sym := range p.Symbols {
 		b.WriteString(sym.Text)
@@ -83,7 +83,7 @@ func groupText(p GroupPrompt) string {
 }
 
 func TestNextGroupDrawsFromTheUnlockedSet(t *testing.T) {
-	s := NewSession(Listen, seenRecord(6), 500, seeded())
+	s := NewSession(Course{Kind: Listen, Material: Groups}, seenRecord(6), 500, seeded())
 	unlocked := string(s.Course().Characters())
 
 	var stream []rune
@@ -95,7 +95,7 @@ func TestNextGroupDrawsFromTheUnlockedSet(t *testing.T) {
 			assert.Contains(t, unlocked, sym.Text)
 			stream = append(stream, []rune(sym.Text)[0])
 		}
-		_, ok := s.AnswerGroup("")
+		_, ok := s.AnswerItem("")
 		require.True(t, ok)
 	}
 
@@ -106,24 +106,24 @@ func TestNextGroupDrawsFromTheUnlockedSet(t *testing.T) {
 }
 
 func TestNextGroupIntroducesUnseenCharactersFirst(t *testing.T) {
-	s := NewSession(Listen, NewRecord(koch.LCWO), 50, seeded())
+	s := NewSession(Course{Kind: Listen, Material: Groups}, NewRecord(koch.LCWO), 50, seeded())
 
 	k := nextGroup(t, s)
 	m := nextGroup(t, s)
 	group := nextGroup(t, s)
 
-	assert.Equal(t, GroupPrompt{Symbols: []code.Symbol{symbol('K')}, Intro: true}, k)
-	assert.Equal(t, GroupPrompt{Symbols: []code.Symbol{symbol('M')}, Intro: true}, m)
+	assert.Equal(t, ItemPrompt{Symbols: []code.Symbol{symbol('K')}, Intro: true}, k)
+	assert.Equal(t, ItemPrompt{Symbols: []code.Symbol{symbol('M')}, Intro: true}, m)
 	assert.False(t, group.Intro)
-	_, ok := s.AnswerGroup("K")
+	_, ok := s.AnswerItem("K")
 	assert.True(t, ok)
 }
 
 func TestIntroGroupTakesNoAnswer(t *testing.T) {
-	s := NewSession(Listen, NewRecord(koch.LCWO), 50, seeded())
+	s := NewSession(Course{Kind: Listen, Material: Groups}, NewRecord(koch.LCWO), 50, seeded())
 	nextGroup(t, s)
 
-	_, ok := s.AnswerGroup("K")
+	_, ok := s.AnswerItem("K")
 
 	assert.False(t, ok)
 	assert.Empty(t, s.Results())
@@ -132,12 +132,12 @@ func TestIntroGroupTakesNoAnswer(t *testing.T) {
 func TestAnswerGroupRecordsEachSentCharacter(t *testing.T) {
 	record := seenRecord(2)
 	record.Stats["K"].Response = 300 * time.Millisecond
-	s := NewSession(Listen, record, 50, seeded())
+	s := NewSession(Course{Kind: Listen, Material: Groups}, record, 50, seeded())
 	nextGroup(t, s)
 	const sent = "KMKMK"
 	setGroup(s, sent)
 
-	g, ok := s.AnswerGroup("kmmk")
+	g, ok := s.AnswerItem("kmmk")
 
 	require.True(t, ok)
 	require.Len(t, g.Results, GroupLength)
@@ -160,37 +160,37 @@ func TestAnswerGroupRecordsEachSentCharacter(t *testing.T) {
 }
 
 func TestAnswerGroupRefusesBadAnswers(t *testing.T) {
-	s := NewSession(Listen, seenRecord(2), 50, seeded())
+	s := NewSession(Course{Kind: Listen, Material: Groups}, seenRecord(2), 50, seeded())
 
-	_, ok := s.AnswerGroup("KMKMK")
+	_, ok := s.AnswerItem("KMKMK")
 	assert.False(t, ok, "no group drawn yet")
 
 	nextGroup(t, s)
 	for _, typed := range []string{"KMKMKM", "KM#"} {
-		_, ok := s.AnswerGroup(typed)
+		_, ok := s.AnswerItem(typed)
 		assert.False(t, ok, typed)
 	}
 	assert.Empty(t, s.Results())
 
-	_, ok = s.AnswerGroup("KMKMK")
+	_, ok = s.AnswerItem("KMKMK")
 	assert.True(t, ok)
-	_, ok = s.AnswerGroup("KMKMK")
+	_, ok = s.AnswerItem("KMKMK")
 	assert.False(t, ok, "the group was already answered")
 }
 
 func TestAnswerGroupCountsFullGroups(t *testing.T) {
-	s := NewSession(Listen, seenRecord(2), 10, seeded())
+	s := NewSession(Course{Kind: Listen, Material: Groups}, seenRecord(2), 10, seeded())
 
-	g, ok := s.AnswerGroup(groupText(nextGroup(t, s)))
+	g, ok := s.AnswerItem(groupText(nextGroup(t, s)))
 	require.True(t, ok)
 	assert.True(t, g.Full())
 	nextGroup(t, s)
-	_, ok = s.AnswerGroup("")
+	_, ok = s.AnswerItem("")
 	require.True(t, ok)
 
 	sum := s.Summary()
-	assert.Equal(t, 2, sum.Groups)
-	assert.Equal(t, 1, sum.FullGroups)
+	assert.Equal(t, 2, sum.Items)
+	assert.Equal(t, 1, sum.FullItems)
 	assert.Equal(t, 10, sum.Answers)
 	assert.Equal(t, 5, sum.Correct)
 }
@@ -200,25 +200,26 @@ func TestUnlockMidGroupIntroducesBeforeTheNextGroup(t *testing.T) {
 	for range koch.Window - 2 {
 		record.Course.Record(true)
 	}
-	s := NewSession(Listen, record, 50, seeded())
+	s := NewSession(Course{Kind: Listen, Material: Groups}, record, 50, seeded())
 	sent := groupText(nextGroup(t, s))
 
-	g, ok := s.AnswerGroup(sent)
+	g, ok := s.AnswerItem(sent)
 
 	require.True(t, ok)
 	assert.Equal(t, 'U', g.Results[1].Unlocked, "the second character fills the window")
+	assert.Equal(t, []rune{'U'}, g.Unlocked)
 	assert.Len(t, record.Course.Recent, GroupLength-2, "the rest of the group starts the next window")
 	intro := nextGroup(t, s)
-	assert.Equal(t, GroupPrompt{Symbols: []code.Symbol{symbol('U')}, Intro: true}, intro)
+	assert.Equal(t, ItemPrompt{Symbols: []code.Symbol{symbol('U')}, Intro: true}, intro)
 	assert.Equal(t, []rune{'U'}, s.Summary().Unlocked)
 }
 
 func TestGroupSessionRunsTheFewestGroupsThatReachItsLength(t *testing.T) {
 	for _, tt := range []struct{ length, groups int }{{50, 10}, {5, 1}, {12, 3}} {
-		s := NewSession(Listen, seenRecord(4), tt.length, seeded())
+		s := NewSession(Course{Kind: Listen, Material: Groups}, seenRecord(4), tt.length, seeded())
 		groups := 0
 		for {
-			p, ok := s.NextGroup()
+			p, ok := s.NextItem()
 			if !ok {
 				break
 			}
@@ -226,7 +227,7 @@ func TestGroupSessionRunsTheFewestGroupsThatReachItsLength(t *testing.T) {
 				continue
 			}
 			groups++
-			_, ok = s.AnswerGroup(groupText(p))
+			_, ok = s.AnswerItem(groupText(p))
 			require.True(t, ok)
 		}
 		assert.Equal(t, tt.groups, groups, "length %d", tt.length)
@@ -238,7 +239,7 @@ func TestGroupSessionRunsTheFewestGroupsThatReachItsLength(t *testing.T) {
 func TestNextGroupFavorsWeakCharacters(t *testing.T) {
 	record := seenRecord(4)
 	record.Stats["U"].Results = slices.Repeat([]bool{false}, historyLength)
-	s := NewSession(Listen, record, 5000, seeded())
+	s := NewSession(Course{Kind: Listen, Material: Groups}, record, 5000, seeded())
 
 	counts := map[rune]int{}
 	for range 200 {

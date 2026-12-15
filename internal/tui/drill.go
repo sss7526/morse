@@ -67,12 +67,12 @@ type drillScreen struct {
 	status   string
 	keys     *keyState // send drill only
 
-	// Group copy only: the group playing, the answer typed so far, whether
-	// the group has finished playing, and the scored group.
+	// Item copy only: the item playing, the answer typed so far, whether
+	// the item has finished playing, and the scored item.
 	sent   []code.Symbol
 	typed  []rune
 	played bool
-	group  *drill.GroupResult
+	item   *drill.ItemResult
 }
 
 func newDrill(cfg *Config, present presentation, material drill.Material) (*drillScreen, error) {
@@ -80,12 +80,13 @@ func newDrill(cfg *Config, present presentation, material drill.Material) (*dril
 	if err != nil {
 		return nil, err
 	}
-	record := cfg.Progress.Record(drill.Course{Kind: present.kind(), Material: material}, koch.LCWO)
+	course := drill.Course{Kind: present.kind(), Material: material}
+	record := cfg.Progress.Record(course, koch.LCWO)
 	d := &drillScreen{
 		cfg:       cfg,
 		present:   present,
 		material:  material,
-		session:   drill.NewSession(present.kind(), record, cfg.Settings.Session, cfg.Rand),
+		session:   drill.NewSession(course, record, cfg.Settings.Session, cfg.Rand),
 		durations: durations,
 	}
 	if material != drill.Characters {
@@ -191,7 +192,7 @@ func (d *drillScreen) key(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 		return d.keyDown(msg)
 	}
 	if d.material == drill.Groups {
-		return d.groupKey(msg)
+		return d.itemKey(msg)
 	}
 	text := answerText(msg)
 	if text == "" {
@@ -209,7 +210,7 @@ func (d *drillScreen) key(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 
 func (d *drillScreen) next() (screen, tea.Cmd) {
 	if d.material == drill.Groups {
-		return d.nextGroup()
+		return d.nextItem()
 	}
 	p, ok := d.session.Next()
 	if !ok {
@@ -353,17 +354,11 @@ func (d *drillScreen) save() {
 
 func (d *drillScreen) view() string {
 	course := d.session.Course()
-	results := d.session.Results()
-	right := 0
-	for _, r := range results {
-		if r.Correct {
-			right++
-		}
-	}
+	right, answered := d.session.Score()
 	name := title(d.present, d.material)
 	header := fmt.Sprintf("%-6s   level %2d of %d   answers %3d/%d   correct %4s",
 		name, course.Level, len([]rune(course.Order)),
-		len(results), d.session.Length(), drill.Percent(right, len(results)))
+		answered, d.session.Length(), drill.Percent(right, answered))
 	header = titleStyle.Render(header[:len(name)]) + header[len(name):]
 
 	rows := []string{header, "", panelStyle.Render(d.panel()), "", d.grid(course)}
@@ -391,7 +386,7 @@ func (d *drillScreen) panel() string {
 		case d.present == presentSend:
 			return d.sendPanel()
 		case d.material == drill.Groups:
-			return d.groupPanel()
+			return d.itemPanel()
 		}
 		return d.feedbackPanel()
 	}

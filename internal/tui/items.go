@@ -16,12 +16,12 @@ import (
 // aligned column. It has no Morse pattern, so it never reads as a character.
 const gapMark = "·"
 
-func (d *drillScreen) nextGroup() (screen, tea.Cmd) {
-	p, ok := d.session.NextGroup()
+func (d *drillScreen) nextItem() (screen, tea.Cmd) {
+	p, ok := d.session.NextItem()
 	if !ok {
 		return d.finish()
 	}
-	d.typed, d.group, d.result = nil, nil, nil
+	d.typed, d.item, d.result = nil, nil, nil
 	d.spans = timing.Timeline([]code.Word{p.Symbols}, d.durations)
 	if p.Intro {
 		d.prompt = drill.Prompt{Symbol: p.Symbols[0], Intro: true}
@@ -35,9 +35,9 @@ func (d *drillScreen) nextGroup() (screen, tea.Cmd) {
 	return d, d.presentPrompt()
 }
 
-// groupKey edits and submits the typed answer. Enter and Space submit only
-// once the group has finished playing, so an early press cannot cut it short.
-func (d *drillScreen) groupKey(msg tea.KeyPressMsg) (screen, tea.Cmd) {
+// itemKey edits and submits the typed answer. Enter and Space submit only
+// once the item has finished playing, so an early press cannot cut it short.
+func (d *drillScreen) itemKey(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 	switch msg.String() {
 	case "backspace":
 		if n := len(d.typed); n > 0 {
@@ -46,7 +46,7 @@ func (d *drillScreen) groupKey(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 		return d, nil
 	case "enter", "space":
 		if d.played {
-			return d.submitGroup()
+			return d.submitItem()
 		}
 		return d, nil
 	}
@@ -62,12 +62,12 @@ func (d *drillScreen) groupKey(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 	return d, nil
 }
 
-func (d *drillScreen) submitGroup() (screen, tea.Cmd) {
-	g, ok := d.session.AnswerGroup(string(d.typed))
+func (d *drillScreen) submitItem() (screen, tea.Cmd) {
+	g, ok := d.session.AnswerItem(string(d.typed))
 	if !ok {
 		return d, nil
 	}
-	d.group = &g
+	d.item = &g
 	d.phase = phaseFeedback
 	d.save()
 	d.token++
@@ -92,9 +92,9 @@ func (d *drillScreen) typingPanel() string {
 	return strings.Join(cells, " ") + "\n\n" + dimStyle.Render("type the group you hear")
 }
 
-// groupPanel sets the sent group above the answer, column by column.
-func (d *drillScreen) groupPanel() string {
-	g := d.group
+// itemPanel sets the sent item above the answer, column by column.
+func (d *drillScreen) itemPanel() string {
+	g := d.item
 	sent := make([]string, len(g.Pairs))
 	typed := make([]string, len(g.Pairs))
 	for i, p := range g.Pairs {
@@ -117,10 +117,8 @@ func (d *drillScreen) groupPanel() string {
 		"",
 		dimStyle.Render(fmt.Sprintf("%d of %d right", g.Correct(), len(g.Results))),
 	}
-	for _, res := range g.Results {
-		if res.Unlocked != 0 {
-			lines = append(lines, "", goodStyle.Render(fmt.Sprintf("Unlocked %c", res.Unlocked)))
-		}
+	for _, r := range g.Unlocked {
+		lines = append(lines, "", goodStyle.Render(fmt.Sprintf("Unlocked %c", r)))
 	}
 	return strings.Join(lines, "\n")
 }

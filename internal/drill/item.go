@@ -10,24 +10,26 @@ import (
 // GroupLength is the number of characters in a group.
 const GroupLength = 5
 
-// GroupPrompt is one group to play, or one new character to introduce.
-type GroupPrompt struct {
+// ItemPrompt is one item to play, or one new character to introduce.
+type ItemPrompt struct {
 	Symbols []code.Symbol
 	// Intro marks a new character, alone in Symbols, to play without asking
 	// for an answer.
 	Intro bool
 }
 
-// GroupResult is one scored group.
-type GroupResult struct {
-	// Pairs aligns the typed answer with the group, in order.
+// ItemResult is one scored item.
+type ItemResult struct {
+	// Pairs aligns the typed answer with the item, in order.
 	Pairs []Pair
-	// Results holds one answer per sent character, in group order.
+	// Results holds one result per sent character, in item order.
 	Results []Result
+	// Unlocked holds the characters the item's answers unlocked.
+	Unlocked []rune
 }
 
-// Full reports whether the answer copied the group without an error.
-func (g GroupResult) Full() bool {
+// Full reports whether the answer copied the item without an error.
+func (g ItemResult) Full() bool {
 	for _, p := range g.Pairs {
 		if !p.Match() {
 			return false
@@ -37,7 +39,7 @@ func (g GroupResult) Full() bool {
 }
 
 // Correct counts the sent characters copied right.
-func (g GroupResult) Correct() int {
+func (g ItemResult) Correct() int {
 	n := 0
 	for _, r := range g.Results {
 		if r.Correct {
@@ -47,19 +49,19 @@ func (g GroupResult) Correct() int {
 	return n
 }
 
-// NextGroup chooses the next group: introductions first, then GroupLength
-// characters drawn with the weights Next uses, with no character three times
-// in a row across groups. It returns false once the session is done. A
-// session uses either Next and Answer or NextGroup and AnswerGroup.
-func (s *Session) NextGroup() (GroupPrompt, bool) {
-	s.group = nil
+// NextItem chooses the next item: introductions first, then a group of
+// GroupLength characters drawn with the weights Next uses, with no character
+// three times in a row across groups. It returns false once the session is
+// done. A session uses either Next and Answer or NextItem and AnswerItem.
+func (s *Session) NextItem() (ItemPrompt, bool) {
+	s.item = nil
 	if s.Done() {
-		return GroupPrompt{}, false
+		return ItemPrompt{}, false
 	}
 	if len(s.intros) > 0 {
 		r := s.intros[0]
 		s.intros = s.intros[1:]
-		return GroupPrompt{Symbols: []code.Symbol{symbol(r)}, Intro: true}, true
+		return ItemPrompt{Symbols: []code.Symbol{symbol(r)}, Intro: true}, true
 	}
 	group := make([]code.Symbol, GroupLength)
 	for i := range group {
@@ -67,38 +69,38 @@ func (s *Session) NextGroup() (GroupPrompt, bool) {
 		s.remember(r)
 		group[i] = symbol(r)
 	}
-	s.group = group
-	return GroupPrompt{Symbols: group}, true
+	s.item = group
+	return ItemPrompt{Symbols: group}, true
 }
 
-// AnswerGroup scores typed as the answer to the current group. It aligns
+// AnswerItem scores typed as the answer to the current item. It aligns
 // typed with the group and records one answer per sent character, right when
 // Align sets it against the same character. Group answers update accuracy
 // and leave response times alone: a character typed during a group trails
-// its sound by the learner's copy-behind delay. AnswerGroup returns false,
-// and changes nothing, when no group awaits an answer, typed holds more
+// its sound by the learner's copy-behind delay. AnswerItem returns false,
+// and changes nothing, when no item awaits an answer, typed holds more
 // characters than the group, or a typed character has no Morse pattern.
-func (s *Session) AnswerGroup(typed string) (GroupResult, bool) {
-	if s.group == nil {
-		return GroupResult{}, false
+func (s *Session) AnswerItem(typed string) (ItemResult, bool) {
+	if s.item == nil {
+		return ItemResult{}, false
 	}
 	var answer []rune
 	for _, r := range typed {
 		sym, ok := code.Character(r)
 		if !ok {
-			return GroupResult{}, false
+			return ItemResult{}, false
 		}
 		answer = append(answer, []rune(sym.Text)[0])
 	}
-	if len(answer) > len(s.group) {
-		return GroupResult{}, false
+	if len(answer) > len(s.item) {
+		return ItemResult{}, false
 	}
-	sent := make([]rune, len(s.group))
-	for i, sym := range s.group {
+	sent := make([]rune, len(s.item))
+	for i, sym := range s.item {
 		sent[i] = []rune(sym.Text)[0]
 	}
 
-	g := GroupResult{Pairs: Align(sent, answer)}
+	g := ItemResult{Pairs: Align(sent, answer)}
 	for _, p := range g.Pairs {
 		if p.Sent == 0 {
 			continue
@@ -108,18 +110,17 @@ func (s *Session) AnswerGroup(typed string) (GroupResult, bool) {
 			res.Answer = symbol(p.Typed)
 		}
 		s.stats(res.Prompt.Text).addResult(res.Correct)
-		if s.record.Course.Record(res.Correct) {
-			res.Unlocked = s.record.Course.Newest()
-			s.unlocked(res.Unlocked)
+		if res.Unlocked = s.count(res.Correct); res.Unlocked != 0 {
+			g.Unlocked = append(g.Unlocked, res.Unlocked)
 		}
 		s.results = append(s.results, res)
 		g.Results = append(g.Results, res)
 	}
-	s.groups++
+	s.items++
 	if g.Full() {
-		s.fullGroups++
+		s.fullItems++
 	}
-	s.group = nil
+	s.item = nil
 	return g, true
 }
 

@@ -93,14 +93,14 @@ func TestGroupsTypeDuringPlaybackAndSubmitAfter(t *testing.T) {
 	h.press("enter")
 	h.press("space")
 	assert.Equal(t, phasePrompt, d.phase, "Enter and Space wait for the group to end")
-	assert.Nil(t, d.group)
+	assert.Nil(t, d.item)
 
 	h.ended()
 	h.press("space")
 
 	assert.Equal(t, phaseFeedback, d.phase)
-	require.NotNil(t, d.group)
-	assert.True(t, d.group.Full())
+	require.NotNil(t, d.item)
+	assert.True(t, d.item.Full())
 	assert.Equal(t, 1, h.saves)
 	assert.Len(t, h.sound.plays, 1, "a full copy replays nothing")
 	assert.Contains(t, h.app.View().Content, "5 of 5 right")
@@ -132,9 +132,9 @@ func TestGroupsMissReplaysTheGroup(t *testing.T) {
 	h.ended()
 	h.press("enter")
 
-	require.NotNil(t, d.group)
-	assert.False(t, d.group.Full())
-	assert.GreaterOrEqual(t, d.group.Correct(), 4)
+	require.NotNil(t, d.item)
+	assert.False(t, d.item.Full())
+	assert.GreaterOrEqual(t, d.item.Correct(), 4)
 	require.Len(t, h.sound.plays, 2)
 	assert.Equal(t, play{d.spans, compareGap}, h.sound.plays[1])
 	view := h.app.View().Content
@@ -150,8 +150,8 @@ func TestGroupsEmptyAnswerScoresFiveMisses(t *testing.T) {
 
 	h.press("enter")
 
-	require.NotNil(t, d.group)
-	assert.Zero(t, d.group.Correct())
+	require.NotNil(t, d.item)
+	assert.Zero(t, d.item.Correct())
 	assert.Len(t, h.cfg.Progress.Modes["listen:groups"].Course.Recent, drill.GroupLength)
 }
 
@@ -165,7 +165,7 @@ func TestGroupsLeaveTheCharacterCourseAlone(t *testing.T) {
 
 	h.press("enter")
 
-	assert.Equal(t, drill.GroupLength, d.group.Correct())
+	assert.Equal(t, drill.GroupLength, d.item.Correct())
 	assert.Empty(t, chars.Course.Recent)
 	assert.Empty(t, chars.Stats)
 	assert.Len(t, progress.Modes["listen:groups"].Course.Recent, drill.GroupLength)
@@ -252,7 +252,7 @@ func TestGroupsSessionRunsToResults(t *testing.T) {
 	assert.Contains(t, view, "10 answers, 5 correct (50%)")
 	assert.Contains(t, view, "2 groups, 1 copied without an error")
 	assert.NotContains(t, view, "mean response")
-	assert.Equal(t, 2, r.summary.Groups)
+	assert.Equal(t, 2, r.summary.Items)
 }
 
 func TestGroupsNeedSound(t *testing.T) {

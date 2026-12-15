@@ -46,8 +46,8 @@ func (r *results) view() string {
 		fmt.Sprintf("%s, %d correct (%s)", plural(s.Answers, "answer"), s.Correct, drill.Percent(s.Correct, s.Answers)),
 	}
 	switch {
-	case s.Groups > 0:
-		rows = append(rows, fmt.Sprintf("%s, %d copied without an error", plural(s.Groups, "group"), s.FullGroups))
+	case s.Items > 0:
+		rows = append(rows, fmt.Sprintf("%s, %d copied without an error", plural(s.Items, "group"), s.FullItems))
 	case s.Correct > 0:
 		rows = append(rows, fmt.Sprintf("mean response %.2f s %s", s.MeanResponse.Seconds(), responseFrom(r.present)))
 	}

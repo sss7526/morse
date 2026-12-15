@@ -34,7 +34,7 @@ func next(t *testing.T, s *Session) Prompt {
 }
 
 func TestIntroducesUnseenCharacters(t *testing.T) {
-	s := NewSession(Listen, NewRecord(koch.LCWO), 5, seeded())
+	s := NewSession(Course{Kind: Listen}, NewRecord(koch.LCWO), 5, seeded())
 
 	k := next(t, s)
 	m := next(t, s)
@@ -47,7 +47,7 @@ func TestIntroducesUnseenCharacters(t *testing.T) {
 }
 
 func TestIntroTakesNoAnswer(t *testing.T) {
-	s := NewSession(Listen, NewRecord(koch.LCWO), 5, seeded())
+	s := NewSession(Course{Kind: Listen}, NewRecord(koch.LCWO), 5, seeded())
 	next(t, s)
 
 	_, ok := s.Answer("K", t0)
@@ -57,7 +57,7 @@ func TestIntroTakesNoAnswer(t *testing.T) {
 }
 
 func TestAnswerScoresAndTimes(t *testing.T) {
-	s := NewSession(Listen, seenRecord(2), 5, seeded())
+	s := NewSession(Course{Kind: Listen}, seenRecord(2), 5, seeded())
 	p := next(t, s)
 	s.Expect(t0)
 
@@ -71,7 +71,7 @@ func TestAnswerScoresAndTimes(t *testing.T) {
 }
 
 func TestEarlyAnswerHasNegativeResponse(t *testing.T) {
-	s := NewSession(Listen, seenRecord(2), 5, seeded())
+	s := NewSession(Course{Kind: Listen}, seenRecord(2), 5, seeded())
 	p := next(t, s)
 	s.Expect(t0.Add(time.Second))
 
@@ -83,7 +83,7 @@ func TestEarlyAnswerHasNegativeResponse(t *testing.T) {
 }
 
 func TestWrongAnswer(t *testing.T) {
-	s := NewSession(Listen, seenRecord(2), 5, seeded())
+	s := NewSession(Course{Kind: Listen}, seenRecord(2), 5, seeded())
 	p := next(t, s)
 	wrong := "K"
 	if p.Symbol.Text == "K" {
@@ -99,7 +99,7 @@ func TestWrongAnswer(t *testing.T) {
 }
 
 func TestAnswerFoldsCaseAndAcceptsLockedCharacters(t *testing.T) {
-	s := NewSession(Listen, seenRecord(2), 5, seeded())
+	s := NewSession(Course{Kind: Listen}, seenRecord(2), 5, seeded())
 	p := next(t, s)
 
 	res, ok := s.Answer("q", t0)
@@ -110,7 +110,7 @@ func TestAnswerFoldsCaseAndAcceptsLockedCharacters(t *testing.T) {
 }
 
 func TestAnswerIgnoresNonAnswers(t *testing.T) {
-	s := NewSession(Listen, seenRecord(2), 5, seeded())
+	s := NewSession(Course{Kind: Listen}, seenRecord(2), 5, seeded())
 	_, ok := s.Answer("K", t0)
 	assert.False(t, ok, "before any prompt")
 
@@ -128,7 +128,7 @@ func TestAnswerIgnoresNonAnswers(t *testing.T) {
 }
 
 func TestAnswerPattern(t *testing.T) {
-	s := NewSession(Send, seenRecord(2), 5, seeded())
+	s := NewSession(Course{Kind: Send}, seenRecord(2), 5, seeded())
 	_, ok := s.AnswerPattern("-.-", t0)
 	assert.False(t, ok, "before any prompt")
 
@@ -162,7 +162,7 @@ func TestUnlockQueuesIntroduction(t *testing.T) {
 	for range koch.Window - 1 {
 		r.Course.Record(true)
 	}
-	s := NewSession(Listen, r, 5, seeded())
+	s := NewSession(Course{Kind: Listen}, r, 5, seeded())
 	p := next(t, s)
 
 	res, ok := s.Answer(p.Symbol.Text, t0)
@@ -174,7 +174,7 @@ func TestUnlockQueuesIntroduction(t *testing.T) {
 }
 
 func TestSessionEndsAfterLength(t *testing.T) {
-	s := NewSession(Read, seenRecord(4), 3, seeded())
+	s := NewSession(Course{Kind: Read}, seenRecord(4), 3, seeded())
 	for range 3 {
 		p := next(t, s)
 		_, ok := s.Answer(p.Symbol.Text, t0)
@@ -185,6 +185,51 @@ func TestSessionEndsAfterLength(t *testing.T) {
 
 	assert.False(t, ok)
 	assert.True(t, s.Done())
+}
+
+func TestSessionMaterial(t *testing.T) {
+	assert.Equal(t, Characters, NewSession(Course{Kind: Listen}, seenRecord(2), 5, seeded()).Material())
+	assert.Equal(t, Groups, NewSession(Course{Kind: Listen, Material: Groups}, seenRecord(2), 5, seeded()).Material())
+}
+
+func TestScoreCountsAnswers(t *testing.T) {
+	t.Run("characters", func(t *testing.T) {
+		s := NewSession(Course{Kind: Listen}, seenRecord(2), 5, seeded())
+		p := next(t, s)
+		_, ok := s.Answer(p.Symbol.Text, t0)
+		require.True(t, ok)
+		next(t, s)
+		_, ok = s.Answer("Q", t0)
+		require.True(t, ok)
+
+		right, answered := s.Score()
+
+		assert.Equal(t, 1, right)
+		assert.Equal(t, 2, answered)
+	})
+	t.Run("groups", func(t *testing.T) {
+		s := NewSession(Course{Kind: Listen, Material: Groups}, seenRecord(2), 50, seeded())
+		_, ok := s.AnswerItem(groupText(nextGroup(t, s)))
+		require.True(t, ok)
+
+		right, answered := s.Score()
+
+		assert.Equal(t, GroupLength, right)
+		assert.Equal(t, GroupLength, answered)
+	})
+}
+
+func TestSummaryUnlockedComesFromTheSession(t *testing.T) {
+	r := seenRecord(2)
+	for range koch.Window - 1 {
+		r.Course.Record(true)
+	}
+	s := NewSession(Course{Kind: Listen}, r, 5, seeded())
+	p := next(t, s)
+	_, ok := s.Answer(p.Symbol.Text, t0)
+	require.True(t, ok)
+
+	assert.Equal(t, []rune{'U'}, s.Summary().Unlocked)
 }
 
 func TestCharStatsAdd(t *testing.T) {
@@ -241,7 +286,7 @@ func TestWeightsBlockThirdRepeat(t *testing.T) {
 func TestPickFavorsWeakCharacters(t *testing.T) {
 	r := seenRecord(3)
 	r.Stats["M"] = &CharStats{Results: []bool{false, false, false, false}}
-	s := NewSession(Listen, r, 1, seeded())
+	s := NewSession(Course{Kind: Listen}, r, 1, seeded())
 
 	counts := map[rune]int{}
 	for range 3000 {
@@ -255,7 +300,7 @@ func TestPickFavorsWeakCharacters(t *testing.T) {
 }
 
 func TestSummary(t *testing.T) {
-	s := NewSession(Listen, seenRecord(3), 4, seeded())
+	s := NewSession(Course{Kind: Listen}, seenRecord(3), 4, seeded())
 	answers := []struct {
 		correct  bool
 		response time.Duration
