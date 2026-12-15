@@ -29,6 +29,22 @@ Three modes share one content source:
 
 Group copy (milestone 5) plays five-character groups in the listen course.
 
+### Materials
+
+Each skill plays one of several materials, chosen on the menu (milestone 6).
+Characters and groups draw from the skill's unlocked characters, and each
+character answered counts toward the skill's Koch course.
+
+Later materials (words, callsigns, Q-codes and abbreviations, phrases) also
+use only the skill's unlocked characters, so each grows as the course does.
+They do not count toward unlocking characters. The character and group drills
+draw the newest and weakest characters more often, which keeps the 90% rule a
+test of the whole set; a word list cannot be steered that way, and familiar
+words are easier to copy than random characters. Each later material climbs a
+ladder of its own instead, from short and common items to long and rare ones,
+moving up on its own accuracy. A learner who opens a material after finishing
+the character course still starts at the bottom of its ladder.
+
 Content sources, in build order: Koch characters, five-character groups of
 learned characters, words made only of learned characters, callsigns, Q-codes
 and abbreviations, prosigns, QSO phrases.
@@ -76,7 +92,7 @@ and abbreviations, prosigns, QSO phrases.
   are never answers: Esc pauses, Tab replays the prompt. While paused, Enter
   resumes and Esc ends the session on its results screen. Group copy
   (milestone 5) adds Enter or Space to submit and Backspace to correct, and
-  word copy (milestone 6) uses the same keys.
+  word copy (milestone 7) uses the same keys.
 - After a wrong answer the screen shows the correct character. Listen mode then
   plays the expected code followed by the code of the key pressed, so the
   learner hears both; the read modes show both patterns.
@@ -238,7 +254,7 @@ internal/tui/          terminal frontend
 internal/cmd/linkcheck binary inspection for make static-check and release builds
 ```
 
-Milestone 6 adds `internal/content/` for the embedded word lists, Q-codes,
+Milestone 7 adds `internal/content/` for the embedded word lists, Q-codes,
 abbreviations and phrases.
 
 The drill engine and the decoder take timestamps as input and never read the
@@ -573,14 +589,68 @@ mean response time, which group copy does not measure.
   answers in the listen course.
 - A group session ran by hand from menu to results.
 
-### After milestone 5
+### Milestone 6: Skills and materials
 
-6. Content: words, callsigns, Q-codes, abbreviations, prosigns, phrases; word
-   and phrase copy.
-7. Progress and statistics: per-character accuracy and response-time history.
-8. Hardware keying through serial port control lines, given a cgo-free serial
+**Goal:** a menu with one row per skill, where each row chooses its material,
+so new materials add no rows.
+
+The menu lists the four skills: Listen, Read, Flash and Send. Each row shows
+its course and the material it plays, and left and right change the
+highlighted row's material. L, R, F and S start their skill with its
+material, and Enter starts the highlighted row, so the usual drill still
+takes one key.
+
+```
+> L  Listen  ‹ Groups ›      hear groups of five characters, type them
+       level 12 of 41  K M U R E S N A P T L W  (last 50: 88%)
+  R  Read      Characters    see a character's pattern, press its key
+       level 5 of 41  K M U R E  (last 12: 92%)
+  F  Flash     Characters    watch a lamp key a character, press its key
+       level 5 of 41  K M U R E  (last 12: 92%)
+  S  Send      Characters    see a character, key it
+       level 3 of 41  K M U  (last 30: 75%)
+       keyer: straight key on Space
+
+  L R F S start   up/down select   left/right material   O settings   Q quit
+```
+
+- Materials in this milestone: Characters on every row, and Groups on Listen,
+  which plays the group copy drill of milestone 5.
+- `settings.json` keeps each row's material under `materials`. A missing
+  entry means characters, a row shows characters for a material it does not
+  offer, and an unknown material name is an error, as other invalid settings
+  are. No flag overrides it, so a change on the menu goes to the file at
+  once.
+- The drill header and the results title add the material when it is not
+  characters: `Listen · Groups`.
+- The listen course's reset row reads "Reset listen progress", and `morse reset`
+  takes `listen` for it.
+- A later material that needs more characters than the course has unlocked
+  will show in the cycle, dimmed, with what it needs, and will not start.
+  Milestone 7 adds the first such material.
+
+**Deliverables:**
+- Material selector on the menu, saved in `settings.json`
+- Drill screen and results chosen by skill and material
+- README on choosing materials
+
+**Done when:**
+- TUI tests show left and right cycling Listen's material and saving it,
+  rows with one material ignoring them, L starting Listen with the chosen
+  material, and a saved material shown on the next start.
+- Settings tests cover the `materials` field: round trip, missing entries,
+  and an unknown material rejected.
+- A Listen groups session runs by hand from the menu.
+
+### After milestone 6
+
+7. Content: words, callsigns, Q-codes, abbreviations, prosigns, phrases, each
+   a material on the skills it suits, with its own ladder; groups for Send and
+   Flash.
+8. Progress and statistics: per-character accuracy and response-time history.
+9. Hardware keying through serial port control lines, given a cgo-free serial
    library on all three platforms.
-9. A pure Go ALSA backend.
+10. A pure Go ALSA backend.
 
 ## Open decisions
 
