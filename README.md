@@ -2,7 +2,7 @@
 
 A Morse code trainer for the terminal, built on the Koch method. It drills
 copying by ear, reading code, and sending with your keyboard as a straight key
-or a paddle.
+or a paddle. Copying by ear plays single characters or groups of five.
 
 ## How it teaches
 
@@ -10,7 +10,9 @@ The Koch method plays every character at full speed from the first lesson, so
 you learn each one as a single sound at the speed you will hear on the air.
 You start with two characters, K and M. When you answer 90% of your last 50
 correctly, the next character joins, in the same order LCWO.net uses.
-Characters you miss or answer slowly come up more often.
+Characters you miss or answer slowly come up more often. Listening, reading
+and sending each keep their own progress, and groups keep theirs apart from
+single characters.
 
 ## Install
 
@@ -97,9 +99,9 @@ Run `morse` to open the menu, then press a letter to start a drill:
 
 O opens the settings, and Q quits. Ctrl+C quits from anywhere.
 
-Each row of the menu shows what its drill plays. Left and right change it for
-the highlighted row: Listen plays single characters or groups of five, and
-morse remembers your choice.
+Each menu row shows its drill's material, the kind of prompt it plays. Left
+and right change the material on the highlighted row: Listen plays Characters,
+one at a time, or Groups of five. morse remembers your choice.
 
 Each material in Listen, Read and Send keeps its own course, since copying,
 reading and sending are separate skills, and copying a stream of groups is
@@ -133,6 +135,11 @@ answer stops at five characters, and Backspace corrects. When the group has
 finished, Enter or Space checks your copy. Each character counts as one answer
 toward the 90% that unlocks the next character in the groups course, so ten
 groups make 50 answers.
+
+The groups course starts at K and M however far your single characters have
+come, so groups also grow one character at a time. Tab replays a group and
+keeps what you typed. Esc pauses and clears it, and resuming plays the group
+again.
 
 The check lines your copy up with what was sent, so a character you miss
 counts against that character alone. Copying `KMSU` for `KMRSU` scores R
@@ -188,8 +195,8 @@ and save it at once.
 
 Esc, Tab, Enter and Ctrl+C control the drills and cannot be bound. The bottom
 of the settings screen resets progress after you confirm: a skill's courses,
-or all of them. On the listen row, left and right choose every listen course
-or only its characters or groups.
+or all of them. On the Reset listen progress row, left and right choose every
+listen course or only its characters or groups.
 
 Your settings and progress are two files, `settings.json` and `progress.json`,
 in a `morse` folder:
@@ -206,7 +213,7 @@ in a `morse` folder:
 morse                      open the trainer
 morse play "CQ CQ DE"      play text in Morse at your saved speed and tone
 morse reset send           clear the send courses; also listen, read, flash or all
-morse reset listen:groups  clear one material's course
+morse reset listen:groups  clear one material's course; also listen:characters
 morse keytest              show the key events your terminal sends
 morse version              print the version
 ```
