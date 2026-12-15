@@ -125,8 +125,8 @@ func TestResetUsage(t *testing.T) {
 	assert.Contains(t, stderr.String(), "usage: morse reset")
 
 	stderr.Reset()
-	assert.Equal(t, 2, run([]string{"reset", "listen:words"}, &bytes.Buffer{}, &stderr))
-	assert.Contains(t, stderr.String(), `unknown material "words"`)
+	assert.Equal(t, 2, run([]string{"reset", "listen:poetry"}, &bytes.Buffer{}, &stderr))
+	assert.Contains(t, stderr.String(), `unknown material "poetry"`)
 
 	stderr.Reset()
 	assert.Equal(t, 0, run([]string{"reset", "-h"}, &bytes.Buffer{}, &stderr))

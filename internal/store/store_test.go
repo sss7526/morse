@@ -93,7 +93,7 @@ func TestLoadRejectsBadFiles(t *testing.T) {
 		"bad level":        `{"version": 1, "modes": {"listen": {"course": {"order": "KMU", "level": 9}}}}`,
 		"bad order":        `{"version": 1, "modes": {"listen": {"course": {"order": "K#", "level": 2}}}}`,
 		"unknown mode":     `{"version": 1, "modes": {"copy": {"course": {"order": "KMU", "level": 2}}}}`,
-		"unknown material": `{"version": 1, "modes": {"listen:words": {"course": {"order": "KMU", "level": 2}}}}`,
+		"unknown material": `{"version": 1, "modes": {"listen:poetry": {"course": {"order": "KMU", "level": 2}}}}`,
 		"characters key":   `{"version": 1, "modes": {"listen:characters": {"course": {"order": "KMU", "level": 2}}}}`,
 	} {
 		t.Run(name, func(t *testing.T) {

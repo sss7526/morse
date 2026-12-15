@@ -71,7 +71,7 @@ func TestLoadSettingsRejectsBadFiles(t *testing.T) {
 		"wrong version": `{"version": 2}`,
 		"no version":    `{"wpm": 20}`,
 		"bad value":     `{"version": 1, "volume": 2}`,
-		"bad material":  `{"version": 1, "materials": {"read": "words"}}`,
+		"bad material":  `{"version": 1, "materials": {"read": "poetry"}}`,
 	} {
 		t.Run(name, func(t *testing.T) {
 			path := filepath.Join(t.TempDir(), "settings.json")

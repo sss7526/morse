@@ -128,8 +128,10 @@ type Session struct {
 	// unlocks holds the characters the session unlocked, in order.
 	unlocks []rune
 
-	// item is the item awaiting an answer, or nil.
+	// item is the item awaiting an answer, or nil, and lastItem the text of
+	// the last item a whole material drew.
 	item      []code.Symbol
+	lastItem  string
 	items     int
 	fullItems int
 }
@@ -367,9 +369,18 @@ func weights(chars []rune, stats map[string]*CharStats, newest rune, last []rune
 	return w
 }
 
-func (s *Session) pick() rune {
+// pick draws the next character to play alone or in a group.
+func (s *Session) pick() rune { return s.draw(s.last) }
+
+// favor draws the character a whole item should hold. Items do not repeat
+// characters by the rule pick follows, so no recent run blocks one.
+func (s *Session) favor() rune { return s.draw(nil) }
+
+// draw chooses an unlocked character by weight, with last the characters
+// drawn most recently.
+func (s *Session) draw(last []rune) rune {
 	chars := s.record.Course.Characters()
-	w := weights(chars, s.record.Stats, s.record.Course.Newest(), s.last)
+	w := weights(chars, s.record.Stats, s.record.Course.Newest(), last)
 	var total float64
 	for _, v := range w {
 		total += v

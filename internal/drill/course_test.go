@@ -31,7 +31,7 @@ func TestParseCourse(t *testing.T) {
 }
 
 func TestParseCourseRejects(t *testing.T) {
-	for _, key := range []string{"", "flash", "copy:groups", "listen:", "listen:words", "listen:characters"} {
+	for _, key := range []string{"", "flash", "copy:groups", "listen:", "listen:poetry", "listen:characters"} {
 		_, err := ParseCourse(key)
 		assert.Error(t, err, key)
 	}
