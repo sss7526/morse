@@ -4,10 +4,9 @@ A Morse code trainer for amateur radio operators, built on the Koch method.
 Each platform gets one Go binary, built with `CGO_ENABLED=0`, with every asset
 embedded.
 
-Status: milestones 0 through 6 are done. Milestones 0 through 4 make up the
-proof of concept, released as v0.1.0. Milestone 5 adds group copy, and
-milestone 6 the menu's choice of material. Milestone 7, a course per
-material, is built and waits on a run by hand.
+Status: milestones 0 through 7 are done. Milestones 0 through 4 make up the
+proof of concept, released as v0.1.0. Milestone 5 adds group copy, milestone
+6 the menu's choice of material, and milestone 7 a course per material.
 
 ## Constraints
 
@@ -667,7 +666,7 @@ takes one key.
   Listen row.
 - A Listen groups session ran by hand from the menu.
 
-### Milestone 7: A course per material
+### Milestone 7: A course per material ✓
 
 **Goal:** each material keeps its own Koch course, so finishing one material
 never opens another at full difficulty.
@@ -724,6 +723,7 @@ never opens another at full difficulty.
   `flash:characters`, and reject `listen:words`.
 - Breaking the separate record, the skipped introductions, the menu's course
   lookup, the reset scope or the key check in turn fails at least one test.
+- A groups session ran by hand on its own course.
 
 ### After milestone 7
 
