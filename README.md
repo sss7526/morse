@@ -189,4 +189,5 @@ for one run without saving it: `morse train -h` and `morse play -h` list them.
 
 ## License
 
-MIT. See `LICENSE`.
+MIT. See `LICENSE`. The release downloads also hold a `licenses` folder with
+the licenses of Go and of the libraries that morse is built from.

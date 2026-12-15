@@ -9,6 +9,7 @@ GOTEST_VERSION        := v0.0.7
 GOLANGCI_LINT_VERSION := v2.16.0
 GOVULNCHECK_VERSION   := v1.11.0
 GORELEASER_VERSION    := v2.20.6
+GO_LICENSES_VERSION   := v2.0.1
 
 GORELEASER := go run github.com/goreleaser/goreleaser/v2@$(GORELEASER_VERSION)
 
@@ -24,6 +25,10 @@ GOLANGCI_LINT := bin/golangci-lint-$(GOLANGCI_LINT_VERSION)-$(shell go env GOVER
 LINT_GOOS := linux darwin windows
 
 PLATFORMS := linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64
+
+# go-licenses reads GOOS and GOARCH to pick the dependency graph, and go run
+# would build go-licenses itself for that GOOS, so licenses installs it here.
+GO_LICENSES := bin/go-licenses-$(GO_LICENSES_VERSION)
 
 .DEFAULT_GOAL := help
 
@@ -124,6 +129,24 @@ static-check: dist
 	@go run ./internal/cmd/linkcheck dist/$(BINARY)-*
 
 ##@ Release
+
+## licenses: copy the license files of the modules linked into each platform's binary, and Go's, to dist/licenses
+.PHONY: licenses
+licenses: $(GO_LICENSES)
+	@rm -rf dist/licenses
+	@set -e; for platform in $(PLATFORMS); do \
+		os=$${platform%/*}; arch=$${platform#*/}; \
+		dir=dist/licenses/$${os}_$${arch}; \
+		echo "licenses: $$dir"; \
+		CGO_ENABLED=0 GOOS=$$os GOARCH=$$arch $(GO_LICENSES) save ./cmd/$(BINARY) --ignore $(MODULE) --save_path $$dir; \
+		mkdir -p $$dir/go; \
+		cp "$$(go env GOROOT)/LICENSE" $$dir/go/LICENSE; \
+	done
+
+$(GO_LICENSES):
+	@mkdir -p bin
+	GOOS= GOARCH= GOBIN=$(CURDIR)/bin go install github.com/google/go-licenses/v2@$(GO_LICENSES_VERSION)
+	mv bin/go-licenses $@
 
 ## release-check: validate .goreleaser.yaml
 .PHONY: release-check

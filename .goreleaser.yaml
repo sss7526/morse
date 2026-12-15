@@ -6,6 +6,10 @@ project_name: morse
 # its own and --clean leaves them alone.
 dist: dist/release
 
+before:
+  hooks:
+    - make licenses
+
 builds:
   - main: ./cmd/morse
     binary: morse
@@ -32,6 +36,11 @@ archives:
     name_template: >-
       {{ .ProjectName }}_{{ .Version }}_{{ if eq .Os "darwin" }}macos{{ else }}{{ .Os }}{{ end }}_{{ .Arch }}
     wrap_in_directory: true
+    files:
+      - README.md
+      - LICENSE
+      - src: dist/licenses/{{ .Os }}_{{ .Arch }}/**/*
+        dst: licenses
 
 checksum:
   name_template: checksums.txt
