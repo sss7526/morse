@@ -263,6 +263,21 @@ func TestSettingsResetOneListenMaterial(t *testing.T) {
 	assert.Contains(t, h.view(), "Listen characters progress reset.")
 }
 
+func TestSettingsResetListenWords(t *testing.T) {
+	progress := seenCourses(8, listenGroups, listenWords)
+	progress.Record(drill.Course{Kind: drill.Listen, Material: drill.Characters}, koch.LCWO)
+	h, _ := openSettings(t, progress)
+	h.selectRow("Reset listen progress")
+
+	h.press("left")
+	h.press("enter")
+	assert.Contains(t, h.view(), "Reset listen words progress? Y resets")
+	h.press("y")
+
+	assert.ElementsMatch(t, []string{"listen", "listen:groups"}, slices.Collect(maps.Keys(progress.Modes)))
+	assert.Contains(t, h.view(), "Listen words progress reset.")
+}
+
 func TestSettingsResetRowScopeStartsAtAll(t *testing.T) {
 	progress := seenCourses(4, listenGroups)
 	progress.Record(drill.Course{Kind: drill.Listen, Material: drill.Characters}, koch.LCWO)

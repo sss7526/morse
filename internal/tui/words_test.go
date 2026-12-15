@@ -143,3 +143,50 @@ func TestWordsSessionRunsToResults(t *testing.T) {
 	}
 	assert.Equal(t, letters, answered, "a row per sent letter")
 }
+
+func TestWordsUnlockShowsAndIntroducesTheLetter(t *testing.T) {
+	progress := seenWords()
+	for range koch.Window - 1 {
+		progress.Modes["listen:words"].Course.Record(true)
+	}
+	h, d := startWords(t, progress)
+	h.typeText(sentText(d))
+	h.ended()
+
+	h.press("enter")
+
+	assert.Equal(t, []rune{'P'}, d.item.Unlocked)
+	assert.Contains(t, h.app.View().Content, "Unlocked P")
+	h.advance()
+	assert.Equal(t, phaseIntro, d.phase, "the character course has not met P")
+	assert.Equal(t, "P", d.prompt.Symbol.Text)
+}
+
+func TestWordsTabReplayKeepsTheAnswer(t *testing.T) {
+	h, d := startWords(t, seenWords())
+	h.typeText("MA")
+	h.ended()
+
+	h.press("tab")
+
+	assert.Len(t, h.sound.plays, 2)
+	assert.Equal(t, "MA", string(d.typed))
+	h.press("enter")
+	assert.Equal(t, phasePrompt, d.phase, "the replay has not ended")
+	h.ended()
+	h.press("enter")
+	assert.Equal(t, phaseFeedback, d.phase)
+}
+
+func TestWordsPauseClearsTheAnswerAndResumeReplays(t *testing.T) {
+	h, d := startWords(t, seenWords())
+	h.typeText("MA")
+
+	h.press("esc")
+	assert.Equal(t, phasePaused, d.phase)
+	h.press("enter")
+
+	assert.Equal(t, phasePrompt, d.phase)
+	assert.Empty(t, d.typed)
+	assert.Len(t, h.sound.plays, 2, "resuming plays the word again")
+}

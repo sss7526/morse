@@ -155,6 +155,24 @@ func TestGroupsEmptyAnswerScoresFiveMisses(t *testing.T) {
 	assert.Len(t, h.cfg.Progress.Modes["listen:groups"].Course.Recent, drill.GroupLength)
 }
 
+func TestGroupsUnlockShowsAndIntroducesTheCharacter(t *testing.T) {
+	progress := seenCourses(2, listenGroups)
+	for range koch.Window - 2 {
+		progress.Modes["listen:groups"].Course.Record(true)
+	}
+	h, d := startGroups(t, progress)
+	h.typeText(sentText(d))
+	h.ended()
+
+	h.press("enter")
+
+	assert.Equal(t, []rune{'U'}, d.item.Unlocked, "the second character fills the window")
+	assert.Contains(t, h.app.View().Content, "Unlocked U")
+	h.advance()
+	assert.Equal(t, phaseIntro, d.phase)
+	assert.Equal(t, "U", d.prompt.Symbol.Text)
+}
+
 func TestGroupsLeaveTheCharacterCourseAlone(t *testing.T) {
 	progress := seenCourses(2, listenGroups)
 	chars := progress.Record(drill.Course{Kind: drill.Listen, Material: drill.Characters}, koch.LCWO)
