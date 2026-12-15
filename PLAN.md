@@ -4,8 +4,8 @@ A Morse code trainer for amateur radio operators, built on the Koch method.
 Each platform gets one Go binary, built with `CGO_ENABLED=0`, with every asset
 embedded.
 
-Status: milestones 0 through 4 are done. Milestones 0 through 4 make up the proof of
-concept.
+Status: milestones 0 through 4 are done. They make up the proof of concept,
+tagged v0.1.0.
 
 ## Constraints
 
@@ -41,7 +41,8 @@ characters, callsigns, Q-codes and abbreviations, prosigns, QSO phrases.
 - The default order follows LCWO:
   `K M U R E S N A P T L W I . J Z = F O Y , V G 5 / Q 9 2 H 3 8 B ? 4 7 C 1 D 6 0 X`.
   `internal/koch` copies it from `$kochchar` in LCWO's `inc/functions.php`.
-  Users can supply their own order.
+  The progress file stores each course's order; the program offers no way to
+  choose another order yet.
 - Prompt selection weights each learned character by its recent error rate and
   response time. The newest character carries extra weight until its accuracy
   reaches the others'. No character comes up three times in a row.
@@ -71,7 +72,7 @@ characters, callsigns, Q-codes and abbreviations, prosigns, QSO phrases.
 - Every keypress during a drill goes to the drill. Controls sit on keys that
   are never answers: Esc pauses, Tab replays the prompt. While paused, Enter
   resumes and Esc ends the session on its results screen. Group and word modes
-  add Enter to submit and Backspace to correct.
+  (milestone 5) will add Enter to submit and Backspace to correct.
 - After a wrong answer the screen shows the correct character. Listen mode then
   plays the expected code followed by the code of the key pressed, so the
   learner hears both; the read modes show both patterns.
@@ -227,10 +228,13 @@ internal/drill/        drill engine: prompt selection, scoring, response time
 internal/keyer/        straight key decoder, iambic and tap keyers
 internal/audio/        synthesizer
 internal/audio/output/ platform output: pulse on Linux, oto on Windows and macOS
-internal/content/      embedded word lists, Q-codes, abbreviations, phrases
 internal/store/        settings and progress files
 internal/tui/          terminal frontend
+internal/cmd/linkcheck binary inspection for make static-check
 ```
+
+Milestone 5 adds `internal/content/` for the embedded word lists, Q-codes,
+abbreviations and phrases.
 
 The drill engine and the decoder take timestamps as input and never read the
 clock, and a paddle keyer advances only when asked for its next element, so
@@ -424,4 +428,7 @@ through a temporary file and a rename.
 
 - Word list sources: each list embedded in the binary needs a license that
   permits redistribution.
+- Paddle speed: the paddle keyers send at the character speed, which the
+  listening drills share. A learner who keys slower than they copy would need
+  a separate keying speed setting.
 - Project license.
