@@ -1,0 +1,10 @@
+# filler, interjections and spoken contractions
+ah aw aye eh em gonna gosh gotta ha ho huh kinda la ma mm nope oh ow re uh ugh um wanna whoa wow yeah yep yo
+# fragments of contractions
+don haven
+# subtitle sound tags
+applause beeping bleep cheering chuckles gasps groaning groans grunting grunts indistinct laughs laughter narrator screaming screams shouting sighs yelling
+# swearing
+ass asshole bastard bitch bloody bullshit crap damn dick fuck fucked fucking goddamn hell shit
+# given names
+billy bob bobby ed harry jimmy john lee maria martin matt max mike nick peter smith tom tony

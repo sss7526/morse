@@ -130,7 +130,7 @@ static-check: dist
 
 ##@ Release
 
-## licenses: copy the license files of the modules linked into each platform's binary, and Go's, to dist/licenses
+## licenses: copy the license files of the modules linked into each platform's binary, Go's, and the word list's notice to dist/licenses
 .PHONY: licenses
 licenses: $(GO_LICENSES)
 	@rm -rf dist/licenses
@@ -141,6 +141,8 @@ licenses: $(GO_LICENSES)
 		CGO_ENABLED=0 GOOS=$$os GOARCH=$$arch $(GO_LICENSES) save ./cmd/$(BINARY) --ignore $(MODULE) --save_path $$dir; \
 		mkdir -p $$dir/go; \
 		cp "$$(go env GOROOT)/LICENSE" $$dir/go/LICENSE; \
+		mkdir -p $$dir/words; \
+		cp internal/content/NOTICE $$dir/words/NOTICE; \
 	done
 
 $(GO_LICENSES):

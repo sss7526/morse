@@ -1,0 +1,9 @@
+words.txt is adapted from content/2018/en/en_50k.txt in FrequencyWords by
+Hermit Dave, https://github.com/hermitdave/FrequencyWords, at commit
+525f9b560de45753a5ea01069454e72e9aa541c6, licensed under CC BY-SA 4.0,
+https://creativecommons.org/licenses/by-sa/4.0/.
+
+Changes: from the first 2,000 entries, kept those of two or more lowercase
+letters that appear in lowercase in the wamerican 2020.12.07-2 dictionary
+and are not listed in internal/content/exclude.txt in the morse repository;
+converted them to uppercase. words.txt is licensed under CC BY-SA 4.0.
