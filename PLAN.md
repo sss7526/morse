@@ -4,9 +4,9 @@ A Morse code trainer for amateur radio operators, built on the Koch method.
 Each platform gets one Go binary, built with `CGO_ENABLED=0`, with every asset
 embedded.
 
-Status: milestones 0 through 5 are done. Milestones 0 through 4 make up the
-proof of concept, released as v0.1.0. Milestone 5 adds group copy. Milestone 6,
-skills and materials, is built and waits on a run by hand.
+Status: milestones 0 through 6 are done. Milestones 0 through 4 make up the
+proof of concept, released as v0.1.0. Milestone 5 adds group copy, and
+milestone 6 the menu's choice of material.
 
 ## Constraints
 
@@ -590,7 +590,7 @@ mean response time, which group copy does not measure.
   answers in the listen course.
 - A group session ran by hand from menu to results.
 
-### Milestone 6: Skills and materials
+### Milestone 6: Skills and materials ✓
 
 **Goal:** a menu with one row per skill, where each row chooses its material,
 so new materials add no rows.
@@ -656,6 +656,7 @@ takes one key.
   of them.
 - The group copy tests from milestone 5 pass with Groups reached through the
   Listen row.
+- A Listen groups session ran by hand from the menu.
 
 ### After milestone 6
 
