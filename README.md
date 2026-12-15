@@ -14,6 +14,51 @@ Characters you miss or answer slowly come up more often.
 
 ## Install
 
+morse runs on Linux, macOS and Windows. It is tested on Linux. The macOS and
+Windows versions build, but have not been tried on real hardware yet. On
+Linux, sound plays through PulseAudio, or through PipeWire with its PulseAudio
+support (pipewire-pulse), which most desktop distributions run.
+
+### Download
+
+The releases page, <https://github.com/sss7526/morse/releases>, has morse
+ready to run. Download the file for your computer:
+
+| computer | file name ends in |
+|---|---|
+| Linux on a PC | `linux_amd64.tar.gz` |
+| Linux on ARM, such as a Raspberry Pi with a 64-bit OS | `linux_arm64.tar.gz` |
+| Mac with Apple silicon (M1 or later) | `macos_arm64.tar.gz` |
+| Mac with an Intel processor | `macos_amd64.tar.gz` |
+| Windows on a PC | `windows_amd64.zip` |
+| Windows on ARM | `windows_arm64.zip` |
+
+On Linux and macOS, unpack it and move `morse` to a folder on your PATH. From
+the folder you downloaded it to:
+
+```
+tar xzf morse_*.tar.gz
+sudo mkdir -p /usr/local/bin
+sudo mv morse_*/morse /usr/local/bin/
+```
+
+If macOS refuses to open morse because it cannot check it for malicious
+software, clear the download flag:
+
+```
+xattr -d com.apple.quarantine /usr/local/bin/morse
+```
+
+On Windows, unpack the zip, open the unpacked folder in Windows Terminal, and
+run `.\morse.exe`.
+
+`checksums.txt` on the releases page lists the SHA-256 hash of each file. On
+Linux, `sha256sum -c checksums.txt --ignore-missing` checks the downloads in
+the same folder. With the GitHub CLI, `gh attestation verify FILE --repo
+sss7526/morse` confirms that a file came from this repository's release build.
+
+### Build with Go
+
 You need Go 1.27.5 or later, from <https://go.dev/dl/>.
 
 With Go alone:
@@ -38,11 +83,6 @@ PATH, and add the same line to `~/.bashrc` or `~/.zshrc` to keep it:
 ```
 export PATH="$PATH:$(go env GOPATH)/bin"
 ```
-
-On Linux, sound plays through PulseAudio, or through PipeWire with its
-PulseAudio support (pipewire-pulse), which most desktop distributions run.
-morse is tested on Linux. The macOS and Windows versions build, but have not
-been tried on real hardware yet.
 
 ## Drills
 

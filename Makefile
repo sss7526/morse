@@ -8,6 +8,9 @@ LDFLAGS := -s -w -X main.version=$(VERSION)
 GOTEST_VERSION        := v0.0.7
 GOLANGCI_LINT_VERSION := v2.16.0
 GOVULNCHECK_VERSION   := v1.11.0
+GORELEASER_VERSION    := v2.20.6
+
+GORELEASER := go run github.com/goreleaser/goreleaser/v2@$(GORELEASER_VERSION)
 
 # .golangci.yml chooses the linters and their settings.
 GOLANGCI_LINT_FLAGS := run --verbose --color always --timeout=5m
@@ -119,6 +122,23 @@ static-check: dist
 		exit 1; \
 	fi
 	@go run ./internal/cmd/linkcheck dist/$(BINARY)-*
+
+##@ Release
+
+## release-check: validate .goreleaser.yaml
+.PHONY: release-check
+release-check:
+	$(GORELEASER) check
+
+## release-snapshot: build the release archives for HEAD into dist/release without publishing
+.PHONY: release-snapshot
+release-snapshot:
+	$(GORELEASER) release --snapshot --clean
+
+## release: publish a GitHub release for the tag at HEAD; the release workflow runs this
+.PHONY: release
+release:
+	$(GORELEASER) release --clean
 
 ##@ Vulnerability
 

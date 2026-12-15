@@ -230,7 +230,7 @@ internal/audio/        synthesizer
 internal/audio/output/ platform output: pulse on Linux, oto on Windows and macOS
 internal/store/        settings and progress files
 internal/tui/          terminal frontend
-internal/cmd/linkcheck binary inspection for make static-check
+internal/cmd/linkcheck binary inspection for make static-check and release builds
 ```
 
 Milestone 5 adds `internal/content/` for the embedded word lists, Q-codes,
@@ -253,10 +253,35 @@ timers into engine calls and render what the engine returns.
 | `make build` | `go build ./...` |
 | `make dist` | `CGO_ENABLED=0` binaries for linux, darwin and windows on amd64 and arm64, written to `dist/` |
 | `make static-check` | runs `make dist`, then fails when a binary's build info records cgo, when a Linux binary has an ELF interpreter or a `DT_NEEDED` entry, or when the Linux dependency graph contains purego |
+| `make release-check` | `goreleaser check` on `.goreleaser.yaml` |
+| `make release-snapshot` | the release archives for HEAD, written to `dist/release/` without publishing |
+| `make release` | publishes the GitHub release for the tag at HEAD; the release workflow runs it |
 
 `make help` lists every target.
 
 Tests use `github.com/stretchr/testify`.
+
+## Release
+
+Pushing a tag that starts with `v` runs `.github/workflows/release.yml`. The
+workflow runs `make ci`, then `make release`, which runs GoReleaser v2.20.6
+through `go run`. GoReleaser builds the six `make dist` targets with
+`CGO_ENABLED=0` and `-trimpath`, runs `internal/cmd/linkcheck` on each binary,
+and publishes a GitHub release with:
+
+- one archive per platform, tar.gz for Linux and macOS and zip for Windows,
+  named `morse_VERSION_OS_ARCH` with `macos` in place of Go's `darwin`. Each
+  holds a folder with the binary, `README.md` and `LICENSE`.
+- `checksums.txt`, the SHA-256 of each archive.
+- release notes that list the commits since the previous tag.
+
+GoReleaser's version drops the tag's leading `v`, so the build links
+`v{{ .Version }}`, and `morse version` prints the tag as `go install` does.
+The workflow then attests the archives listed in `checksums.txt` with
+`actions/attest-build-provenance`, which `gh attestation verify` checks.
+
+GoReleaser writes to `dist/release/`, apart from the `make dist` binaries in
+`dist/`.
 
 ## Milestones
 
@@ -421,8 +446,7 @@ through a temporary file and a rename.
 6. Progress and statistics: per-character accuracy and response-time history.
 7. Hardware keying through serial port control lines, given a cgo-free serial
    library on all three platforms.
-8. Release: versioned binaries with checksums from `make dist`; pure Go ALSA
-   backend.
+8. A pure Go ALSA backend.
 
 ## Open decisions
 
