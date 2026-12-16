@@ -3,7 +3,8 @@
 A Morse code trainer for the terminal, built on the Koch method. It drills
 copying by ear, reading code, and sending with your keyboard as a straight key
 or a paddle. Copying by ear and sending use single characters, groups of five,
-common English words, or made-up amateur radio callsigns.
+common English words, made-up amateur radio callsigns, or your own callsign
+and your contacts'.
 
 ## How it teaches
 
@@ -102,22 +103,23 @@ O opens the settings, and Q quits. Ctrl+C quits from anywhere.
 
 Each menu row shows its drill's material, the kind of prompt it plays. Left
 and right change the material on the highlighted row: Listen and Send offer
-Characters, one at a time, Groups of five, Words, or Callsigns. morse remembers
-your choice.
+Characters, one at a time, Groups of five, Words, Callsigns, or My calls, the
+callsigns you enter in the settings. morse remembers your choice.
 
 Each material in Listen, Read and Send keeps its own course, since copying,
 reading and sending are separate skills, and copying a stream of groups is
 harder than copying one character at a time. Character and group courses
-start at K and M, and the words and callsigns courses start further in (see
-[Words](#words) and [Callsigns](#callsigns)). Every course unlocks characters
-in the same order, and answers in one course never count toward another. The
+start at K and M, the words and callsigns courses start further in (see
+[Words](#words) and [Callsigns](#callsigns)), and My calls has no levels (see
+[Your callsigns](#your-callsigns)). Every other course unlocks characters in
+the same order, and answers in one course never count toward another. The
 progress line under each menu row shows the course of the material it plays.
 Flash shares Read's courses.
 
 A drill introduces each new character before asking for it: Listen plays it
 three times, Read and Flash show its pattern, and Send shows the pattern and
-plays it once. A groups, words or callsigns course skips the introduction of a
-character you have already answered as a single character.
+plays it once. A groups, words, callsigns or My calls course skips the
+introduction of a character you have already answered as a single character.
 
 During a drill:
 
@@ -129,8 +131,8 @@ During a drill:
 Each session ends on a summary: your accuracy, your mean response time, a bar
 for each character, and any character you unlocked. A groups session shows
 how many groups you copied or keyed without an error in place of the response
-time, and a words or callsigns session counts its words or callsigns and how
-many you got right.
+time, and a words, callsigns or My calls session counts its words or
+callsigns and how many you got right.
 Progress saves after every answer, so you can quit at any time.
 
 ### Groups
@@ -189,6 +191,24 @@ still counts toward its own accuracy, so a weak one comes up more often. Tab,
 Esc and a miss work as in groups. The result stays up until you press Enter
 for the next callsign, so you can check it letter by letter.
 
+### Your callsigns
+
+Enter your own callsign and the callsigns of stations you work often on the
+Callsigns row of the settings (see [Settings](#settings)), then choose My
+calls on the Listen or Send row to drill them. Your callsign comes up in
+about one prompt of every three, and your contacts share the rest. Contacts
+that hold the characters you miss or answer slowly come up more often.
+
+My calls opens from the first day and has no levels: it neither unlocks
+characters nor waits for them. Each character you have not answered before,
+in My calls or as a single character in the same skill, comes in just before
+the first callsign that uses it, introduced as a new Koch character is. A
+callsign counts as one answer, right only when you copy or key every
+character, and each character still counts toward its own accuracy within My
+calls. The result stays up until you press Enter, as in Callsigns. The menu
+row and the session summary show your callsigns and how many of your recent
+My calls answers were right.
+
 ## Sending
 
 The Send drill reads your keying from the keyboard. Choose a keyer in the
@@ -221,12 +241,12 @@ You can bind the keys to any others in the settings, the arrow keys included.
 
 The learned speed and rhythm belong to the Send characters course and serve
 every Send material. Resetting Send characters, or all Send progress, forgets
-them; resetting Send groups, words or callsigns keeps them.
+them; resetting any other Send material keeps them.
 
 ### Sending groups, words and callsigns
 
-Choose Groups, Words or Callsigns on the Send row to key five characters, a
-word or a callsign in one go. The screen shows what to key, and under it the
+Choose Groups, Words, Callsigns or My calls on the Send row to key five
+characters, a word or a callsign in one go. The screen shows what to key, and under it the
 dots and dashes you have keyed so far, with a space wherever your spacing ends
 a character. Each mark rereads all you have keyed against your own timing, so
 a dot, dash or space already shown can change as your later marks arrive. Key
@@ -266,7 +286,7 @@ and save it at once.
 | Pause after correct | 0.5 s | the wait before the next prompt in drills that move on by themselves |
 | Keyer | straight key | see [Sending](#sending) |
 | Straight key, Dit paddle, Dah paddle | Space, `[`, `]` | press Enter, then the new key |
-| Callsigns | none | your callsign and the callsigns of stations you work often; press Enter to edit them |
+| Callsigns | none | your callsign and the callsigns of stations you work often, for My calls; press Enter to edit them |
 
 The Callsigns row opens an editor with two fields: your callsign, and your
 contacts' callsigns, one per line, where spaces and commas also separate
@@ -280,8 +300,8 @@ contacts.
 Esc, Tab, Enter and Ctrl+C control the drills and cannot be bound. The bottom
 of the settings screen resets progress after you confirm: a skill's courses,
 or all of them. On the Reset listen and Reset send progress rows, left and
-right choose every course of the skill or only its characters, groups, words
-or callsigns.
+right choose every course of the skill or only its characters, groups, words,
+callsigns or My calls.
 
 Your settings and progress are two files, `settings.json` and `progress.json`,
 in a `morse` folder:
@@ -305,9 +325,9 @@ morse version              print the version
 
 `morse play` writes prosigns as `<AR>`. `morse reset` asks before it clears
 anything, and with nothing named it clears every course. A material is
-characters, groups, words or callsigns: `morse reset listen:words` clears the
-words course alone. Flags change a setting for one run without saving it:
-`morse train -h` and `morse play -h` list them.
+characters, groups, words, callsigns or mycalls: `morse reset listen:words`
+clears the words course alone. Flags change a setting for one run without
+saving it: `morse train -h` and `morse play -h` list them.
 
 ## License
 

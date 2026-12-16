@@ -58,6 +58,14 @@ characters the learner has met one at a time. A word or a callsign is one
 answer, right only when copied exactly. `docs/plans/milestone-8.md` holds
 the details.
 
+My calls drills the callsigns the learner enters in the settings, on Listen
+and Send, outside the Koch progression. Its course's order holds the
+characters those callsigns use, all unlocked, so it opens from the first day
+and unlocks nothing. Each character comes in just before the first callsign
+that uses it, unless the same skill's character course or an earlier My
+calls session has answers for it. The own callsign takes about a third of
+the prompts. `docs/plans/milestone-9.md` holds the details.
+
 Content sources, in build order: Koch characters, five-character groups,
 words and callsigns (milestone 8), the learner's own callsigns (milestone
 9), then prosigns, Q-codes, abbreviations and QSO phrases (milestone 10).
