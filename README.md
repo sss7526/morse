@@ -11,8 +11,9 @@ and your contacts'.
 The Koch method plays every character at full speed from the first lesson, so
 you learn each one as a single sound at the speed you will hear on the air.
 You start with two characters, K and M. When you answer 90% of your last 50
-correctly, the next character joins, in the same order LCWO.net uses.
-Characters you miss or answer slowly come up more often. Listening, reading
+correctly, the next character joins, in the same order LCWO.net uses. After
+its 41 characters come ten prosigns (see [Prosigns](#prosigns)). Characters
+you miss or answer slowly come up more often. Listening, reading
 and sending each keep their own progress, and groups, words and callsigns keep
 theirs apart from single characters.
 
@@ -134,6 +135,38 @@ how many groups you copied or keyed without an error in place of the response
 time, and a words, callsigns or My calls session counts its words or
 callsigns and how many you got right.
 Progress saves after every answer, so you can quit at any time.
+
+### Prosigns
+
+A prosign is two or three letters sent as one character: their dots and
+dashes run together with the short gap inside a letter, and no letter gap
+between them. morse writes one as `<AR>`. After X, the character course goes
+on with ten prosigns, and each shows with its meaning:
+
+| prosign | meaning |
+|---|---|
+| `<AR>` | end of message |
+| `<SK>` | end of contact |
+| `<KN>` | go ahead, named station only |
+| `<BK>` | break, back to you |
+| `<AS>` | wait |
+| `<CL>` | closing down |
+| `<HH>` | error, sending again |
+| `<CT>` | start of message (also KA) |
+| `<SN>` | understood (also VE) |
+| `<SOS>` | distress call |
+
+The `=` at level 17 is the prosign BT, new section, and shows that meaning.
+
+To answer a prosign in Listen, Read or Flash, press `<` and then its letters:
+`<` `S` `K` answers SK, with no Enter. Backspace corrects, and Esc pauses and
+drops the answer. A character that sends the same code also counts: `+` for
+AR, `&` for AS, `(` for KN and `=` for BT. In Send, key the prosign as one
+character with no letter gap; a gap after the A of AR ends the character
+there, and it reads as A.
+
+The feedback after a prosign or `=` stays up until you press Enter, so you
+can read its meaning.
 
 ### Groups
 
@@ -325,6 +358,9 @@ in a `morse` folder:
 | Linux | `~/.config/morse`, or `$XDG_CONFIG_HOME/morse` if you set `XDG_CONFIG_HOME` |
 | macOS | `~/Library/Application Support/morse` |
 | Windows | `%AppData%\morse`, usually `C:\Users\NAME\AppData\Roaming\morse` |
+
+morse v0.3.0 and earlier cannot open a progress file that a later version has
+saved. Copy `progress.json` before you upgrade if you might go back.
 
 ## Commands
 
