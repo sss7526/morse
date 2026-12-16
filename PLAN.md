@@ -755,7 +755,7 @@ step with its tests.
   `internal/content` generates callsigns in real formats from a table of
   amateur prefixes in 27 countries; a callsigns course runs over the order's
   letters, digits and `/` from level 21; Listen and Send offer Callsigns from
-  character level 24.
+  character level 24, and a Listen callsign's feedback waits for Enter.
 
 ### After milestone 8
 

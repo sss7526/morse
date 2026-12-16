@@ -1195,6 +1195,28 @@ still end each character without splitting it.
   `morse reset`'s materials. Grep the README for `word` to find them.
 - PLAN.md: milestone 8's result; `docs/plans/milestone-8.md`: status done.
 
+### Step 8.3.5: Listen callsign feedback waits for Enter
+
+A callsign carries no sense to check a copy against, so a learner reads the
+sent and typed rows letter by letter, and the pause after correct is too
+short for that. Listen callsigns' feedback waits for Enter, as a Send item's
+does (step 8.2.6). Listen groups and words keep advancing on their own.
+
+1. `waitsForEnter` also holds for Listen with the Callsigns material.
+2. `submitItem`: when the feedback waits, it sets `shown` and returns no
+   command, after playing a miss again as before.
+3. `enterGuard` also keeps an Enter pressed twice to submit a copy from
+   skipping the feedback.
+4. Tests, `internal/tui/callsigns_test.go`:
+   - `TestListenCallsignsFeedbackWaitsForEnter`: the submit returns no
+     command, the help reads `Enter next   Esc pause`, Enter before
+     `enterGuard` passes does nothing, and Enter after it plays the next
+     callsign.
+   - `TestListenCallsignsEnterEndsTheReplay`.
+   - `TestListenWordsMoveOnWithoutEnter`: a word's feedback schedules the
+     next word, and Enter does not cut it short.
+5. README, `### Callsigns`: the result waits for Enter.
+
 ### Done when
 
 `make ci` passes, and Listen and Send callsign sessions run by hand at

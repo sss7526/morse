@@ -17,9 +17,9 @@ import (
 const (
 	// sendHold is how long Send characters shows a correct answer's timing.
 	sendHold = time.Second
-	// enterGuard is how long Enter does nothing after a Send item's feedback
-	// appears, so an Enter pressed to finish an item that just ended on its
-	// own does not skip the feedback.
+	// enterGuard is how long Enter does nothing after feedback that waits for
+	// it appears, so an Enter pressed to finish an item that just ended on
+	// its own, or pressed twice to submit a copy, does not skip the feedback.
 	enterGuard = 500 * time.Millisecond
 )
 

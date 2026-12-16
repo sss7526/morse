@@ -66,7 +66,7 @@ type drillScreen struct {
 	result   *drill.Result
 	status   string
 	keys     *keyState // send drill only
-	shown    time.Time // when a Send item's feedback appeared
+	shown    time.Time // when feedback that waits for Enter appeared
 
 	// Item copy only: the item playing, the answer typed so far, whether
 	// the item has finished playing, and the scored item.
@@ -471,9 +471,13 @@ func (d *drillScreen) grid(course koch.Progress) string {
 }
 
 // waitsForEnter reports whether the feedback on screen stays up until Enter:
-// a Send item's does.
+// a Send item's does, and a Listen callsign's.
 func (d *drillScreen) waitsForEnter() bool {
-	return d.phase == phaseFeedback && d.keys != nil && d.keys.reader != nil
+	if d.phase != phaseFeedback {
+		return false
+	}
+	sendItem := d.keys != nil && d.keys.reader != nil
+	return sendItem || d.present == presentListen && d.material == drill.Callsigns
 }
 
 func (d *drillScreen) help() string {

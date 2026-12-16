@@ -83,6 +83,10 @@ func (d *drillScreen) submitItem() (screen, tea.Cmd) {
 	if !g.Full() {
 		done = d.cfg.Sound.Play(d.spans, compareGap)
 	}
+	if d.waitsForEnter() {
+		d.shown = d.cfg.Now()
+		return d, nil
+	}
 	return d, after(done, d.cfg.Latency+d.cfg.Settings.Pause(), nextMsg{d.token})
 }
 

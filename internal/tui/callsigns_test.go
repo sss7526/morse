@@ -37,14 +37,23 @@ func TestMenuLocksCallsignsBelowTheirLevel(t *testing.T) {
 	assert.Nil(t, h.cfg.Progress.Find(listenCallsigns))
 }
 
-func TestListenCallsignsRun(t *testing.T) {
-	progress := seenCourses(24, listenCharacters, listenCallsigns)
-	h := newHarness(t, progress)
+// startListenCallsigns chooses Callsigns on the Listen row at level 24 and
+// plays the first callsign.
+func startListenCallsigns(t *testing.T) (*harness, *drillScreen) {
+	t.Helper()
+	h := newHarness(t, seenCourses(24, listenCharacters, listenCallsigns))
 	h.cfg.Settings.Materials.Listen = drill.Callsigns
 	h.press("l")
 	h.advance()
 	d := h.drill()
+	require.Equal(t, drill.Callsigns, d.material)
 	require.Equal(t, phasePrompt, d.phase)
+	return h, d
+}
+
+func TestListenCallsignsRun(t *testing.T) {
+	h, d := startListenCallsigns(t)
+	progress := h.cfg.Progress
 	call := sentText(d)
 	assert.Regexp(t, callsignAt24, call)
 	require.Len(t, h.sound.plays, 1)
@@ -87,4 +96,54 @@ func TestSendCallsignsRun(t *testing.T) {
 	assert.Contains(t, progress.Modes["send"].Rhythms, keyer.Straight, "the rhythm lives on the characters course")
 	assert.Nil(t, progress.Modes["send:callsigns"].Rhythms)
 	assert.Contains(t, ansi.Strip(h.app.View().Content), "keyed right")
+}
+
+func TestListenCallsignsFeedbackWaitsForEnter(t *testing.T) {
+	h, d := startListenCallsigns(t)
+	h.typeText(sentText(d))
+	h.ended()
+
+	cmd := h.press("enter")
+
+	require.Equal(t, phaseFeedback, d.phase)
+	assert.Nil(t, cmd, "the feedback schedules no next callsign")
+	assert.Contains(t, ansi.Strip(h.app.View().Content), "Enter next   Esc pause")
+	h.now = h.now.Add(enterGuard - ms)
+	h.press("enter")
+	assert.Equal(t, phaseFeedback, d.phase, "a second Enter right after the first leaves the feedback up")
+
+	h.now = h.now.Add(ms)
+	h.press("enter")
+	require.Equal(t, phasePrompt, d.phase)
+	assert.Len(t, h.sound.plays, 2, "the next callsign plays")
+}
+
+func TestListenCallsignsEnterEndsTheReplay(t *testing.T) {
+	h, d := startListenCallsigns(t)
+	h.typeText("EE")
+	h.ended()
+	h.press("enter")
+	require.Equal(t, phaseFeedback, d.phase)
+	require.Len(t, h.sound.plays, 2, "a miss plays the callsign again")
+	stops := h.sound.stops
+
+	h.nextItem()
+
+	require.Equal(t, phasePrompt, d.phase)
+	assert.Greater(t, h.sound.stops, stops)
+}
+
+func TestListenWordsMoveOnWithoutEnter(t *testing.T) {
+	h, d := startWords(t, seenWords())
+	h.typeText(sentText(d))
+	h.ended()
+
+	cmd := h.press("enter")
+
+	require.Equal(t, phaseFeedback, d.phase)
+	assert.NotNil(t, cmd, "the feedback schedules the next word")
+	assert.NotContains(t, ansi.Strip(h.app.View().Content), "Enter next")
+	h.now = h.now.Add(enterGuard)
+	h.press("enter")
+	assert.Equal(t, phaseFeedback, d.phase, "Enter leaves the feedback alone")
 }

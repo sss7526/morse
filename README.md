@@ -186,7 +186,8 @@ your characters in the same skill reach level 24, where 5 joins. Copy a
 callsign as you copy a word: the screen shows a cursor, a callsign counts as
 one answer, right only when you copy every character, and each character
 still counts toward its own accuracy, so a weak one comes up more often. Tab,
-Esc and a miss work as in groups.
+Esc and a miss work as in groups. The result stays up until you press Enter
+for the next callsign, so you can check it letter by letter.
 
 ## Sending
 
