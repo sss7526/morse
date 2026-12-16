@@ -59,8 +59,8 @@ answer, right only when copied exactly. `docs/plans/milestone-8.md` holds
 the details.
 
 Content sources, in build order: Koch characters, five-character groups,
-words and callsigns (milestone 8), then prosigns, Q-codes, abbreviations and
-QSO phrases (milestone 9).
+words and callsigns (milestone 8), the learner's own callsigns (milestone
+9), then prosigns, Q-codes, abbreviations and QSO phrases (milestone 10).
 
 ### Koch progression
 
@@ -272,7 +272,7 @@ internal/tui/          terminal frontend
 internal/cmd/linkcheck binary inspection for make static-check and release builds
 ```
 
-Milestone 9 adds Q-codes, abbreviations and phrases to `internal/content/`.
+Milestone 10 adds Q-codes, abbreviations and phrases to `internal/content/`.
 
 The drill engine and the decoder take timestamps as input and never read the
 clock, and a paddle keyer advances only when asked for its next element, so
@@ -756,15 +756,27 @@ step with its tests.
   and Send offer Callsigns from character level 24, and a Listen callsign's
   feedback waits for Enter.
 
-### After milestone 8
+### Milestone 9: Your callsigns
 
-9. Prosigns, Q-codes, abbreviations and QSO phrases, each a material on the
-   skills it suits with its own course; groups for Flash.
-10. Progress and statistics: per-character accuracy and response-time
+**Goal:** a learner enters their own callsign and their contacts' on the
+settings screen, and Listen and Send drill them as the My calls material,
+open from the first day and outside the Koch progression.
+
+`docs/plans/milestone-9.md` holds the slice plan: its decisions, the
+measurements behind them, and each step with its tests.
+
+- 9.1 The callsign rules, the settings fields and the callsign editor.
+- 9.2 The My calls material in Listen and Send.
+
+### After milestone 9
+
+10. Prosigns, Q-codes, abbreviations and QSO phrases, each a material on the
+    skills it suits with its own course; groups for Flash.
+11. Progress and statistics: per-character accuracy and response-time
     history.
-11. Hardware keying through serial port control lines, given a cgo-free
+12. Hardware keying through serial port control lines, given a cgo-free
     serial library on all three platforms.
-12. A pure Go ALSA backend.
+13. A pure Go ALSA backend.
 
 ## Open decisions
 
