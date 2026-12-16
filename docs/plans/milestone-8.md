@@ -1,7 +1,6 @@
 # Milestone 8: Words and callsigns
 
-Status: slice 8.1 is done. Slice 8.2 ran by hand once; step 8.2.6, from
-that run, is built and waits on the next one. Slice 8.3 has not started.
+Status: slices 8.1 and 8.2 are done. Slice 8.3 has not started.
 
 Milestone 8 adds two materials, Words and Callsigns, to the Listen and Send
 skills, and gives Send the Groups material Listen already has. Each new
@@ -287,7 +286,10 @@ keytest` recording kept outside the repository.
 **P3. A learner who reaches Words through the character course starts them
 with few misreads.** The prototype misreads 0.2% to 7% of the first
 five words for every rhythm but sloppy (Measured). Settled by the first Send
-words session by hand.
+words session by hand. In the runs by hand the learner saw a few reads they
+could not tell from their own miskeying; the one they traced was theirs, a K
+keyed for a U, and no misread was traced to the reader. One learner's runs
+leave this open for others.
 
 **P4. The draw gives the sparse letters enough practice.** At levels 14, 15
 and 21 the newest letter has two to seven words, so those words repeat. This
@@ -295,7 +297,8 @@ is a property of the list and is accepted; the run by hand reports whether it
 grates.
 
 **P5. A right item ending on its own, and Enter for a missed one, read
-naturally.** Settled by the run by hand.
+naturally.** Settled by the run by hand: it held, once the feedback waited for
+Enter (step 8.2.6).
 
 ## Slice 8.1: Listen words
 

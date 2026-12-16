@@ -207,10 +207,12 @@ them; resetting Send groups or Send words keeps them.
 
 Choose Groups or Words on the Send row to key five characters or a word in one
 go. The screen shows the group or word, and under it the dots and dashes you
-have keyed so far, with a space wherever your spacing ends a character. Key it
-at your own pace: when what you keyed reads as the group or word shown, it
-ends on its own once your pause runs past the end of a character. When it does
-not, press Enter to check it; a mark you are still holding is left out.
+have keyed so far, with a space wherever your spacing ends a character. Each
+mark rereads the whole group or word against your own timing, so a dot, dash or
+space already shown can change as your later marks arrive. Key it at your own
+pace: when what you keyed reads as the group or word shown, it ends on its own
+once your pause runs past the end of a character. When it does not, press Enter
+to check it; a mark you are still holding is left out.
 
 The check lines your sending up with what was shown, as in Listen groups, and
 marks a pattern that is no character with `#`. A miss plays the group or word
