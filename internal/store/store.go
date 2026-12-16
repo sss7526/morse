@@ -12,10 +12,12 @@ import (
 	"slices"
 
 	"github.com/sss7526/morse/internal/drill"
+	"github.com/sss7526/morse/internal/koch"
 )
 
-// Version is the progress file format that Load accepts and Save writes.
-const Version = 1
+// Version is the progress file format that Save writes. Load also reads
+// format 1, whose character courses end at X; format 2 adds the prosigns.
+const Version = 2
 
 // File is the whole progress file.
 type File struct {
@@ -84,14 +86,16 @@ func Load(path string) (*File, error) {
 	if err := json.Unmarshal(data, &f); err != nil {
 		return nil, fmt.Errorf("store: %s: %w", path, err)
 	}
-	if f.Version != Version {
-		return nil, fmt.Errorf("store: %s: format version %d, want %d", path, f.Version, Version)
+	if f.Version < 1 || f.Version > Version {
+		return nil, fmt.Errorf("store: %s: format version %d, want 1 to %d", path, f.Version, Version)
 	}
+	f.Version = Version
 	if f.Modes == nil {
 		f.Modes = map[string]*drill.Record{}
 	}
 	for kind, r := range f.Modes {
-		if _, err := drill.ParseCourse(kind); err != nil {
+		c, err := drill.ParseCourse(kind)
+		if err != nil {
 			return nil, fmt.Errorf("store: %s: %w", path, err)
 		}
 		if r == nil {
@@ -102,6 +106,9 @@ func Load(path string) (*File, error) {
 		}
 		if err := r.Validate(); err != nil {
 			return nil, fmt.Errorf("store: %s: mode %q: %w", path, kind, err)
+		}
+		if c.Material == drill.Characters {
+			r.Extend(drill.Characters.Order(koch.LCWO))
 		}
 	}
 	return &f, nil

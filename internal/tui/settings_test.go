@@ -260,7 +260,7 @@ func TestSettingsResetNeedsConfirmation(t *testing.T) {
 	assert.Contains(t, h.view(), "All progress reset.")
 
 	h.press("esc")
-	assert.Contains(t, h.view(), "level 2 of 41")
+	assert.Contains(t, h.view(), "level 2 of 51")
 }
 
 func TestSettingsResetOneListenMaterial(t *testing.T) {

@@ -217,7 +217,9 @@ shipped.
    - `score` compares patterns (D4).
    - `Answer` takes a single character or a prosign written `<NAME>`, and
      returns false for an unknown name.
-   - `AnswerPattern` decodes a character, then a prosign.
+   - `AnswerPattern` reads a pattern as a character of the course, then
+     as any character, then as a prosign, so `.-.-.` reads as AR once the
+     course holds AR.
    - `(*Record).Extend(order string) bool` sets the order when the stored
      one is a proper prefix of it, and reports whether it did.
 3. `internal/store`: `Version` becomes 2. `Load` accepts formats 1 and 2,

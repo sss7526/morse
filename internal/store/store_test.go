@@ -104,7 +104,7 @@ func TestLoadReadsAFileWithoutMaterials(t *testing.T) {
 func TestLoadRejectsBadFiles(t *testing.T) {
 	for name, content := range map[string]string{
 		"not json":         `{`,
-		"wrong version":    `{"version": 2, "modes": {}}`,
+		"no version":       `{"modes": {}}`,
 		"null record":      `{"version": 1, "modes": {"listen": null}}`,
 		"bad level":        `{"version": 1, "modes": {"listen": {"course": {"order": "KMU", "level": 9}}}}`,
 		"bad order":        `{"version": 1, "modes": {"listen": {"course": {"order": "K#", "level": 2}}}}`,
@@ -122,6 +122,40 @@ func TestLoadRejectsBadFiles(t *testing.T) {
 			assert.Error(t, err)
 		})
 	}
+}
+
+func TestLoadExtendsTheCharacterOrder(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "progress.json")
+	content := `{"version": 1, "modes": {
+		"listen": {"course": {"order": "` + koch.LCWO + `", "level": 41, "recent": [true, false]}, "stats": {"X": {"results": [true]}}},
+		"listen:groups": {"course": {"order": "` + koch.LCWO + `", "level": 41}}}}`
+	require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
+
+	f, err := Load(path)
+
+	require.NoError(t, err)
+	assert.Equal(t, Version, f.Version)
+	chars := f.Find(listen)
+	assert.Equal(t, koch.Progress{Order: koch.LCWO + koch.Prosigns, Level: 41, Recent: []bool{true, false}}, chars.Course)
+	assert.Equal(t, []bool{true}, chars.Stats["X"].Results)
+	assert.Equal(t, koch.LCWO, f.Find(listenGroups).Course.Order)
+
+	require.NoError(t, Save(path, f))
+	saved, err := os.ReadFile(path) // #nosec G304 -- a path under the test's own temporary directory.
+	require.NoError(t, err)
+	assert.Contains(t, string(saved), `"version": 2`)
+	reloaded, err := Load(path)
+	require.NoError(t, err)
+	assert.Equal(t, f, reloaded)
+}
+
+func TestLoadRejectsANewerFormat(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "progress.json")
+	require.NoError(t, os.WriteFile(path, []byte(`{"version": 3, "modes": {}}`), 0o600))
+
+	_, err := Load(path)
+
+	require.ErrorContains(t, err, "format version 3, want 1 to 2")
 }
 
 func TestLoadFillsMissingMaps(t *testing.T) {

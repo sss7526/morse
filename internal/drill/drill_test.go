@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/koch"
 )
@@ -19,7 +20,7 @@ func seeded() *rand.Rand { return rand.New(rand.NewPCG(1, 2)) } // #nosec G404 -
 // seenRecord returns a record at level whose characters all have stats, so
 // sessions skip the introductions.
 func seenRecord(level int) *Record {
-	r := NewRecord(koch.LCWO)
+	r := NewRecord(Characters.Order(koch.LCWO))
 	r.Course.Level = level
 	for _, c := range r.Course.Characters() {
 		r.Stats[string(c)] = &CharStats{Results: []bool{true}}
@@ -382,4 +383,100 @@ func TestPercentAndLabel(t *testing.T) {
 	assert.Equal(t, "Listen", Listen.Label())
 	assert.Equal(t, "Read", Read.Label())
 	assert.Equal(t, "Send", Send.Label())
+}
+
+// ask sets the prompt awaiting an answer.
+func ask(s *Session, sym code.Symbol) {
+	s.current, s.waiting = &Prompt{Symbol: sym}, true
+}
+
+func TestAnswerProsign(t *testing.T) {
+	ar := code.Symbol{Text: string(code.AR), Pattern: ".-.-."}
+	for text, correct := range map[string]bool{"<AR>": true, "<ar>": true, "+": true, string(code.AR): true, "<SK>": false} {
+		s := NewSession(Course{Kind: Listen}, seenRecord(42), 5, seeded())
+		ask(s, ar)
+		res, ok := s.Answer(text, t0)
+		require.True(t, ok, text)
+		assert.Equal(t, correct, res.Correct, text)
+		assert.Equal(t, ar, res.Prompt, text)
+	}
+	for _, text := range []string{"<XX>", "<AR", "<", "<>", "AR"} {
+		s := NewSession(Course{Kind: Listen}, seenRecord(42), 5, seeded())
+		ask(s, ar)
+		_, ok := s.Answer(text, t0)
+		assert.False(t, ok, text)
+		assert.True(t, s.waiting, "a refused answer leaves the prompt waiting: %s", text)
+	}
+}
+
+func TestAnswerBTIsEquals(t *testing.T) {
+	s := NewSession(Course{Kind: Listen}, seenRecord(17), 5, seeded())
+	ask(s, symbol('='))
+	res, ok := s.Answer("<BT>", t0)
+	require.True(t, ok)
+	assert.True(t, res.Correct)
+}
+
+func TestAnswerPatternProsign(t *testing.T) {
+	sk := code.Symbol{Text: string(code.SK), Pattern: "...-.-"}
+	ar := code.Symbol{Text: string(code.AR), Pattern: ".-.-."}
+
+	s := NewSession(Course{Kind: Send}, seenRecord(49), 5, seeded())
+	ask(s, sk)
+	res, ok := s.AnswerPattern("...-.-", t0)
+	require.True(t, ok)
+	assert.True(t, res.Correct)
+	assert.Equal(t, sk, res.Answer)
+
+	ask(s, symbol('K'))
+	res, ok = s.AnswerPattern(".-.-.", t0)
+	require.True(t, ok)
+	assert.False(t, res.Correct)
+	assert.Equal(t, ar, res.Answer, "the course's AR, not +")
+
+	short := NewRecord(koch.LCWO)
+	short.Course.Level = 41
+	s = NewSession(Course{Kind: Send}, short, 5, seeded())
+	ask(s, symbol('K'))
+	res, ok = s.AnswerPattern(".-.-.", t0)
+	require.True(t, ok)
+	assert.Equal(t, "+", res.Answer.Text, "a course without AR reads the character")
+	ask(s, symbol('K'))
+	res, ok = s.AnswerPattern("...-.-", t0)
+	require.True(t, ok)
+	assert.Equal(t, sk, res.Answer, "a prosign outside the course still reads")
+}
+
+func TestSessionUnlocksAProsign(t *testing.T) {
+	r := seenRecord(41)
+	for range koch.Window - 1 {
+		r.Course.Record(true)
+	}
+	s := NewSession(Course{Kind: Listen}, r, 5, seeded())
+	p := next(t, s)
+
+	res, ok := s.Answer(p.Symbol.Text, t0)
+
+	require.True(t, ok)
+	assert.Equal(t, code.AR, res.Unlocked)
+	assert.Equal(t, Prompt{Symbol: code.Symbol{Text: string(code.AR), Pattern: ".-.-."}, Intro: true}, next(t, s))
+	assert.Equal(t, 42, s.Course().Level)
+}
+
+func TestRecordExtend(t *testing.T) {
+	full := koch.LCWO + koch.Prosigns
+	r := NewRecord(koch.LCWO)
+	r.Course.Level = 41
+	r.Course.Recent = []bool{true, false}
+	r.Stats["K"] = &CharStats{Results: []bool{true}}
+
+	assert.True(t, r.Extend(full))
+	assert.Equal(t, koch.Progress{Order: full, Level: 41, Recent: []bool{true, false}}, r.Course)
+	assert.Contains(t, r.Stats, "K")
+	require.NoError(t, r.Validate())
+
+	for _, order := range []string{full, koch.LCWO, "KMX", "MK" + koch.LCWO[2:] + koch.Prosigns} {
+		assert.False(t, r.Extend(order), "%q", order)
+		assert.Equal(t, full, r.Course.Order)
+	}
 }

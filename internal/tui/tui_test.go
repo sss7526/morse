@@ -198,7 +198,7 @@ func (h *harness) other(text string) string {
 
 func TestMenuStartsListenDrill(t *testing.T) {
 	h := newHarness(t, nil)
-	assert.Contains(t, h.app.View().Content, "level 2 of 41")
+	assert.Contains(t, h.app.View().Content, "level 2 of 51")
 
 	cmd := h.press("l")
 
@@ -440,7 +440,7 @@ func TestLevelSurvivesRestart(t *testing.T) {
 	require.NoError(t, err)
 	restarted := newHarness(t, loaded)
 
-	assert.Contains(t, restarted.app.View().Content, "level 3 of 41  K M U")
+	assert.Contains(t, restarted.app.View().Content, "level 3 of 51  K M U")
 }
 
 func TestListenNeedsSound(t *testing.T) {
@@ -586,12 +586,12 @@ func TestMenuProgressFollowsTheMaterial(t *testing.T) {
 	progress := seen(10, drill.Listen)
 	progress.Record(listenGroups, koch.LCWO).Course.Level = 3
 	h := newHarness(t, progress)
-	assert.Contains(t, h.app.View().Content, "level 10 of 41")
+	assert.Contains(t, h.app.View().Content, "level 10 of 51")
 
 	h.press("right")
 
 	assert.Contains(t, h.app.View().Content, "level 3 of 41")
-	assert.NotContains(t, h.app.View().Content, "level 10 of 41")
+	assert.NotContains(t, h.app.View().Content, "level 10 of 51")
 }
 
 func TestMenuDoesNotCreateACourse(t *testing.T) {

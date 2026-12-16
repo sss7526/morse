@@ -2,6 +2,7 @@ package drill
 
 import (
 	"testing"
+	"unicode/utf8"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -18,7 +19,8 @@ const (
 func TestMaterialOrder(t *testing.T) {
 	assert.Equal(t, letterOrder, Words.Order(koch.LCWO))
 	assert.Equal(t, callsignOrder, Callsigns.Order(koch.LCWO))
-	assert.Equal(t, koch.LCWO, Characters.Order(koch.LCWO))
+	assert.Equal(t, koch.LCWO+koch.Prosigns, Characters.Order(koch.LCWO))
+	assert.Equal(t, koch.LCWO+koch.Prosigns, Material("").Order(koch.LCWO), "a Course's empty material is Characters")
 	assert.Equal(t, koch.LCWO, Groups.Order(koch.LCWO))
 	assert.Equal(t, koch.LCWO, MyCalls.Order(koch.LCWO), "a session narrows it to the learner's callsigns")
 }
@@ -68,7 +70,9 @@ func TestNewCourseRecord(t *testing.T) {
 	require.NoError(t, words.Validate())
 	assert.Equal(t, koch.Progress{Order: callsignOrder, Level: 21}, callsigns.Course)
 	require.NoError(t, callsigns.Validate())
-	assert.Equal(t, NewRecord(koch.LCWO), chars)
+	assert.Equal(t, NewRecord(koch.LCWO+koch.Prosigns), chars)
+	assert.Equal(t, 51, utf8.RuneCountInString(chars.Course.Order))
+	require.NoError(t, chars.Validate())
 	assert.Equal(t, koch.Progress{Order: koch.LCWO, Level: 41}, calls.Course)
 	require.NoError(t, calls.Validate())
 }

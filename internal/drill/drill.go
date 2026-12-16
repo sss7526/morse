@@ -65,6 +65,17 @@ type Record struct {
 	Rhythms map[keyer.Kind]keyer.Rhythm `json:"rhythms,omitempty"`
 }
 
+// Extend sets the course order to order when the stored order is a proper
+// prefix of it, keeping the level, the statistics and the window, and
+// reports whether it did.
+func (r *Record) Extend(order string) bool {
+	if len(order) <= len(r.Course.Order) || !strings.HasPrefix(order, r.Course.Order) {
+		return false
+	}
+	r.Course.Order = order
+	return true
+}
+
 // NewRecord starts a record for a course in order.
 func NewRecord(order string) *Record {
 	return &Record{Course: koch.NewProgress(order), Stats: map[string]*CharStats{}}
@@ -253,19 +264,35 @@ func (s *Session) Next() (Prompt, bool) {
 // again when it really finishes.
 func (s *Session) Expect(end time.Time) { s.end = end }
 
-// Answer scores text as the answer to the current prompt. It returns false,
-// and changes nothing, when no prompt awaits an answer or text is not a single
-// character with a Morse pattern.
+// Answer scores text, one character or a prosign such as <AR>, as the answer
+// to the current prompt. An answer with the prompt's pattern is right, so +
+// answers AR. It returns false, and changes nothing, when no prompt awaits an
+// answer or text names no character or prosign.
 func (s *Session) Answer(text string, now time.Time) (Result, bool) {
-	if !s.waiting || utf8.RuneCountInString(text) != 1 {
+	if !s.waiting {
 		return Result{}, false
 	}
-	r, _ := utf8.DecodeRuneInString(text)
-	answer, ok := code.Character(r)
+	answer, ok := answerSymbol(text)
 	if !ok {
 		return Result{}, false
 	}
 	return s.score(answer, now), true
+}
+
+// answerSymbol reads one character, or a prosign written as its name in
+// angle brackets.
+func answerSymbol(text string) (code.Symbol, bool) {
+	if name, ok := strings.CutPrefix(text, "<"); ok {
+		if name, ok = strings.CutSuffix(name, ">"); ok {
+			return code.Prosign(name)
+		}
+		return code.Symbol{}, false
+	}
+	if utf8.RuneCountInString(text) != 1 {
+		return code.Symbol{}, false
+	}
+	r, _ := utf8.DecodeRuneInString(text)
+	return code.Character(r)
 }
 
 // AnswerPattern scores a keyed pattern as the answer to the current prompt.
@@ -275,11 +302,24 @@ func (s *Session) AnswerPattern(pattern string, now time.Time) (Result, bool) {
 	if !s.waiting {
 		return Result{}, false
 	}
-	answer, ok := code.Decode(pattern)
-	if !ok {
-		answer = code.Symbol{Pattern: pattern}
+	return s.score(s.decode(pattern), now), true
+}
+
+// decode reads a keyed pattern as a character of the course, then as any
+// character, then as a prosign. A pattern with none has an empty Text.
+func (s *Session) decode(pattern string) code.Symbol {
+	for _, r := range s.record.Course.Order {
+		if sym, ok := code.Character(r); ok && sym.Pattern == pattern {
+			return sym
+		}
 	}
-	return s.score(answer, now), true
+	if sym, ok := code.Decode(pattern); ok {
+		return sym
+	}
+	if sym, ok := code.DecodeProsign(pattern); ok {
+		return sym
+	}
+	return code.Symbol{Pattern: pattern}
 }
 
 func (s *Session) score(answer code.Symbol, now time.Time) Result {
@@ -287,7 +327,7 @@ func (s *Session) score(answer code.Symbol, now time.Time) Result {
 	res := Result{
 		Prompt:   s.current.Symbol,
 		Answer:   answer,
-		Correct:  answer.Text == s.current.Symbol.Text,
+		Correct:  answer.Pattern == s.current.Symbol.Pattern,
 		Response: now.Sub(s.end),
 	}
 	s.stats(res.Prompt.Text).add(res.Correct, res.Response)

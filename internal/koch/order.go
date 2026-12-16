@@ -2,6 +2,14 @@
 // training mode's progress through it.
 package koch
 
+import "github.com/sss7526/morse/internal/code"
+
 // LCWO is the course order of lcwo.net, from $kochchar in its inc/functions.php.
 // Lesson 1 teaches the first two characters, and each later lesson adds one.
 const LCWO = "KMURESNAPTLWI.JZ=FOY,VG5/Q92H38B?47C1D60X"
+
+// Prosigns follow LCWO in the character course: those of an ordinary
+// contact first, by how often operators send them, then the rest.
+const Prosigns = string(code.AR) + string(code.SK) + string(code.KN) + string(code.BK) +
+	string(code.AS) + string(code.CL) + string(code.HH) + string(code.CT) + string(code.SN) +
+	string(code.SOS)

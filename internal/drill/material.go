@@ -83,9 +83,14 @@ func (m Material) Noun() string {
 }
 
 // Order returns the characters of base that m's items use, in base's order.
-// MyCalls returns base: the learner's list sets its characters when a
-// session starts (NewCallsSession).
+// Characters, which a Course also takes for the empty material, adds
+// koch.Prosigns after base. Groups returns base, and so does MyCalls: the
+// learner's list sets its characters when a session starts
+// (NewCallsSession).
 func (m Material) Order(base string) string {
+	if m == Characters || m == "" {
+		return base + koch.Prosigns
+	}
 	src := m.source()
 	if src == nil {
 		return base

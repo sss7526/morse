@@ -116,10 +116,10 @@ func TestSendStraightKeyWrong(t *testing.T) {
 
 func TestSendPatternWithNoCharacter(t *testing.T) {
 	h, d := sendDrill(t, keyer.Straight, true)
-	h.keyStraight("........")
+	h.keyStraight(".........")
 	require.Equal(t, phaseFeedback, d.phase)
 	assert.False(t, d.result.Correct)
-	assert.Contains(t, h.view(), "you sent ........, no character")
+	assert.Contains(t, h.view(), "you sent ........., no character")
 }
 
 func TestSendCharactersWaitTheStandardGap(t *testing.T) {
