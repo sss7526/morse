@@ -659,7 +659,11 @@ Files: `internal/keyer/rhythm.go`, `internal/keyer/item.go`, and tests in
 
    `Spread.add(x)` moves the mean by `LearnRate·(x − Mean)` and the variance
    by `LearnRate·((x − Mean)² − Var)`, with `x − Mean` taken before the
-   mean moves, and adds 1 to `N`. `CharEnd` finds the equal-density point
+   mean moves, and adds 1 to `N`. The variance stays at least `minVar`
+   (0.01, a standard deviation of 0.1 in log terms): key events reach the
+   drill a few milliseconds late, about a tenth of a dit at 30 WPM, and a
+   paddle's machine-timed gaps would otherwise narrow a class until jitter
+   alone crossed its edge. `CharEnd` finds the equal-density point
    by bisection between the two means; when the between mean does not exceed
    the inside mean, it returns the midpoint of the two, in log terms.
 

@@ -19,7 +19,8 @@ const (
 	maxDit      = 400 * time.Millisecond // 3 WPM
 )
 
-// Mark is one key-down interval.
+// Mark is one key-down interval. A zero Element marks a straight key mark
+// that Read has yet to classify.
 type Mark struct {
 	Element Element
 	Start   time.Time
