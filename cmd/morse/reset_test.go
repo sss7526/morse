@@ -116,6 +116,22 @@ func TestResetOneMaterial(t *testing.T) {
 	}
 }
 
+func TestResetVocabulary(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "p.json")
+	f, err := store.Load(path)
+	require.NoError(t, err)
+	f.Record(drill.Course{Kind: drill.Listen, Material: drill.QCodes}, koch.LCWO)
+	f.Record(drill.Course{Kind: drill.Send, Material: drill.Abbreviations}, koch.LCWO)
+	require.NoError(t, store.Save(path, f))
+
+	var stdout bytes.Buffer
+	code := run([]string{"reset", "-y", "-progress", path, "listen:qcodes"}, &stdout, &bytes.Buffer{})
+
+	assert.Equal(t, 0, code)
+	assert.Equal(t, "Reset listen q-codes progress.\n", stdout.String())
+	assert.Equal(t, []string{"send:abbreviations"}, modes(t, path))
+}
+
 func TestResetWithNoFile(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "none.json")
 	var stdout bytes.Buffer

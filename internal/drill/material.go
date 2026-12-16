@@ -28,6 +28,11 @@ const (
 	// outside the Koch progression, with every character its callsigns use
 	// open from the start.
 	MyCalls Material = "mycalls"
+	// QCodes presents one Q-code from the embedded list at a time.
+	QCodes Material = "qcodes"
+	// Abbreviations presents one abbreviation from the embedded list at a
+	// time.
+	Abbreviations Material = "abbreviations"
 )
 
 // MaxTyped is the longest answer a word-like material takes: one more than
@@ -49,16 +54,19 @@ type Source interface {
 // ParseMaterial returns the material named name.
 func ParseMaterial(name string) (Material, error) {
 	switch m := Material(name); m {
-	case Characters, Groups, Words, Callsigns, MyCalls:
+	case Characters, Groups, Words, Callsigns, MyCalls, QCodes, Abbreviations:
 		return m, nil
 	}
-	return "", fmt.Errorf("drill: unknown material %q, want characters, groups, words, callsigns or mycalls", name)
+	return "", fmt.Errorf("drill: unknown material %q, want characters, groups, words, callsigns, mycalls, qcodes or abbreviations", name)
 }
 
 // Label returns the material's display name.
 func (m Material) Label() string {
-	if m == MyCalls {
+	switch m {
+	case MyCalls:
 		return "My calls"
+	case QCodes:
+		return "Q-codes"
 	}
 	return strings.ToUpper(string(m[:1])) + string(m[1:])
 }
@@ -78,6 +86,19 @@ func (m Material) Noun() string {
 		return "word"
 	case Callsigns, MyCalls:
 		return "callsign"
+	case QCodes:
+		return "Q-code"
+	case Abbreviations:
+		return "abbreviation"
+	}
+	return ""
+}
+
+// Meaning returns what item stands for in a material whose items have
+// meanings, Q-codes and abbreviations, or "".
+func (m Material) Meaning(item string) string {
+	if v, ok := m.source().(content.Vocabulary); ok {
+		return v.Meaning(item)
 	}
 	return ""
 }
@@ -142,6 +163,10 @@ func (m Material) source() Source {
 		return content.Words
 	case Callsigns:
 		return content.Callsigns
+	case QCodes:
+		return content.QCodes
+	case Abbreviations:
+		return content.Abbreviations
 	}
 	return nil
 }
