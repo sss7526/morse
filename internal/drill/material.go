@@ -5,6 +5,7 @@ import (
 	"math/rand/v2"
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/sss7526/morse/internal/content"
 	"github.com/sss7526/morse/internal/koch"
@@ -22,6 +23,11 @@ const (
 	Words Material = "words"
 	// Callsigns presents one generated callsign at a time.
 	Callsigns Material = "callsigns"
+	// MyCalls presents one of the learner's own callsigns at a time: their
+	// own and their contacts', from the settings. It sits outside the Koch
+	// progression, with every character its callsigns use open from the
+	// start.
+	MyCalls Material = "mycalls"
 )
 
 // MaxTyped is the longest answer a word-like material takes: one more than
@@ -43,14 +49,17 @@ type Source interface {
 // ParseMaterial returns the material named name.
 func ParseMaterial(name string) (Material, error) {
 	switch m := Material(name); m {
-	case Characters, Groups, Words, Callsigns:
+	case Characters, Groups, Words, Callsigns, MyCalls:
 		return m, nil
 	}
-	return "", fmt.Errorf("drill: unknown material %q, want characters, groups, words or callsigns", name)
+	return "", fmt.Errorf("drill: unknown material %q, want characters, groups, words, callsigns or mycalls", name)
 }
 
 // Label returns the material's display name.
 func (m Material) Label() string {
+	if m == MyCalls {
+		return "My calls"
+	}
 	return strings.ToUpper(string(m[:1])) + string(m[1:])
 }
 
@@ -59,7 +68,7 @@ func (m Material) Sequence() bool { return m == Groups || m.Whole() }
 
 // Whole reports whether one item is one answer, right only when copied
 // exactly.
-func (m Material) Whole() bool { return m.source() != nil }
+func (m Material) Whole() bool { return m == MyCalls || m.source() != nil }
 
 // Noun names one item of a whole material, such as "word". It returns "" for
 // Characters and Groups.
@@ -67,18 +76,26 @@ func (m Material) Noun() string {
 	switch m {
 	case Words:
 		return "word"
-	case Callsigns:
+	case Callsigns, MyCalls:
 		return "callsign"
 	}
 	return ""
 }
 
 // Order returns the characters of base that m's items use, in base's order.
+// MyCalls returns base: the learner's list sets its characters when a
+// session starts (NewCallsSession).
 func (m Material) Order(base string) string {
 	src := m.source()
 	if src == nil {
 		return base
 	}
+	return sourceOrder(src, base)
+}
+
+// sourceOrder returns the characters of base that src uses, in base's
+// order.
+func sourceOrder(src Source, base string) string {
 	var b strings.Builder
 	for _, r := range base {
 		if src.Uses(r) {
@@ -89,8 +106,11 @@ func (m Material) Order(base string) string {
 }
 
 // StartLevel returns the level m's course starts at over base, at least
-// koch.StartLevel.
+// koch.StartLevel. A MyCalls course starts with every character unlocked.
 func (m Material) StartLevel(base string) int {
+	if m == MyCalls {
+		return utf8.RuneCountInString(base)
+	}
 	src := m.source()
 	if src == nil {
 		return koch.StartLevel

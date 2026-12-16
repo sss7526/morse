@@ -146,6 +146,14 @@ type Session struct {
 	lastItem  string
 	items     int
 	fullItems int
+
+	// src draws the items of a whole material, or is nil.
+	src Source
+	// pending is the callsign a My calls session plays once the
+	// introductions its characters brought have run, and met holds the
+	// characters the session has introduced.
+	pending string
+	met     map[rune]bool
 }
 
 // NewSession starts a session of length answers in course c. A course with
@@ -156,7 +164,7 @@ func NewSession(c Course, record *Record, length int, rng *rand.Rand) *Session {
 	if material == "" {
 		material = Characters
 	}
-	s := &Session{kind: c.Kind, material: material, record: record, rng: rng, length: length}
+	s := &Session{kind: c.Kind, material: material, record: record, rng: rng, length: length, src: material.source()}
 	for _, r := range record.Course.Characters() {
 		if _, seen := record.Stats[string(r)]; !seen {
 			s.intros = append(s.intros, r)
@@ -382,6 +390,16 @@ func weights(chars []rune, stats map[string]*CharStats, newest rune, last []rune
 	return w
 }
 
+// newest returns the character the weights favor while its accuracy trails
+// the others': the course's newest, or none in a My calls course, whose
+// order follows the learner's list.
+func (s *Session) newest() rune {
+	if s.material == MyCalls {
+		return 0
+	}
+	return s.record.Course.Newest()
+}
+
 // pick draws the next character to play alone or in a group.
 func (s *Session) pick() rune { return s.draw(s.last) }
 
@@ -393,7 +411,7 @@ func (s *Session) favor() rune { return s.draw(nil) }
 // drawn most recently.
 func (s *Session) draw(last []rune) rune {
 	chars := s.record.Course.Characters()
-	w := weights(chars, s.record.Stats, s.record.Course.Newest(), last)
+	w := weights(chars, s.record.Stats, s.newest(), last)
 	var total float64
 	for _, v := range w {
 		total += v

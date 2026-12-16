@@ -116,7 +116,7 @@ func resetTargets(args []string) ([]drill.Course, string, error) {
 				return nil, "", err
 			}
 			t.Material = m
-			name += " " + string(m)
+			name += " " + strings.ToLower(m.Label())
 		}
 		if slices.Contains(targets, t) {
 			continue

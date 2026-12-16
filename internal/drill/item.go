@@ -53,8 +53,10 @@ func (g ItemResult) Correct() int {
 // weights Next uses, with no character three times in a row across groups. A
 // whole item comes from the material's source, holding a character drawn
 // with the same weights, and differs from the item before it when the source
-// can manage that in three draws. NextItem returns false once the session is
-// done. A session uses either Next and Answer or NextItem and AnswerItem.
+// can manage that in three draws. A My calls callsign first brings the
+// introductions of its characters the learner has not met. NextItem returns
+// false once the session is done. A session uses either Next and Answer or
+// NextItem and AnswerItem.
 func (s *Session) NextItem() (ItemPrompt, bool) {
 	s.item = nil
 	if s.Done() {
@@ -65,8 +67,19 @@ func (s *Session) NextItem() (ItemPrompt, bool) {
 		s.intros = s.intros[1:]
 		return ItemPrompt{Symbols: []code.Symbol{symbol(r)}, Intro: true}, true
 	}
-	if src := s.material.source(); src != nil {
-		s.item = symbols(s.drawItem(src))
+	if s.pending != "" {
+		s.item, s.pending = symbols(s.pending), ""
+		return ItemPrompt{Symbols: s.item}, true
+	}
+	if s.src != nil {
+		item := s.drawItem(s.src)
+		if s.material == MyCalls {
+			if fresh := s.unmet(item); len(fresh) > 0 {
+				s.intros, s.pending = fresh, item
+				return s.NextItem()
+			}
+		}
+		s.item = symbols(item)
 		return ItemPrompt{Symbols: s.item}, true
 	}
 	group := make([]code.Symbol, GroupLength)
@@ -96,6 +109,21 @@ func (s *Session) drawItem(src Source) string {
 	}
 	s.lastItem = item
 	return item
+}
+
+// unmet returns the characters of item, once each and in item order, that
+// the session has not introduced and that neither its record nor the record
+// passed to Know has answers for. It marks them met.
+func (s *Session) unmet(item string) []rune {
+	var out []rune
+	for _, r := range item {
+		if _, answered := s.record.Stats[string(r)]; answered || s.knows(r) || s.met[r] {
+			continue
+		}
+		s.met[r] = true
+		out = append(out, r)
+	}
+	return out
 }
 
 func symbols(text string) []code.Symbol {

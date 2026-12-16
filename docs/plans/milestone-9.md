@@ -157,8 +157,9 @@ field ten lines tall (step 9.1.3). Both fit a 24-line terminal.
 ## Predictions
 
 **P1. With D3's weights, the own callsign still takes 28% to 40% of a
-session's prompts** with five contacts. `TestCallsSessionOwnShare` in step
-9.2.2 settles it, and the figure it measures goes here.
+session's prompts** with five contacts. Settled: `TestCallsSessionOwnShare`
+measures 32.6% with every answer right and 33.2% with one contact always
+missed, over 5,000 callsigns each from the drill tests' seed.
 
 ## Slice 9.1: Enter your callsigns
 
@@ -482,7 +483,11 @@ callsigns, one per answer, from the first day.
      answered in the known record: intros 1, X, Y and Z come first, then
      `W1XYZ`, and the next item brings no intro.
    - `TestCallsSessionIntroducesEachCharacterOnce`: two contacts sharing
-     letters; the second brings only its new characters.
+     letters, and two sharing none; each character comes in once, and the
+     introductions before a callsign all belong to it.
+   - `TestCallsSessionSkipsCharactersAnEarlierSessionAnswered`, and
+     `TestCallsSessionIntroducesOnceWithoutAnAnswer`: a callsign left
+     unanswered, as after a pause, brings no introduction again.
    - `TestCallsSessionCountsWholeCallsigns`: a right callsign adds one
      recent answer and one result per character to this record, and
      changes no other record.
@@ -491,9 +496,12 @@ callsigns, one per answer, from the first day.
    - `TestSessionNewest`: 0 for My calls, the course's newest otherwise.
    - `TestCallsSessionOwnShare` (P1): own and five contacts, 5,000 items;
      the own share lies between 28% and 40%. Record the figure under P1.
-4. Tests, `cmd/morse`: `savedProgress` gains a `listen:mycalls` record over
-   `KMW1`, `TestResetOneMaterial` a `listen:mycalls` case, and the tests
-   that count the modes left count it (`TestResetDeclined` expects 7).
+4. `morse reset` names a material by its label in small letters, so
+   `listen:mycalls` reads `Reset listen my calls progress.`, as the
+   settings screen words it. Tests, `cmd/morse`: `savedProgress` gains a
+   `listen:mycalls` record over `KMW1`, `TestResetOneMaterial` a
+   `listen:mycalls` case, and the tests that count the modes left count it
+   (`TestResetDeclined` expects 7).
 
 ### Step 9.2.3: Menu, drill and results
 
