@@ -10,6 +10,7 @@ require (
 	github.com/ebitengine/oto/v3 v3.5.1
 	github.com/jfreymuth/pulse v0.1.3
 	github.com/stretchr/testify v1.12.1
+	golang.org/x/mod v0.44.0
 )
 
 require (
