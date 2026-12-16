@@ -14,8 +14,14 @@ import (
 	"github.com/sss7526/morse/internal/timing"
 )
 
-// sendHold is how long the send drill shows a correct answer's timing.
-const sendHold = time.Second
+const (
+	// sendHold is how long the send drill shows a correct answer's timing.
+	sendHold = time.Second
+	// enterGuard is how long Enter does nothing after a Send item's feedback
+	// appears, so an Enter pressed to finish an item that just ended on its
+	// own does not skip the feedback.
+	enterGuard = 500 * time.Millisecond
+)
 
 type (
 	// elementMsg reports an element a paddle keyer started. It names its
@@ -259,7 +265,8 @@ func (d *drillScreen) enterItem() (screen, tea.Cmd) {
 	return d.submitKeyed(d.keys.read())
 }
 
-// submitKeyed scores the keyed item and teaches the rhythm from it.
+// submitKeyed scores the keyed item and teaches the rhythm from it. The
+// feedback stays up until Enter.
 func (d *drillScreen) submitKeyed(k keyer.Keyed) (screen, tea.Cmd) {
 	ks := d.keys
 	g, ok := d.session.AnswerKeyed(k.Patterns())
@@ -279,9 +286,13 @@ func (d *drillScreen) submitKeyed(k keyer.Keyed) (screen, tea.Cmd) {
 	}
 	d.item = &g
 	d.phase = phaseFeedback
+	d.shown = d.cfg.Now()
 	d.save()
 	d.token++
-	return d, d.sendFeedback(g.Full())
+	if !g.Full() && d.cfg.Sound != nil {
+		d.cfg.Sound.Play(d.spans, compareGap)
+	}
+	return d, nil
 }
 
 func sentRunes(sent []code.Symbol) []rune {

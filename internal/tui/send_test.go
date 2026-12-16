@@ -429,3 +429,19 @@ func TestResultsNameWhereResponseStarts(t *testing.T) {
 	assert.Equal(t, "after the pattern appeared", responseFrom(presentPattern))
 	assert.Equal(t, "from the character appearing to the first key press", responseFrom(presentSend))
 }
+
+func TestSendCharactersMoveOnWithoutEnter(t *testing.T) {
+	h, d := sendDrill(t, keyer.Straight, true)
+	h.keyStraight(d.prompt.Symbol.Pattern)
+	require.Equal(t, phaseFeedback, d.phase)
+	msg, _, ok := lastTick[nextMsg](h)
+	require.True(t, ok, "the feedback schedules the next character")
+	assert.NotContains(t, h.view(), "Enter next")
+
+	h.now = h.now.Add(enterGuard)
+	h.press("enter")
+	assert.Equal(t, phaseFeedback, d.phase, "Enter leaves the feedback alone")
+
+	h.send(msg)
+	assert.Equal(t, phasePrompt, d.phase)
+}

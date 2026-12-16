@@ -17,6 +17,10 @@ import (
 // aligned column. It has no Morse pattern, so it never reads as a character.
 const gapMark = "·"
 
+// maxWrongLines caps the wrong characters a missed Send item spells out, so
+// the panel keeps its height with the timing lines below them.
+const maxWrongLines = 3
+
 func (d *drillScreen) nextItem() (screen, tea.Cmd) {
 	p, ok := d.session.NextItem()
 	if !ok {
@@ -158,6 +162,9 @@ func (d *drillScreen) itemPanel() string {
 		"",
 		dimStyle.Render(verdict),
 	}
+	if d.present == presentSend {
+		lines = append(lines, wrongPatterns(g.Pairs, d.keys.keyedItem.Patterns())...)
+	}
 	if d.present == presentSend && d.keys.kind == keyer.Straight {
 		for _, l := range itemTiming(d.keys.keyedItem) {
 			lines = append(lines, dimStyle.Render(l))
@@ -167,6 +174,44 @@ func (d *drillScreen) itemPanel() string {
 		lines = append(lines, "", goodStyle.Render(fmt.Sprintf("Unlocked %c", r)))
 	}
 	return strings.Join(lines, "\n")
+}
+
+// wrongPatterns spells out the first maxWrongLines wrong columns of a keyed
+// item: the sent character's pattern beside the pattern keyed in its place,
+// padded to one width so the panel centers them as a block. keyed holds one
+// pattern for each pair with a typed character, in order.
+func wrongPatterns(pairs []drill.Pair, keyed []string) []string {
+	var sent, read []string
+	next := 0
+	for _, p := range pairs {
+		r := "nothing"
+		if p.Typed != 0 {
+			r = keyed[next]
+			next++
+		}
+		if p.Match() || len(sent) == maxWrongLines {
+			continue
+		}
+		s := "extra"
+		if sym, ok := code.Character(p.Sent); ok {
+			s = sym.Text + " " + sym.Pattern
+		}
+		sent, read = append(sent, s), append(read, r)
+	}
+	sentWidth, readWidth := widest(sent), widest(read)
+	lines := make([]string, len(sent))
+	for i := range sent {
+		lines[i] = fmt.Sprintf("%-*s   keyed %-*s", sentWidth, sent[i], readWidth, read[i])
+	}
+	return lines
+}
+
+func widest(texts []string) int {
+	n := 0
+	for _, t := range texts {
+		n = max(n, len(t))
+	}
+	return n
 }
 
 // answered names how a skill answers an item: Send keys it, the others copy

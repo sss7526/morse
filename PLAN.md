@@ -8,7 +8,7 @@ Status: milestones 0 through 7 are done. Milestones 0 through 4 make up the
 proof of concept, released as v0.1.0. Milestone 5 adds group copy, milestone
 6 the menu's choice of material, and milestone 7 a course per material.
 Milestone 8 is in progress: slice 8.1, Listen words, is done, and slice 8.2,
-Send groups and Send words, is built and waits on its run by hand.
+Send groups and Send words, waits on a second run by hand.
 
 ## Constraints
 
@@ -746,11 +746,13 @@ step with its tests.
   course runs over the letters from level 8; the menu locks Words until Listen
   characters reach level 8.
 - 8.2 Send groups and Send words, read against a rhythm the decoder learns
-  for each learner and keyer. Built, waiting on its run by hand: the keyer
-  learns a log-normal rhythm per keyer from every answer whose elements match
-  the prompt and keeps it on the Send characters record; the character drill
-  ends characters at that rhythm; Send offers Groups and Words, which end on
-  their own when they read right and on Enter otherwise.
+  for each learner and keyer. Built, waiting on its second run by hand: the
+  keyer learns a log-normal rhythm per keyer from every answer whose elements
+  match the prompt and keeps it on the Send characters record; the character
+  drill ends characters at that rhythm; Send offers Groups and Words, which
+  end on their own when they read right and on Enter otherwise, and whose
+  feedback stays up until Enter and spells out the wrong characters' dots and
+  dashes.
 - 8.3 Listen and Send callsigns.
 
 ### After milestone 8

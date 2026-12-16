@@ -1,7 +1,7 @@
 # Milestone 8: Words and callsigns
 
-Status: slice 8.1 is done. Slice 8.2 is built and waits on its run by hand.
-Slice 8.3 has not started.
+Status: slice 8.1 is done. Slice 8.2 ran by hand once; step 8.2.6, from
+that run, is built and waits on the next one. Slice 8.3 has not started.
 
 Milestone 8 adds two materials, Words and Callsigns, to the Listen and Send
 skills, and gives Send the Groups material Listen already has. Each new
@@ -870,8 +870,8 @@ Files: `internal/keyer/rhythm.go`, `internal/keyer/item.go`, and tests in
    item's patterns)`. When it learns, the drill stores the rhythm in
    `record.Rhythms[kind]`, and for the straight key sets `dit` to
    `keyer.Follow(dit, k.Dit)` and stores it in `record.StraightDit`. Then
-   it saves. A miss plays the item after `compareGap`; a full item holds
-   `sendHold`.
+   it saves. A miss plays the item after `compareGap`. The feedback then
+   waits for Enter (step 8.2.6).
 7. Prompt panel: the item spaced out, under it the marks so far as dots and
    dashes with a space between the characters `Read` finds, then `key the
    word shown` or `key the group shown`.
@@ -940,12 +940,60 @@ Files: `internal/keyer/rhythm.go`, `internal/keyer/item.go`, and tests in
   learned end and its 3-dit floor.
 - PLAN.md: slice 8.2's result; `docs/plans/milestone-8.md`: status.
 
+### Step 8.2.6: Feedback waits for Enter
+
+A Send item's feedback carries more than a character's: the keyed row, the
+verdict and two timing lines. A one-second hold is too short to read it, so
+a Send sequence's feedback stays up until the learner presses Enter. Send
+characters, and the Listen and Read drills, keep advancing on their own: a
+character drill is many quick repeats, and Enter after each one would double
+the presses.
+
+1. `send.go`: `const enterGuard = 500 * time.Millisecond`. Enter does
+   nothing for that long after a Send item's feedback appears, so an Enter
+   pressed to finish an item that just ended on its own does not skip the
+   feedback.
+2. `drillScreen` gains `shown time.Time`, set in `submitKeyed` to when the
+   feedback appeared.
+3. `submitKeyed` schedules no `nextMsg`. A miss plays the item after
+   `compareGap`, as before, and the command it returns is nil.
+4. `key`: in `phaseFeedback`, Enter in a Send sequence at least `enterGuard`
+   after `shown` stops the sound, so the replay of a miss ends, and calls
+   `next`. Esc still pauses, and resuming moves on to the next item as
+   before.
+5. `help`: a Send sequence's feedback reads `Enter next   Esc pause`.
+6. `itemPanel`, Send only: under the verdict, one line per wrong column from
+   `wrongPatterns(pairs []drill.Pair, keyed []string) []string`, at most
+   `maxWrongLines = 3`, so a missed word still fits the panel with its
+   timing lines. `keyed` holds the read patterns in order, one per pair
+   with a typed character. The lines read `K -.-   keyed .-.` for a wrong
+   character, `K -.-   keyed nothing` for a character left out, and
+   `extra   keyed .-.` for one keyed in excess. An unreadable pattern shows
+   as keyed. The lines tell a learner whether they keyed a character wrong
+   or the drill read a dah of theirs as a dit.
+7. Tests, `internal/tui/send_items_test.go`, with a harness helper
+   `nextItem` that moves the clock `enterGuard` on and presses Enter. The
+   tests that stepped past a Send item's feedback with `advance` use it.
+   - `TestSendWordsFeedbackWaitsForEnter`: after a right word ends, the
+     drill schedules no `nextMsg`, the help reads `Enter next   Esc
+     pause`, Enter before `enterGuard` passes does nothing, and Enter after
+     it shows the next word.
+   - `TestSendWordsEnterEndsTheReplay`: Enter after a miss stops the sound.
+   - `TestSendWordsMissShowsThePatterns`: a word keyed with its first
+     letter wrong shows that letter's line.
+   - `TestWrongPatterns`: a wrong character, one left out, one in excess,
+     an unreadable pattern, a right item with no lines, and five wrong
+     columns cut to three.
+8. README, `### Sending groups and words`: the wrong characters' lines,
+   and the feedback waiting for Enter.
+
 ### Done when
 
 `make ci` passes, and by hand in kitty on the straight key: a Send words
 session runs from the menu to its results, right words end on their own, a
-deliberate miss waits for Enter, and Send characters still end each
-character without splitting it.
+deliberate miss waits for Enter, each word's feedback stays up until Enter,
+a miss shows the wrong characters' dots and dashes, and Send characters
+still end each character without splitting it.
 
 ## Slice 8.3: Callsigns
 

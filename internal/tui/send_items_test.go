@@ -91,6 +91,14 @@ func (h *harness) endItem() {
 	h.send(msg)
 }
 
+// nextItem waits out enterGuard and presses Enter to leave a Send item's
+// feedback.
+func (h *harness) nextItem() {
+	h.t.Helper()
+	h.now = h.now.Add(enterGuard)
+	h.press("enter")
+}
+
 func TestSendWordsRightEndsOnItsOwn(t *testing.T) {
 	h, d := startSendWords(t)
 	word := sentText(d)
@@ -306,20 +314,17 @@ func TestSendWordsSessionRunsToResults(t *testing.T) {
 	h.cfg.Settings.Session = 2
 	h.cfg.Settings.Materials.Send = drill.Words
 	h.press("s")
-	for i := range 2 {
-		h.advance()
-		d := h.drill()
-		if i == 0 {
-			h.keyItem(sentText(d), 60*ms, 3)
-			h.endItem()
-		} else {
-			h.keyItem("EEEE", 60*ms, 3)
-			h.press("enter")
-		}
-		require.Equal(t, phaseFeedback, d.phase)
-	}
-
 	h.advance()
+	d := h.drill()
+	h.keyItem(sentText(d), 60*ms, 3)
+	h.endItem()
+	require.Equal(t, phaseFeedback, d.phase)
+	h.nextItem()
+	h.keyItem("EEEE", 60*ms, 3)
+	h.press("enter")
+	require.Equal(t, phaseFeedback, d.phase)
+
+	h.nextItem()
 
 	_, ok := h.app.current.(*results)
 	require.True(t, ok)
@@ -360,7 +365,7 @@ func TestSendWordsEachItemStartsEmpty(t *testing.T) {
 	h.endItem()
 	require.True(t, d.item.Full())
 
-	h.advance()
+	h.nextItem()
 	require.Equal(t, phasePrompt, d.phase)
 	assert.Empty(t, d.keys.reader.Marks())
 	h.keyItem(sentText(d), 60*ms, 3)
@@ -466,4 +471,83 @@ func TestSendWordsEndTheSessionMidItem(t *testing.T) {
 	assert.Empty(t, h.cfg.Progress.Modes["send:words"].Course.Recent, "the unfinished word counts for nothing")
 	assert.Nil(t, h.sound.keyer, "the paddle keyer is detached")
 	_ = d
+}
+
+func TestSendWordsFeedbackWaitsForEnter(t *testing.T) {
+	h, d := startSendWords(t)
+	h.keyItem(sentText(d), 60*ms, 3)
+	before := len(h.ticks)
+	h.endItem()
+	require.Equal(t, phaseFeedback, d.phase)
+	for _, s := range h.ticks[before:] {
+		_, next := s.msg.(nextMsg)
+		assert.False(t, next, "the feedback schedules no next word")
+	}
+	assert.Contains(t, ansi.Strip(h.app.View().Content), "Enter next   Esc pause")
+
+	h.now = h.now.Add(enterGuard - ms)
+	h.press("enter")
+	assert.Equal(t, phaseFeedback, d.phase, "an Enter as the word ends leaves the feedback up")
+
+	h.now = h.now.Add(ms)
+	h.press("enter")
+	require.Equal(t, phasePrompt, d.phase)
+	assert.Nil(t, d.item)
+	assert.Contains(t, ansi.Strip(h.app.View().Content), "key the word shown")
+}
+
+func TestSendWordsEnterEndsTheReplay(t *testing.T) {
+	h, d := startSendWords(t)
+	h.keyItem("EEEE", 60*ms, 3)
+	h.press("enter")
+	require.Equal(t, phaseFeedback, d.phase)
+	require.Len(t, h.sound.plays, 1)
+	stops := h.sound.stops
+
+	h.nextItem()
+
+	require.Equal(t, phasePrompt, d.phase)
+	assert.Equal(t, stops+1, h.sound.stops, "Enter stops the word playing")
+}
+
+func TestSendWordsMissShowsThePatterns(t *testing.T) {
+	h, d := startSendWords(t)
+	first := d.sent[0]
+	wrong, ok := code.Character([]rune(h.other(first.Text))[0])
+	require.True(t, ok)
+	h.keyItem(wrong.Text+sentText(d)[1:], 60*ms, 3)
+
+	h.press("enter")
+
+	require.Equal(t, phaseFeedback, d.phase)
+	assert.Contains(t, ansi.Strip(h.app.View().Content),
+		first.Text+" "+first.Pattern+"   keyed "+wrong.Pattern)
+}
+
+func TestWrongPatterns(t *testing.T) {
+	assert.Empty(t, wrongPatterns([]drill.Pair{{Sent: 'M', Typed: 'M'}, {Sent: 'E', Typed: 'E'}}, []string{"--", "."}),
+		"a right item")
+	assert.Equal(t, []string{"K -.-   keyed .-."},
+		wrongPatterns([]drill.Pair{{Sent: 'M', Typed: 'M'}, {Sent: 'K', Typed: 'R'}}, []string{"--", ".-."}),
+		"a wrong character")
+	assert.Equal(t, []string{"K -.-   keyed nothing"},
+		wrongPatterns([]drill.Pair{{Sent: 'K'}, {Sent: 'E', Typed: 'E'}}, []string{"."}),
+		"a character left out")
+	assert.Equal(t, []string{"extra   keyed .-."},
+		wrongPatterns([]drill.Pair{{Sent: 'E', Typed: 'E'}, {Typed: 'R'}}, []string{".", ".-."}),
+		"a character in excess")
+	assert.Equal(t, []string{"K -.-   keyed ........"},
+		wrongPatterns([]drill.Pair{{Sent: 'K', Typed: drill.Unreadable}}, []string{"........"}),
+		"an unreadable pattern")
+
+	var five []drill.Pair
+	for _, r := range "KMRSA" {
+		five = append(five, drill.Pair{Sent: r, Typed: 'E'})
+	}
+	assert.Equal(t, []string{"K -.-   keyed .", "M --    keyed .", "R .-.   keyed ."},
+		wrongPatterns(five, []string{".", ".", ".", ".", "."}),
+		"five wrong columns show the first three, padded to one width")
+	assert.Equal(t, []string{"K -.-   keyed nothing", "extra   keyed .-.    "},
+		wrongPatterns([]drill.Pair{{Sent: 'K'}, {Typed: 'R'}}, []string{".-."}),
+		"lines of one width")
 }

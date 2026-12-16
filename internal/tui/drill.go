@@ -66,6 +66,7 @@ type drillScreen struct {
 	result   *drill.Result
 	status   string
 	keys     *keyState // send drill only
+	shown    time.Time // when a Send item's feedback appeared
 
 	// Item copy only: the item playing, the answer typed so far, whether
 	// the item has finished playing, and the scored item.
@@ -181,8 +182,14 @@ func (d *drillScreen) key(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 		}
 		return d, nil
 	case phaseReady, phaseIntro, phaseFeedback:
-		if msg.String() == "esc" {
+		switch {
+		case msg.String() == "esc":
 			return d.pause(), nil
+		case msg.String() == "enter" && d.waitsForEnter() && d.cfg.Now().Sub(d.shown) >= enterGuard:
+			if d.cfg.Sound != nil {
+				d.cfg.Sound.Stop()
+			}
+			return d.next()
 		}
 		return d, nil
 	}
@@ -463,10 +470,21 @@ func (d *drillScreen) grid(course koch.Progress) string {
 	return lipgloss.JoinHorizontal(lipgloss.Top, cells...)
 }
 
+// waitsForEnter reports whether the feedback on screen stays up until Enter:
+// a Send item's does.
+func (d *drillScreen) waitsForEnter() bool {
+	return d.phase == phaseFeedback && d.keys != nil && d.keys.reader != nil
+}
+
 func (d *drillScreen) help() string {
 	switch d.phase {
 	case phasePaused:
 		return "Enter resume   Esc end session"
+	case phaseFeedback:
+		if d.waitsForEnter() {
+			return "Enter next   Esc pause"
+		}
+		return "Esc pause"
 	case phasePrompt:
 		if d.material.Sequence() {
 			if d.keys != nil {
