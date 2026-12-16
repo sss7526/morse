@@ -267,6 +267,13 @@ the command or file that gives it.
   settles near 1.5 dits, and short dahs split 123 characters. The 578
   misreads for short dahs come from the decoder's 2-dit dah cut, which
   reads a dah of 2 dits as a dit.
+- Callsigns, computed from step 8.3.1's prefix table and length rules: the
+  table holds 102 prefixes, 8 of one letter. At level 21 of the callsign
+  order, 72 are usable, 8 of one letter, and a callsign averages 4.9
+  characters; from level 22, with `/P` and `/M`, 5.1 to 5.2, up to 102
+  usable at level 37. With each character copied right at chance p, a
+  whole callsign is right at about 60% for p of 0.90, 78% for 0.95, 90% for
+  0.98 and 95% for 0.99.
 
 ## Predictions
 
@@ -299,6 +306,14 @@ grates.
 **P5. A right item ending on its own, and Enter for a missed one, read
 naturally.** Settled by the run by hand: it held, once the feedback waited for
 Enter (step 8.2.6).
+
+**P6. A learner can reach 90% over the last 50 callsigns.** A callsign
+averages about five characters (Measured), so a learner who copies 90% of
+characters copies about 60% of callsigns whole, and 90% of callsigns takes
+about 98% of characters. Words share the rule (P1) but are familiar wholes;
+callsigns are not. Settled over a learner's first full callsign sessions. If
+it fails, the finding goes to a follow-up question; milestone 8 does not
+change the unit.
 
 ## Slice 8.1: Listen words
 
@@ -1032,12 +1047,13 @@ still end each character without splitting it.
    func (CallsignGen) Uses(r rune) bool
 
    // Start returns the first level n at which order[:n] holds a digit and
-   // spells a prefix.
+   // spells a prefix, or len(order) when no level does. order holds only
+   // runes Uses accepts.
    func (CallsignGen) Start(order string) int
 
    // Draw returns a callsign spelled only with chars, holding favor when
-   // favor is a letter, a digit or /. It returns "" when chars hold no digit
-   // or spell no prefix.
+   // chars hold it. It returns "" when chars hold no digit or spell no
+   // prefix.
    func (CallsignGen) Draw(chars []rune, favor rune, rng *rand.Rand) string
    ```
 
@@ -1075,17 +1091,20 @@ still end each character without splitting it.
 
 3. `Draw`, in order:
    1. Usable prefixes are those spelled with the letters in chars; usable
-      digits are the digits in chars. With none of either, return "".
+      digits are the digits in chars. With no usable prefix, or no usable
+      digit, return "". A favor that chars do not hold counts as no favor.
    2. Choose a prefix uniformly.
    3. The digit is favor when favor is a digit, otherwise uniform.
    4. The suffix length is uniform in {2, 3} after a one-letter prefix and in
       {1, 2, 3} after a two-letter one, and at least 2 when favor is Q.
    5. Each suffix letter is uniform over the letters in chars; the first is
       never Q, so no suffix reads as a Q-code.
-   6. When favor is a letter, it replaces the suffix letter at a uniform
-      position, never the first when it is Q.
-   7. When chars hold `/`, append `/P` or `/M` (uniform) when favor is `/`,
-      and with chance 1 in 10 otherwise.
+   6. When favor is a letter, it replaces the letter at a uniform position
+      of the suffix, never the first when favor is Q.
+   7. When chars hold `/`, append `/P` or `/M` when favor is `/`, and with
+      chance 1 in 10 otherwise, choosing uniformly between the two whose
+      letter chars hold. With neither letter in chars, append nothing. In a
+      course both are always there: M and P come before `/`.
 
 4. Tests, `internal/content/callsigns_test.go`:
    - `TestCallsignsMatchTheirFormat`: 10,000 draws at every level from 21 to
@@ -1094,40 +1113,84 @@ still end each character without splitting it.
      length rule held.
    - `TestCallsignsUseOnlyChars`, `TestCallsignsHoldFavor` (a digit, a
      letter, Q, and `/`), `TestCallsignSuffixNeverStartsWithQ`.
-   - `TestCallsignsStart`: 21 over the callsign order.
-   - `TestCallsignsWithNoDigit`: "".
+   - `TestCallsignsStart`: 21 over the callsign order, and `len(order)`
+     over an order with no digit.
+   - `TestCallsignsWithNoDigit` and `TestCallsignsWithNoPrefix`: "".
+   - `TestCallsignsPortableNeedsItsLetter`: with `/` and P but no M in
+     chars, every portable callsign ends in `/P`.
 
 5. Extend the package comment in `words.go` to name the callsign generator.
 
 ### Step 8.3.2: The Callsigns material
 
-1. `const Callsigns Material = "callsigns"`; `Sequence` and `Whole` include
-   it; `Noun` returns `callsign`; `source` returns `content.Callsigns`;
-   `ParseMaterial` accepts it and its error reads `want characters, groups,
-   words or callsigns`.
-2. Tests: `TestMaterialOrder` (the 37-character order),
-   `TestMaterialStartLevel` (21), `TestMaterialOpens` (24),
-   `TestCallsignSessionDrawsCallsigns`.
+1. `const Callsigns Material = "callsigns"`. `source` returns
+   `content.Callsigns`, so `Whole` and `Sequence` include it with no change
+   of their own. `Noun` returns `callsign`. `ParseMaterial` accepts it, and
+   its error reads `want characters, groups, words or callsigns`. Course
+   keys (`listen:callsigns`, `send:callsigns`), `morse reset` and the
+   progress file take the new material through `ParseMaterial` with no
+   change of their own.
+2. Tests, `internal/drill`:
+   - `TestMaterialOrder`: the 37-character order.
+   - `TestMaterialStartLevel`: 21.
+   - `TestMaterialOpens`: 24, since 5 is the 24th character of the base
+     order.
+   - `TestMaterialShape`: a Callsigns row, a whole sequence with the noun
+     `callsign`.
+   - `TestParseMaterial`: `callsigns` parses; the unknown name it checks
+     becomes `prosigns`.
+   - `TestNewCourseRecord`: a callsigns record runs over the 37-character
+     order from level 21.
+   - `TestCallsignSessionDrawsCallsigns`: a session at level 21 of a
+     callsigns course draws items in the callsign format, spelled with the
+     course's characters.
+3. Tests, `cmd/morse`: `savedProgress` gains a `listen:callsigns` record at
+   level 21, `TestResetOneMaterial` a `listen:callsigns` case, and the
+   tests that list the modes left after a reset list it too.
 
 ### Step 8.3.3: Menu and drill
 
-1. Listen and Send add Callsigns (`"hear a callsign, type it"`, `"see a
-   callsign, key it"`). The prompts read `type the callsign you hear` and
-   `key the callsign shown`; the header and results count `callsigns`.
-2. Tests: `TestCallsignsLockBelowLevel24`, `TestListenCallsignsRun`,
-   `TestSendCallsignsRun`.
+1. `menuItems`: Listen and Send add Callsigns after Words (`"hear a
+   callsign, type it"`, `"see a callsign, key it"`). The prompts read `type
+   the callsign you hear` and `key the callsign shown`, and the header and
+   results count `callsigns`, all through `Noun` with no change of their
+   own. The reset rows' scopes come from `menuItems`, so Reset listen and
+   Reset send progress offer Callsigns too.
+2. New tests, `internal/tui/callsigns_test.go`:
+   - `TestMenuLocksCallsignsBelowTheirLevel`: at Listen level 23 the row
+     reads `opens at Listen level 24`, and starting it shows `Callsigns open
+     when Listen characters reach level 24.` and creates no record.
+   - `TestListenCallsignsRun`: the callsign plays as one word, the typing
+     panel shows no slots, and the right copy counts one right answer in
+     `listen:callsigns` and nothing in `listen`.
+   - `TestSendCallsignsRun`: the callsign keyed at textbook timing on the
+     straight key ends on its own, counts one right answer in
+     `send:callsigns`, and teaches the rhythm on the `send` record.
+3. Tests that change, since left and right now wrap through Callsigns:
+   `TestMenuCyclesAndSavesListenMaterial` (right from Words reaches
+   Callsigns, then wraps to Characters) and
+   `TestSettingsResetOneListenMaterial` (left from All lands on Callsigns).
 
 ### Step 8.3.4: Documentation
 
-- README: the Callsigns rows, a `### Callsigns` section with the format and
-  the sentence `morse makes up callsigns in real formats; any match with a
-  station's callsign is coincidental.`; reset names.
+- README: a `### Callsigns` section after `### Words`: the format, the
+  countries the prefixes come from, the course starting at level 21 and
+  opening at character level 24, the scoring of a whole callsign, and the
+  sentence `morse makes up callsigns in real formats; any match with a
+  station's callsign is coincidental.` Then add callsigns to every passage
+  that lists the materials: the opening paragraph (which today names only
+  copying by ear), How it teaches, the menu's materials, the course
+  paragraph, the skipped introductions, the session summary, the Send
+  rhythm resets, `### Sending groups and words` (its heading and text take
+  callsigns), the Farnsworth row, the reset rows, and `morse reset`'s
+  materials. Grep the README for `words` to find them.
 - PLAN.md: milestone 8's result; `docs/plans/milestone-8.md`: status done.
 
 ### Done when
 
 `make ci` passes, and Listen and Send callsign sessions run by hand at
-character level 24.
+character level 24, from a copy of the progress file with both character
+courses raised to 24.
 
 ## Do not
 
