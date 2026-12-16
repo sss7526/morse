@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/sss7526/morse/internal/drill"
+	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/koch"
 )
 
@@ -40,6 +41,9 @@ func TestSaveAndLoadRoundTrip(t *testing.T) {
 	f.Record(listenGroups, koch.LCWO).Course.Level = 3
 	f.Record(listenWords, koch.LCWO).Course.Recent = []bool{true}
 	f.Record(send, koch.LCWO).StraightDit = 98 * time.Millisecond
+	rhythm := keyer.Textbook()
+	rhythm.Between[1] = keyer.Spread{Mean: 1.9, Var: 0.04, N: 12}
+	f.Record(send, koch.LCWO).Rhythms = map[keyer.Kind]keyer.Rhythm{keyer.Straight: rhythm}
 
 	require.NoError(t, Save(path, f))
 	loaded, err := Load(path)
@@ -104,6 +108,7 @@ func TestLoadRejectsBadFiles(t *testing.T) {
 		"null record":      `{"version": 1, "modes": {"listen": null}}`,
 		"bad level":        `{"version": 1, "modes": {"listen": {"course": {"order": "KMU", "level": 9}}}}`,
 		"bad order":        `{"version": 1, "modes": {"listen": {"course": {"order": "K#", "level": 2}}}}`,
+		"bad rhythm":       `{"version": 1, "modes": {"send": {"course": {"order": "KMU", "level": 2}, "rhythms": {"straight": {"dah": 0}}}}}`,
 		"unknown mode":     `{"version": 1, "modes": {"copy": {"course": {"order": "KMU", "level": 2}}}}`,
 		"unknown material": `{"version": 1, "modes": {"listen:poetry": {"course": {"order": "KMU", "level": 2}}}}`,
 		"characters key":   `{"version": 1, "modes": {"listen:characters": {"course": {"order": "KMU", "level": 2}}}}`,

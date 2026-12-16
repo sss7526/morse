@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/koch"
 )
 
@@ -359,6 +360,20 @@ func TestRecordValidate(t *testing.T) {
 	r = NewRecord(koch.LCWO)
 	r.StraightDit = -time.Millisecond
 	require.Error(t, r.Validate())
+}
+
+func TestRecordValidateRhythms(t *testing.T) {
+	r := NewRecord(koch.LCWO)
+	r.Rhythms = map[keyer.Kind]keyer.Rhythm{keyer.Straight: keyer.Textbook(), keyer.IambicB: keyer.Textbook()}
+	require.NoError(t, r.Validate())
+
+	r.Rhythms["bugkey"] = keyer.Textbook()
+	require.Error(t, r.Validate(), "a rhythm for no keyer")
+
+	bad := keyer.Textbook()
+	bad.Dah = 0.5
+	r.Rhythms = map[keyer.Kind]keyer.Rhythm{keyer.Straight: bad}
+	assert.Error(t, r.Validate())
 }
 
 func TestPercentAndLabel(t *testing.T) {

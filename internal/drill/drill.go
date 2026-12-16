@@ -12,6 +12,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/sss7526/morse/internal/code"
+	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/koch"
 )
 
@@ -60,6 +61,8 @@ type Record struct {
 	// StraightDit is the learner's dit length on a straight key, as the send
 	// drill's decoder last estimated it. Zero means no estimate yet.
 	StraightDit time.Duration `json:"straight_dit,omitempty"`
+	// Rhythms holds the rhythm the send drill learned for each keyer.
+	Rhythms map[keyer.Kind]keyer.Rhythm `json:"rhythms,omitempty"`
 }
 
 // NewRecord starts a record for a course in order.
@@ -67,14 +70,23 @@ func NewRecord(order string) *Record {
 	return &Record{Course: koch.NewProgress(order), Stats: map[string]*CharStats{}}
 }
 
-// Validate checks the course, that every stats key is a character, and that
-// the straight key dit is not negative.
+// Validate checks the course, that every stats key is a character, that the
+// straight key dit is not negative, and that every rhythm belongs to a keyer
+// and is valid.
 func (r *Record) Validate() error {
 	if err := r.Course.Validate(); err != nil {
 		return err
 	}
 	if r.StraightDit < 0 {
 		return fmt.Errorf("drill: straight key dit %v is negative", r.StraightDit)
+	}
+	for kind, rhythm := range r.Rhythms {
+		if _, err := keyer.ParseKind(string(kind)); err != nil {
+			return fmt.Errorf("drill: rhythm: %w", err)
+		}
+		if err := rhythm.Validate(); err != nil {
+			return fmt.Errorf("drill: %s rhythm: %w", kind, err)
+		}
 	}
 	for key, stats := range r.Stats {
 		if utf8.RuneCountInString(key) != 1 || stats == nil {

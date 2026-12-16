@@ -412,3 +412,68 @@ func TestWordSummaryCountsWords(t *testing.T) {
 	}
 	assert.Equal(t, 8, letters, "one row entry per sent letter")
 }
+
+var sendWords = Course{Kind: Send, Material: Words}
+
+func TestKeyedText(t *testing.T) {
+	assert.Equal(t, []rune{'M', 'A', Unreadable, '/'}, KeyedText([]string{"--", ".-", "........", "-..-."}))
+	assert.Empty(t, KeyedText(nil))
+}
+
+func TestAnswerKeyedScoresAWord(t *testing.T) {
+	record := seenWords(8)
+	s := NewSession(sendWords, record, 50, seeded())
+	_, ok := s.AnswerKeyed([]string{"--"})
+	assert.False(t, ok, "no word drawn yet")
+
+	nextGroup(t, s)
+	setGroup(s, "MAKE")
+	g, ok := s.AnswerKeyed([]string{"--", ".-", "-.-", "."})
+
+	require.True(t, ok)
+	assert.True(t, g.Full())
+	assert.Equal(t, []bool{true}, record.Course.Recent, "the word is one answer")
+	_, ok = s.AnswerKeyed([]string{"--"})
+	assert.False(t, ok, "the word was already answered")
+}
+
+func TestAnswerKeyedUnreadablePattern(t *testing.T) {
+	record := seenWords(8)
+	s := NewSession(sendWords, record, 50, seeded())
+	setGroup(s, "MAKE")
+
+	g, ok := s.AnswerKeyed([]string{"--", "........", "-.-", "."})
+
+	require.True(t, ok)
+	assert.False(t, g.Full())
+	assert.Equal(t, "MM A� KK EE", columns(g.Pairs), "the unreadable pattern lines up with A")
+	assert.False(t, g.Results[1].Correct)
+	assert.Empty(t, g.Results[1].Answer.Text)
+	assert.Equal(t, []bool{true, false}, record.Stats["A"].Results)
+}
+
+func TestAnswerKeyedTakesAnyLength(t *testing.T) {
+	s := NewSession(sendWords, seenWords(8), 50, seeded())
+	setGroup(s, "MAKE")
+	keyed := make([]string, MaxTyped+4)
+	for i := range keyed {
+		keyed[i] = "--"
+	}
+
+	g, ok := s.AnswerKeyed(keyed)
+	require.True(t, ok)
+	assert.False(t, g.Full())
+}
+
+func TestAnswerKeyedGroupCountsEachCharacter(t *testing.T) {
+	record := seenRecord(2)
+	s := NewSession(Course{Kind: Send, Material: Groups}, record, 50, seeded())
+	nextGroup(t, s)
+	setGroup(s, "KMKMK")
+
+	g, ok := s.AnswerKeyed([]string{"-.-", "--", "-.-", "-.-", "-.-"})
+
+	require.True(t, ok)
+	assert.Equal(t, 4, g.Correct())
+	assert.Len(t, record.Course.Recent, GroupLength, "each character is one answer")
+}

@@ -1,6 +1,8 @@
 package drill
 
 import (
+	"unicode/utf8"
+
 	"github.com/sss7526/morse/internal/code"
 )
 
@@ -137,6 +139,37 @@ func (s *Session) AnswerItem(typed string) (ItemResult, bool) {
 	if len(answer) > s.MaxTyped() {
 		return ItemResult{}, false
 	}
+	return s.answerRunes(answer), true
+}
+
+// Unreadable stands for a keyed pattern that no character has.
+const Unreadable = utf8.RuneError
+
+// KeyedText returns the character each keyed pattern stands for, or
+// Unreadable.
+func KeyedText(patterns []string) []rune {
+	out := make([]rune, len(patterns))
+	for i, p := range patterns {
+		out[i] = Unreadable
+		if sym, ok := code.Decode(p); ok {
+			out[i] = []rune(sym.Text)[0]
+		}
+	}
+	return out
+}
+
+// AnswerKeyed scores keyed patterns as the answer to the current item, as
+// AnswerItem scores typed text, with no limit on their number. An unreadable
+// pattern counts against the character it lines up with. AnswerKeyed returns
+// false, and changes nothing, when no item awaits an answer.
+func (s *Session) AnswerKeyed(patterns []string) (ItemResult, bool) {
+	if s.item == nil {
+		return ItemResult{}, false
+	}
+	return s.answerRunes(KeyedText(patterns)), true
+}
+
+func (s *Session) answerRunes(answer []rune) ItemResult {
 	sent := make([]rune, len(s.item))
 	for i, sym := range s.item {
 		sent[i] = []rune(sym.Text)[0]
@@ -171,5 +204,5 @@ func (s *Session) AnswerItem(typed string) (ItemResult, bool) {
 		s.fullItems++
 	}
 	s.item = nil
-	return g, true
+	return g
 }
