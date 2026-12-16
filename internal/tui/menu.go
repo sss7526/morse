@@ -109,6 +109,10 @@ func (m *menu) update(msg tea.Msg) (screen, tea.Cmd) {
 	}
 	switch key.String() {
 	case "q", "esc":
+		// A held key arrives here from the screen it closed.
+		if key.IsRepeat {
+			return m, nil
+		}
 		return m, tea.Quit
 	case "up", "k":
 		m.selected = (m.selected + len(menuItems) - 1) % len(menuItems)

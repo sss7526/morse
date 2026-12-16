@@ -94,9 +94,10 @@ func TestCarryCopiesCallsigns(t *testing.T) {
 	h, saves := openSettings(t, nil)
 	h.cfg.Settings.WPM = 30 // as -wpm 30 sets it for one run
 
-	notice := h.cfg.change(func(s *store.Settings) { s.Callsign, s.Contacts = "W1XYZ", []string{"K2ABC"} })
+	notice, applied := h.cfg.change(func(s *store.Settings) { s.Callsign, s.Contacts = "W1XYZ", []string{"K2ABC"} })
 
 	assert.Empty(t, notice)
+	assert.True(t, applied)
 	require.Len(t, *saves, 1)
 	assert.Equal(t, "W1XYZ", (*saves)[0].Callsign)
 	assert.Equal(t, []string{"K2ABC"}, (*saves)[0].Contacts)
@@ -105,6 +106,18 @@ func TestCarryCopiesCallsigns(t *testing.T) {
 
 	h.cfg.Settings.Contacts[0] = "N3DEF"
 	assert.Equal(t, []string{"K2ABC"}, h.cfg.Saved.Contacts, "the saved contacts share no array with those in effect")
+}
+
+func TestChangeAppliesBeforeAToneError(t *testing.T) {
+	h, saves := openSettings(t, nil)
+	h.sound.toneErr = errors.New("device gone")
+
+	notice, applied := h.cfg.change(func(s *store.Settings) { s.Tone = 700 })
+
+	assert.Equal(t, "device gone", notice)
+	assert.True(t, applied)
+	assert.InDelta(t, 700, h.cfg.Settings.Tone, 0)
+	assert.Len(t, *saves, 1)
 }
 
 func TestSettingsToneChangePlaysASample(t *testing.T) {

@@ -2,9 +2,15 @@ package tui
 
 import (
 	"errors"
+	"fmt"
+	"image/color"
+	"strings"
 	"testing"
 
+	"charm.land/bubbles/v2/textarea"
+	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -18,7 +24,7 @@ func openCalls(t *testing.T, s store.Settings) (*harness, *[]store.Settings) {
 	h, saves := openSettings(t, nil)
 	h.cfg.Settings, h.cfg.Saved = s, s
 	h.selectRow("Callsigns")
-	h.press("enter")
+	assert.NotNil(t, h.press("enter"), "the editor focuses its first field")
 	require.IsType(t, &callsScreen{}, h.app.current)
 	return h, saves
 }
@@ -37,19 +43,45 @@ func withCallsigns(own string, contacts ...string) store.Settings {
 }
 
 func TestSettingsOpensTheCallsignEditor(t *testing.T) {
-	h, _ := openSettings(t, nil)
-	h.selectRow("Callsigns")
-	view := h.app.View().Content
-	assert.Contains(t, view, "Callsigns            none")
-	assert.Contains(t, view, "Enter edits your callsign and your contacts'.")
+	for _, key := range []string{"enter", "space"} {
+		h, _ := openSettings(t, nil)
+		h.selectRow("Callsigns")
+		view := h.app.View().Content
+		assert.Contains(t, view, "Callsigns            none")
+		assert.Contains(t, view, "Enter edits your callsign and your contacts'.")
+		assert.Contains(t, view, "up/down select   left/right change   Enter rebind, edit or reset   Esc menu")
 
-	h.press("enter")
+		assert.NotNil(t, h.press(key), key)
 
-	view = h.app.View().Content
-	assert.Contains(t, view, "Your callsign")
-	assert.Contains(t, view, "Contacts, one per line")
-	assert.Contains(t, view, "Tab other field   Esc save and return")
-	assert.True(t, h.calls().own.Focused())
+		view = h.app.View().Content
+		assert.Contains(t, view, "Your callsign")
+		assert.Contains(t, view, "Contacts, one per line")
+		assert.Contains(t, view, "Letters, digits and /. Esc checks and saves both.")
+		assert.Contains(t, view, "Tab other field   Esc save and return")
+		assert.True(t, h.calls().own.Focused(), key)
+	}
+}
+
+func TestCallsEditorFitsTheScreen(t *testing.T) {
+	h, _ := openCalls(t, store.DefaultSettings())
+	h.press("tab")
+	line := "K2ABC N3DEF VE3GHI W1AB K9XYZ12QZZ"
+	h.typeText(line)
+
+	view := ansi.Strip(h.calls().view())
+
+	assert.Len(t, strings.Split(view, "\n"), 20)
+	assert.Contains(t, view, "K9XYZ12QZZ", "the field wraps a long line and loses no character")
+}
+
+func TestCallsEditorFollowsTheBackground(t *testing.T) {
+	h, _ := openCalls(t, store.DefaultSettings())
+
+	h.send(tea.BackgroundColorMsg{Color: color.White})
+
+	c := h.calls()
+	assert.Equal(t, textinput.DefaultStyles(false), c.own.Styles())
+	assert.Equal(t, textarea.DefaultStyles(false), c.contacts.Styles())
 }
 
 func TestCallsignsValue(t *testing.T) {
@@ -101,13 +133,55 @@ func TestCallsEditorTabSwitchesFields(t *testing.T) {
 	h, _ := openCalls(t, store.DefaultSettings())
 	c := h.calls()
 
-	h.press("tab")
+	assert.NotNil(t, h.press("tab"), "the field gaining focus starts its cursor")
+	h.send(tea.KeyReleaseMsg{Code: tea.KeyTab})
+	h.send(held("tab"))
 	assert.False(t, c.own.Focused())
 	assert.True(t, c.contacts.Focused())
 
-	h.send(tea.KeyPressMsg{Code: tea.KeyTab, Mod: tea.ModShift})
+	assert.NotNil(t, h.send(tea.KeyPressMsg{Code: tea.KeyTab, Mod: tea.ModShift}))
 	assert.True(t, c.own.Focused())
 	assert.False(t, c.contacts.Focused())
+}
+
+func TestCallsEditorTakesPastes(t *testing.T) {
+	h, saves := openCalls(t, store.DefaultSettings())
+
+	h.send(tea.PasteMsg{Content: " k2abcdefghijklmn"})
+	h.press("tab")
+	h.send(tea.PasteMsg{Content: "n3def\r\nve3ghi\n"})
+	h.press("esc")
+
+	require.Len(t, *saves, 1)
+	assert.Equal(t, "K2ABCDEFGHIJKLMN", (*saves)[0].Callsign)
+	assert.Equal(t, []string{"N3DEF", "VE3GHI"}, (*saves)[0].Contacts)
+}
+
+func TestCallsEditorTakesAHundredContacts(t *testing.T) {
+	h, saves := openCalls(t, store.DefaultSettings())
+	h.press("tab")
+	for i := range store.MaxContacts {
+		if i > 0 {
+			h.press("enter")
+		}
+		h.typeText(fmt.Sprintf("K%dA", i))
+	}
+
+	h.press("esc")
+
+	require.Len(t, *saves, 1)
+	assert.Len(t, (*saves)[0].Contacts, store.MaxContacts)
+}
+
+func TestCallsEditorHeldEscLeavesOnce(t *testing.T) {
+	h, saves := openCalls(t, store.DefaultSettings())
+	h.press("esc")
+
+	assert.Nil(t, h.send(held("esc")))
+	assert.Nil(t, h.send(held("esc")))
+
+	assert.IsType(t, &settingsScreen{}, h.app.current)
+	assert.Len(t, *saves, 1)
 }
 
 func TestCallsEditorSplitsContacts(t *testing.T) {
@@ -127,6 +201,7 @@ func TestCallsEditorClears(t *testing.T) {
 	for range len("W1XYZ") {
 		h.press("backspace")
 	}
+	h.typeText("   ")
 	h.press("tab")
 	for range len("K2ABC") {
 		h.press("backspace")
@@ -141,10 +216,11 @@ func TestCallsEditorClears(t *testing.T) {
 
 func TestCallsEditorRejects(t *testing.T) {
 	for want, typed := range map[string]struct{ own, contacts string }{
-		"W1/: a / needs a letter or digit on each side": {"w1/", ""},
-		`K2-ABC: "-" is not a letter, a digit or /`:     {"", "k2-abc"},
-		"contact K2ABC appears twice":                   {"", "k2abc K2ABC"},
-		"contact W1XYZ is your own callsign":            {"w1xyz", "w1xyz"},
+		"W1/: a / needs a letter or digit on each side":       {"w1/", ""},
+		"K2ABCDEFGHIJKLMNO has 17 characters, at most 16 fit": {"k2abcdefghijklmno", ""},
+		`K2-ABC: "-" is not a letter, a digit or /`:           {"", "k2-abc"},
+		"contact K2ABC appears twice":                         {"", "k2abc K2ABC"},
+		"contact W1XYZ is your own callsign":                  {"w1xyz", "w1xyz"},
 	} {
 		h, saves := openCalls(t, store.DefaultSettings())
 		h.typeText(typed.own)
@@ -161,14 +237,6 @@ func TestCallsEditorRejects(t *testing.T) {
 	}
 }
 
-func TestCallsEditorLimitsYourCallsign(t *testing.T) {
-	h, _ := openCalls(t, store.DefaultSettings())
-
-	h.typeText("K2ABCDEFGHIJKLMNO")
-
-	assert.Equal(t, "K2ABCDEFGHIJKLMN", h.calls().own.Value())
-}
-
 func TestCallsEditorSaveError(t *testing.T) {
 	h, _ := openCalls(t, store.DefaultSettings())
 	h.cfg.SaveSettings = func(store.Settings) error { return errors.New("disk full") }
@@ -176,6 +244,7 @@ func TestCallsEditorSaveError(t *testing.T) {
 	h.typeText("w1xyz")
 	h.press("esc")
 
-	assert.Equal(t, "settings not saved: disk full", h.calls().notice)
+	assert.IsType(t, &settingsScreen{}, h.app.current, "a failed save still leaves the editor")
 	assert.Contains(t, h.app.View().Content, "settings not saved: disk full")
+	assert.Equal(t, "W1XYZ", h.cfg.Settings.Callsign, "the callsign takes effect for this run")
 }

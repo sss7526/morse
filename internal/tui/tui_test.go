@@ -26,16 +26,17 @@ type play struct {
 }
 
 type fakeSound struct {
-	plays []play
-	stops int
-	keys  []bool // SetKey calls in order
-	keyer audio.Keyer
-	tones [][2]float64
+	plays   []play
+	stops   int
+	keys    []bool // SetKey calls in order
+	keyer   audio.Keyer
+	tones   [][2]float64
+	toneErr error
 }
 
 func (f *fakeSound) SetTone(frequency, volume float64) error {
 	f.tones = append(f.tones, [2]float64{frequency, volume})
-	return nil
+	return f.toneErr
 }
 
 func (f *fakeSound) SetKey(down bool) { f.keys = append(f.keys, down) }
@@ -159,6 +160,13 @@ func keyMsg(key string) tea.KeyPressMsg {
 	}
 	r := []rune(key)[0]
 	return tea.KeyPressMsg{Code: r, Text: key}
+}
+
+// held returns a repeat of a key being held down.
+func held(key string) tea.KeyPressMsg {
+	k := keyMsg(key)
+	k.IsRepeat = true
+	return k
 }
 
 func (h *harness) press(key string) tea.Cmd {
@@ -499,6 +507,16 @@ func TestMenuOpensWordsAtTheirLevel(t *testing.T) {
 	d := h.drill()
 	assert.Equal(t, drill.Words, d.material)
 	assert.Equal(t, koch.Progress{Order: "KMURESNAPTLWIJZFOYVGQHBCDX", Level: 8}, d.session.Course())
+}
+
+func TestMenuIgnoresHeldQuitKeys(t *testing.T) {
+	h := newHarness(t, nil)
+
+	for _, key := range []string{"esc", "q"} {
+		assert.Nil(t, h.send(held(key)), key)
+	}
+
+	assert.IsType(t, &menu{}, h.app.current)
 }
 
 func TestMenuRowWithOneMaterialIgnoresLeftAndRight(t *testing.T) {

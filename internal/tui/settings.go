@@ -213,7 +213,7 @@ func (s *settingsScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 			s.notice = msg
 			return s, nil
 		}
-		s.notice = s.cfg.change(func(st *store.Settings) { *row.bind(st) = name })
+		s.notice, _ = s.cfg.change(func(st *store.Settings) { *row.bind(st) = name })
 		return s, nil
 	case s.confirm:
 		s.confirm = false
@@ -228,6 +228,10 @@ func (s *settingsScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 	s.notice = ""
 	switch key.String() {
 	case "esc", "q":
+		// A held key would carry on through the menu, which quits on it.
+		if key.IsRepeat {
+			return s, nil
+		}
 		return newMenu(s.cfg), nil
 	case "up", "k":
 		s.selected = (s.selected + len(settingRows) - 1) % len(settingRows)
@@ -241,7 +245,7 @@ func (s *settingsScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 			dir = -1
 		}
 		if row.adjust != nil {
-			s.notice = s.cfg.change(func(st *store.Settings) { row.adjust(st, dir) })
+			s.notice, _ = s.cfg.change(func(st *store.Settings) { row.adjust(st, dir) })
 			return s, nil
 		}
 		if n := len(row.scopes()); n > 0 {
@@ -261,23 +265,23 @@ func (s *settingsScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 }
 
 // change applies edit to the settings in effect, carries the settings it
-// changed into the saved ones, and saves them. It returns a notice for the
-// screen, or "" when the change saved. A tone or volume change plays a
-// sample of the new tone.
-func (c *Config) change(edit func(*store.Settings)) string {
+// changed into the saved ones, and saves them. It reports whether the change
+// took effect, with a notice for the screen: why it did not, or what failed
+// after it did, such as the save. A tone or volume change plays a sample of
+// the new tone.
+func (c *Config) change(edit func(*store.Settings)) (notice string, applied bool) {
 	before := c.Settings
 	after := before
 	edit(&after)
 	saved := c.Saved
 	carry(&saved, before, after)
 	if err := after.Validate(); err != nil {
-		return err.Error()
+		return err.Error(), false
 	}
 	if err := saved.Validate(); err != nil {
-		return "the saved settings would be invalid: " + err.Error()
+		return "the saved settings would be invalid: " + err.Error(), false
 	}
 	c.Settings, c.Saved = after, saved
-	var notice string
 	if c.SaveSettings != nil {
 		if err := c.SaveSettings(saved); err != nil {
 			notice = "settings not saved: " + err.Error()
@@ -285,12 +289,12 @@ func (c *Config) change(edit func(*store.Settings)) string {
 	}
 	if c.Sound != nil && (after.Tone != before.Tone || after.Volume != before.Volume) {
 		if err := c.Sound.SetTone(after.Tone, after.Volume); err != nil {
-			return err.Error()
+			return err.Error(), true
 		}
 		c.Sound.Stop()
 		c.Sound.Play(toneSample, 0)
 	}
-	return notice
+	return notice, true
 }
 
 // bindingConflict explains why name cannot be row's binding, or returns ""

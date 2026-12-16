@@ -92,7 +92,9 @@ settings screen opens it with Enter. One field holds the own callsign; the
 other holds the contacts, one per line, with spaces and commas also
 separating them. Tab moves between the fields. Esc checks both, saves them
 and returns to the settings screen; a callsign that fails the rules keeps
-the editor open with the error. No flag or subcommand sets the callsigns.
+the editor open with the error. A failed write of the file leaves the
+editor too, with the error on the settings screen, and the callsigns take
+effect for the run. No flag or subcommand sets the callsigns.
 
 **D12. The fields are Charm's `textinput` and `textarea`** from
 `charm.land/bubbles/v2`, the component library for Bubble Tea. They bring
@@ -273,23 +275,28 @@ callsign and their contacts', checks them, and saves them to
    func newCalls(cfg *Config) *callsScreen
    ```
 
-   `newCalls` fills `own` with `Settings.Callsign`, its `CharLimit` set to
-   `content.MaxCallsign`, and `contacts` with `Settings.Contacts` joined by
-   newlines, ten lines tall, its `MaxHeight` set to `store.MaxContacts`. It
-   focuses `own`, and `init` returns the focus command. Every other field
-   keeps the components' defaults.
+   `newCalls` fills `own` with `Settings.Callsign`, and `contacts` with
+   `Settings.Contacts` joined by newlines, ten lines tall, its `MaxHeight`
+   set to `store.MaxContacts`. `own` takes no `CharLimit`: the limit would
+   cut a pasted callsign short without a word, and `ParseCallsign` reports
+   the length. `SetWidth(40)` follows `MaxHeight`, since it sizes the line
+   numbers from it. `init` focuses `own` and asks for the terminal's
+   background color (`tea.RequestBackgroundColor`); the reply sets both
+   fields' light or dark default styles. Every other field keeps the
+   components' defaults.
 
 3. `update`:
-   - Tab blurs the focused field, focuses the other and returns its focus
-     command.
+   - Tab or Shift+Tab blurs the focused field, focuses the other and returns
+     its focus command. A held Tab or Esc acts once.
    - Esc saves. The own callsign, trimmed, goes through
      `content.ParseCallsign` unless empty. The contacts split with
      `strings.FieldsFunc` on spaces, newlines and commas, and each goes
      through `ParseCallsign`. The first error becomes the notice and the
-     editor stays. Otherwise `Config.change` sets both fields; a notice
-     from it, such as `contact K2ABC appears twice`, keeps the editor open,
-     and success returns the settings screen with the Callsigns row
-     selected.
+     editor stays. Otherwise `Config.change` sets both fields. When the
+     change does not take effect, its notice, such as `contact K2ABC
+     appears twice`, keeps the editor open. When it does, the settings
+     screen opens with the Callsigns row selected and any notice from the
+     save. `Config.change` returns `(notice string, applied bool)` for this.
    - Every other message goes to the focused field's `Update`.
 
 4. The view:
@@ -301,8 +308,8 @@ callsign and their contacts', checks them, and saves them to
    > W1XYZ
 
    Contacts, one per line
-   ┃ K2ABC
-   ┃ N3DEF
+   ┃    1 K2ABC
+   ┃    2 N3DEF
      ... ten lines in all ...
 
    status line
@@ -323,23 +330,36 @@ callsign and their contacts', checks them, and saves them to
    reset   Esc menu`.
 
 6. Tests, `internal/tui/calls_test.go`:
-   - `TestSettingsOpensTheCallsignEditor`, and `TestCallsignsValue` for
-     each form of `callsValue`.
+   - `TestSettingsOpensTheCallsignEditor`, on Enter and on Space, with the
+     row's hint, the help line and the editor's status line, and
+     `TestCallsignsValue` for each form of `callsValue`.
+   - `TestCallsEditorFitsTheScreen`: 20 lines, and a 34-character contacts
+     line wraps whole.
+   - `TestCallsEditorFollowsTheBackground`: a light background gives both
+     fields the light styles.
    - `TestCallsEditorShowsTheSavedCallsigns`: the own callsign in its
      field, the contacts one per line.
    - `TestCallsEditorSaves`: `w1xyz`, Tab, `k2abc`, Enter, `n3def`, Esc
      sets `W1XYZ` and `K2ABC N3DEF` in effect and in the saved file, and
      returns to the settings screen on the Callsigns row.
-   - `TestCallsEditorTabSwitchesFields`: Tab and Shift+Tab move the focus.
+   - `TestCallsEditorTabSwitchesFields`: Tab and Shift+Tab move the focus;
+     a release and a held Tab do not.
+   - `TestCallsEditorTakesPastes`: a pasted 16-character callsign with a
+     space before it, and contacts pasted with CRLF line ends.
+   - `TestCallsEditorTakesAHundredContacts`, one per line.
+   - `TestCallsEditorHeldEscLeavesOnce`: a held Esc leaves the editor and
+     stops on the settings screen; `TestMenuIgnoresHeldQuitKeys`.
    - `TestCallsEditorSplitsContacts`: `k2abc, n3def  ve3ghi` saves three.
-   - `TestCallsEditorClears`: emptied fields save no callsigns.
-   - `TestCallsEditorRejects`: `W1/` shows the `ParseCallsign` error, a
-     duplicate shows `contact K2ABC appears twice`, and the own callsign
-     among the contacts shows `contact W1XYZ is your own callsign`. Each
-     keeps the editor open and leaves the settings alone.
-   - `TestCallsEditorLimitsYourCallsign`: 17 letters typed leave 16.
-   - `TestCallsEditorSaveError`: a failing `SaveSettings` shows `settings
-     not saved: ...`.
+   - `TestCallsEditorClears`: emptied fields, and an own callsign of
+     spaces, save no callsigns.
+   - `TestCallsEditorRejects`: `W1/` and a 17-character callsign show the
+     `ParseCallsign` error, a duplicate shows `contact K2ABC appears twice`,
+     and the own callsign among the contacts shows `contact W1XYZ is your
+     own callsign`. Each keeps the editor open and leaves the settings
+     alone.
+   - `TestCallsEditorSaveError`: a failing `SaveSettings` returns to the
+     settings screen with `settings not saved: ...`, and the callsign takes
+     effect; `TestChangeAppliesBeforeAToneError`.
 7. `make licenses` lists `charm.land/bubbles/v2` and
    `github.com/atotto/clipboard` for every platform.
 

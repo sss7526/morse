@@ -14,8 +14,11 @@ import (
 	"github.com/sss7526/morse/internal/store"
 )
 
-// contactLines is the height of the contacts field.
-const contactLines = 10
+// The contacts field's size in columns and lines.
+const (
+	contactsWidth = 40
+	contactLines  = 10
+)
 
 // callsScreen edits the learner's own callsign and their contacts'
 // callsigns, one contact per line.
@@ -28,21 +31,34 @@ type callsScreen struct {
 
 func newCalls(cfg *Config) *callsScreen {
 	own := textinput.New()
-	own.CharLimit = content.MaxCallsign
 	own.SetValue(cfg.Settings.Callsign)
 	contacts := textarea.New()
 	contacts.MaxHeight = store.MaxContacts
+	// SetWidth sizes the line numbers from MaxHeight, so it comes after it.
+	contacts.SetWidth(contactsWidth)
 	contacts.SetHeight(contactLines)
 	contacts.SetValue(strings.Join(cfg.Settings.Contacts, "\n"))
 	return &callsScreen{cfg: cfg, own: own, contacts: contacts}
 }
 
-func (c *callsScreen) init() tea.Cmd { return c.own.Focus() }
+// init focuses the callsign field and asks the terminal for its background
+// color, which picks the fields' light or dark styles.
+func (c *callsScreen) init() tea.Cmd {
+	return tea.Batch(c.own.Focus(), tea.RequestBackgroundColor)
+}
 
 func (c *callsScreen) update(msg tea.Msg) (screen, tea.Cmd) {
-	if key, ok := msg.(tea.KeyPressMsg); ok {
-		switch key.String() {
+	switch msg := msg.(type) {
+	case tea.BackgroundColorMsg:
+		c.own.SetStyles(textinput.DefaultStyles(msg.IsDark()))
+		c.contacts.SetStyles(textarea.DefaultStyles(msg.IsDark()))
+		return c, nil
+	case tea.KeyPressMsg:
+		switch msg.String() {
 		case "tab", "shift+tab":
+			if msg.IsRepeat {
+				return c, nil
+			}
 			if c.own.Focused() {
 				c.own.Blur()
 				return c, c.contacts.Focus()
@@ -50,6 +66,9 @@ func (c *callsScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 			c.contacts.Blur()
 			return c, c.own.Focus()
 		case "esc":
+			if msg.IsRepeat {
+				return c, nil
+			}
 			return c.save()
 		}
 	}
@@ -63,7 +82,7 @@ func (c *callsScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 }
 
 // save checks both fields and saves them, returning to the settings screen,
-// or shows why it cannot.
+// or shows why they cannot take effect.
 func (c *callsScreen) save() (screen, tea.Cmd) {
 	var own string
 	if strings.TrimSpace(c.own.Value()) != "" {
@@ -83,11 +102,14 @@ func (c *callsScreen) save() (screen, tea.Cmd) {
 		}
 		contacts = append(contacts, call)
 	}
-	if c.notice = c.cfg.change(func(s *store.Settings) { s.Callsign, s.Contacts = own, contacts }); c.notice != "" {
+	notice, applied := c.cfg.change(func(s *store.Settings) { s.Callsign, s.Contacts = own, contacts })
+	if !applied {
+		c.notice = notice
 		return c, nil
 	}
 	s := newSettings(c.cfg)
 	s.selected = slices.IndexFunc(settingRows, func(r settingRow) bool { return r.open != nil })
+	s.notice = notice
 	return s, nil
 }
 

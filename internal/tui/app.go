@@ -1,5 +1,5 @@
 // Package tui is the terminal frontend: a mode menu, the drill screen, a
-// results screen and a settings screen.
+// results screen, a settings screen and its callsign editor.
 package tui
 
 import (
