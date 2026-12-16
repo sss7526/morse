@@ -93,7 +93,8 @@ func newDrill(cfg *Config, present presentation, material drill.Material) (*dril
 		d.session.Know(cfg.Progress.Find(drill.Course{Kind: present.kind(), Material: drill.Characters}))
 	}
 	if present == presentSend {
-		if d.keys, err = newKeyState(cfg.keyer(), durations, record); err != nil {
+		keying := cfg.Progress.Record(drill.Course{Kind: drill.Send, Material: drill.Characters}, koch.LCWO)
+		if d.keys, err = newKeyState(cfg.keyer(), durations, keying); err != nil {
 			return nil, err
 		}
 	}

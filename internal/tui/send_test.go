@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"math"
 	"strings"
 	"testing"
 	"time"
@@ -43,7 +44,7 @@ func sendDrill(t *testing.T, kind keyer.Kind, releases bool) (*harness, *drillSc
 }
 
 // keyStraight keys pattern on the straight key at 20 WPM with exact timing,
-// then lets the character gap pass and delivers the flush.
+// then lets the decoder's end of character pass and delivers the flush.
 func (h *harness) keyStraight(pattern string) {
 	h.t.Helper()
 	h.keyStraightAt(pattern, 60*ms)
@@ -64,7 +65,9 @@ func (h *harness) keyStraightAt(pattern string, dit time.Duration) {
 		h.now = h.now.Add(length)
 		h.release("space")
 	}
-	h.now = h.now.Add((sendCharGap + 1) * dit)
+	end, ok := h.drill().keys.decoder.Deadline()
+	require.True(h.t, ok)
+	h.now = end
 	h.send(flushMsg{h.drill().token})
 }
 
@@ -119,19 +122,68 @@ func TestSendPatternWithNoCharacter(t *testing.T) {
 	assert.Contains(t, h.view(), "you sent ........, no character")
 }
 
-func TestSendCharacterEndsOnlyAfterTheGap(t *testing.T) {
+func TestSendCharactersStartFromTextbook(t *testing.T) {
 	h, d := sendDrill(t, keyer.Straight, true)
 	h.press("space")
 	h.now = h.now.Add(180 * ms)
 	h.release("space")
-	h.now = h.now.Add(170 * ms)
+	gap := time.Duration(keyer.Textbook().CharEnd(keyer.Dah) * float64(60*ms))
+	h.now = h.now.Add(gap - ms)
 	h.send(flushMsg{d.token})
-	assert.Equal(t, phasePrompt, d.phase, "170 ms is under three dits")
+	assert.Equal(t, phasePrompt, d.phase, "under the textbook rhythm's end of a character")
 
-	h.now = h.now.Add(10 * ms)
+	h.now = h.now.Add(ms)
 	h.send(flushMsg{d.token})
 	assert.Equal(t, phaseFeedback, d.phase)
 	assert.Equal(t, "-", d.keys.char.Pattern)
+}
+
+func TestSendCharactersEndAtTheLearnedGap(t *testing.T) {
+	progress := seen(2, drill.Send)
+	rhythm := keyer.Textbook()
+	rhythm.Inside[1].Mean = math.Log(4) - 3*math.Sqrt(rhythm.Inside[1].Var)
+	require.InDelta(t, 4, rhythm.CharEnd(keyer.Dah), 1e-9)
+	progress.Modes["send"].Rhythms = map[keyer.Kind]keyer.Rhythm{keyer.Straight: rhythm}
+	h := newHarness(t, progress)
+	h.cfg.Settings.Keyer = keyer.Straight
+	h.press("s")
+	h.advance()
+	d := h.drill()
+	require.Equal(t, phasePrompt, d.phase)
+
+	h.press("space")
+	h.now = h.now.Add(180 * ms)
+	h.release("space")
+	h.now = h.now.Add(210 * ms)
+	h.send(flushMsg{d.token})
+	assert.Equal(t, phasePrompt, d.phase, "3.5 dits after a dah keeps the character open")
+
+	h.now = h.now.Add(30 * ms)
+	h.send(flushMsg{d.token})
+	assert.Equal(t, phaseFeedback, d.phase)
+}
+
+func TestSendCharactersLearnTheRhythm(t *testing.T) {
+	h, d := sendDrill(t, keyer.Straight, true)
+	pattern := d.prompt.Symbol.Pattern
+	h.keyStraight(pattern)
+	require.True(t, d.result.Correct)
+
+	rhythm, ok := h.cfg.Progress.Modes["send"].Rhythms[keyer.Straight]
+	require.True(t, ok, "a right answer teaches the straight key's rhythm")
+	learned := rhythm.Inside[0].N + rhythm.Inside[1].N
+	assert.Equal(t, len(pattern)-1, learned, "one gap inside the character per pair of marks")
+	assert.Zero(t, rhythm.Between[0].N+rhythm.Between[1].N)
+	assert.Equal(t, 1, h.saves)
+
+	h, d = sendDrill(t, keyer.Straight, true)
+	wrong := "--"
+	if d.prompt.Symbol.Pattern == "--" {
+		wrong = "-.-"
+	}
+	h.keyStraight(wrong)
+	require.False(t, d.result.Correct)
+	assert.NotContains(t, h.cfg.Progress.Modes["send"].Rhythms, keyer.Straight, "a wrong answer teaches nothing")
 }
 
 func TestSendPressAfterTheGapEndsTheCharacter(t *testing.T) {
@@ -240,11 +292,12 @@ func TestSendTapPaddle(t *testing.T) {
 	assert.Equal(t, d.prompt.Symbol.Pattern, got)
 	assert.Equal(t, phasePrompt, d.phase)
 
-	h.now = h.now.Add(110 * ms)
+	gap := time.Duration(keyer.Textbook().CharEnd(keyer.Dit) * float64(60*ms))
+	h.now = h.now.Add(gap - 60*ms - ms)
 	h.send(flushMsg{d.token})
-	assert.Equal(t, phasePrompt, d.phase, "the last element's space and 110 ms are under three dits")
+	assert.Equal(t, phasePrompt, d.phase, "the last element's space and the rest of the end of a character")
 
-	h.now = h.now.Add(10 * ms)
+	h.now = h.now.Add(ms)
 	h.send(flushMsg{d.token})
 	require.Equal(t, phaseFeedback, d.phase)
 	assert.True(t, d.result.Correct)

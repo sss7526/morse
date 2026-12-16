@@ -26,8 +26,9 @@ type (
 )
 
 // keyState is the send drill's keying: the keyer, the decoder reading it,
-// the keys held down, and the course record that keeps the straight key's
-// dit length between sessions.
+// the keys held down, the keyer's learned rhythm, and the Send character
+// record that keeps the straight key's dit and each keyer's rhythm between
+// sessions.
 type keyState struct {
 	kind    keyer.Kind
 	paddle  keyer.Paddle // nil for a straight key
@@ -38,25 +39,26 @@ type keyState struct {
 	down   map[string]bool
 	first  time.Time // the current prompt's first key press
 	char   keyer.Char
+	rhythm keyer.Rhythm
 	record *drill.Record
 }
 
-// sendCharGap is the silence, in dits, that ends a character in the send
-// drill: a full character gap. The drill asks for one character at a time,
-// so waiting a dit longer than keyer.CharGap delays the feedback by that dit
-// and keeps a learner's uneven gaps inside a character from splitting it.
-const sendCharGap = 3
-
 // newKeyState starts a straight key's decoder from the dit length record
-// saved from earlier sessions, or from the set speed when it has none.
+// saved from earlier sessions, or from the set speed when it has none. The
+// decoder ends characters where the keyer's rhythm in record ends them, or
+// the textbook rhythm when record has none for the keyer.
 func newKeyState(kind keyer.Kind, d timing.Durations, record *drill.Record) (*keyState, error) {
-	ks := &keyState{kind: kind, down: map[string]bool{}, record: record}
+	ks := &keyState{kind: kind, down: map[string]bool{}, record: record, rhythm: keyer.Textbook()}
+	if r, ok := record.Rhythms[kind]; ok {
+		ks.rhythm = r
+	}
 	if ks.kind == keyer.Straight {
 		dit := d.Dit
 		if record.StraightDit > 0 {
 			dit = record.StraightDit
 		}
-		ks.decoder = keyer.NewDecoder(dit, sendCharGap, true)
+		ks.decoder = keyer.NewDecoder(dit, keyer.CharGap, true)
+		ks.setCharGaps()
 		return ks, nil
 	}
 	paddle, err := keyer.NewPaddle(ks.kind, d)
@@ -64,8 +66,26 @@ func newKeyState(kind keyer.Kind, d timing.Durations, record *drill.Record) (*ke
 		return nil, err
 	}
 	ks.paddle = paddle
-	ks.decoder = keyer.NewDecoder(d.Dit, sendCharGap, false)
+	ks.decoder = keyer.NewDecoder(d.Dit, keyer.CharGap, false)
+	ks.setCharGaps()
 	return ks, nil
+}
+
+func (ks *keyState) setCharGaps() {
+	ks.decoder.SetCharGaps(ks.rhythm.CharEnd(keyer.Dit), ks.rhythm.CharEnd(keyer.Dah))
+}
+
+// learn teaches the rhythm from marks keyed for target, and keeps it on the
+// record when it learned.
+func (ks *keyState) learn(k keyer.Keyed, target []string) bool {
+	if !ks.rhythm.Learn(k, target) {
+		return false
+	}
+	if ks.record.Rhythms == nil {
+		ks.record.Rhythms = map[keyer.Kind]keyer.Rhythm{}
+	}
+	ks.record.Rhythms[ks.kind] = ks.rhythm
+	return true
 }
 
 // waitElement delivers the paddle's next element, and nothing once the
@@ -198,6 +218,9 @@ func (d *drillScreen) keyed(c keyer.Char) (screen, tea.Cmd) {
 		return d, nil
 	}
 	ks.char = c
+	if ks.learn(keyer.Read(c.Marks, c.Dit, ks.rhythm), []string{res.Prompt.Pattern}) {
+		ks.setCharGaps()
+	}
 	if ks.paddle != nil {
 		ks.paddle.Reset()
 	} else {

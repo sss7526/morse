@@ -72,19 +72,27 @@ func (c Char) mean(e Element) time.Duration {
 // after a silence of a set number of dits. An adaptive decoder moves the
 // estimate toward each mark it reads, so it follows the keyer's speed.
 type Decoder struct {
-	dit     time.Duration
-	charGap float64
-	adapt   bool
-	down    bool
-	downAt  time.Time
-	lastUp  time.Time
-	marks   []Mark
+	dit time.Duration
+	// charGaps holds the silence, in dits, that ends a character after a
+	// dit and after a dah.
+	charGaps [2]float64
+	adapt    bool
+	down     bool
+	downAt   time.Time
+	lastUp   time.Time
+	marks    []Mark
 }
 
 // NewDecoder returns a decoder that starts from dit and ends a character
 // after a silence of charGap dits.
 func NewDecoder(dit time.Duration, charGap float64, adapt bool) *Decoder {
-	return &Decoder{dit: min(max(dit, minDit), maxDit), charGap: charGap, adapt: adapt}
+	return &Decoder{dit: min(max(dit, minDit), maxDit), charGaps: [2]float64{charGap, charGap}, adapt: adapt}
+}
+
+// SetCharGaps sets the silence, in dits, that ends a character after a dit
+// and after a dah.
+func (d *Decoder) SetCharGaps(afterDit, afterDah float64) {
+	d.charGaps = [2]float64{afterDit, afterDah}
 }
 
 // Dit returns the current dit estimate.
@@ -130,7 +138,8 @@ func (d *Decoder) Deadline() (time.Time, bool) {
 	if d.down || len(d.marks) == 0 {
 		return time.Time{}, false
 	}
-	return d.lastUp.Add(time.Duration(d.charGap * float64(d.dit))), true
+	gap := d.charGaps[d.marks[len(d.marks)-1].Element.index()]
+	return d.lastUp.Add(time.Duration(gap * float64(d.dit))), true
 }
 
 // Flush returns the current character once now reaches its deadline.

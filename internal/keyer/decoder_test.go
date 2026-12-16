@@ -163,6 +163,22 @@ func TestDecoderEndsCharactersAtItsGap(t *testing.T) {
 	assert.Equal(t, t0.Add(240*ms), end)
 }
 
+func TestDecoderCharGapsByElement(t *testing.T) {
+	d := NewDecoder(60*time.Millisecond, CharGap, false)
+	d.SetCharGaps(2, 4)
+	d.Down(t0)
+	d.Up(t0.Add(60 * ms))
+	end, ok := d.Deadline()
+	require.True(t, ok)
+	assert.Equal(t, t0.Add(180*ms), end, "two dits after a dit")
+
+	d.Down(t0.Add(120 * ms))
+	d.Up(t0.Add(300 * ms))
+	end, ok = d.Deadline()
+	require.True(t, ok)
+	assert.Equal(t, t0.Add(540*ms), end, "four dits after a dah")
+}
+
 func TestDecoderReadsFromTheLearnersDit(t *testing.T) {
 	// A learner keys K and M with 100 ms dits, then R with a 135 ms first
 	// dit. Started from 20 WPM, a decoder reads that dit as a dah. Started
