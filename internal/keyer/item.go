@@ -36,9 +36,6 @@ func (r *ItemReader) Add(m Mark) { r.marks = append(r.marks, m) }
 // Marks returns the finished marks, leaving out a mark still held.
 func (r *ItemReader) Marks() []Mark { return r.marks }
 
-// Held reports whether the key is down.
-func (r *ItemReader) Held() bool { return r.down }
-
 // Reset forgets the item.
 func (r *ItemReader) Reset() {
 	r.down = false

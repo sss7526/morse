@@ -94,7 +94,7 @@ func newDrill(cfg *Config, present presentation, material drill.Material) (*dril
 	}
 	if present == presentSend {
 		keying := cfg.Progress.Record(drill.Course{Kind: drill.Send, Material: drill.Characters}, koch.LCWO)
-		if d.keys, err = newKeyState(cfg.keyer(), durations, keying); err != nil {
+		if d.keys, err = newKeyState(cfg.keyer(), durations, keying, material.Sequence()); err != nil {
 			return nil, err
 		}
 	}
@@ -157,6 +157,10 @@ func (d *drillScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 		if d.keys != nil {
 			return d.flush(msg)
 		}
+	case itemCheckMsg:
+		if d.keys != nil && d.keys.reader != nil {
+			return d.itemCheck(msg)
+		}
 	}
 	return d, nil
 }
@@ -190,6 +194,9 @@ func (d *drillScreen) key(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 		}
 	}
 	if d.keys != nil {
+		if d.keys.reader != nil && msg.String() == "enter" {
+			return d.enterItem()
+		}
 		return d.keyDown(msg)
 	}
 	if d.material.Sequence() {
@@ -388,14 +395,17 @@ func (d *drillScreen) panel() string {
 		return strings.Join(lines, "\n")
 	case phaseFeedback:
 		switch {
-		case d.present == presentSend:
-			return d.sendPanel()
 		case d.material.Sequence():
 			return d.itemPanel()
+		case d.present == presentSend:
+			return d.sendPanel()
 		}
 		return d.feedbackPanel()
 	}
 	if d.material.Sequence() {
+		if d.keys != nil {
+			return d.keyingPanel()
+		}
 		return d.typingPanel()
 	}
 	switch d.present {
@@ -457,6 +467,9 @@ func (d *drillScreen) help() string {
 		return "Enter resume   Esc end session"
 	case phasePrompt:
 		if d.material.Sequence() {
+			if d.keys != nil {
+				return d.keyHelp() + "   Enter done   Esc pause"
+			}
 			return "Enter submit   Backspace delete   Tab replay   Esc pause"
 		}
 		switch d.present {

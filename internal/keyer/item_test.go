@@ -150,12 +150,10 @@ func TestItemReader(t *testing.T) {
 	r.Down(t0)
 	r.Up(t0.Add(60 * ms))
 	r.Down(t0.Add(120 * ms))
-	assert.True(t, r.Held())
 	assert.Equal(t, []Mark{{Start: t0, Length: 60 * ms}}, r.Marks(), "a held mark is left out")
 
 	r.Up(t0.Add(300 * ms))
 	r.Add(Mark{Element: Dit, Start: t0.Add(400 * ms), Length: 60 * ms})
-	assert.False(t, r.Held())
 	assert.Equal(t, []Mark{
 		{Start: t0, Length: 60 * ms},
 		{Start: t0.Add(120 * ms), Length: 180 * ms},
@@ -165,5 +163,6 @@ func TestItemReader(t *testing.T) {
 	r.Down(t0.Add(500 * ms))
 	r.Reset()
 	assert.Empty(t, r.Marks())
-	assert.False(t, r.Held())
+	r.Up(t0.Add(560 * ms))
+	assert.Empty(t, r.Marks(), "Reset forgets the mark held")
 }

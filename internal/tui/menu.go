@@ -71,7 +71,11 @@ var menuItems = []menuItem{
 	}},
 	{"r", presentPattern, "Read", []materialChoice{{drill.Characters, "see a character's pattern, press its key"}}},
 	{"f", presentFlash, "Flash", []materialChoice{{drill.Characters, "watch a lamp key a character, press its key"}}},
-	{"s", presentSend, "Send", []materialChoice{{drill.Characters, "see a character, key it"}}},
+	{"s", presentSend, "Send", []materialChoice{
+		{drill.Characters, "see a character, key it"},
+		{drill.Groups, "see five characters, key them"},
+		{drill.Words, "see a word, key it"},
+	}},
 }
 
 // title names a drill: its skill, and its material when that is not

@@ -47,9 +47,9 @@ func (r *results) view() string {
 	}
 	switch {
 	case r.material.Whole():
-		rows[2] = fmt.Sprintf("%s, %d copied right (%s)", plural(s.Answers, r.material.Noun()), s.Correct, drill.Percent(s.Correct, s.Answers))
+		rows[2] = fmt.Sprintf("%s, %d %s right (%s)", plural(s.Answers, r.material.Noun()), s.Correct, answered(r.present), drill.Percent(s.Correct, s.Answers))
 	case s.Items > 0:
-		rows = append(rows, fmt.Sprintf("%s, %d copied without an error", plural(s.Items, "group"), s.FullItems))
+		rows = append(rows, fmt.Sprintf("%s, %d %s without an error", plural(s.Items, "group"), s.FullItems, answered(r.present)))
 	case s.Correct > 0:
 		rows = append(rows, fmt.Sprintf("mean response %.2f s %s", s.MeanResponse.Seconds(), responseFrom(r.present)))
 	}

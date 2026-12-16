@@ -681,7 +681,6 @@ Files: `internal/keyer/rhythm.go`, `internal/keyer/item.go`, and tests in
    func (r *ItemReader) Add(m Mark)
    // Marks returns the finished marks, leaving out a mark still held.
    func (r *ItemReader) Marks() []Mark
-   func (r *ItemReader) Held() bool
    func (r *ItemReader) Reset()
 
    // Keyed is an item read into characters.
@@ -808,7 +807,7 @@ Files: `internal/keyer/rhythm.go`, `internal/keyer/item.go`, and tests in
    `keyDown`, `keyUp`, `element` and `resetKeys` branch on `reader`.
 3. Keying: a straight key's press and release go to `reader.Down` and
    `reader.Up`; a paddle element goes to `reader.Add(keyer.Mark{Element:
-   e, Start: now, Length: mark})`. After each, `checkAt` schedules
+   e, Start: now, Length: mark})`. After each, `checkItem` schedules
    `itemCheckMsg{token, n}` at `keyer.Read(...).Done(rhythm)`, with n the
    marks read.
 4. `itemCheckMsg`: when its token is current, the phase is the prompt, no
@@ -821,8 +820,8 @@ Files: `internal/keyer/rhythm.go`, `internal/keyer/item.go`, and tests in
    binding holds it.
 6. Submitting: `AnswerKeyed(k.Patterns())`, then `rhythm.Learn(k, the
    item's patterns)`. When it learns, the drill stores the rhythm in
-   `record.Rhythms[kind]`, and for the straight key sets
-   `record.StraightDit` to `keyer.Follow(record.StraightDit, k.Dit)`. Then
+   `record.Rhythms[kind]`, and for the straight key sets `dit` to
+   `keyer.Follow(dit, k.Dit)` and stores it in `record.StraightDit`. Then
    it saves. A miss plays the item after `compareGap`; a full item holds
    `sendHold`.
 7. Prompt panel: the item spaced out, under it the marks so far as dots and
@@ -830,33 +829,48 @@ Files: `internal/keyer/rhythm.go`, `internal/keyer/item.go`, and tests in
    word shown` or `key the group shown`.
 8. Feedback panel: `itemPanel` with a `keyed` row in place of `typed`, `#`
    for `Unreadable`, and the verdict `keyed right` or `missed` for Words,
-   `N of 5 right` for Groups. The straight key adds a timing line, such
-   as `11 WPM   dah/dit 3.1   inside 1.2   between 6.7 dits`, leaving out
-   a part the item lacks. In `panel`'s feedback phase the Sequence branch comes before
-   the Send branch, so `sendPanel` stays the Send characters panel.
+   `N of 5 right` for Groups. The straight key adds two timing lines in
+   the layout of the character panel's, such as `11 WPM   dah/dit 3.1`
+   over `inside 1.2   between 6.7 dits`, leaving out a part the item
+   lacks. In `panel`'s feedback phase the Sequence branch comes before the
+   Send branch, so `sendPanel` stays the Send characters panel.
 9. Results: Send reads `keyed` where Listen reads `copied`: `2 words, 1
    keyed right (50%)` and `3 groups, 1 keyed without an error`.
 10. Help reads the key help, then `Enter done   Esc pause`.
 11. `nextItem` resets the keys when the drill has them, as `next` does, and
     `pause` clears the reader through `resetKeys`.
-12. Tests, `internal/tui/send_items_test.go`, with a harness helper
-    `keyMarks(marks []keyer.Mark)` that presses and releases the straight
-    key at each mark's times:
+12. Tests, `internal/tui/send_items_test.go`, with harness helpers
+    `keyItem(text, dit, between)`, which keys text on the straight key at
+    exact timing with `between` dits from one character to the next,
+    `keyPattern(pattern, dit)`, and `endItem`, which moves the clock to
+    `Done` and delivers the check:
     - `TestSendWordsRightEndsOnItsOwn`: a word keyed at textbook timing
       submits once the harness passes `Done`: one true in the send:words
       window and nothing in the send window.
     - `TestSendWordsMissWaitsForEnter`: a wrong word stays open past `Done`;
       Enter submits it, shows `missed`, and plays the word.
+    - `TestSendWordsEnterWithNothingKeyedWaits`.
     - `TestSendWordsEnterLeavesOutAHeldMark`.
     - `TestSendWordsUnreadableShowsHash`.
     - `TestSendWordsLearnTheRhythm`: a right word keyed with 6-dit gaps
       between letters moves `Between` on the `send` record's
       `Rhythms[straight]`; the send:words record holds no rhythm.
+    - `TestSendWordsReadTheLearnedRhythm`: a saved rhythm with wide gaps
+      inside characters reads a word that the textbook rhythm would split.
     - `TestSendGroupsCountEachCharacter`.
-    - `TestSendWordsWithAPaddle`: an iambic paddle keys MAKE.
+    - `TestSendWordsWithAPaddle`: iambic B keys the word drawn, one tap
+      per element, and learns its own rhythm.
+    - `TestSendWordsWithATapPaddleAndNoReleases`: the word ends on its own
+      with no key releases.
     - `TestSendWordsLockBelowLevel8`.
+    - `TestSendWordsPauseClearsTheItem`.
+    - `TestSendWordsKeyingOnCancelsTheCheck` and
+      `TestSendWordsCheckFromBeforeTheLastMarkWaits`: a check scheduled
+      before a key held or a later mark submits nothing.
+    - `TestSendWordsEachItemStartsEmpty`.
     - `TestSendWordsSessionRunsToResults`: `Send · Words session`, `2 words,
       1 keyed right (50%)`.
+    - `TestItemTimingLeavesOutWhatTheItemLacks`.
 
 ### Step 8.2.5: Documentation
 

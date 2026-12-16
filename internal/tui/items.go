@@ -9,6 +9,7 @@ import (
 
 	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/drill"
+	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/timing"
 )
 
@@ -23,6 +24,9 @@ func (d *drillScreen) nextItem() (screen, tea.Cmd) {
 	}
 	d.typed, d.item, d.result = nil, nil, nil
 	d.spans = timing.Timeline([]code.Word{p.Symbols}, d.durations)
+	if d.keys != nil {
+		d.resetKeys()
+	}
 	if p.Intro {
 		d.prompt = drill.Prompt{Symbol: p.Symbols[0], Intro: true}
 		d.sent = nil
@@ -97,7 +101,24 @@ func (d *drillScreen) typingPanel() string {
 	return strings.Join(cells, " ") + "\n\n" + dimStyle.Render("type the group you hear")
 }
 
-// itemPanel sets the sent item above the answer, column by column.
+// keyingPanel shows the item to key, spaced out, and the marks keyed so far,
+// a space between the characters they read as.
+func (d *drillScreen) keyingPanel() string {
+	text := make([]string, len(d.sent))
+	for i, sym := range d.sent {
+		text[i] = sym.Text
+	}
+	noun := d.material.Noun()
+	if noun == "" {
+		noun = "group"
+	}
+	return keyStyle.Render(strings.Join(text, " ")) + "\n\n" +
+		dimStyle.Render(strings.Join(d.keys.read().Patterns(), " ")) + "\n\n" +
+		dimStyle.Render("key the "+noun+" shown")
+}
+
+// itemPanel sets the sent item above the answer, column by column. A keyed
+// answer shows # for a pattern no character has.
 func (d *drillScreen) itemPanel() string {
 	g := d.item
 	sent := make([]string, len(g.Pairs))
@@ -111,8 +132,12 @@ func (d *drillScreen) itemPanel() string {
 		if p.Match() {
 			style = goodStyle
 		}
-		typed[i] = style.Render(gapMark)
-		if p.Typed != 0 {
+		switch p.Typed {
+		case 0:
+			typed[i] = style.Render(gapMark)
+		case drill.Unreadable:
+			typed[i] = style.Render("#")
+		default:
 			typed[i] = style.Render(string(p.Typed))
 		}
 	}
@@ -120,17 +145,57 @@ func (d *drillScreen) itemPanel() string {
 	if d.material.Whole() {
 		verdict = "missed"
 		if g.Full() {
-			verdict = "copied right"
+			verdict = answered(d.present) + " right"
 		}
+	}
+	row := "typed "
+	if d.keys != nil {
+		row = "keyed "
 	}
 	lines := []string{
 		dimStyle.Render("sent  ") + strings.Join(sent, " "),
-		dimStyle.Render("typed ") + strings.Join(typed, " "),
+		dimStyle.Render(row) + strings.Join(typed, " "),
 		"",
 		dimStyle.Render(verdict),
+	}
+	if d.keys != nil && d.keys.kind == keyer.Straight {
+		for _, l := range itemTiming(d.keys.keyedItem) {
+			lines = append(lines, dimStyle.Render(l))
+		}
 	}
 	for _, r := range g.Unlocked {
 		lines = append(lines, "", goodStyle.Render(fmt.Sprintf("Unlocked %c", r)))
 	}
 	return strings.Join(lines, "\n")
+}
+
+// answered names how a skill answers an item: Send keys it, the others copy
+// it.
+func answered(p presentation) string {
+	if p == presentSend {
+		return "keyed"
+	}
+	return "copied"
+}
+
+// itemTiming summarizes a keyed item against its own dit, in the layout of
+// keyedTiming: the speed it implies and the dah to dit ratio on one line,
+// and the mean gap inside and between characters on the next, leaving out
+// what the item lacks.
+func itemTiming(k keyer.Keyed) []string {
+	speed := fmt.Sprintf("%.0f WPM", 1.2/k.Dit.Seconds())
+	if dah, ok := k.Dah(); ok {
+		speed += fmt.Sprintf("   dah/dit %.1f", dah)
+	}
+	var gaps []string
+	if inside, ok := k.Inside(); ok {
+		gaps = append(gaps, fmt.Sprintf("inside %.1f", inside))
+	}
+	if between, ok := k.Between(); ok {
+		gaps = append(gaps, fmt.Sprintf("between %.1f", between))
+	}
+	if len(gaps) == 0 {
+		return []string{speed}
+	}
+	return []string{speed, strings.Join(gaps, "   ") + " dits"}
 }
