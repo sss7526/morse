@@ -4,10 +4,11 @@ A Morse code trainer for amateur radio operators, built on the Koch method.
 Each platform gets one Go binary, built with `CGO_ENABLED=0`, with every asset
 embedded.
 
-Status: milestones 0 through 8 are done. Milestones 0 through 4 make up the
+Status: milestones 0 through 9 are done. Milestones 0 through 4 make up the
 proof of concept, released as v0.1.0. Milestone 5 adds group copy, milestone
-6 the menu's choice of material, milestone 7 a course per material, and
-milestone 8 words and callsigns for Listen and Send, and groups for Send.
+6 the menu's choice of material, milestone 7 a course per material,
+milestone 8 words and callsigns for Listen and Send, and groups for Send,
+and milestone 9 the learner's own callsigns.
 
 ## Constraints
 
@@ -769,7 +770,7 @@ step with its tests.
   and Send offer Callsigns from character level 24, and a Listen callsign's
   feedback waits for Enter.
 
-### Milestone 9: Your callsigns
+### Milestone 9: Your callsigns ✓
 
 **Goal:** a learner enters their own callsign and their contacts' on the
 settings screen, and Listen and Send drill them as the My calls material,
@@ -782,7 +783,11 @@ measurements behind them, and each step with its tests.
   Done: `settings.json` holds the own callsign and up to 100 contacts,
   checked against the callsign rules; a Callsigns row on the settings
   screen opens an editor of two bubbles fields, saved on Esc.
-- 9.2 The My calls material in Listen and Send.
+- 9.2 The My calls material in Listen and Send. Done: Listen and Send
+  offer My calls from the first day, drawing the own callsign about one
+  time in three, introducing each character just before the first
+  callsign that uses it, and showing the recent accuracy on the menu and
+  the results screen.
 
 ### After milestone 9
 

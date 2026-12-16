@@ -1,7 +1,6 @@
 # Milestone 9: Your callsigns
 
-Status: slice 9.1 ran by hand and passed; slice 9.2 is built and awaits its
-run by hand.
+Status: done. Slices 9.1 and 9.2 ran by hand and passed.
 
 Milestone 9 lets a learner drill the callsigns they will send and hear most:
 their own and those of the stations they work often. The learner enters the
