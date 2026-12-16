@@ -2,6 +2,7 @@ package tui
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -71,6 +72,11 @@ type drillScreen struct {
 	status   string
 	keys     *keyState // send drill only
 	shown    time.Time // when feedback that waits for Enter appeared
+
+	// A typed prosign answer: < and the letters typed after it, and when <
+	// was pressed. entry is "" while none is open.
+	entry   string
+	entryAt time.Time
 
 	// Item copy only: the item playing, the answer typed so far, whether
 	// the item has finished playing, and the scored item.
@@ -221,11 +227,49 @@ func (d *drillScreen) key(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 	if d.material.Sequence() {
 		return d.itemKey(msg)
 	}
+	if d.entry != "" {
+		return d.entryKey(msg)
+	}
+	switch text := answerText(msg); text {
+	case "":
+		return d, nil
+	case "<":
+		d.entry, d.entryAt = "<", d.cfg.Now()
+		return d, nil
+	default:
+		return d.answer(text, d.cfg.Now())
+	}
+}
+
+// entryKey takes a key while a prosign answer is open. A letter that
+// continues a prosign's name joins it, and the answer goes in once the
+// letters spell a whole name; no name begins another. Backspace removes the
+// last key, < included.
+func (d *drillScreen) entryKey(msg tea.KeyPressMsg) (screen, tea.Cmd) {
+	if msg.String() == "backspace" {
+		d.entry = d.entry[:len(d.entry)-1]
+		return d, nil
+	}
 	text := answerText(msg)
 	if text == "" {
 		return d, nil
 	}
-	res, ok := d.session.Answer(text, d.cfg.Now())
+	letters := d.entry[1:] + strings.ToUpper(text)
+	for _, name := range code.ProsignNames() {
+		if name == letters {
+			d.entry = ""
+			return d.answer("<"+name+">", d.entryAt)
+		}
+		if strings.HasPrefix(name, letters) {
+			d.entry = "<" + letters
+		}
+	}
+	return d, nil
+}
+
+// answer scores text, answered at at, and shows the feedback.
+func (d *drillScreen) answer(text string, at time.Time) (screen, tea.Cmd) {
+	res, ok := d.session.Answer(text, at)
 	if !ok {
 		return d, nil
 	}
@@ -312,25 +356,45 @@ func (d *drillScreen) intro() tea.Cmd {
 	return after(done, d.cfg.Latency+d.cfg.Settings.Pause(), nextMsg{d.token})
 }
 
+// feedback plays the comparison a wrong answer gets and returns the command
+// that moves on, or nil when the feedback waits for Enter.
 func (d *drillScreen) feedback(res drill.Result) tea.Cmd {
 	d.token++
-	if d.present == presentSend {
-		return d.sendFeedback(res.Correct)
+	done := d.compare(res)
+	if d.waitsForEnter() {
+		d.shown = d.cfg.Now()
+		return nil
 	}
-	if d.present != presentListen {
-		hold := d.cfg.Settings.Pause()
-		if !res.Correct {
-			hold = wrongHold
-		}
-		return tick(hold, nextMsg{d.token})
+	next := nextMsg{d.token}
+	switch {
+	case d.present == presentListen:
+		return after(done, d.cfg.Latency+d.cfg.Settings.Pause(), next)
+	case d.present == presentSend && res.Correct:
+		return tick(sendHold, next)
+	case d.present == presentSend && done != nil:
+		return after(done, d.cfg.Latency+d.cfg.Settings.Pause(), next)
+	case res.Correct:
+		return tick(d.cfg.Settings.Pause(), next)
 	}
-	done := d.sounding
-	if !res.Correct {
+	return tick(wrongHold, next)
+}
+
+// compare plays what a wrong answer gets: the prompt again in Send, and the
+// prompt then the answer in Listen. It returns a channel closed when the
+// sound ends (in Listen, the prompt's own after a right answer), or nil when
+// nothing plays.
+func (d *drillScreen) compare(res drill.Result) <-chan struct{} {
+	switch {
+	case d.present == presentListen && res.Correct:
+		return d.sounding
+	case d.present == presentListen:
 		d.cfg.Sound.Play(d.spans, compareGap)
 		answer := timing.Timeline([]code.Word{{res.Answer}}, d.durations)
-		done = d.cfg.Sound.Play(answer, compareGap)
+		return d.cfg.Sound.Play(answer, compareGap)
+	case d.present == presentSend && !res.Correct && d.cfg.Sound != nil:
+		return d.cfg.Sound.Play(d.spans, compareGap)
 	}
-	return after(done, d.cfg.Latency+d.cfg.Settings.Pause(), nextMsg{d.token})
+	return nil
 }
 
 func (d *drillScreen) pause() screen {
@@ -342,6 +406,7 @@ func (d *drillScreen) pause() screen {
 	d.phase = phasePaused
 	d.lit = false
 	d.typed = nil
+	d.entry = ""
 	if d.keys != nil {
 		d.resetKeys()
 	}
@@ -414,7 +479,11 @@ func (d *drillScreen) panel() string {
 	case phasePaused:
 		return "Paused"
 	case phaseIntro:
-		lines := []string{dimStyle.Render("New character"), "", goodStyle.Render(d.prompt.Symbol.Label())}
+		heading := "New character"
+		if prosign(d.prompt.Symbol) {
+			heading = "New prosign"
+		}
+		lines := []string{dimStyle.Render(heading), "", symbolLine(d.prompt.Symbol, goodStyle)}
 		if d.present != presentListen {
 			lines = append(lines, "", bars(d.spans, d.durations))
 		}
@@ -434,16 +503,42 @@ func (d *drillScreen) panel() string {
 		}
 		return d.typingPanel()
 	}
-	switch d.present {
-	case presentSend:
-		return keyStyle.Render(d.prompt.Symbol.Label()) + "\n\n" + dimStyle.Render("key the character shown")
-	case presentListen:
-		return "?\n\n" + dimStyle.Render("press the character you hear")
-	case presentFlash:
-		return lamp(d.lit)
-	default:
-		return bars(d.spans, d.durations) + "\n\n" + dimStyle.Render("press the character shown")
+	if d.present == presentSend {
+		hint := "key the character shown"
+		if prosign(d.prompt.Symbol) {
+			hint = "key the prosign shown"
+		}
+		return symbolLine(d.prompt.Symbol, keyStyle) + "\n\n" + dimStyle.Render(hint)
 	}
+	var shown, hint string
+	switch d.present {
+	case presentListen:
+		shown, hint = "?", "press the character you hear"
+	case presentFlash:
+		shown = lamp(d.lit)
+	default:
+		shown, hint = bars(d.spans, d.durations), "press the character shown"
+	}
+	switch {
+	case d.entry != "":
+		return shown + "\n\n" + keyStyle.Render(d.entry)
+	case hint == "":
+		return shown
+	}
+	return shown + "\n\n" + dimStyle.Render(hint)
+}
+
+// prosign reports whether sym is a prosign that shows by name.
+func prosign(sym code.Symbol) bool { return sym.Label() != sym.Text }
+
+// symbolLine shows a symbol's label in style, with its meaning beside it
+// when it has one.
+func symbolLine(sym code.Symbol, style lipgloss.Style) string {
+	line := style.Render(sym.Label())
+	if meaning := code.Meaning(sym.Text); meaning != "" {
+		line += "  " + dimStyle.Render(meaning)
+	}
+	return line
 }
 
 func (d *drillScreen) feedbackPanel() string {
@@ -453,7 +548,7 @@ func (d *drillScreen) feedbackPanel() string {
 		if res.Response < 0 {
 			when = "before the end"
 		}
-		lines := []string{goodStyle.Render(res.Prompt.Label()), "", dimStyle.Render("correct, " + when)}
+		lines := []string{symbolLine(res.Prompt, goodStyle), "", dimStyle.Render("correct, " + when)}
 		if d.present != presentListen {
 			lines = append(lines, "", bars(d.spans, d.durations))
 		}
@@ -462,7 +557,7 @@ func (d *drillScreen) feedbackPanel() string {
 		}
 		return strings.Join(lines, "\n")
 	}
-	lines := []string{badStyle.Render(res.Prompt.Label())}
+	lines := []string{symbolLine(res.Prompt, badStyle)}
 	if d.present == presentListen {
 		return strings.Join(append(lines, "", dimStyle.Render("you pressed "+res.Answer.Label())), "\n")
 	}
@@ -500,15 +595,16 @@ func (d *drillScreen) grid(course koch.Progress) string {
 }
 
 // waitsForEnter reports whether the feedback on screen stays up until Enter:
-// a Send item's does, and a Listen callsign's, generated or from the
-// learner's list.
+// a Send item's does, a Listen callsign's, generated or from the learner's
+// list, and a character's with a meaning, a prosign or =, in every skill.
 func (d *drillScreen) waitsForEnter() bool {
 	if d.phase != phaseFeedback {
 		return false
 	}
 	sendItem := d.keys != nil && d.keys.reader != nil
 	callsign := d.material == drill.Callsigns || d.material == drill.MyCalls
-	return sendItem || d.present == presentListen && callsign
+	meaning := d.material == drill.Characters && d.result != nil && code.Meaning(d.result.Prompt.Text) != ""
+	return sendItem || d.present == presentListen && callsign || meaning
 }
 
 func (d *drillScreen) help() string {
@@ -527,13 +623,20 @@ func (d *drillScreen) help() string {
 			}
 			return "Enter submit   Backspace delete   Tab replay   Esc pause"
 		}
-		switch d.present {
-		case presentPattern:
-			return "Esc pause"
-		case presentSend:
+		switch {
+		case d.present == presentSend:
 			return d.keyHelp() + "   Esc pause"
+		case d.entry != "":
+			return "Backspace delete   Esc pause"
 		}
-		return "Tab replay   Esc pause"
+		help := "Tab replay   Esc pause"
+		if d.present == presentPattern {
+			help = "Esc pause"
+		}
+		if slices.ContainsFunc(d.session.Course().Characters(), func(r rune) bool { return code.Label(string(r)) != string(r) }) {
+			help = "< prosign   " + help
+		}
+		return help
 	default:
 		return "Esc pause"
 	}

@@ -165,6 +165,16 @@ func Prosign(name string) (Symbol, bool) {
 	return p.symbol(), true
 }
 
+// ProsignNames returns every prosign's name, without angle brackets, in
+// alphabetical order.
+func ProsignNames() []string {
+	out := make([]string, len(prosigns))
+	for i, p := range prosigns {
+		out[i] = p.name
+	}
+	return out
+}
+
 // Label returns the text that shows a symbol's Text: a prosign's name in
 // angle brackets for its rune, such as <AR>, and text itself otherwise.
 func Label(text string) string {

@@ -376,17 +376,6 @@ func (d *drillScreen) closeKeys() {
 	}
 }
 
-func (d *drillScreen) sendFeedback(correct bool) tea.Cmd {
-	if correct {
-		return tick(sendHold, nextMsg{d.token})
-	}
-	if d.cfg.Sound == nil {
-		return tick(wrongHold, nextMsg{d.token})
-	}
-	done := d.cfg.Sound.Play(d.spans, compareGap)
-	return after(done, d.cfg.Latency+d.cfg.Settings.Pause(), nextMsg{d.token})
-}
-
 func (d *drillScreen) sendPanel() string {
 	res := d.result
 	c := d.keys.char
@@ -397,7 +386,7 @@ func (d *drillScreen) sendPanel() string {
 		style = badStyle
 	}
 	lines := []string{
-		style.Render(res.Prompt.Label()),
+		symbolLine(res.Prompt, style),
 		"",
 		dimStyle.Render("code  " + rows[0]),
 		dimStyle.Render("sent  ") + rows[1],

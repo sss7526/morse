@@ -100,6 +100,14 @@ func TestProsignRunes(t *testing.T) {
 	}
 }
 
+func TestProsignNames(t *testing.T) {
+	assert.Equal(t, []string{"AR", "AS", "BK", "BT", "CL", "CT", "HH", "KN", "SK", "SN", "SOS"}, ProsignNames())
+	for _, name := range ProsignNames() {
+		_, ok := Prosign(name)
+		assert.True(t, ok, name)
+	}
+}
+
 func TestProsignBTIsEquals(t *testing.T) {
 	bt, ok := Prosign("BT")
 	require.True(t, ok)
