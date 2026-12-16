@@ -15,7 +15,7 @@ import (
 	"github.com/sss7526/morse/internal/store"
 )
 
-// settingsScreen opens the settings screen and records each save.
+// openSettings opens the settings screen and records each save.
 func openSettings(t *testing.T, progress *store.File) (*harness, *[]store.Settings) {
 	t.Helper()
 	h := newHarness(t, progress)
@@ -88,6 +88,23 @@ func TestSettingsKeepFlagOverridesOutOfTheFile(t *testing.T) {
 	h.selectRow("Character speed")
 	h.press("right")
 	assert.InDelta(t, 31, (*saves)[1].WPM, 0, "an edited setting saves its new value")
+}
+
+func TestCarryCopiesCallsigns(t *testing.T) {
+	h, saves := openSettings(t, nil)
+	h.cfg.Settings.WPM = 30 // as -wpm 30 sets it for one run
+
+	notice := h.cfg.change(func(s *store.Settings) { s.Callsign, s.Contacts = "W1XYZ", []string{"K2ABC"} })
+
+	assert.Empty(t, notice)
+	require.Len(t, *saves, 1)
+	assert.Equal(t, "W1XYZ", (*saves)[0].Callsign)
+	assert.Equal(t, []string{"K2ABC"}, (*saves)[0].Contacts)
+	assert.InDelta(t, 20, (*saves)[0].WPM, 0, "the flag's speed stays out of the file")
+	assert.Equal(t, "W1XYZ", h.cfg.Settings.Callsign)
+
+	h.cfg.Settings.Contacts[0] = "N3DEF"
+	assert.Equal(t, []string{"K2ABC"}, h.cfg.Saved.Contacts, "the saved contacts share no array with those in effect")
 }
 
 func TestSettingsToneChangePlaysASample(t *testing.T) {

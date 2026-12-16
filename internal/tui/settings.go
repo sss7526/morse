@@ -210,7 +210,8 @@ func (s *settingsScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 			s.notice = msg
 			return s, nil
 		}
-		return s, s.change(func(st *store.Settings) { *row.bind(st) = name })
+		s.notice = s.cfg.change(func(st *store.Settings) { *row.bind(st) = name })
+		return s, nil
 	case s.confirm:
 		s.confirm = false
 		if key.String() != "y" {
@@ -237,7 +238,8 @@ func (s *settingsScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 			dir = -1
 		}
 		if row.adjust != nil {
-			return s, s.change(func(st *store.Settings) { row.adjust(st, dir) })
+			s.notice = s.cfg.change(func(st *store.Settings) { row.adjust(st, dir) })
+			return s, nil
 		}
 		if n := len(row.scopes()); n > 0 {
 			s.scope = (s.scope + n + dir) % n
@@ -254,37 +256,36 @@ func (s *settingsScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 }
 
 // change applies edit to the settings in effect, carries the settings it
-// changed into the saved ones, and saves them. A tone or volume change plays
-// a sample of the new tone.
-func (s *settingsScreen) change(edit func(*store.Settings)) tea.Cmd {
-	before := s.cfg.Settings
+// changed into the saved ones, and saves them. It returns a notice for the
+// screen, or "" when the change saved. A tone or volume change plays a
+// sample of the new tone.
+func (c *Config) change(edit func(*store.Settings)) string {
+	before := c.Settings
 	after := before
 	edit(&after)
-	saved := s.cfg.Saved
+	saved := c.Saved
 	carry(&saved, before, after)
 	if err := after.Validate(); err != nil {
-		s.notice = err.Error()
-		return nil
+		return err.Error()
 	}
 	if err := saved.Validate(); err != nil {
-		s.notice = "the saved settings would be invalid: " + err.Error()
-		return nil
+		return "the saved settings would be invalid: " + err.Error()
 	}
-	s.cfg.Settings, s.cfg.Saved = after, saved
-	if s.cfg.SaveSettings != nil {
-		if err := s.cfg.SaveSettings(saved); err != nil {
-			s.notice = "settings not saved: " + err.Error()
+	c.Settings, c.Saved = after, saved
+	var notice string
+	if c.SaveSettings != nil {
+		if err := c.SaveSettings(saved); err != nil {
+			notice = "settings not saved: " + err.Error()
 		}
 	}
-	if s.cfg.Sound != nil && (after.Tone != before.Tone || after.Volume != before.Volume) {
-		if err := s.cfg.Sound.SetTone(after.Tone, after.Volume); err != nil {
-			s.notice = err.Error()
-			return nil
+	if c.Sound != nil && (after.Tone != before.Tone || after.Volume != before.Volume) {
+		if err := c.Sound.SetTone(after.Tone, after.Volume); err != nil {
+			return err.Error()
 		}
-		s.cfg.Sound.Stop()
-		s.cfg.Sound.Play(toneSample, 0)
+		c.Sound.Stop()
+		c.Sound.Play(toneSample, 0)
 	}
-	return nil
+	return notice
 }
 
 // bindingConflict explains why name cannot be row's binding, or returns ""
@@ -340,6 +341,12 @@ func carry(saved *store.Settings, before, after store.Settings) {
 	}
 	if after.DahKey != before.DahKey {
 		saved.DahKey = after.DahKey
+	}
+	if after.Callsign != before.Callsign {
+		saved.Callsign = after.Callsign
+	}
+	if !slices.Equal(after.Contacts, before.Contacts) {
+		saved.Contacts = slices.Clone(after.Contacts)
 	}
 }
 

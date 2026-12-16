@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/sss7526/morse/internal/content"
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/timing"
@@ -23,6 +24,9 @@ const (
 	MinTone = 100
 	MaxTone = 3000
 )
+
+// MaxContacts is the most contacts the settings hold.
+const MaxContacts = 100
 
 // Settings are the learner's choices. Bindings are key names as Bubble Tea's
 // tea.Key.String gives them, such as "space" or "[".
@@ -39,6 +43,10 @@ type Settings struct {
 	DitKey      string     `json:"dit_key"`
 	DahKey      string     `json:"dah_key"`
 	Materials   Materials  `json:"materials"`
+	// Callsign is the learner's own callsign, or "" for none.
+	Callsign string `json:"callsign,omitempty"`
+	// Contacts holds the callsigns of stations the learner works often.
+	Contacts []string `json:"contacts,omitempty"`
 }
 
 // Materials holds the material each menu row plays. An empty field means
@@ -80,7 +88,8 @@ func (s Settings) Pause() time.Duration {
 var ReservedKeys = map[string]bool{"esc": true, "tab": true, "enter": true, "ctrl+c": true}
 
 // Validate checks every setting. Its errors name settings by their
-// command-line flags.
+// command-line flags, and the callsigns, which have none, as callsign and
+// contact.
 func (s Settings) Validate() error {
 	if _, err := s.Speed().Durations(); err != nil {
 		return err
@@ -118,6 +127,47 @@ func (s Settings) Validate() error {
 		if _, err := drill.ParseMaterial(string(m)); err != nil {
 			return err
 		}
+	}
+	return s.validateCallsigns()
+}
+
+// validateCallsigns checks the own callsign and the contacts: each written
+// as content.ParseCallsign writes it, no contact twice or equal to the own
+// callsign, and at most MaxContacts of them.
+func (s Settings) validateCallsigns() error {
+	if s.Callsign != "" {
+		if err := canonical("callsign", s.Callsign); err != nil {
+			return err
+		}
+	}
+	if len(s.Contacts) > MaxContacts {
+		return fmt.Errorf("%d contacts, want at most %d", len(s.Contacts), MaxContacts)
+	}
+	seen := map[string]bool{}
+	for _, c := range s.Contacts {
+		if err := canonical("contact", c); err != nil {
+			return err
+		}
+		if c == s.Callsign {
+			return fmt.Errorf("contact %s is your own callsign", c)
+		}
+		if seen[c] {
+			return fmt.Errorf("contact %s appears twice", c)
+		}
+		seen[c] = true
+	}
+	return nil
+}
+
+// canonical checks that call is a callsign written as content.ParseCallsign
+// writes it. Its errors begin with name.
+func canonical(name, call string) error {
+	parsed, err := content.ParseCallsign(call)
+	if err != nil {
+		return fmt.Errorf("%s: %w", name, err)
+	}
+	if parsed != call {
+		return fmt.Errorf("%s %q: write it as %s", name, call, parsed)
 	}
 	return nil
 }

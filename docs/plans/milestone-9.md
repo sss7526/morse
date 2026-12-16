@@ -244,8 +244,10 @@ callsign and their contacts', checks them, and saves them to
    differs, as `slices.Clone(after.Contacts)`.
 
 4. Tests:
-   - `internal/store`: `TestSettingsValidate` gains a case for each error in
-     item 2; `TestSettingsRoundTrip` sets a callsign and two contacts;
+   - `internal/store`: `TestSettingsValidateCallsigns` checks each error in
+     item 2, and `TestSettingsValidateAcceptsCallsigns` a full list;
+     `TestSettingsRoundTrip` sets a callsign and two contacts;
+     `TestLoadSettingsRejectsBadFiles` refuses a contact in small letters;
      `TestLoadSettingsFillsMissingFields` checks a file without them loads
      with none.
    - `internal/tui`: `TestCarryCopiesCallsigns`: with a flag's speed in

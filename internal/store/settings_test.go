@@ -1,6 +1,7 @@
 package store
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -32,6 +33,7 @@ func TestSettingsRoundTrip(t *testing.T) {
 	s := DefaultSettings()
 	s.WPM, s.FWPM, s.Tone, s.Keyer, s.DitKey = 25, 15, 700, keyer.IambicB, "z"
 	s.Materials.Listen, s.Materials.Flash = drill.Groups, drill.Characters
+	s.Callsign, s.Contacts = "W1XYZ", []string{"K2ABC", "VE3/N3DEF/P"}
 
 	require.NoError(t, SaveSettings(path, s))
 	got, err := LoadSettings(path)
@@ -72,6 +74,7 @@ func TestLoadSettingsRejectsBadFiles(t *testing.T) {
 		"no version":    `{"wpm": 20}`,
 		"bad value":     `{"version": 1, "volume": 2}`,
 		"bad material":  `{"version": 1, "materials": {"read": "poetry"}}`,
+		"bad contact":   `{"version": 1, "contacts": ["k2abc"]}`,
 	} {
 		t.Run(name, func(t *testing.T) {
 			path := filepath.Join(t.TempDir(), "settings.json")
@@ -109,4 +112,34 @@ func TestDefaultSettingsPath(t *testing.T) {
 	path, err := DefaultSettingsPath()
 	require.NoError(t, err)
 	assert.Equal(t, filepath.Join("/config", "morse", "settings.json"), path)
+}
+
+func TestSettingsValidateCallsigns(t *testing.T) {
+	tooMany := make([]string, MaxContacts+1)
+	for i := range tooMany {
+		tooMany[i] = fmt.Sprintf("K%dA", i)
+	}
+	for want, change := range map[string]func(*Settings){
+		"callsign: W1/: a / needs a letter or digit on each side": func(s *Settings) { s.Callsign = "W1/" },
+		`callsign "w1xyz": write it as W1XYZ`:                     func(s *Settings) { s.Callsign = "w1xyz" },
+		`contact "k2abc": write it as K2ABC`:                      func(s *Settings) { s.Contacts = []string{"k2abc"} },
+		"contact: callsign is empty":                              func(s *Settings) { s.Contacts = []string{""} },
+		"101 contacts, want at most 100":                          func(s *Settings) { s.Contacts = tooMany },
+		"contact K2ABC appears twice":                             func(s *Settings) { s.Contacts = []string{"K2ABC", "N3DEF", "K2ABC"} },
+		"contact W1XYZ is your own callsign":                      func(s *Settings) { s.Callsign, s.Contacts = "W1XYZ", []string{"W1XYZ"} },
+	} {
+		s := DefaultSettings()
+		change(&s)
+		assert.EqualError(t, s.Validate(), want)
+	}
+}
+
+func TestSettingsValidateAcceptsCallsigns(t *testing.T) {
+	s := DefaultSettings()
+	s.Callsign = "W1XYZ"
+	s.Contacts = make([]string, MaxContacts)
+	for i := range s.Contacts {
+		s.Contacts[i] = fmt.Sprintf("K%dA", i)
+	}
+	assert.NoError(t, s.Validate())
 }
