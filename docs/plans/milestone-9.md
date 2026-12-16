@@ -521,17 +521,18 @@ callsigns, one per answer, from the first day.
    yet)`, or with an empty list `add your callsign and contacts in settings
    (O)`. The menu shows it under a My calls row in place of
    `progressLine`, and the results screen in place of the course line.
-3. `newDrill`: for My calls with an empty list it returns an error before
-   creating a record, which the menu shows: `Add your callsign or a contact
-   in settings first: press O.` Otherwise it starts the session with
-   `NewCallsSession` over `koch.LCWO`, then calls `Know` as for any
-   material other than characters.
+3. `menu.start` refuses My calls with an empty list before any record
+   exists: `Add your callsign or a contact in settings first: press O.`
+   `newDrill` starts a My calls session with `NewCallsSession` over
+   `koch.LCWO`, then calls `Know` as for any material other than
+   characters.
 4. The drill header leaves out `level N of M` for My calls.
    `waitsForEnter` holds for Listen with Callsigns or My calls.
 5. Tests, `internal/tui/calls_test.go`:
    - `TestMenuMyCallsWithoutCallsigns`: the row reads the hint, and
      starting shows the notice and creates no record.
-   - `TestMenuMyCallsProgress`: the row reads `callsLine`.
+   - `TestMenuMyCallsProgress`: the Listen and Send rows read `callsLine`,
+     each over its own course.
    - `TestListenMyCallsRun`: introductions come first, the callsign plays
      as one item, a right copy counts in `listen:mycalls` alone, the header
      shows no level, and the feedback waits for Enter.

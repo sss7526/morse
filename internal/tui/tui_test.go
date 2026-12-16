@@ -461,10 +461,12 @@ func TestMenuCyclesAndSavesListenMaterial(t *testing.T) {
 	h.press("right")
 	assert.Equal(t, drill.Callsigns, h.cfg.Settings.Materials.Listen)
 	h.press("right")
+	assert.Equal(t, drill.MyCalls, h.cfg.Settings.Materials.Listen)
+	h.press("right")
 	assert.Equal(t, drill.Characters, h.cfg.Settings.Materials.Listen, "right wraps around")
 	h.press("left")
-	assert.Equal(t, drill.Callsigns, h.cfg.Settings.Materials.Listen)
-	assert.Len(t, saved, 5)
+	assert.Equal(t, drill.MyCalls, h.cfg.Settings.Materials.Listen)
+	assert.Len(t, saved, 6)
 }
 
 var listenWords = drill.Course{Kind: drill.Listen, Material: drill.Words}

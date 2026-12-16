@@ -14,6 +14,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/sss7526/morse/internal/drill"
+	"github.com/sss7526/morse/internal/keyer"
+	"github.com/sss7526/morse/internal/koch"
 	"github.com/sss7526/morse/internal/store"
 )
 
@@ -247,4 +250,111 @@ func TestCallsEditorSaveError(t *testing.T) {
 	assert.IsType(t, &settingsScreen{}, h.app.current, "a failed save still leaves the editor")
 	assert.Contains(t, h.app.View().Content, "settings not saved: disk full")
 	assert.Equal(t, "W1XYZ", h.cfg.Settings.Callsign, "the callsign takes effect for this run")
+}
+
+var listenMyCalls = drill.Course{Kind: drill.Listen, Material: drill.MyCalls}
+
+func TestMenuMyCallsWithoutCallsigns(t *testing.T) {
+	h := newHarness(t, nil)
+	h.cfg.Settings.Materials.Listen = drill.MyCalls
+	view := ansi.Strip(h.app.View().Content)
+	assert.Contains(t, view, "Listen  ‹ My calls ›    hear your callsigns, type them")
+	assert.Contains(t, view, "add your callsign and contacts in settings (O)")
+
+	h.press("l")
+
+	assert.IsType(t, &menu{}, h.app.current)
+	assert.Contains(t, h.app.View().Content, "Add your callsign or a contact in settings first: press O.")
+	assert.Nil(t, h.cfg.Progress.Find(listenMyCalls))
+}
+
+func TestMenuMyCallsProgress(t *testing.T) {
+	progress := seenCourses(2)
+	progress.Record(listenMyCalls, koch.LCWO).Course.Recent = []bool{true, true, false}
+	h := newHarness(t, progress)
+	h.cfg.Settings = withCallsigns("W1XYZ", "K2ABC")
+	h.cfg.Settings.Materials.Listen = drill.MyCalls
+	h.cfg.Settings.Materials.Send = drill.MyCalls
+
+	view := ansi.Strip(h.app.View().Content)
+
+	assert.Contains(t, view, "W1XYZ and 1 contact  (last 3: 66%)")
+	assert.Contains(t, view, "W1XYZ and 1 contact  (no answers yet)", "Send keeps a course of its own")
+}
+
+func TestListenMyCallsRun(t *testing.T) {
+	h := newHarness(t, nil)
+	h.cfg.Settings.Callsign = "W1XYZ"
+	h.cfg.Settings.Materials.Listen = drill.MyCalls
+	h.press("l")
+	h.advance()
+	d := h.drill()
+	var intros string
+	for d.phase == phaseIntro {
+		intros += d.prompt.Symbol.Text
+		h.advance()
+	}
+	assert.Equal(t, "W1XYZ", intros, "each character comes in before the callsign")
+	require.Equal(t, phasePrompt, d.phase)
+	assert.Equal(t, "W1XYZ", sentText(d))
+	view := ansi.Strip(h.app.View().Content)
+	assert.Contains(t, view, "Listen · My calls   callsigns   0/50")
+	assert.NotContains(t, view, "level")
+
+	h.typeText("W1XYZ")
+	h.ended()
+	cmd := h.press("enter")
+
+	require.Equal(t, phaseFeedback, d.phase)
+	assert.True(t, d.item.Full())
+	assert.Nil(t, cmd, "the feedback waits for Enter")
+	assert.Contains(t, ansi.Strip(h.app.View().Content), "Enter next   Esc pause")
+	progress := h.cfg.Progress
+	assert.Equal(t, []bool{true}, progress.Modes["listen:mycalls"].Course.Recent)
+	assert.NotContains(t, progress.Modes, "listen")
+}
+
+func TestSendMyCallsRun(t *testing.T) {
+	h := newHarness(t, seenCourses(41, sendCharacters))
+	h.cfg.Settings.Callsign = "W1XYZ"
+	h.cfg.Settings.Materials.Send = drill.MyCalls
+	h.press("s")
+	h.advance()
+	d := h.drill()
+	require.Equal(t, phasePrompt, d.phase, "the send characters course met every character")
+	require.Equal(t, "W1XYZ", sentText(d))
+	assert.Contains(t, ansi.Strip(h.app.View().Content), "key the callsign shown")
+
+	h.keyItem("W1XYZ", 60*ms, 3)
+	h.endItem()
+
+	require.Equal(t, phaseFeedback, d.phase, "a right callsign ends on its own")
+	assert.True(t, d.item.Full())
+	progress := h.cfg.Progress
+	assert.Equal(t, []bool{true}, progress.Modes["send:mycalls"].Course.Recent)
+	assert.Empty(t, progress.Modes["send"].Course.Recent)
+	assert.Contains(t, progress.Modes["send"].Rhythms, keyer.Straight, "the rhythm lives on the characters course")
+}
+
+func TestMyCallsResults(t *testing.T) {
+	h := newHarness(t, seenCourses(41, listenCharacters))
+	h.cfg.Settings.Callsign = "W1XYZ"
+	h.cfg.Settings.Materials.Listen = drill.MyCalls
+	h.cfg.Settings.Session = 1
+	h.press("l")
+	h.advance()
+	d := h.drill()
+	require.Equal(t, phasePrompt, d.phase)
+	h.typeText("W1XYZ")
+	h.ended()
+	h.press("enter")
+
+	h.nextItem()
+
+	require.IsType(t, &results{}, h.app.current)
+	view := ansi.Strip(h.app.View().Content)
+	assert.Contains(t, view, "Listen · My calls session")
+	assert.Contains(t, view, "1 callsign, 1 copied right (100%)")
+	assert.Contains(t, view, "W1XYZ  (last 1: 100%)")
+	assert.NotContains(t, view, "level")
 }

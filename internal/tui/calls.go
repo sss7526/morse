@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"unicode"
@@ -11,6 +12,8 @@ import (
 	"charm.land/lipgloss/v2"
 
 	"github.com/sss7526/morse/internal/content"
+	"github.com/sss7526/morse/internal/drill"
+	"github.com/sss7526/morse/internal/koch"
 	"github.com/sss7526/morse/internal/store"
 )
 
@@ -128,8 +131,11 @@ func (c *callsScreen) view() string {
 }
 
 // callsValue summarizes the callsigns on the settings screen.
-func callsValue(c *Config) string {
-	own, n := c.Settings.Callsign, len(c.Settings.Contacts)
+func callsValue(c *Config) string { return callsSummary(c.Settings.Calls()) }
+
+// callsSummary names the own callsign and counts the contacts.
+func callsSummary(list content.CallList) string {
+	own, n := list.Own, len(list.Contacts)
 	switch {
 	case own == "" && n == 0:
 		return "none"
@@ -139,4 +145,18 @@ func callsValue(c *Config) string {
 		return plural(n, "contact")
 	}
 	return own + " and " + plural(n, "contact")
+}
+
+// callsLine summarizes the learner's callsigns and the My calls course's
+// accuracy over its recent answers, or says how to add callsigns.
+func callsLine(list content.CallList, c koch.Progress) string {
+	if list.Empty() {
+		return "add your callsign and contacts in settings (O)"
+	}
+	right, total := c.Accuracy()
+	window := fmt.Sprintf("last %d: %s", total, drill.Percent(right, total))
+	if total == 0 {
+		window = "no answers yet"
+	}
+	return fmt.Sprintf("%s  (%s)", callsSummary(list), window)
 }

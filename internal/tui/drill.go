@@ -91,8 +91,14 @@ func newDrill(cfg *Config, present presentation, material drill.Material) (*dril
 		cfg:       cfg,
 		present:   present,
 		material:  material,
-		session:   drill.NewSession(course, record, cfg.Settings.Session, cfg.Rand),
 		durations: durations,
+	}
+	if material == drill.MyCalls {
+		if d.session, err = drill.NewCallsSession(course.Kind, cfg.Settings.Calls(), record, koch.LCWO, cfg.Settings.Session, cfg.Rand); err != nil {
+			return nil, err
+		}
+	} else {
+		d.session = drill.NewSession(course, record, cfg.Settings.Session, cfg.Rand)
 	}
 	if material != drill.Characters {
 		d.session.Know(cfg.Progress.Find(drill.Course{Kind: present.kind(), Material: drill.Characters}))
@@ -381,9 +387,12 @@ func (d *drillScreen) view() string {
 	if noun := d.material.Noun(); noun != "" {
 		counted = noun + "s"
 	}
-	header := fmt.Sprintf("%-6s   level %2d of %d   %s %3d/%d   correct %4s",
-		name, course.Level, len([]rune(course.Order)),
-		counted, answered, d.session.Length(), drill.Percent(right, answered))
+	level := fmt.Sprintf("level %2d of %d   ", course.Level, len([]rune(course.Order)))
+	if d.material == drill.MyCalls {
+		level = ""
+	}
+	header := fmt.Sprintf("%-6s   %s%s %3d/%d   correct %4s",
+		name, level, counted, answered, d.session.Length(), drill.Percent(right, answered))
 	header = titleStyle.Render(header[:len(name)]) + header[len(name):]
 
 	rows := []string{header, "", panelStyle.Render(d.panel()), "", d.grid(course)}
@@ -475,13 +484,15 @@ func (d *drillScreen) grid(course koch.Progress) string {
 }
 
 // waitsForEnter reports whether the feedback on screen stays up until Enter:
-// a Send item's does, and a Listen callsign's.
+// a Send item's does, and a Listen callsign's, generated or the learner's
+// own.
 func (d *drillScreen) waitsForEnter() bool {
 	if d.phase != phaseFeedback {
 		return false
 	}
 	sendItem := d.keys != nil && d.keys.reader != nil
-	return sendItem || d.present == presentListen && d.material == drill.Callsigns
+	callsign := d.material == drill.Callsigns || d.material == drill.MyCalls
+	return sendItem || d.present == presentListen && callsign
 }
 
 func (d *drillScreen) help() string {

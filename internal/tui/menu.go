@@ -69,6 +69,7 @@ var menuItems = []menuItem{
 		{drill.Groups, "hear groups of five characters, type them"},
 		{drill.Words, "hear a word, type it"},
 		{drill.Callsigns, "hear a callsign, type it"},
+		{drill.MyCalls, "hear your callsigns, type them"},
 	}},
 	{"r", presentPattern, "Read", []materialChoice{{drill.Characters, "see a character's pattern, press its key"}}},
 	{"f", presentFlash, "Flash", []materialChoice{{drill.Characters, "watch a lamp key a character, press its key"}}},
@@ -77,6 +78,7 @@ var menuItems = []menuItem{
 		{drill.Groups, "see five characters, key them"},
 		{drill.Words, "see a word, key it"},
 		{drill.Callsigns, "see a callsign, key it"},
+		{drill.MyCalls, "see your callsigns, key them"},
 	}},
 }
 
@@ -194,6 +196,10 @@ func (m *menu) start(item menuItem) (screen, tea.Cmd) {
 		m.notice = fmt.Sprintf("%s open when %s characters reach level %d.", material.Label(), item.name, level)
 		return m, nil
 	}
+	if material == drill.MyCalls && m.cfg.Settings.Calls().Empty() {
+		m.notice = "Add your callsign or a contact in settings first: press O."
+		return m, nil
+	}
 	if item.present == presentListen && m.cfg.Sound == nil {
 		m.notice = fmt.Sprintf("Listen needs audio: %v", m.cfg.SoundError)
 		return m, nil
@@ -231,6 +237,9 @@ func (m *menu) view() string {
 		label := c.material.Label()
 		pad := strings.Repeat(" ", max(0, materialWidth-len(label)))
 		about, progress := c.about, progressLine(rec.Course)
+		if c.material == drill.MyCalls {
+			progress = callsLine(m.cfg.Settings.Calls(), rec.Course)
+		}
 		if level, open := m.opens(item, c.material); !open {
 			label = dimStyle.Render(label)
 			about = fmt.Sprintf("opens at %s level %d", item.name, level)

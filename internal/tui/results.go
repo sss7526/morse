@@ -63,7 +63,11 @@ func (r *results) view() string {
 	for _, u := range s.Unlocked {
 		rows = append(rows, goodStyle.Render(fmt.Sprintf("Unlocked %c", u)))
 	}
-	rows = append(rows, dimStyle.Render(progressLine(s.Course)))
+	course := progressLine(s.Course)
+	if r.material == drill.MyCalls {
+		course = callsLine(r.cfg.Settings.Calls(), s.Course)
+	}
+	rows = append(rows, dimStyle.Render(course))
 	if r.status != "" {
 		rows = append(rows, badStyle.Render(r.status))
 	}
