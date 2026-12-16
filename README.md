@@ -263,7 +263,7 @@ and save it at once.
 | Tone | 600 Hz | |
 | Volume | 40% | |
 | Answers per session | 50 | |
-| Pause after correct | 0.5 s | the wait before the next prompt |
+| Pause after correct | 0.5 s | the wait before the next prompt in drills that move on by themselves |
 | Keyer | straight key | see [Sending](#sending) |
 | Straight key, Dit paddle, Dah paddle | Space, `[`, `]` | press Enter, then the new key |
 

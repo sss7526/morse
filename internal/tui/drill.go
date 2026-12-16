@@ -25,6 +25,10 @@ const (
 	introRepeats = 3
 	// introHold is how long read modes show a new character.
 	introHold = 2500 * time.Millisecond
+	// enterGuard is how long Enter does nothing after feedback that waits for
+	// it appears, so an Enter pressed to finish an item that just ended on
+	// its own, or pressed twice to submit a copy, does not skip the feedback.
+	enterGuard = 500 * time.Millisecond
 )
 
 type phase int

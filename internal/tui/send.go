@@ -14,14 +14,8 @@ import (
 	"github.com/sss7526/morse/internal/timing"
 )
 
-const (
-	// sendHold is how long Send characters shows a correct answer's timing.
-	sendHold = time.Second
-	// enterGuard is how long Enter does nothing after feedback that waits for
-	// it appears, so an Enter pressed to finish an item that just ended on
-	// its own, or pressed twice to submit a copy, does not skip the feedback.
-	enterGuard = 500 * time.Millisecond
-)
+// sendHold is how long Send characters shows a correct answer's timing.
+const sendHold = time.Second
 
 type (
 	// elementMsg reports an element a paddle keyer started. It names its

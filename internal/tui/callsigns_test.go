@@ -118,19 +118,49 @@ func TestListenCallsignsFeedbackWaitsForEnter(t *testing.T) {
 	assert.Len(t, h.sound.plays, 2, "the next callsign plays")
 }
 
-func TestListenCallsignsEnterEndsTheReplay(t *testing.T) {
+func TestListenCallsignsMissWaitsForEnter(t *testing.T) {
 	h, d := startListenCallsigns(t)
+	h.typeText("EE")
+	h.ended()
+
+	cmd := h.press("enter")
+
+	require.Equal(t, phaseFeedback, d.phase)
+	assert.Nil(t, cmd, "the feedback schedules no next callsign")
+	require.Len(t, h.sound.plays, 2, "a miss plays the callsign again")
+	stops := h.sound.stops
+	h.nextItem()
+	require.Equal(t, phasePrompt, d.phase)
+	assert.Greater(t, h.sound.stops, stops, "the replay stops for the next callsign")
+}
+
+func TestListenCallsignsSessionRunsToResults(t *testing.T) {
+	h := newHarness(t, seenCourses(24, listenCharacters, listenCallsigns))
+	h.cfg.Settings.Materials.Listen = drill.Callsigns
+	h.cfg.Settings.Session = 2
+	h.press("l")
+	h.advance()
+	d := h.drill()
+	h.typeText(sentText(d))
+	h.ended()
+	h.press("enter")
+	require.Equal(t, phaseFeedback, d.phase)
+
+	h.press("esc")
+	require.Equal(t, phasePaused, d.phase)
+	h.press("enter")
+	require.Equal(t, phaseReady, d.phase, "resuming from the feedback moves on")
+	h.advance()
+	require.Equal(t, phasePrompt, d.phase)
 	h.typeText("EE")
 	h.ended()
 	h.press("enter")
 	require.Equal(t, phaseFeedback, d.phase)
-	require.Len(t, h.sound.plays, 2, "a miss plays the callsign again")
-	stops := h.sound.stops
-
 	h.nextItem()
 
-	require.Equal(t, phasePrompt, d.phase)
-	assert.Greater(t, h.sound.stops, stops)
+	_, ok := h.app.current.(*results)
+	require.True(t, ok)
+	assert.Contains(t, h.app.View().Content, "2 callsigns, 1 copied right (50%)")
 }
 
 func TestListenWordsMoveOnWithoutEnter(t *testing.T) {

@@ -966,9 +966,9 @@ verdict and two timing lines. A one-second hold is too short to read it, so
 a Send sequence's feedback stays up until the learner presses Enter. Send
 characters, and the Listen and Read drills, keep advancing on their own: a
 character drill is many quick repeats, and Enter after each one would double
-the presses.
+the presses. Step 8.3.5 makes Listen callsigns wait as well.
 
-1. `send.go`: `const enterGuard = 500 * time.Millisecond`. Enter does
+1. `drill.go`: `const enterGuard = 500 * time.Millisecond`. Enter does
    nothing for that long after a Send item's feedback appears, so an Enter
    pressed to finish an item that just ended on its own does not skip the
    feedback.
@@ -1205,23 +1205,29 @@ does (step 8.2.6). Listen groups and words keep advancing on their own.
 1. `waitsForEnter` also holds for Listen with the Callsigns material.
 2. `submitItem`: when the feedback waits, it sets `shown` and returns no
    command, after playing a miss again as before.
-3. `enterGuard` also keeps an Enter pressed twice to submit a copy from
-   skipping the feedback.
+3. `enterGuard` moves from `send.go` to `drill.go`, beside the drill's
+   other timings, and also keeps an Enter pressed twice to submit a copy
+   from skipping the feedback.
 4. Tests, `internal/tui/callsigns_test.go`:
    - `TestListenCallsignsFeedbackWaitsForEnter`: the submit returns no
      command, the help reads `Enter next   Esc pause`, Enter before
      `enterGuard` passes does nothing, and Enter after it plays the next
      callsign.
-   - `TestListenCallsignsEnterEndsTheReplay`.
+   - `TestListenCallsignsMissWaitsForEnter`: the submit of a miss returns
+     no command and plays the callsign again, and Enter moves on.
+   - `TestListenCallsignsSessionRunsToResults`: Esc on the waiting
+     feedback pauses, resuming moves on to the next callsign, and Enter on
+     the last feedback opens the results.
    - `TestListenWordsMoveOnWithoutEnter`: a word's feedback schedules the
      next word, and Enter does not cut it short.
-5. README, `### Callsigns`: the result waits for Enter.
+5. README: `### Callsigns` says the result waits for Enter, and the Pause
+   after correct row applies to drills that move on by themselves.
 
 ### Done when
 
 `make ci` passes, and Listen and Send callsign sessions run by hand at
 character level 24, from a copy of the progress file with both character
-courses raised to 24.
+courses raised to 24, with each callsign's result up until Enter.
 
 ## Do not
 
