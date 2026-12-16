@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/sss7526/morse/internal/content"
 	"github.com/sss7526/morse/internal/koch"
 )
 
@@ -74,4 +75,8 @@ func TestParseMaterial(t *testing.T) {
 	_, err := ParseMaterial("prosigns")
 
 	assert.EqualError(t, err, `drill: unknown material "prosigns", want characters, groups, words or callsigns`)
+}
+
+func TestMaxCallsignFitsTheAnswer(t *testing.T) {
+	assert.LessOrEqual(t, content.MaxCallsign, MaxTyped)
 }

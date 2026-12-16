@@ -192,7 +192,7 @@ callsign and their contacts', checks them, and saves them to
    them apart.
 
 2. Tests, `internal/content/calls_test.go`:
-   - `TestParseCallsign`: `" w1xyz "` reads `W1XYZ`; `VE3/W1XYZ/P`, `4U1ITU`
+   - `TestParseCallsign`: `" w1xyz "` reads `W1XYZ`; `VE3/W1XYZ/P`, `9A5XQ`
      and a 16-character callsign parse unchanged.
    - `TestParseCallsignRejects`: each error above, and `W1 XYZ` (an inner
      space), `/W1XYZ` and `W1//P`.
