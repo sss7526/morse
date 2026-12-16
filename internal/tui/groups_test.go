@@ -48,13 +48,7 @@ func (h *harness) typeText(text string) {
 	}
 }
 
-func sentText(d *drillScreen) string {
-	var b strings.Builder
-	for _, sym := range d.sent {
-		b.WriteString(sym.Text)
-	}
-	return b.String()
-}
+func sentText(d *drillScreen) string { return symbolText(d.sent) }
 
 func TestGroupsPlaysAGroupAsOneWord(t *testing.T) {
 	h, d := startGroups(t, seenCourses(4, listenGroups))

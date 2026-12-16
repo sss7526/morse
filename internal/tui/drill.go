@@ -609,16 +609,17 @@ func (d *drillScreen) grid(course koch.Progress) string {
 }
 
 // waitsForEnter reports whether the feedback on screen stays up until Enter:
-// a Send item's does, a Listen callsign's, generated or from the learner's
-// list, and a character's with a meaning, a prosign or =, in every skill.
+// a Send item's does; in Listen, a callsign's, generated or from the
+// learner's list, a Q-code's and an abbreviation's; and a character's with a
+// meaning, a prosign or =, in every skill.
 func (d *drillScreen) waitsForEnter() bool {
 	if d.phase != phaseFeedback {
 		return false
 	}
 	sendItem := d.keys != nil && d.keys.reader != nil
-	callsign := d.material == drill.Callsigns || d.material == drill.MyCalls
+	listenItem := slices.Contains([]drill.Material{drill.Callsigns, drill.MyCalls, drill.QCodes, drill.Abbreviations}, d.material)
 	meaning := d.material == drill.Characters && d.result != nil && hasMeaning(d.result.Prompt)
-	return sendItem || d.present == presentListen && callsign || meaning
+	return sendItem || d.present == presentListen && listenItem || meaning
 }
 
 func (d *drillScreen) help() string {

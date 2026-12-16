@@ -59,7 +59,7 @@ type menuItem struct {
 }
 
 // materialWidth fits the longest material label, so the descriptions line up.
-const materialWidth = len("Characters")
+const materialWidth = len("Abbreviations")
 
 type materialChoice struct {
 	material drill.Material
@@ -73,6 +73,8 @@ var menuItems = []menuItem{
 		{drill.Words, "hear a word, type it"},
 		{drill.Callsigns, "hear a callsign, type it"},
 		{drill.MyCalls, "hear your callsigns, type them"},
+		{drill.QCodes, "hear a Q-code, type it"},
+		{drill.Abbreviations, "hear an abbreviation, type it"},
 	}},
 	{"r", presentPattern, "Read", []materialChoice{{drill.Characters, "see a character's pattern, press its key"}}},
 	{"f", presentFlash, "Flash", []materialChoice{{drill.Characters, "watch a lamp key a character, press its key"}}},
@@ -82,6 +84,8 @@ var menuItems = []menuItem{
 		{drill.Words, "see a word, key it"},
 		{drill.Callsigns, "see a callsign, key it"},
 		{drill.MyCalls, "see your callsigns, key them"},
+		{drill.QCodes, "see a Q-code, key it"},
+		{drill.Abbreviations, "see an abbreviation, key it"},
 	}},
 }
 

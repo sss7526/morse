@@ -517,7 +517,7 @@ func TestMenuCyclesAndSavesListenMaterial(t *testing.T) {
 	h := newHarness(t, nil)
 	var saved []store.Settings
 	h.cfg.SaveSettings = func(s store.Settings) error { saved = append(saved, s); return nil }
-	assert.Contains(t, ansi.Strip(h.app.View().Content), "Listen  ‹ Characters ›  hear a character")
+	assert.Contains(t, ansi.Strip(h.app.View().Content), "Listen  ‹ Characters ›     hear a character")
 
 	h.press("right")
 
@@ -525,8 +525,8 @@ func TestMenuCyclesAndSavesListenMaterial(t *testing.T) {
 	require.Len(t, saved, 1)
 	assert.Equal(t, drill.Groups, saved[0].Materials.Listen)
 	view := ansi.Strip(h.app.View().Content)
-	assert.Contains(t, view, "Listen  ‹ Groups ›      hear groups of five characters, type them")
-	assert.Contains(t, view, "Read      Characters    see a character's pattern")
+	assert.Contains(t, view, "Listen  ‹ Groups ›         hear groups of five characters, type them")
+	assert.Contains(t, view, "Read      Characters       see a character's pattern")
 
 	h.press("right")
 	assert.Equal(t, drill.Words, h.cfg.Settings.Materials.Listen)
@@ -535,10 +535,14 @@ func TestMenuCyclesAndSavesListenMaterial(t *testing.T) {
 	h.press("right")
 	assert.Equal(t, drill.MyCalls, h.cfg.Settings.Materials.Listen)
 	h.press("right")
+	assert.Equal(t, drill.QCodes, h.cfg.Settings.Materials.Listen)
+	h.press("right")
+	assert.Equal(t, drill.Abbreviations, h.cfg.Settings.Materials.Listen)
+	h.press("right")
 	assert.Equal(t, drill.Characters, h.cfg.Settings.Materials.Listen, "right wraps around")
 	h.press("left")
-	assert.Equal(t, drill.MyCalls, h.cfg.Settings.Materials.Listen)
-	assert.Len(t, saved, 6)
+	assert.Equal(t, drill.Abbreviations, h.cfg.Settings.Materials.Listen)
+	assert.Len(t, saved, 8)
 }
 
 var listenWords = drill.Course{Kind: drill.Listen, Material: drill.Words}
@@ -548,7 +552,7 @@ func TestMenuLocksWordsBelowTheirLevel(t *testing.T) {
 	h.press("right")
 	h.press("right")
 	view := ansi.Strip(h.app.View().Content)
-	assert.Contains(t, view, "Listen  ‹ Words ›       opens at Listen level 8")
+	assert.Contains(t, view, "Listen  ‹ Words ›          opens at Listen level 8")
 	assert.Contains(t, view, "locked until characters reach level 8 (now 7)")
 
 	h.press("l")
@@ -573,7 +577,7 @@ func TestMenuOpensWordsAtTheirLevel(t *testing.T) {
 	h := newHarness(t, seen(8, drill.Listen))
 	h.cfg.Settings.Materials.Listen = drill.Words
 	view := ansi.Strip(h.app.View().Content)
-	assert.Contains(t, view, "Listen  ‹ Words ›       hear a word, type it")
+	assert.Contains(t, view, "Listen  ‹ Words ›          hear a word, type it")
 	assert.Contains(t, view, "level 8 of 26")
 
 	h.press("l")

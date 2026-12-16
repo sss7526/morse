@@ -258,7 +258,7 @@ func TestMenuMyCallsWithoutCallsigns(t *testing.T) {
 	h := newHarness(t, nil)
 	h.cfg.Settings.Materials.Listen = drill.MyCalls
 	view := ansi.Strip(h.app.View().Content)
-	assert.Contains(t, view, "Listen  ‹ My calls ›    hear your callsigns, type them")
+	assert.Contains(t, view, "Listen  ‹ My calls ›       hear your callsigns, type them")
 	assert.Contains(t, view, "add your callsign and contacts in settings (O)")
 
 	h.press("l")

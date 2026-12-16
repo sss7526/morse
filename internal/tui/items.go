@@ -120,7 +120,11 @@ func (d *drillScreen) keyingPanel() string {
 	if noun == "" {
 		noun = "group"
 	}
-	return keyStyle.Render(strings.Join(text, " ")) + "\n\n" +
+	shown := keyStyle.Render(strings.Join(text, " "))
+	if meaning := d.material.Meaning(symbolText(d.sent)); meaning != "" {
+		shown += "\n" + dimStyle.Render(meaning)
+	}
+	return shown + "\n\n" +
 		dimStyle.Render(strings.Join(d.keys.read().Patterns(), " ")) + "\n\n" +
 		dimStyle.Render("key the "+noun+" shown")
 }
@@ -160,9 +164,15 @@ func (d *drillScreen) itemPanel() string {
 	if d.present == presentSend {
 		row = "keyed "
 	}
+	// A meaning ends the sent row, and the answer row pads to its width, so
+	// the centered rows keep their columns.
+	var meaning string
+	if m := d.material.Meaning(symbolText(d.sent)); m != "" {
+		meaning = "   " + m
+	}
 	lines := []string{
-		dimStyle.Render("sent  ") + strings.Join(sent, " "),
-		dimStyle.Render(row) + strings.Join(typed, " "),
+		dimStyle.Render("sent  ") + strings.Join(sent, " ") + dimStyle.Render(meaning),
+		dimStyle.Render(row) + strings.Join(typed, " ") + strings.Repeat(" ", len(meaning)),
 		"",
 		dimStyle.Render(verdict),
 	}
@@ -178,6 +188,15 @@ func (d *drillScreen) itemPanel() string {
 		lines = append(lines, goodStyle.Render("Unlocked "+labels(g.Unlocked)))
 	}
 	return strings.Join(lines, "\n")
+}
+
+// symbolText joins the symbols' text.
+func symbolText(syms []code.Symbol) string {
+	var b strings.Builder
+	for _, sym := range syms {
+		b.WriteString(sym.Text)
+	}
+	return b.String()
 }
 
 // wrongPatterns spells out the first maxWrongLines wrong columns of a keyed

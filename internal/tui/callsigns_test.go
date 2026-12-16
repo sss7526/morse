@@ -26,7 +26,7 @@ func TestMenuLocksCallsignsBelowTheirLevel(t *testing.T) {
 	h := newHarness(t, seen(23, drill.Listen))
 	h.cfg.Settings.Materials.Listen = drill.Callsigns
 	view := ansi.Strip(h.app.View().Content)
-	assert.Contains(t, view, "Listen  ‹ Callsigns ›   opens at Listen level 24")
+	assert.Contains(t, view, "Listen  ‹ Callsigns ›      opens at Listen level 24")
 	assert.Contains(t, view, "locked until characters reach level 24 (now 23)")
 
 	h.press("l")

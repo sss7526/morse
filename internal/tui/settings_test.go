@@ -272,7 +272,11 @@ func TestSettingsResetOneListenMaterial(t *testing.T) {
 	assert.Contains(t, h.view(), "Reset listen progress  ‹ All ›")
 
 	h.press("left")
-	assert.Contains(t, h.view(), "‹ My calls ›", "left wraps around")
+	assert.Contains(t, h.view(), "‹ Abbreviations ›", "left wraps around")
+	h.press("left")
+	assert.Contains(t, h.view(), "‹ Q-codes ›")
+	h.press("left")
+	assert.Contains(t, h.view(), "‹ My calls ›")
 	h.press("left")
 	assert.Contains(t, h.view(), "‹ Callsigns ›")
 	h.press("left")
@@ -294,6 +298,10 @@ func TestSettingsResetOneListenMaterial(t *testing.T) {
 	h.press("right")
 	assert.Contains(t, h.view(), "‹ My calls ›")
 	h.press("right")
+	assert.Contains(t, h.view(), "‹ Q-codes ›")
+	h.press("right")
+	assert.Contains(t, h.view(), "‹ Abbreviations ›")
+	h.press("right")
 	assert.Contains(t, h.view(), "‹ All ›")
 	h.press("right")
 	h.press("enter")
@@ -308,9 +316,9 @@ func TestSettingsResetListenWords(t *testing.T) {
 	h, _ := openSettings(t, progress)
 	h.selectRow("Reset listen progress")
 
-	h.press("left")
-	h.press("left")
-	h.press("left")
+	for range 5 {
+		h.press("left")
+	}
 	h.press("enter")
 	assert.Contains(t, h.view(), "Reset listen words progress? Y resets")
 	h.press("y")
@@ -326,9 +334,9 @@ func TestSettingsResetSendWordsKeepsTheRhythm(t *testing.T) {
 	h, _ := openSettings(t, progress)
 	h.selectRow("Reset send progress")
 
-	h.press("left")
-	h.press("left")
-	h.press("left")
+	for range 5 {
+		h.press("left")
+	}
 	h.press("enter")
 	assert.Contains(t, h.view(), "Reset send words progress? Y resets")
 	h.press("y")
