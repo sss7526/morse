@@ -744,7 +744,8 @@ step with its tests.
   the drill engine plays groups and words through one item path; a words
   course runs over the letters from level 8; the menu locks Words until Listen
   characters reach level 8.
-- 8.2 Send groups and Send words, after a keying recording settles the gaps.
+- 8.2 Send groups and Send words, read against a rhythm the decoder learns
+  for each learner and keyer.
 - 8.3 Listen and Send callsigns.
 
 ### After milestone 8

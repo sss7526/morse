@@ -14,7 +14,7 @@ next starts:
 | slice | adds | needs |
 |---|---|---|
 | 8.1 | Listen words, the material model, locked materials | nothing |
-| 8.2 | Send groups and Send words | a keying recording (step 8.2.0) |
+| 8.2 | Send groups and Send words, read against each learner's rhythm | 8.1 |
 | 8.3 | Listen and Send callsigns | 8.1 and 8.2 |
 
 Each step below is one commit on `main` that builds and passes `make ci`.
@@ -72,16 +72,19 @@ per character, so the screen does not give away the item's length. The
 answer stops at 16 characters (`drill.MaxTyped`), one more than the longest
 word.
 
-**D9. Send items are keyed as one stream.** The decoder ends a character
-after `sendStreamGap` dits of silence, by default `keyer.CharGap` (2), the
-midpoint between the gap inside a character (1) and the gap between
-characters (3). The item ends after `sendItemGap` (7) dits of silence, a
-full word gap, or at once on Enter. Predictions P2 and P3 cover both
-thresholds, and step 8.2.0 settles them before any code changes.
+**D9. Send items are keyed as one stream and read when they end.** The
+learner keys a whole word or group, and the drill reads it once it ends. It
+ends at once on Enter, or on its own when it already reads as the item shown
+and the silence since its last mark has passed the learner's own end of a
+character (D15). A missed item waits for Enter, so silence never cuts off a
+learner who is still keying. While the learner keys, the prompt shows the
+marks so far.
 
-**D10. The straight key's dit estimate stays on the Send character record.**
-Every Send material reads and writes `StraightDit` on the `send` course's
-record, so a learner's saved keying speed follows them across materials.
+**D10. A learner's keying stays on the Send character record.** Every Send
+material reads and writes the `send` course's record: `StraightDit`, the
+straight key's dit length, and `Rhythms`, one learned rhythm per keyer
+(D15). A learner's keying follows them across materials, and a straight
+key's rhythm never mixes with a paddle's.
 
 **D11. A material's course introduces each character it unlocks, unless the
 skill's character course has answers for it.** This is `Session.Know` from
@@ -106,6 +109,50 @@ README says so.
 **D14. One package holds the items.** `internal/content` holds the embedded
 word list and the callsign generator and imports nothing from this module.
 `internal/drill` imports it to draw items and to compute start levels.
+
+**D15. The decoder learns each learner's rhythm from what they key right.**
+No timing threshold is a fixed number of dits. A rhythm holds the learner's
+dah length in dits and four classes of gap: inside a character and between
+characters, each after a dit and after a dah. Each class is a running mean
+and variance of the gap's natural logarithm in dits, with a count. Learners
+differ in all of these, and each learner's change as they improve.
+
+Reading an item:
+
+1. Marks. Sorted by length, the item's marks divide at the cut that best
+   separates their logarithms (Otsu's method). The split stands when the
+   long class runs at least √dah times the short class, nearer the
+   learner's dah ratio than to one class. Otherwise, as in an item of dits
+   alone or dahs alone, each mark is a dah when it reaches √dah times the
+   learner's dit. A paddle's marks keep the elements the paddle sent.
+2. The item's dit: the geometric mean of its dits, or of its dahs over the
+   dah ratio when it has no dit.
+3. Gaps. Each gap, in the item's dits, ends a character when it passes the
+   point between its context's inside and between classes where their
+   log-normal densities are equal. Until the between class has learned a
+   gap, a gap ends a character three standard deviations above its inside
+   mean, where fewer than 0.2% of a normal class fall.
+
+Learning: after every Send answer, characters included, the rhythm learns
+from the answer when its keyed elements match the target's element for
+element. The target's characters label each gap inside or between, whatever
+the reader made of it, so a learner whose spacing the textbook start
+misreads still teaches the model. Each
+gap moves its class's mean and variance `keyer.LearnRate` (0.2) of the way
+toward itself, so a class follows roughly the last nine gaps of its kind.
+An answer whose elements differ teaches nothing. A learner starts from the
+textbook rhythm: dah 3, inside mean 1 dit, between mean 3 dits, standard
+deviations 0.3 in log terms (about ±35%).
+
+The character drill decodes as before, with the dit estimate it already
+keeps, and ends a character at its rhythm's end of a character for the last
+mark's element, in place of a fixed 3 dits.
+
+**D16. Tests generate keying; no learner's recording sets a threshold.**
+Step 8.2.1's tests key items with generated timing over the table of
+rhythms under Measured, from textbook spacing to a beginner's long gaps
+after dahs, short dahs, and spacing whose classes overlap. The recordings
+under `internal/keyer/testdata/` keep testing the character decoder.
 
 ## Measured
 
@@ -142,6 +189,50 @@ the command or file that gives it.
 - `internal/keyer/testdata/straight-recorded-kmrs.txt`, keyed by hand at
   about 12 WPM: dits 89 to 134 ms, gaps inside a character 52 to 165 ms,
   at most about 1.5 of that learner's dits.
+- A `morse keytest` recording of a beginner keying SEE, MAKE and NAME on a
+  straight key at about 11 WPM, not kept in the repository: dits 91 to 119
+  ms, dahs 277 to 435 ms; gaps inside a character 45 to 113 ms after a dit
+  and 179 to 254 ms after a dah; gaps between characters 600 to 960 ms;
+  about 2 s between words. At the 2-dit `keyer.CharGap` the character
+  decoder reads SEETTATAENAME: the gaps after the dahs of M and K end those
+  characters early. The generated rhythm beginner 10 spans the recording.
+- The generated rhythms, in dits; every dit runs 0.85 to 1.2 dits:
+
+| rhythm | dit | dah | inside, after a dit | inside, after a dah | between |
+|---|---|---|---|---|---|
+| textbook 20 | 60 ms | 2.7 to 3.5 | 0.7 to 1.5 | 0.7 to 1.5 | 2.8 to 4.5 |
+| textbook 30 | 40 ms | 2.7 to 3.5 | 0.7 to 1.5 | 0.7 to 1.5 | 2.8 to 4.5 |
+| farnsworth | 67 ms | 2.8 to 3.3 | 0.8 to 1.2 | 0.8 to 1.2 | 7 to 12 |
+| beginner 10 | 120 ms | 2.5 to 4 | 0.4 to 1.2 | 1.5 to 2.6 | 5 to 10 |
+| beginner 6 | 200 ms | 2.5 to 4 | 0.4 to 1.2 | 1.5 to 2.6 | 4 to 12 |
+| short dahs | 80 ms | 2.0 to 2.5 | 0.7 to 1.3 | 0.7 to 1.3 | 3 to 5 |
+| long inside | 150 ms | 2.6 to 3.4 | 1.8 to 3.0 | 1.8 to 3.0 | 7 to 11 |
+| sloppy | 100 ms | 2.2 to 4.2 | 0.5 to 2.0 | 0.5 to 2.0 | 3.5 to 9 |
+
+- A prototype of D15, not kept, over 100 simulated sessions per rhythm:
+  30 single letters, then 50 words from step 8.2.1's list, starting from
+  the textbook rhythm and a 60 ms dit. Words misread:
+
+| rhythm | words 1 to 5, of 500 | words 6 to 50, of 4,500 |
+|---|---|---|
+| textbook 20 | 7 | 2 |
+| textbook 30 | 7 | 2 |
+| farnsworth | 5 | 0 |
+| beginner 10 | 18 | 7 |
+| beginner 6 | 18 | 23 |
+| short dahs | 1 | 2 |
+| long inside | 34 | 9 |
+| sloppy | 53 | 70 |
+
+  With no letters first, as for a learner whose first Send drill is
+  groups, words 1 to 5 misread up to 200 of 500 (long inside), and words 6
+  to 50 stay within 13 of the table. The same model learning only from
+  answers read right never recovers from its first misreads: 3,643 of
+  4,500 for long inside. Splitting each item's gaps on its own, with no
+  learned rhythm, misreads about 720 of 4,500 for both beginner rhythms,
+  whose gaps after a dah form a third cluster. An item of dits alone, such
+  as SEE, read from a 60 ms dit at beginner speed reads as dahs; from the
+  learner's own dit it reads right.
 
 ## Predictions
 
@@ -153,18 +244,23 @@ A run of a few words cannot measure it, so it settles over a learner's first
 full words sessions. If it fails, the finding goes to a follow-up question;
 milestone 8 does not change the unit.
 
-**P2. A 2-dit character gap splits a beginner's keyed words into the right
-characters.** The recording above supports the inside-a-character half. The
-gaps between characters inside a word are unmeasured: a short one merges two
-characters. Settled by step 8.2.0.
+**P2. Real learners key within the range the generated rhythms cover.** A
+learner outside it may take longer to learn, or stay misread. Settled by
+runs by hand and by any misread a learner reports, traced from a `morse
+keytest` recording kept outside the repository.
 
-**P3. A 7-dit silence ends a keyed word without cutting a beginner off
-mid-word.** Unmeasured. Settled by step 8.2.0.
+**P3. A learner who reaches Words through the character course starts them
+with few misreads.** The prototype misreads 0.2% to 7% of the first
+five words for every rhythm but sloppy (Measured). Settled by the first Send
+words session by hand.
 
 **P4. The draw gives the sparse letters enough practice.** At levels 14, 15
 and 21 the newest letter has two to seven words, so those words repeat. This
 is a property of the list and is accepted; the run by hand reports whether it
 grates.
+
+**P5. A right item ending on its own, and Enter for a missed one, read
+naturally.** Settled by the run by hand.
 
 ## Slice 8.1: Listen words
 
@@ -507,104 +603,271 @@ menu row at level 7 to an open one at level 8, through to its results.
 
 ## Slice 8.2: Send groups and Send words
 
-**Goal:** Send offers Groups and Words, keyed as one stream per item.
+**Goal:** Send offers Groups and Words, keyed as one stream per item and read
+against the learner's own rhythm (D9, D15).
 
-### Step 8.2.0: Measure keyed words
+### Step 8.2.1: The keyer learns a rhythm and reads items
 
-Before any code: the learner runs `morse keytest` in kitty and keys SEE,
-MAKE and NAME on the straight key at their own pace, a pause between words.
-Save the output as `internal/keyer/testdata/straight-recorded-words.txt`
-with the header `# expect: SEE MAKE NAME`. From it, in dits of the
-decoder's estimate at each gap:
+Files: `internal/keyer/rhythm.go`, `internal/keyer/item.go`, and tests in
+`internal/keyer/rhythm_test.go`, `internal/keyer/item_test.go` and
+`internal/keyer/gen_test.go`.
 
-- the longest gap inside a character, the shortest and longest gap between
-  characters inside a word, and the shortest gap between words.
+1. `rhythm.go`:
 
-The defaults stand when the longest inside gap is under 2 dits, the shortest
-between-character gap is at least 2, the longest between-character gap is
-under 7, and the shortest between-word gap is at least 7. Otherwise set
-`sendStreamGap` to the midpoint of the inside and between-character
-classes and `sendItemGap` to the midpoint of the between-character and
-between-word classes, and record both measurements here before step 8.2.1.
+   ```go
+   // LearnRate is the share of the way each learned gap moves its class.
+   const LearnRate = 0.2
 
-### Step 8.2.1: The decoder reports silence and ends early
+   // Spread is a running estimate of one class of gaps: the mean and
+   // variance of their natural logarithm in dits, and the gaps learned.
+   type Spread struct {
+   	Mean float64 `json:"mean"`
+   	Var  float64 `json:"var"`
+   	N    int     `json:"n"`
+   }
 
-1. `func (d *Decoder) LastUp() (time.Time, bool)`: the last key-up since
-   `Reset`; false while the key is down or before the first.
-2. `func (d *Decoder) End() (Char, bool)`: the character in progress,
-   whatever the deadline; false when it has no mark. It ignores a mark still
-   held.
-3. Tests: `TestLastUp`, `TestEndReturnsThePartialCharacter`,
-   `TestEndWithNoMark`, and `TestRecordedWordsDecode`, which decodes the
-   step 8.2.0 fixture at `sendStreamGap` to SEE, MAKE and NAME.
+   // Rhythm is a learner's keying on one keyer: the dah length in dits, and
+   // the gaps inside and between characters after a dit (index 0) and after
+   // a dah (index 1).
+   type Rhythm struct {
+   	Dah     float64   `json:"dah"`
+   	Inside  [2]Spread `json:"inside"`
+   	Between [2]Spread `json:"between"`
+   }
+
+   // Textbook returns the rhythm a learner starts from (D15).
+   func Textbook() Rhythm
+
+   // Validate checks that Dah exceeds 1, that every variance is positive and
+   // every count at least 0, and that every value is finite.
+   func (r Rhythm) Validate() error
+
+   // CharEnd returns the gap, in dits, at which a character ends after a
+   // mark of element e (D15, reading step 3).
+   func (r Rhythm) CharEnd(e Element) float64
+
+   // Learn moves r toward k when k's elements match target's patterns
+   // element for element, labeling each gap inside or between from target.
+   // It moves Dah toward k's dah ratio when k has dits and dahs. It reports
+   // whether it learned.
+   func (r *Rhythm) Learn(k Keyed, target []string) bool
+
+   // Follow returns old moved LearnRate of the way toward measured.
+   func Follow(old, measured time.Duration) time.Duration
+   ```
+
+   `Spread.add(x)` moves the mean by `LearnRate·(x − Mean)` and the variance
+   by `LearnRate·((x − Mean)² − Var)`, with `x − Mean` taken before the
+   mean moves, and adds 1 to `N`. `CharEnd` finds the equal-density point
+   by bisection between the two means; when the between mean does not exceed
+   the inside mean, it returns the midpoint of the two, in log terms.
+
+2. `item.go`:
+
+   ```go
+   // ItemReader collects the marks of one keyed item.
+   type ItemReader struct { /* down, downAt, marks */ }
+
+   func (r *ItemReader) Down(at time.Time)
+   // Up ends the mark in progress, which has no element until Read
+   // classifies it. An Up with no Down changes nothing.
+   func (r *ItemReader) Up(at time.Time)
+   // Add records a mark whose element is known, from a paddle.
+   func (r *ItemReader) Add(m Mark)
+   // Marks returns the finished marks, leaving out a mark still held.
+   func (r *ItemReader) Marks() []Mark
+   func (r *ItemReader) Held() bool
+   func (r *ItemReader) Reset()
+
+   // Keyed is an item read into characters.
+   type Keyed struct {
+   	Chars []Char
+   	// Dit is the item's own dit (D15, reading step 2).
+   	Dit  time.Duration
+   	gaps []gap // log dits and context of each gap, for Learn
+   }
+
+   // Read reads marks against dit and r (D15, reading steps 1 to 3). A mark
+   // with no element is classified; a mark with one keeps it.
+   func Read(marks []Mark, dit time.Duration, r Rhythm) Keyed
+
+   func (k Keyed) Patterns() []string
+   // Dah, Inside and Between return the item's dah length and the geometric
+   // mean of its gaps of each kind, in its dits, false when it has none.
+   func (k Keyed) Dah() (float64, bool)
+   func (k Keyed) Inside() (float64, bool)
+   func (k Keyed) Between() (float64, bool)
+   // Done returns when the last character ends if no mark follows: the end
+   // of the last mark plus CharEnd for its element, in the item's dits. It
+   // returns false for an item with no mark.
+   func (k Keyed) Done(r Rhythm) (time.Time, bool)
+   ```
+
+   The zero `Element` marks a mark not yet classified; `Mark`'s comment
+   says so.
+
+3. `gen_test.go`: `type rhythmGen` holds one row of the generated rhythms
+   table (Measured), and `func (g rhythmGen) key(text string, start
+   time.Time, rng *rand.Rand) []Mark` keys text as straight-key marks with
+   no elements, drawing each length uniformly from its range. The word list
+   is the 38 items of the prototype: `SEE MAKE NAME TIME LIKE KNOW THINK
+   GOOD WANT RIGHT COME BACK JUST WORK HERE WELL DOWN NEED LOOK THANK
+   PEOPLE NEVER QUITE ZERO JAZZ FOX VERY HELP SORRY MONEY WATER QUIZ HOUSE
+   NIGHT KMRSU EETTE HISS MOM`.
+
+4. Tests:
+   - `TestTextbookCharEnd`: `Textbook().CharEnd(Dit)` is e^0.9 (about
+     2.46).
+   - `TestCharEndBetweenLearnedClasses`: equal variances, inside mean 0,
+     between mean ln 3, both learned: `CharEnd` is √3.
+   - `TestRhythmValidate`: a table of rhythms, one fault each.
+   - `TestReadSplitsMarksWithinTheItem`: K and SAM keyed at 200 ms dits read
+     right from a 60 ms dit.
+   - `TestReadOneClassOfMarksFromTheDit`: SEE at 120 ms dits reads SEE from a
+     120 ms dit, and reads dahs from a 60 ms dit.
+   - `TestReadKeepsPaddleElements`.
+   - `TestReadItemWithNoInsideGaps`: EETTE at textbook timing.
+   - `TestLearnLabelsGapsFromTheTarget`: M with a 2.5-dit gap reads TT from
+     `Textbook()`; `Learn` against `--` returns true and adds one gap to
+     `Inside[1]`.
+   - `TestLearnSkipsOtherElements`: `...` against `-.-` returns false and
+     leaves the rhythm unchanged.
+   - `TestRhythmLearnsEachRhythm`: for each generated rhythm, 100 sessions
+     (seeds 0 to 99) of 30 single letters then 50 words from the list,
+     starting from `Textbook()` and a 60 ms dit, learning after each
+     answer as the drill does. Words 6 to 50 misread at most 1% for every
+     rhythm but sloppy, at most 3% for sloppy; words 1 to 5 at most 10%,
+     and 15% for sloppy.
+   - `TestRhythmFollowsTheLearner`: 50 words of beginner 10, then 50 of
+     textbook 20: at most 1% of the last 25 words misread, and
+     `Between[0].Mean` ends nearer textbook 20's than beginner 10's.
+   - `TestItemReader`: marks, a held mark left out, `Add`, `Reset`, and an
+     Up with no Down.
+   - `TestFollow`.
 
 ### Step 8.2.2: Keyed items score in the drill package
 
 1. `const Unreadable = utf8.RuneError`, the rune a keyed pattern with no
    character stands for.
-2. `func (s *Session) AnswerKeyed(patterns []string) (ItemResult, bool)`:
-   each pattern becomes its character through `code.Decode`, or `Unreadable`
-   when it decodes to nothing or to a prosign with no character. It then
-   scores as `AnswerItem` does, with no length limit.
-3. Tests: `TestAnswerKeyedScoresAWord`, `TestAnswerKeyedUnreadablePattern`
-   (an unknown pattern scores its sent character wrong),
-   `TestAnswerKeyedGroupCountsEachCharacter`.
+2. `func KeyedText(patterns []string) []rune`: each pattern's character
+   through `code.Decode`, or `Unreadable`.
+3. `func (s *Session) AnswerKeyed(patterns []string) (ItemResult, bool)`
+   scores `KeyedText(patterns)` as `AnswerItem` scores typed text, with no
+   length limit. `AnswerItem` and `AnswerKeyed` share `answerRunes`.
+4. `Record` gains `Rhythms map[keyer.Kind]keyer.Rhythm`, saved under the
+   JSON key `rhythms` and left out when empty. `Validate` checks each key
+   with `keyer.ParseKind` and each rhythm with `Rhythm.Validate`.
+5. Tests: `TestKeyedText`, `TestAnswerKeyedScoresAWord`,
+   `TestAnswerKeyedUnreadablePattern` (an unknown pattern scores its sent
+   character wrong), `TestAnswerKeyedGroupCountsEachCharacter`,
+   `TestRecordValidateRhythms`, and in `internal/store`
+   `TestStoreKeepsRhythms`, a save and load round trip.
 
-### Step 8.2.3: The straight key's dit stays on the character record
+### Step 8.2.3: The character drill learns the rhythm
 
-1. `newDrill` passes `cfg.Progress.Record(drill.Course{Kind: drill.Send,
-   Material: drill.Characters}, koch.LCWO)` to `newKeyState` for every Send
+1. `func (d *Decoder) SetCharGaps(afterDit, afterDah float64)`: the
+   deadline after a mark of element e is the gap for e, in dits.
+   `NewDecoder` sets both to its `charGap`. Test:
+   `TestDecoderCharGapsByElement`.
+2. `newDrill` passes the `send` character record,
+   `cfg.Progress.Record(drill.Course{Kind: drill.Send, Material:
+   drill.Characters}, koch.LCWO)`, to `newKeyState` for every Send
    material.
-2. Test: `TestSendGroupsKeepTheDitOnTheCharacterRecord`: a straight-key
-   Send groups item saves `StraightDit` on the `send` record and none on
-   `send:groups`.
+3. `keyState` gains `rhythm keyer.Rhythm`: the record's `Rhythms[kind]`, or
+   `keyer.Textbook()` when it has none. `newKeyState` sets the decoder's
+   character gaps to `rhythm.CharEnd(keyer.Dit)` and
+   `rhythm.CharEnd(keyer.Dah)`. `sendCharGap` goes.
+4. `keyed`: after `AnswerPattern`, `rhythm.Learn(keyer.Read(c.Marks, c.Dit,
+   rhythm), []string{prompt pattern})`. When it learns, the drill stores
+   the rhythm in `record.Rhythms[kind]` and sets the decoder's character
+   gaps again. `StraightDit` keeps its current update.
+5. Tests, `internal/tui/send_test.go`. `keyStraightAt` waits until the
+   decoder's deadline in place of `sendCharGap + 1` dits.
+   - `TestSendCharactersLearnTheRhythm`: a right straight-key answer adds
+     its gaps to the `send` record's `Rhythms[straight]`; a wrong one adds
+     none.
+   - `TestSendCharactersEndAtTheLearnedGap`: with a rhythm whose
+     `CharEnd(Dah)` is 4 dits, a 3.5-dit gap after a dah keeps the
+     character open.
+   - `TestSendCharactersStartFromTextbook`: with no rhythm saved, the first
+     deadline falls at `Textbook().CharEnd` of the last mark's element.
 
 ### Step 8.2.4: The Send items drill
 
 1. `menuItems`: Send's materials become Characters, Groups
    (`"see five characters, key them"`) and Words (`"see a word, key it"`).
-2. `newKeyState` takes the character gap: `sendCharGap` for Characters,
-   `sendStreamGap` (default `keyer.CharGap`) for a sequence.
-3. `keyState` gains `keyed []keyer.Char`. In a Send sequence, `keyed(c)`
-   appends `c` and schedules `itemEndMsg{token}` at `LastUp` plus
-   `sendItemGap` dits. `itemEndMsg` submits when its token is current, the
-   phase is the prompt, no key is down, and the silence has lasted. In
-   `key`, Enter during a Send sequence's prompt phase goes to the submit
-   before `keyDown` sees it: it appends `End()`'s character, if any, and
-   submits at once. Enter is a reserved key, so no binding holds it.
-   `resetKeys` clears `keyed`.
-4. Submitting calls `AnswerKeyed` with the patterns, saves the dit, and
-   shows `itemPanel` with a `keyed` row in place of `typed`, `#` for
-   `Unreadable`. A miss plays the item after `compareGap`; a right item holds
-   `sendHold`. In `panel`'s feedback phase the sequence branch comes before
+2. `keyState` gains `reader *keyer.ItemReader`, set for a Sequence material,
+   and `dit time.Duration`, the dit the drill reads items against: the
+   straight key's `StraightDit`, or the speed's dit when it has none, and
+   the speed's dit for a paddle. A Sequence drill has no decoder;
+   `keyDown`, `keyUp`, `element` and `resetKeys` branch on `reader`.
+3. Keying: a straight key's press and release go to `reader.Down` and
+   `reader.Up`; a paddle element goes to `reader.Add(keyer.Mark{Element:
+   e, Start: now, Length: mark})`. After each, `checkAt` schedules
+   `itemCheckMsg{token, n}` at `keyer.Read(...).Done(rhythm)`, with n the
+   marks read.
+4. `itemCheckMsg`: when its token is current, the phase is the prompt, no
+   key is held, and the reader still holds n marks, the drill reads the
+   item and submits it when `drill.KeyedText(patterns)` equals the item's
+   characters.
+5. Enter during a Send sequence's prompt phase submits what the reader
+   holds, leaving out a mark still held; with no mark it does nothing.
+   `key` routes Enter there before `keyDown`. Enter is reserved, so no
+   binding holds it.
+6. Submitting: `AnswerKeyed(k.Patterns())`, then `rhythm.Learn(k, the
+   item's patterns)`. When it learns, the drill stores the rhythm in
+   `record.Rhythms[kind]`, and for the straight key sets
+   `record.StraightDit` to `keyer.Follow(record.StraightDit, k.Dit)`. Then
+   it saves. A miss plays the item after `compareGap`; a full item holds
+   `sendHold`.
+7. Prompt panel: the item spaced out, under it the marks so far as dots and
+   dashes with a space between the characters `Read` finds, then `key the
+   word shown` or `key the group shown`.
+8. Feedback panel: `itemPanel` with a `keyed` row in place of `typed`, `#`
+   for `Unreadable`, and the verdict `keyed right` or `missed` for Words,
+   `N of 5 right` for Groups. The straight key adds a timing line, such
+   as `11 WPM   dah/dit 3.1   inside 1.2   between 6.7 dits`, leaving out
+   a part the item lacks. In `panel`'s feedback phase the Sequence branch comes before
    the Send branch, so `sendPanel` stays the Send characters panel.
-5. The prompt panel shows the item spaced out, the characters keyed so far
-   under it, and `key the word shown` or `key the group shown`. Help reads
-   the key help, then `Enter done   Esc pause`.
-6. `nextItem` resets the keys when the drill has them, as `next` does.
-7. Tests, `internal/tui/send_items_test.go`, with a harness helper
-   `keyStraightWord(patterns ...string)` that keys each pattern with
-   character gaps:
-   - `TestSendWordsRightCountsOneAnswer`.
-   - `TestSendWordsEndOnSilence`: no submit before `sendItemGap` dits, a
-     submit after.
-   - `TestSendWordsEnterEndsAtOnce`, including a character in progress.
-   - `TestSendWordsUnreadableShowsHash`.
-   - `TestSendGroupsCountEachCharacter`.
-   - `TestSendWordsWithAPaddle`: an iambic paddle keys MAKE.
-   - `TestSendWordsLockBelowLevel8`.
+9. Results: Send reads `keyed` where Listen reads `copied`: `2 words, 1
+   keyed right (50%)` and `3 groups, 1 keyed without an error`.
+10. Help reads the key help, then `Enter done   Esc pause`.
+11. `nextItem` resets the keys when the drill has them, as `next` does, and
+    `pause` clears the reader through `resetKeys`.
+12. Tests, `internal/tui/send_items_test.go`, with a harness helper
+    `keyMarks(marks []keyer.Mark)` that presses and releases the straight
+    key at each mark's times:
+    - `TestSendWordsRightEndsOnItsOwn`: a word keyed at textbook timing
+      submits once the harness passes `Done`: one true in the send:words
+      window and nothing in the send window.
+    - `TestSendWordsMissWaitsForEnter`: a wrong word stays open past `Done`;
+      Enter submits it, shows `missed`, and plays the word.
+    - `TestSendWordsEnterLeavesOutAHeldMark`.
+    - `TestSendWordsUnreadableShowsHash`.
+    - `TestSendWordsLearnTheRhythm`: a right word keyed with 6-dit gaps
+      between letters moves `Between` on the `send` record's
+      `Rhythms[straight]`; the send:words record holds no rhythm.
+    - `TestSendGroupsCountEachCharacter`.
+    - `TestSendWordsWithAPaddle`: an iambic paddle keys MAKE.
+    - `TestSendWordsLockBelowLevel8`.
+    - `TestSendWordsSessionRunsToResults`: `Send · Words session`, `2 words,
+      1 keyed right (50%)`.
 
 ### Step 8.2.5: Documentation
 
-- README: Send's rows and a `### Sending words and groups` paragraph (the
-  stream, the silence that ends an item, Enter); reset names.
+- README: Send's rows; a `### Sending words and groups` section (keying a
+  whole item, a right item ending on its own, Enter for the rest, the marks
+  shown while keying); a paragraph on how the decoder learns each keyer's
+  rhythm from right answers and keeps it per keyer; reset names. Grep the
+  README for the character drill's fixed 3-dit gap and replace it.
 - PLAN.md: slice 8.2's result; `docs/plans/milestone-8.md`: status.
 
 ### Done when
 
-`make ci` passes, and Send groups and Send words run by hand on the straight
-key in kitty, with no character split or merged that the learner keyed with
-the step 8.2.0 spacing.
+`make ci` passes, and by hand in kitty on the straight key: a Send words
+session runs from the menu to its results, right words end on their own, a
+deliberate miss waits for Enter, and Send characters still end each
+character without splitting it.
 
 ## Slice 8.3: Callsigns
 
@@ -728,7 +991,13 @@ character level 24.
 - Count a word, callsign or keyed item toward any course but its own.
 - Add materials to Read or Flash.
 - Add prosigns, Q-codes, abbreviations or phrases (milestone 9).
-- Store a straight key dit on any record but `send`.
+- Store a straight key dit or a rhythm on any record but `send`.
+- Fix a timing threshold in dits for items or characters: every threshold
+  comes from the learner's rhythm (D15).
+- Commit a learner's `morse keytest` recording, or set a constant from one.
+- Learn from an answer whose keyed elements differ from the target's.
+- End an item on silence unless it reads as the item shown.
+- Share a rhythm between keyers.
 - Show a slot per character while a word or callsign is typed.
 - Fetch the word list at build or run time, or embed `exclude.txt`.
 - Use a database of real callsigns.
