@@ -770,6 +770,9 @@ open from the first day and outside the Koch progression.
 measurements behind them, and each step with its tests.
 
 - 9.1 The callsign rules, the settings fields and the callsign editor.
+  Done: `settings.json` holds the own callsign and up to 100 contacts,
+  checked against the callsign rules; a Callsigns row on the settings
+  screen opens an editor of two bubbles fields, saved on Esc.
 - 9.2 The My calls material in Listen and Send.
 
 ### After milestone 9
