@@ -278,6 +278,23 @@ func TestSettingsResetListenWords(t *testing.T) {
 	assert.Contains(t, h.view(), "Listen words progress reset.")
 }
 
+func TestSettingsResetSendWordsKeepsTheRhythm(t *testing.T) {
+	progress := seenCourses(8, sendCharacters, sendWords)
+	progress.Modes["send"].Rhythms = map[keyer.Kind]keyer.Rhythm{keyer.Straight: keyer.Textbook()}
+	progress.Modes["send"].StraightDit = 100 * ms
+	h, _ := openSettings(t, progress)
+	h.selectRow("Reset send progress")
+
+	h.press("left")
+	h.press("enter")
+	assert.Contains(t, h.view(), "Reset send words progress? Y resets")
+	h.press("y")
+
+	assert.Equal(t, []string{"send"}, slices.Collect(maps.Keys(progress.Modes)))
+	assert.Contains(t, progress.Modes["send"].Rhythms, keyer.Straight, "the rhythm lives on the characters course")
+	assert.Equal(t, 100*ms, progress.Modes["send"].StraightDit)
+}
+
 func TestSettingsResetRowScopeStartsAtAll(t *testing.T) {
 	progress := seenCourses(4, listenGroups)
 	progress.Record(drill.Course{Kind: drill.Listen, Material: drill.Characters}, koch.LCWO)

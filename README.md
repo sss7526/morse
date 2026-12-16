@@ -96,13 +96,14 @@ Run `morse` to open the menu, then press a letter to start a drill:
 | L | Listen | hear a character, a group of five, or a word, and type it |
 | R | Read | see its dot-dash pattern and type the character |
 | F | Flash | watch a lamp blink the character and type it |
-| S | Send | see a character and key it in Morse |
+| S | Send | see a character, a group of five, or a word, and key it in Morse |
 
 O opens the settings, and Q quits. Ctrl+C quits from anywhere.
 
 Each menu row shows its drill's material, the kind of prompt it plays. Left
-and right change the material on the highlighted row: Listen plays Characters,
-one at a time, Groups of five, or Words. morse remembers your choice.
+and right change the material on the highlighted row: Listen and Send offer
+Characters, one at a time, Groups of five, or Words. morse remembers your
+choice.
 
 Each material in Listen, Read and Send keeps its own course, since copying,
 reading and sending are separate skills, and copying a stream of groups is
@@ -127,8 +128,8 @@ During a drill:
 
 Each session ends on a summary: your accuracy, your mean response time, a bar
 for each character, and any character you unlocked. A groups session shows
-how many groups you copied without an error in place of the response time,
-and a words session counts words and how many you copied right.
+how many groups you copied or keyed without an error in place of the response
+time, and a words session counts words and how many you got right.
 Progress saves after every answer, so you can quit at any time.
 
 ### Groups
@@ -157,8 +158,8 @@ Choose Words on the Listen row to hear common English words, one at a time:
 uses the 26 letters alone, in the usual order, and starts with K M U R E S N
 A, the first eight, which spell enough words to drill. H joins at level 22 of
 the words course, so THE, THAT and HAVE wait until then. The Words choice opens
-once your Listen characters reach level 8, where A joins, so a words session
-never plays a letter you have not met on its own.
+once your characters in the same skill reach level 8, where A joins, so a
+words session never asks for a letter you have not met on its own.
 
 Type the word as you hear it. The screen shows a cursor in place of a slot per
 letter, so it does not give the word's length away. When the word has
@@ -175,17 +176,18 @@ settings:
 
 | keyer | default keys | how it keys |
 |---|---|---|
-| straight key | Space | The tone sounds while you hold the key. A press of two dits or more is a dah. |
+| straight key | Space | The tone sounds while you hold the key. A press of two dits or more is a dah, and in a group or word the long presses are the dahs. |
 | iambic A, iambic B | `[` dit, `]` dah | Hold a paddle to repeat its element, or squeeze both to alternate dits and dahs. A tap during an element is sent next. |
 | tap paddle | `[` dit, `]` dah | Each press sends one element. |
 
 - **Straight key:** morse learns your speed as you key and remembers it between
   sessions, so you can send slower than the speed you copy at.
-- **Rhythm:** each keyer learns your rhythm from the answers you key right: how
-  long your dahs run, and how long you pause inside a character and between
-  characters, after a dit and after a dah. A character ends once your pause
-  runs past the pauses you leave inside a character, so the drill follows your
-  spacing as it changes.
+- **Rhythm:** each keyer learns your rhythm from every answer whose dots and
+  dashes match the prompt's, even one whose spacing ran two characters
+  together: how long your dahs run, and how long you pause inside a character
+  and between characters, after a dit and after a dah. A character ends once
+  your pause runs past the pauses you leave inside a character, so the drill
+  follows your spacing as it changes. Each keyer keeps its own rhythm.
 - **Iambic:** when you release a squeeze, mode A finishes the element it is
   sending and stops, and mode B adds one more element of the other kind. The
   paddles send at the character speed.
@@ -194,6 +196,25 @@ settings:
   ratio, and each gap in dits. A wrong answer plays the correct code.
 
 You can bind the keys to any others in the settings, the arrow keys included.
+
+The learned speed and rhythm belong to the Send characters course and serve
+every Send material. Resetting Send characters, or all Send progress, forgets
+them; resetting Send groups or Send words keeps them.
+
+### Sending groups and words
+
+Choose Groups or Words on the Send row to key five characters or a word in one
+go. The screen shows the group or word, and under it the dots and dashes you
+have keyed so far, with a space wherever your spacing ends a character. Key it
+at your own pace: when what you keyed reads as the group or word shown, it
+ends on its own once your pause runs past the end of a character. When it does
+not, press Enter to check it; a mark you are still holding is left out.
+
+The check lines your sending up with what was shown, as in Listen groups, and
+marks a pattern that is no character with `#`. A miss plays the group or word.
+For a straight key the screen also shows the speed you keyed at, your dah to
+dit ratio, and your mean pause inside and between characters, in dits. Send
+words open once your Send characters reach level 8.
 
 ### Terminals
 
@@ -221,8 +242,9 @@ and save it at once.
 
 Esc, Tab, Enter and Ctrl+C control the drills and cannot be bound. The bottom
 of the settings screen resets progress after you confirm: a skill's courses,
-or all of them. On the Reset listen progress row, left and right choose every
-listen course or only its characters, groups or words.
+or all of them. On the Reset listen and Reset send progress rows, left and
+right choose every course of the skill or only its characters, groups or
+words.
 
 Your settings and progress are two files, `settings.json` and `progress.json`,
 in a `morse` folder:
