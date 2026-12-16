@@ -1,5 +1,5 @@
 // Package content holds the items the word-like materials play: an embedded
-// word list.
+// word list and a callsign generator.
 package content
 
 import (
