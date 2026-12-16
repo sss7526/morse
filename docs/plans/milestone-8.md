@@ -1118,8 +1118,12 @@ still end each character without splitting it.
      `TestCallsignSuffixNeverStartsWithQ`.
    - `TestCallsignsPortableOnlyNowAndThen`: about one draw in ten ends in
      `/P` or `/M`.
-   - `TestCallsignsStart`: 21 over the callsign order, and `len(order)`
-     over an order with no digit.
+   - `TestCallsignsStart`: 21 over the callsign order, 2 over `5K` and 3
+     over `5QK`, where the prefix sets the level, and `len(order)` over an
+     order with no digit.
+   - `TestCallsignsVary`: 5,000 draws over the whole order bring up every
+     prefix, every digit, suffixes of one, two and three letters after a
+     two-letter prefix, and both `/P` and `/M`.
    - `TestCallsignsWithNoDigit` and `TestCallsignsWithNoPrefix`: "".
    - `TestCallsignsPortableNeedsItsLetter`: with `/` and P but no M in
      chars, every portable callsign ends in `/P`.
@@ -1184,11 +1188,11 @@ still end each character without splitting it.
   sentence `morse makes up callsigns in real formats; any match with a
   station's callsign is coincidental.` Then add callsigns to every passage
   that lists the materials: the opening paragraph (which today names only
-  copying by ear), How it teaches, the menu's materials, the course
-  paragraph, the skipped introductions, the session summary, the Send
-  rhythm resets, `### Sending groups and words` (its heading and text take
-  callsigns), the Farnsworth row, the reset rows, and `morse reset`'s
-  materials. Grep the README for `words` to find them.
+  copying by ear), How it teaches, the drills table's Listen and Send rows,
+  the menu's materials, the course paragraph, the skipped introductions, the
+  session summary, the Send rhythm resets, `### Sending groups and words` (its
+  heading and text take callsigns), the Farnsworth row, the reset rows, and
+  `morse reset`'s materials. Grep the README for `word` to find them.
 - PLAN.md: milestone 8's result; `docs/plans/milestone-8.md`: status done.
 
 ### Done when

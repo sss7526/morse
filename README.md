@@ -93,10 +93,10 @@ Run `morse` to open the menu, then press a letter to start a drill:
 
 | key | drill | you |
 |---|---|---|
-| L | Listen | hear a character, a group of five, or a word, and type it |
+| L | Listen | hear a character, a group of five, a word or a callsign, and type it |
 | R | Read | see its dot-dash pattern and type the character |
 | F | Flash | watch a lamp blink the character and type it |
-| S | Send | see a character, a group of five, or a word, and key it in Morse |
+| S | Send | see a character, a group of five, a word or a callsign, and key it in Morse |
 
 O opens the settings, and Q quits. Ctrl+C quits from anywhere.
 
@@ -110,10 +110,9 @@ reading and sending are separate skills, and copying a stream of groups is
 harder than copying one character at a time. Character and group courses
 start at K and M, and the words and callsigns courses start further in (see
 [Words](#words) and [Callsigns](#callsigns)). Every course unlocks characters
-in the same order, and
-answers in one course never count toward another. The progress line under
-each menu row shows the course of the material it plays. Flash shares Read's
-courses.
+in the same order, and answers in one course never count toward another. The
+progress line under each menu row shows the course of the material it plays.
+Flash shares Read's courses.
 
 A drill introduces each new character before asking for it: Listen plays it
 three times, Read and Flash show its pattern, and Send shows the pattern and

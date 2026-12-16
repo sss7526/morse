@@ -42,8 +42,8 @@ func TestCallsignsMatchTheirFormat(t *testing.T) {
 	}
 }
 
-// X and 0 come last in the order, so below level 37 the favor is one chars
-// do not hold.
+// 0 and X come last in the order, at levels 36 and 37, so at the other
+// levels the favor is one chars do not hold.
 func TestCallsignsUseOnlyChars(t *testing.T) {
 	rng := seeded()
 	for _, n := range []int{21, 22, 26, 37} {
@@ -106,6 +106,8 @@ func TestCallsignsPortableNeedsItsLetter(t *testing.T) {
 
 func TestCallsignsStart(t *testing.T) {
 	assert.Equal(t, 21, Callsigns.Start(callsignOrder))
+	assert.Equal(t, 2, Callsigns.Start("5K"), "the digit comes before the prefix")
+	assert.Equal(t, 3, Callsigns.Start("5QK"), "Q spells no prefix")
 	assert.Equal(t, 6, Callsigns.Start("KMURES"), "no level holds a digit")
 }
 
@@ -115,4 +117,28 @@ func TestCallsignsWithNoDigit(t *testing.T) {
 
 func TestCallsignsWithNoPrefix(t *testing.T) {
 	assert.Empty(t, Callsigns.Draw([]rune("QX5"), 'Q', seeded()))
+}
+
+func TestCallsignsVary(t *testing.T) {
+	rng := seeded()
+	prefixesSeen := map[string]bool{}
+	digits := map[string]bool{}
+	lengths := map[int]bool{}
+	portable := map[string]bool{}
+	for range 5000 {
+		m := callsignFormat.FindStringSubmatch(Callsigns.Draw(callsignLevel(len(callsignOrder)), 'K', rng))
+		prefixesSeen[m[1]] = true
+		digits[m[2]] = true
+		if len(m[1]) == 2 {
+			lengths[len(m[3])] = true
+		}
+		if m[4] != "" {
+			portable[m[4]] = true
+		}
+	}
+
+	assert.Len(t, prefixesSeen, len(prefixes), "every prefix comes up")
+	assert.Len(t, digits, 10, "every digit comes up")
+	assert.Equal(t, map[int]bool{1: true, 2: true, 3: true}, lengths, "a two-letter prefix takes one to three letters")
+	assert.Equal(t, map[string]bool{"/P": true, "/M": true}, portable)
 }

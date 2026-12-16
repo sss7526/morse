@@ -12,7 +12,7 @@ type CallsignGen struct{}
 // Callsigns is the generator.
 var Callsigns CallsignGen
 
-// prefixes holds amateur prefixes of each country's home stations.
+// prefixes holds amateur prefixes in use, by country.
 var prefixes = []string{
 	"K", "N", "W", "AA", "AB", "AC", "AD", "AE", "AF", "AG", "AI", "AJ", "AK", // United States
 	"KA", "KB", "KC", "KD", "KE", "KF", "KG", "KI", "KJ", "KK", "WA", "WB", "WD", // United States
@@ -63,10 +63,10 @@ func (CallsignGen) Start(order string) int {
 // Draw returns a callsign spelled only with chars, holding favor when chars
 // hold it. It returns "" when chars hold no digit or spell no prefix.
 //
-// The callsign is a prefix, a digit, and a suffix of one to three letters,
-// two or three after a one-letter prefix. The suffix never starts with Q, so
-// it never reads as a Q-code. One callsign in ten,
-// and every one when favor is /, ends in /P (portable) or /M (mobile).
+// The callsign is a prefix, a digit, and a suffix of one to three letters:
+// two or three after a one-letter prefix or when favor is Q. The suffix never
+// starts with Q, so it never reads as a Q-code. One callsign in ten, and
+// every one when favor is /, ends in /P (portable) or /M (mobile).
 func (CallsignGen) Draw(chars []rune, favor rune, rng *rand.Rand) string {
 	usable := usablePrefixes(chars)
 	var digits, letters, firsts []rune
