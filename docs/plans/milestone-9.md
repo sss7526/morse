@@ -488,7 +488,7 @@ callsigns, one per answer, from the first day.
      introductions before a callsign all belong to it.
    - `TestCallsSessionSkipsCharactersAnEarlierSessionAnswered`, and
      `TestCallsSessionIntroducesOnceWithoutAnAnswer`: a callsign left
-     unanswered, as after a pause, brings no introduction again.
+     unanswered brings no introduction again.
    - `TestCallsSessionCountsWholeCallsigns`: a right callsign adds one
      recent answer and one result per character to this record, and
      changes no other record.

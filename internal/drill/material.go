@@ -23,10 +23,10 @@ const (
 	Words Material = "words"
 	// Callsigns presents one generated callsign at a time.
 	Callsigns Material = "callsigns"
-	// MyCalls presents one of the learner's own callsigns at a time: their
-	// own and their contacts', from the settings. It sits outside the Koch
-	// progression, with every character its callsigns use open from the
-	// start.
+	// MyCalls presents one callsign at a time from those the learner
+	// enters in the settings: their own and their contacts'. It sits
+	// outside the Koch progression, with every character its callsigns use
+	// open from the start.
 	MyCalls Material = "mycalls"
 )
 

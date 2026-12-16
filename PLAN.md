@@ -63,8 +63,8 @@ and Send, outside the Koch progression. Its course's order holds the
 characters those callsigns use, all unlocked, so it opens from the first day
 and unlocks nothing. Each character comes in just before the first callsign
 that uses it, unless the same skill's character course or an earlier My
-calls session has answers for it. The own callsign takes about a third of
-the prompts. `docs/plans/milestone-9.md` holds the details.
+calls session has answers for it. With two or more contacts, the own
+callsign takes about a third of the prompts. `docs/plans/milestone-9.md` holds the details.
 
 Content sources, in build order: Koch characters, five-character groups,
 words and callsigns (milestone 8), the learner's own callsigns (milestone
@@ -112,15 +112,16 @@ words and callsigns (milestone 8), the learner's own callsigns (milestone
   early.
 - Every keypress during a drill goes to the drill. Controls sit on keys that
   are never answers: Esc pauses, Tab replays the prompt. While paused, Enter
-  resumes and Esc ends the session on its results screen. Group copy
+  resumes, playing a paused prompt or introduction again, and Esc ends the
+  session on its results screen. Group copy
   (milestone 5) adds Enter or Space to submit and Backspace to correct, and
   word copy (milestone 8) uses the same keys.
 - After a wrong answer the screen shows the correct character. Listen mode then
   plays the expected code followed by the code of the key pressed, so the
   learner hears both; the read modes show both patterns.
 - Response time runs from the end of the prompt's last element to the keypress.
-- The drill screen shows the active character set as a grid. The pressed key
-  lights its cell.
+- The drill screen shows the active character set as a grid, 26 cells to a
+  row so it fits 80 columns. The pressed key lights its cell.
 - Reading mode has two presentations: the static pattern (`-.-`), and a timed
   flash that lights a block for each element at the set speed.
 - The send drill ends a character after a silence of three dits, scores the

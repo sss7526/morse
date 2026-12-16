@@ -4,10 +4,12 @@ import (
 	"math/rand/v2"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -224,6 +226,39 @@ func TestListenIntroducesThenDrills(t *testing.T) {
 	h.advance()
 	assert.Equal(t, phasePrompt, h.drill().phase)
 	assert.Len(t, h.sound.plays, 2*introRepeats+1)
+}
+
+func TestPausedIntroPlaysAgain(t *testing.T) {
+	h := newHarness(t, nil)
+	h.press("l")
+	h.advance()
+	d := h.drill()
+	require.Equal(t, phaseIntro, d.phase)
+	h.press("esc")
+	require.Equal(t, phasePaused, d.phase)
+
+	h.press("enter")
+
+	assert.Equal(t, phaseIntro, d.phase)
+	assert.Equal(t, "K", d.prompt.Symbol.Text, "the paused character comes in again")
+	assert.Len(t, h.sound.plays, 2*introRepeats)
+	h.advance()
+	assert.Equal(t, "M", d.prompt.Symbol.Text)
+}
+
+func TestDrillGridWraps(t *testing.T) {
+	h := newHarness(t, seen(41, drill.Listen))
+	h.press("l")
+	h.advance()
+
+	var rows []string
+	for line := range strings.SplitSeq(ansi.Strip(h.app.View().Content), "\n") {
+		assert.LessOrEqual(t, lipgloss.Width(line), 80, line)
+		rows = append(rows, strings.TrimSpace(line))
+	}
+
+	assert.Contains(t, rows, "K  M  U  R  E  S  N  A  P  T  L  W  I  .  J  Z  =  F  O  Y  ,  V  G  5  /  Q")
+	assert.Contains(t, rows, "9  2  H  3  8  B  ?  4  7  C  1  D  6  0  X")
 }
 
 func TestListenCorrectAnswer(t *testing.T) {

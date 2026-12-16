@@ -48,6 +48,65 @@ func TestNewCallsSessionSetsTheCourse(t *testing.T) {
 	require.NoError(t, record.Validate())
 }
 
+func TestNewCallsSessionTakesTwoCharacters(t *testing.T) {
+	record := NewCourseRecord(listenCalls, koch.LCWO)
+
+	_, err := NewCallsSession(Listen, content.CallList{Own: "K1"}, record, koch.LCWO, 50, seeded())
+
+	require.NoError(t, err)
+	assert.Equal(t, koch.Progress{Order: "K1", Level: 2}, record.Course)
+}
+
+func TestCallsSessionFollowsAnEditedList(t *testing.T) {
+	first, record := callsSession(t, content.CallList{Own: "W1XYZ", Contacts: []string{"K2ABC"}}, nil, 50)
+	for range 4 {
+		_, ok := first.AnswerItem(nextCall(t, first))
+		require.True(t, ok)
+	}
+
+	edited := content.CallList{Own: "W1XYZ", Contacts: []string{"N3DEF"}}
+	s, err := NewCallsSession(Listen, edited, record, koch.LCWO, 50, seeded())
+	require.NoError(t, err)
+
+	assert.Equal(t, "ENWZFY31DX", record.Course.Order)
+	assert.Equal(t, 10, record.Course.Level)
+	assert.Len(t, record.Course.Recent, 4, "the recent answers carry over")
+	require.NoError(t, record.Validate())
+	var intros []string
+	calls := map[string]bool{}
+	for range 20 {
+		p := nextGroup(t, s)
+		if p.Intro {
+			intros = append(intros, groupText(p))
+			continue
+		}
+		calls[groupText(p)] = true
+		_, ok := s.AnswerItem(groupText(p))
+		require.True(t, ok)
+	}
+	assert.Equal(t, map[string]bool{"W1XYZ": true, "N3DEF": true}, calls)
+	assert.ElementsMatch(t, []string{"N", "3", "D", "E", "F"}, intros, "only the new contact's new characters come in")
+}
+
+func TestCallsSessionGivesNoNewestBonus(t *testing.T) {
+	s, record := callsSession(t, content.CallList{Own: "W1XYZ"}, nil, 50)
+	require.Equal(t, "WZY1X", record.Course.Order)
+	for _, r := range "WZY1" {
+		record.Stats[string(r)] = &CharStats{Results: []bool{true}}
+	}
+	record.Stats["X"] = &CharStats{Results: []bool{true, false}}
+
+	const draws = 10000
+	x := 0
+	for range draws {
+		if s.favor() == 'X' {
+			x++
+		}
+	}
+
+	assert.InDelta(t, 2.0/6, float64(x)/draws, 0.03, "X weighs 2 against 1 for each of the others, with no doubling for coming last")
+}
+
 func TestNewCallsSessionRefusesAnEmptyList(t *testing.T) {
 	_, err := NewCallsSession(Listen, content.CallList{}, NewCourseRecord(listenCalls, koch.LCWO), koch.LCWO, 50, seeded())
 
@@ -134,7 +193,7 @@ func TestCallsSessionIntroducesOnceWithoutAnAnswer(t *testing.T) {
 
 	p := nextGroup(t, s)
 
-	assert.False(t, p.Intro, "a callsign left unanswered, as after a pause, brings no introduction again")
+	assert.False(t, p.Intro, "a character comes in once, answered or not")
 	assert.Equal(t, "W1XYZ", groupText(p))
 }
 
@@ -169,6 +228,7 @@ func TestCallsSessionNeverUnlocks(t *testing.T) {
 	}
 
 	assert.Equal(t, 5, record.Course.Level)
+	assert.Len(t, record.Course.Recent, koch.Window, "a full window stays for the menu's accuracy")
 	assert.Empty(t, s.Summary().Unlocked)
 }
 

@@ -314,6 +314,40 @@ func TestListenMyCallsRun(t *testing.T) {
 	assert.NotContains(t, progress.Modes, "listen")
 }
 
+func TestListenMyCallsIntroducesMidSession(t *testing.T) {
+	h := newHarness(t, nil)
+	h.cfg.Settings.Callsign, h.cfg.Settings.Contacts = "W1XYZ", []string{"K2ABC"}
+	h.cfg.Settings.Materials.Listen = drill.MyCalls
+	h.cfg.Settings.Session = 12
+	h.press("l")
+	h.advance()
+	d := h.drill()
+
+	var intros string
+	calls := map[string]bool{}
+	for range 12 {
+		for d.phase == phaseIntro {
+			intros += d.prompt.Symbol.Text
+			h.advance()
+		}
+		require.Equal(t, phasePrompt, d.phase)
+		call := sentText(d)
+		for _, r := range call {
+			assert.Contains(t, intros, string(r), "%c comes in before %s", r, call)
+		}
+		calls[call] = true
+		h.typeText(call)
+		h.ended()
+		h.press("enter")
+		require.Equal(t, phaseFeedback, d.phase)
+		h.nextItem()
+	}
+
+	assert.Len(t, calls, 2, "both callsigns came up")
+	assert.ElementsMatch(t, []rune("W1XYZK2ABC"), []rune(intros), "each character came in once")
+	assert.IsType(t, &results{}, h.app.current)
+}
+
 func TestSendMyCallsRun(t *testing.T) {
 	h := newHarness(t, seenCourses(41, sendCharacters))
 	h.cfg.Settings.Callsign = "W1XYZ"

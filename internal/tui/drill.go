@@ -2,6 +2,7 @@ package tui
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -349,9 +350,13 @@ func (d *drillScreen) pause() screen {
 }
 
 func (d *drillScreen) resume() (screen, tea.Cmd) {
-	if d.paused == phasePrompt {
+	switch d.paused {
+	case phasePrompt:
 		d.phase = phasePrompt
 		return d, d.presentPrompt()
+	case phaseIntro:
+		d.phase = phaseIntro
+		return d, d.intro()
 	}
 	d.token++
 	d.phase = phaseReady
@@ -471,21 +476,29 @@ func (d *drillScreen) feedbackPanel() string {
 }
 
 // grid shows the unlocked characters and lights the one just pressed.
+// gridRow is the most cells a row of the grid holds: 78 columns, inside an
+// 80-column terminal.
+const gridRow = 26
+
 func (d *drillScreen) grid(course koch.Progress) string {
-	var cells []string
-	for _, r := range course.Characters() {
-		style := cellStyle
-		if d.phase == phaseFeedback && d.result != nil && d.result.Answer.Text == string(r) {
-			style = litCellStyle
+	var rows []string
+	for chars := range slices.Chunk(course.Characters(), gridRow) {
+		var cells []string
+		for _, r := range chars {
+			style := cellStyle
+			if d.phase == phaseFeedback && d.result != nil && d.result.Answer.Text == string(r) {
+				style = litCellStyle
+			}
+			cells = append(cells, style.Render(string(r)))
 		}
-		cells = append(cells, style.Render(string(r)))
+		rows = append(rows, lipgloss.JoinHorizontal(lipgloss.Top, cells...))
 	}
-	return lipgloss.JoinHorizontal(lipgloss.Top, cells...)
+	return lipgloss.JoinVertical(lipgloss.Left, rows...)
 }
 
 // waitsForEnter reports whether the feedback on screen stays up until Enter:
-// a Send item's does, and a Listen callsign's, generated or the learner's
-// own.
+// a Send item's does, and a Listen callsign's, generated or from the
+// learner's list.
 func (d *drillScreen) waitsForEnter() bool {
 	if d.phase != phaseFeedback {
 		return false

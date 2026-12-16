@@ -195,14 +195,15 @@ for the next callsign, so you can check it letter by letter.
 
 Enter your own callsign and the callsigns of stations you work often on the
 Callsigns row of the settings (see [Settings](#settings)), then choose My
-calls on the Listen or Send row to drill them. Your callsign comes up in
-about one prompt of every three, and your contacts share the rest. Contacts
-that hold the characters you miss or answer slowly come up more often.
+calls on the Listen or Send row to drill them. With two or more contacts,
+your callsign comes up in about one prompt of every three, and your contacts
+share the rest. Contacts that hold the characters you miss come up more
+often.
 
 My calls opens from the first day and has no levels: it neither unlocks
 characters nor waits for them. Each character you have not answered before,
 in My calls or as a single character in the same skill, comes in just before
-the first callsign that uses it, introduced as a new Koch character is. A
+the first callsign that uses it, the way a new Koch character comes in. A
 callsign counts as one answer, right only when you copy or key every
 character, and each character still counts toward its own accuracy within My
 calls. The result stays up until you press Enter, as in Callsigns. The menu
@@ -246,13 +247,13 @@ them; resetting any other Send material keeps them.
 ### Sending groups, words and callsigns
 
 Choose Groups, Words, Callsigns or My calls on the Send row to key five
-characters, a word or a callsign in one go. The screen shows what to key, and under it the
-dots and dashes you have keyed so far, with a space wherever your spacing ends
-a character. Each mark rereads all you have keyed against your own timing, so
-a dot, dash or space already shown can change as your later marks arrive. Key
-at your own pace: when what you keyed reads as what was shown, it ends on its
-own once your pause runs past the end of a character. When it does not, press
-Enter to check it; a mark you are still holding is left out.
+characters, a word or a callsign in one go. The screen shows what to key, and
+under it the dots and dashes you have keyed so far, with a space wherever your
+spacing ends a character. Each mark rereads all you have keyed against your own
+timing, so a dot, dash or space already shown can change as your later marks
+arrive. Key at your own pace: when what you keyed reads as what was shown, it
+ends on its own once your pause runs past the end of a character. When it does
+not, press Enter to check it; a mark you are still holding is left out.
 
 The check lines your sending up with what was shown, as in Listen groups, and
 marks a pattern that is no character with `#`. A miss plays what was shown and

@@ -73,7 +73,8 @@ func (l CallList) Uses(r rune) bool {
 	return false
 }
 
-// Start returns len(order): every character is open from the start.
+// Start returns the number of characters in order: every character is open
+// from the start.
 func (CallList) Start(order string) int { return utf8.RuneCountInString(order) }
 
 // Draw returns a callsign on the list spelled only with chars: the own
