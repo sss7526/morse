@@ -49,10 +49,11 @@ for AR, `&` for AS or `(` for KN scores right, since each sends the same
 signal, and so does keying a prosign's pattern. No two characters of the
 course share a pattern, so every other answer scores as before.
 
-**D5. A typed prosign starts with `<`.** In Listen, Read and Flash, `<`
-opens a prosign answer. The panel shows `<` and the letters typed after it.
-A letter that no prosign name continues does nothing, Backspace removes the
-last key, and Esc pauses and drops the answer. The answer goes in as soon as
+**D5. A typed prosign starts with `<`.** In Listen, Read and Flash, once
+the course holds a prosign or `=`, `<` opens a prosign answer. The panel
+shows `<` and the letters typed after it. A letter that no prosign name
+continues does nothing, Backspace removes the last key, Tab replays the
+prompt and closes the entry, and Esc pauses and drops the answer. The answer goes in as soon as
 the letters spell a whole name, such as `<SK`: no prosign name begins
 another, so none needs Enter. The response time runs to the `<` key press,
 so typing three or four keys does not count as slowness in the weights.
@@ -182,8 +183,8 @@ shipped.
    otherwise. `Symbol.Label()` calls it.
 4. `Meaning(text string) string`: a prosign's meaning, `BT, new section` for
    `=`, and `""` for any other character.
-5. `DecodeProsign(pattern) (Symbol, bool)`. `Decode` keeps returning
-   characters only, so item decoding (`KeyedText`) is unchanged.
+5. `Decode` keeps returning characters only, so item decoding
+   (`KeyedText`) is unchanged.
 6. Meanings, in the order of D1:
 
    | prosign | meaning |
@@ -203,9 +204,8 @@ shipped.
 7. Tests: `TestProsignRunes` pins AR at U+E000 and SOS at U+E009, and
    checks each rune's `Character` round trip; `TestProsignBTIsEquals`;
    `TestLabel`; `TestMeaning` (every prosign and `=` has one; letters have
-   none); `TestDecodeProsign` (SK's pattern decodes to SK; AR's decodes to
-   AR, while `Decode` gives `+`). Existing tests that expect `<AR>` as a
-   symbol's `Text` expect the rune.
+   none). Existing tests that expect `<AR>` as a symbol's `Text` expect the
+   rune.
 
 ### Step 10.1.2: The course order, answers and stored progress
 
@@ -217,9 +217,9 @@ shipped.
    - `score` compares patterns (D4).
    - `Answer` takes a single character or a prosign written `<NAME>`, and
      returns false for an unknown name.
-   - `AnswerPattern` reads a pattern as a character of the course, then
-     as any character, then as a prosign, so `.-.-.` reads as AR once the
-     course holds AR.
+   - `AnswerPattern` reads a pattern as an unlocked character of the
+     course, then as any character, so `.-.-.` reads as AR once AR is
+     unlocked, and a locked prosign's pattern reads as no character.
    - `(*Record).Extend(order string) bool` sets the order when the stored
      one is a proper prefix of it, and reports whether it did.
 3. `internal/store`: `Version` becomes 2. `Load` accepts formats 1 and 2,
@@ -231,8 +231,9 @@ shipped.
      51-character order.
    - drill: `TestMaterialOrder` and `TestNewCourseRecord` give characters
      51; `TestAnswerProsign` (`<AR>` and `+` right for AR, `<SK>` wrong
-     for AR, `<XX>` refused); `TestAnswerPatternProsign` (SK's and AR's patterns
-     right); `TestSessionUnlocksAProsign` (level 41 with a passing window
+     for AR, `<XX>` refused); `TestAnswerPatternProsign` (SK's and AR's
+     patterns right; locked, AR's reads as `+` and SK's as no character);
+     `TestSessionUnlocksAProsign` (level 41 with a passing window
      unlocks AR and queues its introduction); `TestRecordExtend` (a prefix
      extends; an equal, longer or different order stays).
    - store: `TestLoadExtendsTheCharacterOrder` (a format 1 file with a

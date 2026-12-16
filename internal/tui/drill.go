@@ -215,6 +215,7 @@ func (d *drillScreen) key(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 		return d.pause(), nil
 	case "tab":
 		if d.present != presentSend {
+			d.entry = ""
 			return d, d.presentPrompt()
 		}
 	}
@@ -230,15 +231,24 @@ func (d *drillScreen) key(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 	if d.entry != "" {
 		return d.entryKey(msg)
 	}
-	switch text := answerText(msg); text {
-	case "":
+	switch text := answerText(msg); {
+	case text == "":
 		return d, nil
-	case "<":
+	case text == "<" && d.unlocked(hasMeaning):
 		d.entry, d.entryAt = "<", d.cfg.Now()
 		return d, nil
 	default:
 		return d.answer(text, d.cfg.Now())
 	}
+}
+
+// unlocked reports whether the course has unlocked a character that match
+// accepts.
+func (d *drillScreen) unlocked(match func(code.Symbol) bool) bool {
+	return slices.ContainsFunc(d.session.Course().Characters(), func(r rune) bool {
+		sym, _ := code.Character(r)
+		return match(sym)
+	})
 }
 
 // entryKey takes a key while a prosign answer is open. A letter that
@@ -531,6 +541,10 @@ func (d *drillScreen) panel() string {
 // prosign reports whether sym is a prosign that shows by name.
 func prosign(sym code.Symbol) bool { return sym.Label() != sym.Text }
 
+// hasMeaning reports whether sym is a prosign or =, which a typed prosign
+// answer can name.
+func hasMeaning(sym code.Symbol) bool { return code.Meaning(sym.Text) != "" }
+
 // symbolLine shows a symbol's label in style, with its meaning beside it
 // when it has one.
 func symbolLine(sym code.Symbol, style lipgloss.Style) string {
@@ -603,7 +617,7 @@ func (d *drillScreen) waitsForEnter() bool {
 	}
 	sendItem := d.keys != nil && d.keys.reader != nil
 	callsign := d.material == drill.Callsigns || d.material == drill.MyCalls
-	meaning := d.material == drill.Characters && d.result != nil && code.Meaning(d.result.Prompt.Text) != ""
+	meaning := d.material == drill.Characters && d.result != nil && hasMeaning(d.result.Prompt)
 	return sendItem || d.present == presentListen && callsign || meaning
 }
 
@@ -633,7 +647,7 @@ func (d *drillScreen) help() string {
 		if d.present == presentPattern {
 			help = "Esc pause"
 		}
-		if slices.ContainsFunc(d.session.Course().Characters(), func(r rune) bool { return code.Label(string(r)) != string(r) }) {
+		if d.unlocked(prosign) {
 			help = "< prosign   " + help
 		}
 		return help

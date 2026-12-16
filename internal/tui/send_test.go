@@ -119,10 +119,10 @@ func TestSendStraightKeyWrong(t *testing.T) {
 
 func TestSendPatternWithNoCharacter(t *testing.T) {
 	h, d := sendDrill(t, keyer.Straight, true)
-	h.keyStraight(".........")
+	h.keyStraight("........")
 	require.Equal(t, phaseFeedback, d.phase)
 	assert.False(t, d.result.Correct)
-	assert.Contains(t, h.view(), "you sent ........., no character")
+	assert.Contains(t, h.view(), "you sent ........, no character", "HH is locked")
 }
 
 // panelBox returns the drill panel's lines, border included.
@@ -162,6 +162,7 @@ func TestPanelKeepsItsSize(t *testing.T) {
 	for _, line := range box {
 		assert.Equal(t, panelWidth, lipgloss.Width(line), line)
 	}
+	assert.Contains(t, strings.Join(box, "\n"), "you sent ...---..., no character", "SOS is still locked")
 	assert.Contains(t, strings.Join(box, "\n"), "gaps 1.0 1.0 1.0 1.0 1.0 1.0 1.0 1.0 dits")
 	assert.Contains(t, strings.Join(box, "\n"), "Unlocked <SOS>")
 }

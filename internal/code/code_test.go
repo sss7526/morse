@@ -140,22 +140,6 @@ func TestMeaning(t *testing.T) {
 	}
 }
 
-func TestDecodeProsign(t *testing.T) {
-	sk, ok := DecodeProsign("...-.-")
-	require.True(t, ok)
-	assert.Equal(t, Symbol{Text: string(SK), Pattern: "...-.-"}, sk)
-
-	ar, ok := DecodeProsign(".-.-.")
-	require.True(t, ok)
-	assert.Equal(t, string(AR), ar.Text)
-	plus, ok := Decode(".-.-.")
-	require.True(t, ok)
-	assert.Equal(t, "+", plus.Text)
-
-	_, ok = DecodeProsign("-.-")
-	assert.False(t, ok)
-}
-
 func TestPatternsUseOnlyDitsAndDahs(t *testing.T) {
 	for _, sym := range append(Characters(), Prosigns()...) {
 		assert.NotEmpty(t, sym.Pattern, sym.Text)

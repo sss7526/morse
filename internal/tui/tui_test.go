@@ -711,6 +711,22 @@ func TestResultsBeforeTheProsigns(t *testing.T) {
 	assert.Contains(t, rows, ".  ███████░░░  37/50    2  ████░░░░░░  23/50    <AR>  █░░░░░░░░░  9/50")
 }
 
+func TestResultsBarsStopAtFourCells(t *testing.T) {
+	h := newHarness(t, nil)
+	chars := everyCharacter()
+	for i := range chars {
+		chars[i].Answers, chars[i].Correct = 1000, 1000
+	}
+	sum := drill.Summary{Answers: 51000, Correct: 51000, Chars: chars}
+	sum.Course = koch.Progress{Order: drill.Characters.Order(koch.LCWO), Level: 51}
+
+	var rows []string
+	for line := range strings.SplitSeq(ansi.Strip(newResults(h.cfg, sum, presentListen, drill.Characters, "").view()), "\n") {
+		rows = append(rows, strings.TrimSpace(line))
+	}
+	assert.Contains(t, rows, "K  ████  1000/1000    .  ████  1000/1000    9  ████  1000/1000    0      ████  1000/1000")
+}
+
 func TestResultsBalanceTheColumns(t *testing.T) {
 	h := newHarness(t, nil)
 	sum := drill.Summary{Answers: 50, Correct: 40, Chars: everyCharacter()[:charRows+1]}

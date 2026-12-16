@@ -97,7 +97,6 @@ func responseFrom(p presentation) string {
 // save adds a line.
 const charRows = 14
 
-// columnGap is the spaces between two columns of the results.
 const columnGap = 4
 
 // charColumns lays out a row for each character, top to bottom in columns

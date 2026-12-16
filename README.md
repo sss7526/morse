@@ -159,8 +159,8 @@ on with ten prosigns, and each shows with its meaning:
 The `=` at level 17 is the prosign BT, new section, and shows that meaning.
 
 To answer a prosign in Listen, Read or Flash, press `<` and then its letters:
-`<` `S` `K` answers SK, with no Enter. Backspace corrects, and Esc pauses and
-drops the answer. A character that sends the same code also counts: `+` for
+`<` `S` `K` answers SK, with no Enter. Backspace corrects, Tab replays the
+prompt and starts the answer again, and Esc pauses and drops the answer. A character that sends the same code also counts: `+` for
 AR, `&` for AS, `(` for KN and `=` for BT. In Send, key the prosign as one
 character with no letter gap; a gap after the A of AR ends the character
 there, and it reads as A.
@@ -359,8 +359,8 @@ in a `morse` folder:
 | macOS | `~/Library/Application Support/morse` |
 | Windows | `%AppData%\morse`, usually `C:\Users\NAME\AppData\Roaming\morse` |
 
-morse v0.3.0 and earlier cannot open a progress file that a later version has
-saved. Copy `progress.json` before you upgrade if you might go back.
+morse saves progress in format 2, which v0.3.0 and earlier cannot open. If you
+upgrade from one of those and might go back, copy `progress.json` first.
 
 ## Commands
 

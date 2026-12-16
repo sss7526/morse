@@ -131,16 +131,6 @@ func Decode(pattern string) (Symbol, bool) {
 	return Symbol{Text: text, Pattern: pattern}, true
 }
 
-// DecodeProsign returns the prosign whose pattern is pattern.
-func DecodeProsign(pattern string) (Symbol, bool) {
-	for _, p := range prosigns {
-		if p.pattern == pattern {
-			return p.symbol(), true
-		}
-	}
-	return Symbol{}, false
-}
-
 // Character returns the symbol for r, a character or a prosign's rune.
 // Lowercase letters fold to uppercase.
 func Character(r rune) (Symbol, bool) {

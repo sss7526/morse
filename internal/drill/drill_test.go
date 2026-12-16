@@ -432,19 +432,18 @@ func TestAnswerPatternProsign(t *testing.T) {
 	res, ok = s.AnswerPattern(".-.-.", t0)
 	require.True(t, ok)
 	assert.False(t, res.Correct)
-	assert.Equal(t, ar, res.Answer, "the course's AR, not +")
+	assert.Equal(t, ar, res.Answer, "AR is unlocked, so its pattern reads as AR")
 
-	short := NewRecord(koch.LCWO)
-	short.Course.Level = 41
-	s = NewSession(Course{Kind: Send}, short, 5, seeded())
+	s = NewSession(Course{Kind: Send}, seenRecord(10), 5, seeded())
 	ask(s, symbol('K'))
 	res, ok = s.AnswerPattern(".-.-.", t0)
 	require.True(t, ok)
-	assert.Equal(t, "+", res.Answer.Text, "a course without AR reads the character")
+	assert.Equal(t, "+", res.Answer.Text, "AR is locked at level 10, so the pattern reads as the character")
 	ask(s, symbol('K'))
 	res, ok = s.AnswerPattern("...-.-", t0)
 	require.True(t, ok)
-	assert.Equal(t, sk, res.Answer, "a prosign outside the course still reads")
+	assert.Empty(t, res.Answer.Text, "a locked prosign with no twin reads as no character")
+	assert.Equal(t, "...-.-", res.Answer.Pattern)
 }
 
 func TestSessionUnlocksAProsign(t *testing.T) {

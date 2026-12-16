@@ -92,8 +92,8 @@ phrases (milestone 11).
 - Each prosign but BT has a rune of its own in the Unicode private use area,
   AR at U+E000 through SOS at U+E009, which course orders and statistics
   hold, and screens show it as `<AR>`. A prosign and `=` show their meaning
-  wherever they show, except on a prompt that asks for them by ear or by
-  pattern, and their feedback waits for Enter in every skill.
+  on their introduction, the Send prompt and the feedback, and their
+  feedback waits for Enter in every skill.
 - Prompt selection weights each learned character by its recent error rate and
   response time. The newest character carries extra weight until its accuracy
   reaches the others'. No character comes up three times in a row.
@@ -130,8 +130,10 @@ phrases (milestone 11).
   plays the expected code followed by the code of the key pressed, so the
   learner hears both; the read modes show both patterns.
 - An answer is right when it sends the prompt's code, so `+` answers AR. In
-  Listen, Read and Flash, `<` opens a prosign answer, which goes in once its
-  letters spell a prosign's name; its response time runs to the `<`.
+  Listen, Read and Flash, once the course holds a prosign or `=`, `<` opens a
+  prosign answer, which goes in once its letters spell a prosign's name; its
+  response time runs to the `<`. A keyed pattern reads as an unlocked
+  character of the course first, then as any character.
 - Response time runs from the end of the prompt's last element to the keypress.
 - The drill screen shows the active character set as a grid, in rows of up
   to 78 columns so it fits 80. The answered character lights its cell.
