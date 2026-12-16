@@ -2,3 +2,8 @@ bin/
 dist/
 coverage/
 .claude/
+# Recordings of a person's own keying (morse keytest output). Tests generate
+# their keying timing instead.
+*recorded*
+*recording*
+*.keytest

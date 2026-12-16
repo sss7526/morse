@@ -151,8 +151,9 @@ mark's element, in place of a fixed 3 dits.
 **D16. Tests generate keying; no learner's recording sets a threshold.**
 Step 8.2.1's tests key items with generated timing over the table of
 rhythms under Measured, from textbook spacing to a beginner's long gaps
-after dahs, short dahs, and spacing whose classes overlap. The recordings
-under `internal/keyer/testdata/` keep testing the character decoder.
+after dahs, short dahs, and spacing whose classes overlap. The generated
+fixtures under `internal/keyer/testdata/` keep testing the character
+decoder.
 
 ## Measured
 
@@ -186,9 +187,9 @@ the command or file that gives it.
   J has three words at its level (JUST, JAIL, JUMP), Z two (REALIZE, SIZE)
   and Q seven. H arrives at level 22, so THE, THAT, WHAT and HAVE wait until
   then.
-- `internal/keyer/testdata/straight-recorded-kmrs.txt`, keyed by hand at
-  about 12 WPM: dits 89 to 134 ms, gaps inside a character 52 to 165 ms,
-  at most about 1.5 of that learner's dits.
+- A recording of a learner keying K, M, R and S by hand at about 12 WPM,
+  not kept in the repository: dits 89 to 134 ms, gaps inside a character
+  52 to 165 ms, at most about 1.5 of that learner's dits.
 - A `morse keytest` recording of a beginner keying SEE, MAKE and NAME on a
   straight key at about 11 WPM, not kept in the repository: dits 91 to 119
   ms, dahs 277 to 435 ms; gaps inside a character 45 to 113 ms after a dit

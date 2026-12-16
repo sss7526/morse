@@ -163,16 +163,27 @@ func TestDecoderEndsCharactersAtItsGap(t *testing.T) {
 	assert.Equal(t, t0.Add(240*ms), end)
 }
 
-func TestDecoderReadsRecordedKeyingFromTheLearnersDit(t *testing.T) {
-	// Started from 20 WPM, a decoder reads this R's first dit (135 ms) as a
-	// dah. Started from the estimate the same learner's K and M left, it
-	// reads R.
-	events, _ := readKeytest(t, "testdata/straight-recorded-kmrs.txt")
-	km, r := events[:10], events[10:16]
+func TestDecoderReadsFromTheLearnersDit(t *testing.T) {
+	// A learner keys K and M with 100 ms dits, then R with a 135 ms first
+	// dit. Started from 20 WPM, a decoder reads that dit as a dah. Started
+	// from the estimate K and M left, it reads R.
+	at := time.Duration(0)
+	key := func(lengths ...time.Duration) []paddleEvent {
+		var out []paddleEvent
+		for _, length := range lengths {
+			out = append(out, press(at, 0), release(at+length, 0))
+			at += length + 100*ms
+		}
+		at += 300 * ms
+		return out
+	}
+	km := append(key(300*ms, 100*ms, 300*ms), key(300*ms, 300*ms)...)
+	r := key(135*ms, 300*ms, 100*ms)
+
+	assert.Equal(t, "G", text(t, decodeAll(NewDecoder(60*time.Millisecond, CharGap, true), r)))
 
 	earlier := NewDecoder(60*time.Millisecond, CharGap, true)
 	require.Equal(t, "KM", text(t, decodeAll(earlier, km)))
-
 	d := NewDecoder(earlier.Dit(), CharGap, true)
 	assert.Equal(t, "R", text(t, decodeAll(d, r)))
 }

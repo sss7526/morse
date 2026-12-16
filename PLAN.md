@@ -451,7 +451,7 @@ through a temporary file and a rename.
 - TUI key drill with timing strip
 
 **Done when:**
-- Decoder tests built from recorded timestamp sequences pass at 15, 20 and
+- Decoder tests built from generated timestamp sequences pass at 15, 20 and
   25 WPM.
 - On a kitty protocol terminal, straight key and iambic decode keyed characters
   correctly.
