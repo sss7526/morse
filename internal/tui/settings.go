@@ -21,13 +21,15 @@ import (
 var toneSample = []timing.Span{{Down: true, Duration: 300 * time.Millisecond}}
 
 // settingRow is one line of the settings screen. A row with adjust changes
-// by steps on left and right, a row with bind takes the next key pressed, and
-// a row without value resets progress after a confirmation.
+// by steps on left and right, a row with bind takes the next key pressed, a
+// row with open opens another screen on Enter, and a row without value
+// resets progress after a confirmation.
 type settingRow struct {
 	label  string
 	value  func(*Config) string
 	adjust func(s *store.Settings, dir int)
 	bind   func(s *store.Settings) *string
+	open   func(*Config) screen
 	reset  []drill.Kind // the modes a reset row clears; nil clears every mode
 	gap    bool         // a blank line comes before the row
 }
@@ -79,6 +81,7 @@ var settingRows = []settingRow{
 	{label: "Straight key", value: func(c *Config) string { return keyName(c.Settings.StraightKey) }, bind: func(s *store.Settings) *string { return &s.StraightKey }},
 	{label: "Dit paddle", value: func(c *Config) string { return keyName(c.Settings.DitKey) }, bind: func(s *store.Settings) *string { return &s.DitKey }},
 	{label: "Dah paddle", value: func(c *Config) string { return keyName(c.Settings.DahKey) }, bind: func(s *store.Settings) *string { return &s.DahKey }},
+	{label: "Callsigns", value: callsValue, open: func(c *Config) screen { return newCalls(c) }, gap: true},
 	{label: "Reset listen progress", reset: []drill.Kind{drill.Listen}, gap: true},
 	{label: "Reset read and flash progress", reset: []drill.Kind{drill.Read}},
 	{label: "Reset send progress", reset: []drill.Kind{drill.Send}},
@@ -248,6 +251,8 @@ func (s *settingsScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 		switch {
 		case row.bind != nil:
 			s.binding = true
+		case row.open != nil:
+			return row.open(s.cfg), nil
 		case row.isReset():
 			s.confirm = true
 		}
@@ -401,7 +406,7 @@ func (s *settingsScreen) view() string {
 		rows = append(rows, line)
 	}
 	rows = append(rows, "", s.status())
-	rows = append(rows, "", dimStyle.Render("up/down select   left/right change   Enter rebind or reset   Esc menu"))
+	rows = append(rows, "", dimStyle.Render("up/down select   left/right change   Enter rebind, edit or reset   Esc menu"))
 	return lipgloss.JoinVertical(lipgloss.Left, rows...)
 }
 
@@ -420,6 +425,8 @@ func (s *settingsScreen) status() string {
 		return dimStyle.Render("Left and right change it; changes save at once.")
 	case row.bind != nil:
 		return dimStyle.Render("Enter, then press the key to use.")
+	case row.open != nil:
+		return dimStyle.Render("Enter edits your callsign and your contacts'.")
 	case row.scopes() != nil:
 		return dimStyle.Render("Left and right choose every course or one material. Enter, then Y to confirm.")
 	}

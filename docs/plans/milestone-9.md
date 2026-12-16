@@ -330,6 +330,7 @@ callsign and their contacts', checks them, and saves them to
    - `TestCallsEditorSaves`: `w1xyz`, Tab, `k2abc`, Enter, `n3def`, Esc
      sets `W1XYZ` and `K2ABC N3DEF` in effect and in the saved file, and
      returns to the settings screen on the Callsigns row.
+   - `TestCallsEditorTabSwitchesFields`: Tab and Shift+Tab move the focus.
    - `TestCallsEditorSplitsContacts`: `k2abc, n3def  ve3ghi` saves three.
    - `TestCallsEditorClears`: emptied fields save no callsigns.
    - `TestCallsEditorRejects`: `W1/` shows the `ParseCallsign` error, a
