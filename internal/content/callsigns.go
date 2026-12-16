@@ -63,9 +63,9 @@ func (CallsignGen) Start(order string) int {
 // Draw returns a callsign spelled only with chars, holding favor when chars
 // hold it. It returns "" when chars hold no digit or spell no prefix.
 //
-// The callsign is a prefix, a digit, and a suffix of one to three letters:
-// two or three after a one-letter prefix, as in K1AB and G4ABC. The suffix
-// never starts with Q, so it never reads as a Q-code. One callsign in ten,
+// The callsign is a prefix, a digit, and a suffix of one to three letters,
+// two or three after a one-letter prefix. The suffix never starts with Q, so
+// it never reads as a Q-code. One callsign in ten,
 // and every one when favor is /, ends in /P (portable) or /M (mobile).
 func (CallsignGen) Draw(chars []rune, favor rune, rng *rand.Rand) string {
 	usable := usablePrefixes(chars)

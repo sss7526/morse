@@ -1,6 +1,7 @@
 # Milestone 8: Words and callsigns
 
-Status: slices 8.1 and 8.2 are done. Slice 8.3 has not started.
+Status: slices 8.1 and 8.2 are done. Slice 8.3 is built and waits on its run
+by hand.
 
 Milestone 8 adds two materials, Words and Callsigns, to the Listen and Send
 skills, and gives Send the Groups material Listen already has. Each new
@@ -1095,8 +1096,8 @@ still end each character without splitting it.
       digit, return "". A favor that chars do not hold counts as no favor.
    2. Choose a prefix uniformly.
    3. The digit is favor when favor is a digit, otherwise uniform.
-   4. The suffix length is uniform in {2, 3} after a one-letter prefix and in
-      {1, 2, 3} after a two-letter one, and at least 2 when favor is Q.
+   4. The suffix length is uniform in {2, 3} after a one-letter prefix or
+      when favor is Q, and in {1, 2, 3} otherwise.
    5. Each suffix letter is uniform over the letters in chars; the first is
       never Q, so no suffix reads as a Q-code.
    6. When favor is a letter, it replaces the letter at a uniform position
@@ -1111,8 +1112,12 @@ still end each character without splitting it.
      37 of the callsign order match prefix, digit, one to three letters and
      an optional `/P` or `/M`, with the prefix in the table and the suffix
      length rule held.
-   - `TestCallsignsUseOnlyChars`, `TestCallsignsHoldFavor` (a digit, a
-     letter, Q, and `/`), `TestCallsignSuffixNeverStartsWithQ`.
+   - `TestCallsignsUses`.
+   - `TestCallsignsUseOnlyChars`, with a favor chars do not hold,
+     `TestCallsignsHoldFavor` (a digit, a letter, Q, and `/`),
+     `TestCallsignSuffixNeverStartsWithQ`.
+   - `TestCallsignsPortableOnlyNowAndThen`: about one draw in ten ends in
+     `/P` or `/M`.
    - `TestCallsignsStart`: 21 over the callsign order, and `len(order)`
      over an order with no digit.
    - `TestCallsignsWithNoDigit` and `TestCallsignsWithNoPrefix`: "".

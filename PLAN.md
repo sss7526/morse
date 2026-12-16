@@ -8,7 +8,7 @@ Status: milestones 0 through 7 are done. Milestones 0 through 4 make up the
 proof of concept, released as v0.1.0. Milestone 5 adds group copy, milestone
 6 the menu's choice of material, and milestone 7 a course per material.
 Milestone 8 is in progress: slices 8.1, Listen words, and 8.2, Send groups
-and Send words, are done.
+and Send words, are done, and slice 8.3, callsigns, waits on its run by hand.
 
 ## Constraints
 
@@ -264,7 +264,7 @@ internal/code/         character table, prosigns, text to elements
 internal/timing/       PARIS and Farnsworth timing, element timelines
 internal/koch/         course order, level, promotion rule
 internal/drill/        drill engine: prompt selection, scoring, response time, item alignment
-internal/content/      embedded word list
+internal/content/      embedded word list, callsign generator
 internal/keyer/        straight key decoder, iambic and tap keyers
 internal/audio/        synthesizer
 internal/audio/output/ platform output: pulse on Linux, oto on Windows and macOS
@@ -273,8 +273,7 @@ internal/tui/          terminal frontend
 internal/cmd/linkcheck binary inspection for make static-check and release builds
 ```
 
-Slice 8.3 adds the callsign generator to `internal/content/`, and milestone 9
-adds Q-codes, abbreviations and phrases there.
+Milestone 9 adds Q-codes, abbreviations and phrases to `internal/content/`.
 
 The drill engine and the decoder take timestamps as input and never read the
 clock, and a paddle keyer advances only when asked for its next element, so
@@ -752,7 +751,11 @@ step with its tests.
   offers Groups and Words, which end on their own when they read right and on
   Enter otherwise, and whose feedback stays up until Enter and spells out the
   wrong characters' dots and dashes.
-- 8.3 Listen and Send callsigns.
+- 8.3 Listen and Send callsigns. Built, waiting on its run by hand:
+  `internal/content` generates callsigns in real formats from a table of
+  amateur prefixes in 27 countries; a callsigns course runs over the order's
+  letters, digits and `/` from level 21; Listen and Send offer Callsigns from
+  character level 24.
 
 ### After milestone 8
 

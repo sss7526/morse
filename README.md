@@ -2,8 +2,8 @@
 
 A Morse code trainer for the terminal, built on the Koch method. It drills
 copying by ear, reading code, and sending with your keyboard as a straight key
-or a paddle. Copying by ear plays single characters, groups of five, or common
-English words.
+or a paddle. Copying by ear and sending use single characters, groups of five,
+common English words, or made-up amateur radio callsigns.
 
 ## How it teaches
 
@@ -12,8 +12,8 @@ you learn each one as a single sound at the speed you will hear on the air.
 You start with two characters, K and M. When you answer 90% of your last 50
 correctly, the next character joins, in the same order LCWO.net uses.
 Characters you miss or answer slowly come up more often. Listening, reading
-and sending each keep their own progress, and groups and words keep theirs
-apart from single characters.
+and sending each keep their own progress, and groups, words and callsigns keep
+theirs apart from single characters.
 
 ## Install
 
@@ -102,22 +102,23 @@ O opens the settings, and Q quits. Ctrl+C quits from anywhere.
 
 Each menu row shows its drill's material, the kind of prompt it plays. Left
 and right change the material on the highlighted row: Listen and Send offer
-Characters, one at a time, Groups of five, or Words. morse remembers your
-choice.
+Characters, one at a time, Groups of five, Words, or Callsigns. morse remembers
+your choice.
 
 Each material in Listen, Read and Send keeps its own course, since copying,
 reading and sending are separate skills, and copying a stream of groups is
 harder than copying one character at a time. Character and group courses
-start at K and M, and the words course starts further in (see
-[Words](#words)). Every course unlocks characters in the same order, and
+start at K and M, and the words and callsigns courses start further in (see
+[Words](#words) and [Callsigns](#callsigns)). Every course unlocks characters
+in the same order, and
 answers in one course never count toward another. The progress line under
 each menu row shows the course of the material it plays. Flash shares Read's
 courses.
 
 A drill introduces each new character before asking for it: Listen plays it
 three times, Read and Flash show its pattern, and Send shows the pattern and
-plays it once. A groups or words course skips the introduction of a character
-you have already answered as a single character.
+plays it once. A groups, words or callsigns course skips the introduction of a
+character you have already answered as a single character.
 
 During a drill:
 
@@ -129,7 +130,8 @@ During a drill:
 Each session ends on a summary: your accuracy, your mean response time, a bar
 for each character, and any character you unlocked. A groups session shows
 how many groups you copied or keyed without an error in place of the response
-time, and a words session counts words and how many you got right.
+time, and a words or callsigns session counts its words or callsigns and how
+many you got right.
 Progress saves after every answer, so you can quit at any time.
 
 ### Groups
@@ -169,6 +171,24 @@ Each letter still counts toward its own accuracy, which picks the words: a
 weak letter comes up in more of them. Tab, Esc and a missed word work as in
 groups.
 
+### Callsigns
+
+Choose Callsigns on the Listen row to hear amateur radio callsigns, one at a
+time. A callsign is a prefix, a digit and one to three letters, and now and
+then ends in `/P` (portable) or `/M` (mobile). The prefixes are ones amateurs
+use in 27 countries, among them the United States, Canada, the United Kingdom,
+Germany, Japan and Australia. morse makes up callsigns in real formats; any
+match with a station's callsign is coincidental.
+
+The callsigns course uses the letters, the digits and `/`, in the usual order.
+It starts at level 21, with the letters through G and the digit 5, the first
+level that holds a digit and spells a prefix. The Callsigns choice opens once
+your characters in the same skill reach level 24, where 5 joins. Copy a
+callsign as you copy a word: the screen shows a cursor, a callsign counts as
+one answer, right only when you copy every character, and each character
+still counts toward its own accuracy, so a weak one comes up more often. Tab,
+Esc and a miss work as in groups.
+
 ## Sending
 
 The Send drill reads your keying from the keyboard. Choose a keyer in the
@@ -176,7 +196,7 @@ settings:
 
 | keyer | default keys | how it keys |
 |---|---|---|
-| straight key | Space | The tone sounds while you hold the key. A press of two dits or more is a dah, and in a group or word the long presses are the dahs. |
+| straight key | Space | The tone sounds while you hold the key. A press of two dits or more is a dah, and in a group, word or callsign the long presses are the dahs. |
 | iambic A, iambic B | `[` dit, `]` dah | Hold a paddle to repeat its element, or squeeze both to alternate dits and dahs. A tap during an element is sent next. |
 | tap paddle | `[` dit, `]` dah | Each press sends one element. |
 
@@ -201,27 +221,27 @@ You can bind the keys to any others in the settings, the arrow keys included.
 
 The learned speed and rhythm belong to the Send characters course and serve
 every Send material. Resetting Send characters, or all Send progress, forgets
-them; resetting Send groups or Send words keeps them.
+them; resetting Send groups, words or callsigns keeps them.
 
-### Sending groups and words
+### Sending groups, words and callsigns
 
-Choose Groups or Words on the Send row to key five characters or a word in one
-go. The screen shows the group or word, and under it the dots and dashes you
-have keyed so far, with a space wherever your spacing ends a character. Each
-mark rereads the whole group or word against your own timing, so a dot, dash or
-space already shown can change as your later marks arrive. Key it at your own
-pace: when what you keyed reads as the group or word shown, it ends on its own
-once your pause runs past the end of a character. When it does not, press Enter
-to check it; a mark you are still holding is left out.
+Choose Groups, Words or Callsigns on the Send row to key five characters, a
+word or a callsign in one go. The screen shows what to key, and under it the
+dots and dashes you have keyed so far, with a space wherever your spacing ends
+a character. Each mark rereads all you have keyed against your own timing, so
+a dot, dash or space already shown can change as your later marks arrive. Key
+at your own pace: when what you keyed reads as what was shown, it ends on its
+own once your pause runs past the end of a character. When it does not, press
+Enter to check it; a mark you are still holding is left out.
 
 The check lines your sending up with what was shown, as in Listen groups, and
-marks a pattern that is no character with `#`. A miss plays the group or word
-and spells out up to two wrong characters, each with its dots and dashes
-beside the ones you keyed, such as `K -.-   keyed .-.`. For a straight key the
-screen also shows the speed you keyed at, your dah to dit ratio, and your mean
-pause inside and between characters, in dits. The result stays up until you
-press Enter for the next group or word. Send words open once your Send
-characters reach level 8.
+marks a pattern that is no character with `#`. A miss plays what was shown and
+spells out up to two wrong characters, each with its dots and dashes beside
+the ones you keyed, such as `K -.-   keyed .-.`. For a straight key the screen
+also shows the speed you keyed at, your dah to dit ratio, and your mean pause
+inside and between characters, in dits. The result stays up until you press
+Enter for the next one. Send words open once your Send characters reach level
+8, and Send callsigns at level 24.
 
 ### Terminals
 
@@ -239,7 +259,7 @@ and save it at once.
 | setting | default | |
 |---|---|---|
 | Character speed | 20 WPM | the speed of each character |
-| Farnsworth speed | off | lengthens the gaps between characters in groups, words and `morse play` |
+| Farnsworth speed | off | lengthens the gaps between characters in groups, words, callsigns and `morse play` |
 | Tone | 600 Hz | |
 | Volume | 40% | |
 | Answers per session | 50 | |
@@ -250,8 +270,8 @@ and save it at once.
 Esc, Tab, Enter and Ctrl+C control the drills and cannot be bound. The bottom
 of the settings screen resets progress after you confirm: a skill's courses,
 or all of them. On the Reset listen and Reset send progress rows, left and
-right choose every course of the skill or only its characters, groups or
-words.
+right choose every course of the skill or only its characters, groups, words
+or callsigns.
 
 Your settings and progress are two files, `settings.json` and `progress.json`,
 in a `morse` folder:
@@ -275,8 +295,8 @@ morse version              print the version
 
 `morse play` writes prosigns as `<AR>`. `morse reset` asks before it clears
 anything, and with nothing named it clears every course. A material is
-characters, groups or words: `morse reset listen:words` clears the words
-course alone. Flags change a setting for one run without saving it:
+characters, groups, words or callsigns: `morse reset listen:words` clears the
+words course alone. Flags change a setting for one run without saving it:
 `morse train -h` and `morse play -h` list them.
 
 ## License
