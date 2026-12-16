@@ -327,15 +327,14 @@ the drill and the results fit 80 by 24 at level 51.
 1. `qcodes.txt` and `abbreviations.txt`: one item per line, the item, a
    space and its meaning, as in the appendix.
 2. `vocabulary.go`: `Vocabulary`, with `QCodes` and `Abbreviations` loaded
-   from the embedded files; `MinItems = 10`; `Uses` (letters and digits),
-   `Start`, `Draw` and `Meaning(item)`. `Start` and `Draw` follow
-   `WordList`'s, sharing `spelledWith`.
+   from the embedded files; `MinItems = 10`; `Uses` (the characters the
+   list's items hold, so the order is M1's), `Start`, `Draw` and
+   `Meaning(item)`. `Start` and `Draw` share their logic with `WordList`'s.
 3. Tests: `TestVocabularyLists` (20 and 47 items, uppercase, no repeats, no
    item in both lists, no BK or CL, every item spelled with LCWO's
    characters, every sent row with its meaning within 42 columns);
-   `TestVocabularyStart`
-   (15 and 10 over their orders, M1); `TestVocabularyDraw`;
-   `TestVocabularyMeaning`.
+   `TestVocabularyStart` (15 and 10 over their orders, M1);
+   `TestVocabularyUses`; `TestVocabularyDraw`; `TestVocabularyMeaning`.
 
 ### Step 10.2.2: The materials
 
@@ -345,8 +344,10 @@ the drill and the results fit 80 by 24 at level 51.
    `Material.Meaning(item)` asks the source.
 2. Tests: `TestMaterialOrder`, `TestMaterialStartLevel` (15, 10),
    `TestMaterialOpens` (26, 10), `TestMaterialShape`, `TestParseMaterial`
-   (the message lists all seven materials), `TestNewCourseRecord`;
-   `cmd/morse` reset tests gain `listen:qcodes` and `send:abbreviations`.
+   (the message lists all seven materials), `TestNewCourseRecord`,
+   `TestMaterialMeaning`, `TestVocabularySessionDrawsItsItems`;
+   `TestResetVocabulary` in `cmd/morse` resets `listen:qcodes` and keeps
+   `send:abbreviations`.
 
 ### Step 10.2.3: Menu, drill and results
 
@@ -361,11 +362,13 @@ the drill and the results fit 80 by 24 at level 51.
    keyed row to the same width, so the centered rows keep their columns.
    `waitsForEnter` adds Listen Q-codes and Abbreviations.
 3. Tests: the cycle and reset-scope tests gain both materials; a locked
-   Q-codes row reads `opens at Listen level 26`; `TestListenQCodesRun`
-   (the feedback shows the meaning and waits for Enter);
+   Q-codes row reads `opens at Listen level 26`; `TestListenVocabularyRun`
+   (for both materials the prompt holds the meaning back, and the feedback
+   shows it, keeps the rows' columns and waits for Enter);
    `TestSendAbbreviationsRun` (the prompt and the feedback show the
-   meaning); `TestPanelKeepsItsSize` gains a missed Send QRM on a straight
-   key with two wrong characters and an unlock; the menu fits 80 columns
+   meaning); `TestSendItemWithoutMeaning`;
+   `TestVocabularyPanelKeepsItsSize` (a missed Send QRM on a straight key
+   with two wrong characters and an unlock); `TestMenuFitsTheVocabulary`
    (M5).
 
 ### Step 10.2.4: Documentation

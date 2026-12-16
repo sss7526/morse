@@ -3,8 +3,8 @@
 A Morse code trainer for the terminal, built on the Koch method. It drills
 copying by ear, reading code, and sending with your keyboard as a straight key
 or a paddle. Copying by ear and sending use single characters, groups of five,
-common English words, made-up amateur radio callsigns, or your own callsign
-and your contacts'.
+common English words, made-up amateur radio callsigns, your own callsign and
+your contacts', or the Q-codes and abbreviations of an on-air contact.
 
 ## How it teaches
 
@@ -14,8 +14,8 @@ You start with two characters, K and M. When you answer 90% of your last 50
 correctly, the next character joins, in the same order LCWO.net uses. After
 its 41 characters come ten prosigns (see [Prosigns](#prosigns)). Characters
 you miss or answer slowly come up more often. Listening, reading
-and sending each keep their own progress, and groups, words and callsigns keep
-theirs apart from single characters.
+and sending each keep their own progress, and every other material keeps its
+own apart from single characters.
 
 ## Install
 
@@ -95,23 +95,25 @@ Run `morse` to open the menu, then press a letter to start a drill:
 
 | key | drill | you |
 |---|---|---|
-| L | Listen | hear a character, a group of five, a word or a callsign, and type it |
+| L | Listen | hear a character, a group of five, a word, a callsign, a Q-code or an abbreviation, and type it |
 | R | Read | see its dot-dash pattern and type the character |
 | F | Flash | watch a lamp blink the character and type it |
-| S | Send | see a character, a group of five, a word or a callsign, and key it in Morse |
+| S | Send | see a character, a group of five, a word, a callsign, a Q-code or an abbreviation, and key it in Morse |
 
 O opens the settings, and Q quits. Ctrl+C quits from anywhere.
 
 Each menu row shows its drill's material, the kind of prompt it plays. Left
 and right change the material on the highlighted row: Listen and Send offer
-Characters, one at a time, Groups of five, Words, Callsigns, or My calls, the
-callsigns you enter in the settings. morse remembers your choice.
+Characters, one at a time, Groups of five, Words, Callsigns, My calls (the
+callsigns you enter in the settings), Q-codes, or Abbreviations. morse
+remembers your choice.
 
 Each material in Listen, Read and Send keeps its own course, since copying,
 reading and sending are separate skills, and copying a stream of groups is
-harder than copying one character at a time. Character and group courses
-start at K and M, the words and callsigns courses start further in (see
-[Words](#words) and [Callsigns](#callsigns)), and My calls has no levels (see
+harder than copying one character at a time. Character and group courses start
+at K and M, the words, callsigns, Q-codes and abbreviations courses start
+further in (see [Words](#words), [Callsigns](#callsigns) and [Q-codes and
+abbreviations](#q-codes-and-abbreviations)), and My calls has no levels (see
 [Your callsigns](#your-callsigns)). Every other course unlocks characters in
 the same order, and answers in one course never count toward another. The
 progress line under each menu row shows the course of the material it plays.
@@ -119,8 +121,8 @@ Flash shares Read's courses.
 
 A drill introduces each new character before asking for it: Listen plays it
 three times, Read and Flash show its pattern, and Send shows the pattern and
-plays it once. A groups, words, callsigns or My calls course skips the
-introduction of a character you have already answered as a single character.
+plays it once. A course of any other material skips the introduction of a
+character you have already answered as a single character.
 
 During a drill:
 
@@ -132,8 +134,8 @@ During a drill:
 Each session ends on a summary: your accuracy, your mean response time, a bar
 for each character, and any character you unlocked. A groups session shows
 how many groups you copied or keyed without an error in place of the response
-time, and a words, callsigns or My calls session counts its words or
-callsigns and how many you got right.
+time, and a session of words, callsigns, My calls, Q-codes or abbreviations
+counts its prompts and how many you got right.
 Progress saves after every answer, so you can quit at any time.
 
 ### Prosigns
@@ -160,10 +162,10 @@ The `=` at level 17 is the prosign BT, new section, and shows that meaning.
 
 To answer a prosign in Listen, Read or Flash, press `<` and then its letters:
 `<` `S` `K` answers SK, with no Enter. Backspace corrects, Tab replays the
-prompt and starts the answer again, and Esc pauses and drops the answer. A character that sends the same code also counts: `+` for
-AR, `&` for AS, `(` for KN and `=` for BT. In Send, key the prosign as one
-character with no letter gap; a gap after the A of AR ends the character
-there, and it reads as A.
+prompt and starts the answer again, and Esc pauses and drops the answer. A
+character that sends the same code also counts: `+` for AR, `&` for AS, `(` for
+KN and `=` for BT. In Send, key the prosign as one character with no letter
+gap; a gap after the A of AR ends the character there, and it reads as A.
 
 The feedback after a prosign or `=` stays up until you press Enter, so you
 can read its meaning.
@@ -243,6 +245,24 @@ calls. The result stays up until you press Enter, as in Callsigns. The menu
 row and the session summary show your callsigns and how many of your recent
 My calls answers were right.
 
+### Q-codes and abbreviations
+
+Choose Q-codes or Abbreviations on the Listen or Send row to drill the
+shorthand of an on-air contact: 20 Q-codes, such as QTH (location) and QRS
+(send slower), and 47 abbreviations, such as TNX (thanks), FB (fine business)
+and 73 (best regards). Each course uses only the characters its list holds, in
+the usual order. The Q-codes course starts at level 15, where Q joins it, and
+opens once your characters in the same skill reach level 26, where Q joins
+them. The abbreviations course starts at level 10, the first that spells ten
+abbreviations, and opens once your characters reach level 10.
+
+A Q-code or abbreviation counts as one answer, right only when you copy or key
+every character, and each character still counts toward its own accuracy, so
+a weak one comes up more often. Listen holds the meaning back until you
+answer. The result shows it beside what was sent, as `sent  Q T H   location`,
+and in Listen stays up until you press Enter. Send shows the meaning under the
+Q-code or abbreviation to key.
+
 ## Sending
 
 The Send drill reads your keying from the keyboard. Choose a keyer in the
@@ -279,14 +299,16 @@ them; resetting any other Send material keeps them.
 
 ### Sending groups, words and callsigns
 
-Choose Groups, Words, Callsigns or My calls on the Send row to key five
-characters, a word or a callsign in one go. The screen shows what to key, and
-under it the dots and dashes you have keyed so far, with a space wherever your
-spacing ends a character. Each mark rereads all you have keyed against your own
-timing, so a dot, dash or space already shown can change as your later marks
-arrive. Key at your own pace: when what you keyed reads as what was shown, it
-ends on its own once your pause runs past the end of a character. When it does
-not, press Enter to check it; a mark you are still holding is left out.
+Choose Groups, Words, Callsigns, My calls, Q-codes or Abbreviations on the Send
+row to key five characters, a word, a callsign, a Q-code or an abbreviation in
+one go. The screen shows what to key, with a Q-code's or abbreviation's meaning
+under it, and below that the dots and dashes you have keyed so far, with a
+space wherever your spacing ends a character. Each mark rereads all you have
+keyed against your own timing, so a dot, dash or space already shown can change
+as your later marks arrive. Key at your own pace: when what you keyed reads as
+what was shown, it ends on its own once your pause runs past the end of a
+character. When it does not, press Enter to check it; a mark you are still
+holding is left out.
 
 The check lines your sending up with what was shown, as in Listen groups, and
 marks a pattern that is no character with `#`. A miss plays what was shown and
@@ -295,7 +317,8 @@ the ones you keyed, such as `K -.-   keyed .-.`. For a straight key the screen
 also shows the speed you keyed at, your dah to dit ratio, and your mean pause
 inside and between characters, in dits. The result stays up until you press
 Enter for the next one. Send words open once your Send characters reach level
-8, and Send callsigns at level 24.
+8, Send abbreviations at level 10, Send callsigns at level 24, and Send Q-codes
+at level 26.
 
 ### Terminals
 
@@ -313,7 +336,7 @@ and save it at once.
 | setting | default | |
 |---|---|---|
 | Character speed | 20 WPM | the speed of each character |
-| Farnsworth speed | off | lengthens the gaps between characters in groups, words, callsigns and `morse play` |
+| Farnsworth speed | off | lengthens the gaps between characters in every material but single characters, and in `morse play` |
 | Tone | 600 Hz | |
 | Volume | 40% | |
 | Answers per session | 50 | |
@@ -348,7 +371,7 @@ Esc, Tab, Enter and Ctrl+C control the drills and cannot be bound. The bottom
 of the settings screen resets progress after you confirm: a skill's courses,
 or all of them. On the Reset listen and Reset send progress rows, left and
 right choose every course of the skill or only its characters, groups, words,
-callsigns or My calls.
+callsigns, My calls, Q-codes or abbreviations.
 
 Your settings and progress are two files, `settings.json` and `progress.json`,
 in a `morse` folder:
@@ -375,7 +398,8 @@ morse version              print the version
 
 `morse play` writes prosigns as `<AR>`. `morse reset` asks before it clears
 anything, and with nothing named it clears every course. A material is
-characters, groups, words, callsigns or mycalls: `morse reset listen:words`
+characters, groups, words, callsigns, mycalls, qcodes or abbreviations:
+`morse reset listen:words`
 clears the words course alone. Flags change a setting for one run without
 saving it: `morse train -h` and `morse play -h` list them.
 

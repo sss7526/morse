@@ -65,7 +65,16 @@ characters those callsigns use, all unlocked, so it opens from the first day
 and unlocks nothing. Each character comes in just before the first callsign
 that uses it, unless the same skill's character course or an earlier My
 calls session has answers for it. With two or more contacts, the own
-callsign takes about a third of the prompts. `docs/plans/milestone-9.md` holds the details.
+callsign takes about a third of the prompts. `docs/plans/milestone-9.md`
+holds the details.
+
+Q-codes and abbreviations follow the words model on Listen and Send, each
+over the characters its list uses: 20 Q-codes over 18 characters, and 47
+abbreviations over 28. Each starts at the first level that spells ten of its
+items, Q-codes at level 15 and abbreviations at level 10, and opens on the
+menu at character level 26 and 10. Each item carries its meaning, which the
+Send prompt and the feedback in both skills show; Listen feedback for both
+waits for Enter. `docs/plans/milestone-10.md` holds the details.
 
 Content sources, in build order: Koch characters, five-character groups,
 words and callsigns (milestone 8), the learner's own callsigns (milestone
@@ -312,7 +321,7 @@ internal/code/         character table, prosigns, text to elements
 internal/timing/       PARIS and Farnsworth timing, element timelines
 internal/koch/         course order, level, promotion rule
 internal/drill/        drill engine: prompt selection, scoring, response time, item alignment
-internal/content/      embedded word list, callsign generator, callsign rules and call list
+internal/content/      embedded lists of words, Q-codes and abbreviations, callsign generator and rules, call list
 internal/keyer/        straight key decoder, iambic and tap keyers
 internal/audio/        synthesizer
 internal/audio/output/ platform output: pulse on Linux, oto on Windows and macOS
@@ -321,8 +330,6 @@ internal/update/       update check against GitHub's latest release
 internal/tui/          terminal frontend
 internal/cmd/linkcheck binary inspection for make static-check and release builds
 ```
-
-Milestone 10 adds the Q-code and abbreviation lists to `internal/content/`.
 
 The drill engine and the decoder take timestamps as input and never read the
 clock, and a paddle keyer advances only when asked for its next element, so
