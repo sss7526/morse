@@ -17,7 +17,8 @@ next starts:
 | 9.2 | the My calls material in Listen and Send | 9.1 |
 
 Each step below is one commit on `main` that builds and passes `make ci`.
-Prosigns, Q-codes, abbreviations and QSO phrases move to milestone 10.
+Prosigns, Q-codes and abbreviations move to milestone 10, and QSO phrases
+to milestone 11.
 
 ## Decisions
 
@@ -33,7 +34,7 @@ list beside it. When the list holds contacts, each draw returns the own
 callsign with chance `OwnShare` = 0.4, which makes it about one prompt in
 three over a session (M1). With no contacts, every prompt is the own
 callsign; with no own callsign, every prompt is a contact. A separate field
-also lets milestone 10's phrases use the own callsign, as in `CQ CQ DE`
+also lets milestone 11's phrases use the own callsign, as in `CQ CQ DE`
 followed by it.
 
 **D3. A contact draw follows the session's character weights.** The session

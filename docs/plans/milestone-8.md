@@ -19,7 +19,8 @@ next starts:
 | 8.3 | Listen and Send callsigns | 8.1 and 8.2 |
 
 Each step below is one commit on `main` that builds and passes `make ci`.
-Prosigns, Q-codes, abbreviations and QSO phrases belong to milestone 10.
+Prosigns, Q-codes and abbreviations belong to milestone 10, and QSO phrases
+to milestone 11.
 
 ## Decisions
 
@@ -1233,7 +1234,8 @@ courses raised to 24, with each callsign's result up until Enter.
 
 - Count a word, callsign or keyed item toward any course but its own.
 - Add materials to Read or Flash.
-- Add prosigns, Q-codes, abbreviations or phrases (milestone 10).
+- Add prosigns, Q-codes, abbreviations (milestone 10) or phrases (milestone
+  11).
 - Store a straight key dit or a rhythm on any record but `send`.
 - Set a threshold from one learner's keying, or fix one in dits where the
   learner's rhythm can set it: every gap threshold comes from the learner's

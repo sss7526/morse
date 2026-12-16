@@ -69,7 +69,8 @@ callsign takes about a third of the prompts. `docs/plans/milestone-9.md` holds t
 
 Content sources, in build order: Koch characters, five-character groups,
 words and callsigns (milestone 8), the learner's own callsigns (milestone
-9), then prosigns, Q-codes, abbreviations and QSO phrases (milestone 10).
+9), then prosigns, Q-codes and abbreviations (milestone 10), then QSO
+phrases (milestone 11).
 
 ### Koch progression
 
@@ -302,7 +303,7 @@ internal/tui/          terminal frontend
 internal/cmd/linkcheck binary inspection for make static-check and release builds
 ```
 
-Milestone 10 adds Q-codes, abbreviations and phrases to `internal/content/`.
+Milestone 10 adds the Q-code and abbreviation lists to `internal/content/`.
 
 The drill engine and the decoder take timestamps as input and never read the
 clock, and a paddle keyer advances only when asked for its next element, so
@@ -805,15 +806,27 @@ measurements behind them, and each step with its tests.
   callsign that uses it, and showing the recent accuracy on the menu and
   the results screen.
 
-### After milestone 9
+### Milestone 10: Prosigns, Q-codes and abbreviations
 
-10. Prosigns, Q-codes, abbreviations and QSO phrases, each a material on the
-    skills it suits with its own course; groups for Flash.
-11. Progress and statistics: per-character accuracy and response-time
+**Goal:** the character course goes on past X with ten prosigns, each shown
+with its meaning; Listen and Send offer Q-codes and Abbreviations, each item
+shown with its meaning and on a course of its own; Flash offers Groups.
+
+`docs/plans/milestone-10.md` holds the slice plan: its decisions, the
+measurements behind them, the item lists, and each step with its tests.
+
+- 10.1 Prosigns in the character course, levels 42 to 51, in every skill.
+- 10.2 The Q-codes and Abbreviations materials in Listen and Send.
+- 10.3 Groups on the Flash row.
+
+### After milestone 10
+
+11. QSO phrases in Listen and Send, using the learner's own callsign.
+12. Progress and statistics: per-character accuracy and response-time
     history.
-12. Hardware keying through serial port control lines, given a cgo-free
+13. Hardware keying through serial port control lines, given a cgo-free
     serial library on all three platforms.
-13. A pure Go ALSA backend.
+14. A pure Go ALSA backend.
 
 ## Open decisions
 
