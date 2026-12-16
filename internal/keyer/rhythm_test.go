@@ -16,6 +16,14 @@ func TestTextbookCharEnd(t *testing.T) {
 	assert.InDelta(t, math.Exp(0.9), r.CharEnd(Dah), 1e-9)
 }
 
+func TestLoneCharEnd(t *testing.T) {
+	r := Textbook()
+	assert.InDelta(t, 3.0, r.LoneCharEnd(Dit), 1e-9, "the textbook start ends under the standard gap")
+	r.Inside[1] = Spread{Mean: math.Log(2), Var: 0.04, N: 9}
+	assert.InDelta(t, 2*math.Exp(0.6), r.LoneCharEnd(Dah), 1e-9, "long gaps after a dah wait past it")
+	assert.InDelta(t, 3.0, r.LoneCharEnd(Dit), 1e-9, "each element keeps its own end")
+}
+
 func TestCharEndBetweenLearnedClasses(t *testing.T) {
 	r := Textbook()
 	r.Inside[0] = Spread{Mean: 0, Var: 0.09, N: 1}
@@ -141,6 +149,74 @@ func TestRhythmLearnsEachRhythm(t *testing.T) {
 			assert.LessOrEqual(t, late, maxLate, "words 6 to 50")
 		})
 	}
+}
+
+// loneChars keys n characters one at a time, as the Send characters drill
+// takes them, into a decoder that starts at 60 ms and adapts. A decoder
+// that learns ends each character at the rhythm's LoneCharEnd; one that
+// does not waits StandardCharGap. It counts the answers misread among the
+// first 50 and the rest.
+func loneChars(g rhythmGen, seed uint64, n int, learn bool) (early, late int) {
+	rng := rand.New(rand.NewPCG(seed, 7)) // #nosec G404 -- tests need a repeatable sequence.
+	d := NewDecoder(60*ms, StandardCharGap, true)
+	r := Textbook()
+	if learn {
+		d.SetCharGaps(r.LoneCharEnd(Dit), r.LoneCharEnd(Dah))
+	}
+	for i := range n {
+		text := string(simLetters[rng.IntN(len(simLetters))])
+		d.Reset()
+		var got Char
+		ended := false
+		for _, m := range g.key(text, t0, rng) {
+			if got, ended = d.Down(m.Start); ended {
+				break
+			}
+			d.Up(m.Start.Add(m.Length))
+		}
+		if !ended {
+			end, _ := d.Deadline()
+			got, _ = d.Flush(end)
+		}
+		want := patterns(text)
+		if got.Pattern != want[0] {
+			if i < 50 {
+				early++
+			} else {
+				late++
+			}
+		}
+		if learn && r.Learn(Read(got.Marks, got.Dit, r), want) {
+			d.SetCharGaps(r.LoneCharEnd(Dit), r.LoneCharEnd(Dah))
+		}
+	}
+	return early, late
+}
+
+func TestLoneCharactersReadNoWorseThanTheStandardGap(t *testing.T) {
+	for _, g := range rhythms {
+		t.Run(g.name, func(t *testing.T) {
+			var fixed, learned [2]int
+			for seed := range uint64(10) {
+				e, l := loneChars(g, seed, 300, false)
+				fixed[0], fixed[1] = fixed[0]+e, fixed[1]+l
+				e, l = loneChars(g, seed, 300, true)
+				learned[0], learned[1] = learned[0]+e, learned[1]+l
+			}
+			t.Logf("misread of 500 and 2500: the standard gap %v, learned %v", fixed, learned)
+			assert.LessOrEqual(t, learned[0], fixed[0], "first 50 characters")
+			assert.LessOrEqual(t, learned[1], fixed[1], "the other 250")
+		})
+	}
+	var fixed, learned int
+	for seed := range uint64(10) {
+		_, l := loneChars(rhythms[6], seed, 300, false)
+		fixed += l
+		_, l = loneChars(rhythms[6], seed, 300, true)
+		learned += l
+	}
+	require.Equal(t, "long inside", rhythms[6].name)
+	assert.Less(t, learned*10, fixed, "long gaps inside characters read once learned")
 }
 
 func TestRhythmFollowsTheLearner(t *testing.T) {

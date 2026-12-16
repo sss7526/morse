@@ -122,15 +122,15 @@ func TestSendPatternWithNoCharacter(t *testing.T) {
 	assert.Contains(t, h.view(), "you sent ........, no character")
 }
 
-func TestSendCharactersStartFromTextbook(t *testing.T) {
+func TestSendCharactersWaitTheStandardGap(t *testing.T) {
 	h, d := sendDrill(t, keyer.Straight, true)
+	require.Less(t, keyer.Textbook().CharEnd(keyer.Dah), 3.0)
 	h.press("space")
 	h.now = h.now.Add(180 * ms)
 	h.release("space")
-	gap := time.Duration(keyer.Textbook().CharEnd(keyer.Dah) * float64(60*ms))
-	h.now = h.now.Add(gap - ms)
+	h.now = h.now.Add(179 * ms)
 	h.send(flushMsg{d.token})
-	assert.Equal(t, phasePrompt, d.phase, "under the textbook rhythm's end of a character")
+	assert.Equal(t, phasePrompt, d.phase, "179 ms is under the standard 3 dits")
 
 	h.now = h.now.Add(ms)
 	h.send(flushMsg{d.token})
@@ -292,10 +292,9 @@ func TestSendTapPaddle(t *testing.T) {
 	assert.Equal(t, d.prompt.Symbol.Pattern, got)
 	assert.Equal(t, phasePrompt, d.phase)
 
-	gap := time.Duration(keyer.Textbook().CharEnd(keyer.Dit) * float64(60*ms))
-	h.now = h.now.Add(gap - 60*ms - ms)
+	h.now = h.now.Add(119 * ms)
 	h.send(flushMsg{d.token})
-	assert.Equal(t, phasePrompt, d.phase, "the last element's space and the rest of the end of a character")
+	assert.Equal(t, phasePrompt, d.phase, "the last element's space and 119 ms are under three dits")
 
 	h.now = h.now.Add(ms)
 	h.send(flushMsg{d.token})

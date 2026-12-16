@@ -146,8 +146,14 @@ textbook rhythm: dah 3, inside mean 1 dit, between mean 3 dits, standard
 deviations 0.3 in log terms (about ±35%).
 
 The character drill decodes as before, with the dit estimate it already
-keeps, and ends a character at its rhythm's end of a character for the last
-mark's element, in place of a fixed 3 dits.
+keeps, and ends a character at `LoneCharEnd`: its rhythm's end of a
+character for the last mark's element, but never under the standard 3-dit
+gap between characters, counted in the learner's own dits. A lone
+character teaches no gap between characters, so its end would otherwise
+stay at the tail rule, near 1.5 dits for a steady keyer, and split that
+keyer's characters at the first hesitation. With no character after it, a
+later end costs the learner only a moment's wait, and correct keying never
+leaves 3 dits of silence inside a character.
 
 **D16. Tests generate keying; no learner's recording sets a threshold.**
 Step 8.2.1's tests key items with generated timing over the table of
@@ -235,6 +241,26 @@ the command or file that gives it.
   whose gaps after a dah form a third cluster. An item of dits alone, such
   as SEE, read from a 60 ms dit at beginner speed reads as dahs; from the
   learner's own dit it reads right.
+- `TestLoneCharactersReadNoWorseThanTheStandardGap`: 300 characters keyed
+  one at a time into the adaptive decoder from a 60 ms dit, 10 seeds per
+  rhythm. Characters misread, first 50 (of 500) and the other 250 (of
+  2,500):
+
+| rhythm | 3 dits, fixed | learned, no floor | learned, 3-dit floor |
+|---|---|---|---|
+| textbook 20 | 0, 0 | 0, 0 | 0, 0 |
+| textbook 30 | 1, 0 | 1, 0 | 1, 0 |
+| farnsworth | 0, 0 | 0, 1 | 0, 0 |
+| beginner 10 | 12, 0 | 18, 0 | 12, 0 |
+| beginner 6 | 49, 0 | 62, 0 | 49, 0 |
+| short dahs | 8, 578 | 20, 617 | 8, 578 |
+| long inside | 74, 117 | 90, 3 | 57, 2 |
+| sloppy | 3, 26 | 7, 26 | 3, 26 |
+
+  With no floor, the end of a character for farnsworth and short dahs
+  settles near 1.5 dits, and short dahs split 123 characters. The 578
+  misreads for short dahs come from the decoder's 2-dit dah cut, which
+  reads a dah of 2 dits as a dit.
 
 ## Predictions
 
@@ -780,8 +806,11 @@ Files: `internal/keyer/rhythm.go`, `internal/keyer/item.go`, and tests in
    material.
 3. `keyState` gains `rhythm keyer.Rhythm`: the record's `Rhythms[kind]`, or
    `keyer.Textbook()` when it has none. `newKeyState` sets the decoder's
-   character gaps to `rhythm.CharEnd(keyer.Dit)` and
-   `rhythm.CharEnd(keyer.Dah)`. `sendCharGap` goes.
+   character gaps to `rhythm.LoneCharEnd(keyer.Dit)` and
+   `rhythm.LoneCharEnd(keyer.Dah)`, which `keyer` gives as `CharEnd` with
+   a floor of `keyer.StandardCharGap` (3). `sendCharGap` goes. Tests:
+   `TestLoneCharEnd`, and `TestLoneCharactersReadNoWorseThanTheStandardGap`
+   (Measured).
 4. `keyed`: after `AnswerPattern`, `rhythm.Learn(keyer.Read(c.Marks, c.Dit,
    rhythm), []string{prompt pattern})`. When it learns, the drill stores
    the rhythm in `record.Rhythms[kind]` and sets the decoder's character
@@ -794,8 +823,9 @@ Files: `internal/keyer/rhythm.go`, `internal/keyer/item.go`, and tests in
    - `TestSendCharactersEndAtTheLearnedGap`: with a rhythm whose
      `CharEnd(Dah)` is 4 dits, a 3.5-dit gap after a dah keeps the
      character open.
-   - `TestSendCharactersStartFromTextbook`: with no rhythm saved, the first
-     deadline falls at `Textbook().CharEnd` of the last mark's element.
+   - `TestSendCharactersWaitTheStandardGap`: with no rhythm saved, the
+     first deadline falls 3 dits after the last mark, past
+     `Textbook().CharEnd`.
 
 ### Step 8.2.4: The Send items drill
 
@@ -875,11 +905,13 @@ Files: `internal/keyer/rhythm.go`, `internal/keyer/item.go`, and tests in
 
 ### Step 8.2.5: Documentation
 
-- README: Send's rows; a `### Sending words and groups` section (keying a
+- README: Send's rows; a `### Sending groups and words` section (keying a
   whole item, a right item ending on its own, Enter for the rest, the marks
   shown while keying); a paragraph on how the decoder learns each keyer's
-  rhythm from right answers and keeps it per keyer; reset names. Grep the
-  README for the character drill's fixed 3-dit gap and replace it.
+  rhythm from answers whose elements match the prompt's and keeps it per
+  keyer; which resets forget it. Grep the
+  README for the character drill's fixed 3-dit gap and replace it with the
+  learned end and its 3-dit floor.
 - PLAN.md: slice 8.2's result; `docs/plans/milestone-8.md`: status.
 
 ### Done when
@@ -1012,8 +1044,10 @@ character level 24.
 - Add materials to Read or Flash.
 - Add prosigns, Q-codes, abbreviations or phrases (milestone 9).
 - Store a straight key dit or a rhythm on any record but `send`.
-- Fix a timing threshold in dits for items or characters: every threshold
-  comes from the learner's rhythm (D15).
+- Set a threshold from one learner's keying, or fix one in dits where the
+  learner's rhythm can set it: every gap threshold comes from the learner's
+  rhythm (D15). The standard 3-dit gap stays only as the floor under a lone
+  character's end, in the learner's own dits.
 - Commit a learner's `morse keytest` recording, or set a constant from one.
 - Learn from an answer whose keyed elements differ from the target's.
 - End an item on silence unless it reads as the item shown.

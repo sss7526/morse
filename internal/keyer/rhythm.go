@@ -11,6 +11,9 @@ import (
 // class follows roughly the last nine gaps of its kind.
 const LearnRate = 0.2
 
+// StandardCharGap is the gap between characters in correct Morse, in dits.
+const StandardCharGap = 3
+
 const (
 	// startSpread is the standard deviation, in log terms, of a class a
 	// learner starts with: about ±35%.
@@ -90,6 +93,17 @@ func (r Rhythm) Validate() error {
 		}
 	}
 	return nil
+}
+
+// LoneCharEnd returns the gap, in dits, at which a character keyed on its
+// own ends after a mark of element e: CharEnd, but never under
+// StandardCharGap. With no character after it, a later end only delays the
+// answer, and correct keying never leaves that much silence inside a
+// character. A lone character teaches no gap between characters, so
+// without the floor CharEnd would stay at its inside mean plus tail
+// standard deviations, which for a steady keyer falls near 1.5 dits.
+func (r Rhythm) LoneCharEnd(e Element) float64 {
+	return max(StandardCharGap, r.CharEnd(e))
 }
 
 // CharEnd returns the gap, in dits, at which a character ends after a mark

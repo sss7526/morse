@@ -187,7 +187,9 @@ settings:
   together: how long your dahs run, and how long you pause inside a character
   and between characters, after a dit and after a dah. A character ends once
   your pause runs past the pauses you leave inside a character, so the drill
-  follows your spacing as it changes. Each keyer keeps its own rhythm.
+  follows your spacing as it changes. In the Send characters drill a
+  character also waits at least 3 of your dits, the standard gap between
+  characters. Each keyer keeps its own rhythm.
 - **Iambic:** when you release a squeeze, mode A finishes the element it is
   sending and stops, and mode B adds one more element of the other kind. The
   paddles send at the character speed.

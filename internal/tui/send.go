@@ -79,13 +79,13 @@ func newKeyState(kind keyer.Kind, d timing.Durations, record *drill.Record, sequ
 		ks.reader = &keyer.ItemReader{}
 		return ks, nil
 	}
-	ks.decoder = keyer.NewDecoder(ks.dit, keyer.CharGap, ks.kind == keyer.Straight)
+	ks.decoder = keyer.NewDecoder(ks.dit, keyer.StandardCharGap, ks.kind == keyer.Straight)
 	ks.setCharGaps()
 	return ks, nil
 }
 
 func (ks *keyState) setCharGaps() {
-	ks.decoder.SetCharGaps(ks.rhythm.CharEnd(keyer.Dit), ks.rhythm.CharEnd(keyer.Dah))
+	ks.decoder.SetCharGaps(ks.rhythm.LoneCharEnd(keyer.Dit), ks.rhythm.LoneCharEnd(keyer.Dah))
 }
 
 // read reads the item keyed so far.
