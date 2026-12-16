@@ -266,6 +266,16 @@ and save it at once.
 | Pause after correct | 0.5 s | the wait before the next prompt in drills that move on by themselves |
 | Keyer | straight key | see [Sending](#sending) |
 | Straight key, Dit paddle, Dah paddle | Space, `[`, `]` | press Enter, then the new key |
+| Callsigns | none | your callsign and the callsigns of stations you work often; press Enter to edit them |
+
+The Callsigns row opens an editor with two fields: your callsign, and your
+contacts' callsigns, one per line, where spaces and commas also separate
+them. Tab moves between the fields, and Esc checks both, saves them and
+returns to the settings. A callsign holds letters, digits and `/`, at least
+one letter and one digit, and at most 16 characters, with each `/` between
+two other characters. morse writes it in capitals. The editor refuses a
+contact listed twice or the same as your own callsign, and holds up to 100
+contacts.
 
 Esc, Tab, Enter and Ctrl+C control the drills and cannot be bound. The bottom
 of the settings screen resets progress after you confirm: a skill's courses,

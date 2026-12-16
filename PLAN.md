@@ -224,17 +224,21 @@ directory that `os.UserConfigDir` returns: `settings.json` and
 and writes go to a temporary file renamed over the old one.
 
 `settings.json` holds character and Farnsworth speed, tone frequency and
-volume, answers per session, the pause after a correct answer, the keyer and
-the three key bindings. A missing file means the defaults, and a missing field
-keeps its default. The command-line flags of `morse train` and `morse play`
-override the saved settings for one run; `-settings PATH` names another file.
+volume, answers per session, the pause after a correct answer, the keyer, the
+three key bindings, and the learner's callsign and their contacts'. A
+missing file means the defaults, and a missing field keeps its default. The
+command-line flags of `morse train` and `morse play` override the saved
+settings for one run; `-settings PATH` names another file.
 
 The settings screen, opened with O from the menu, changes each setting with
 left and right and saves it at once. A change made there applies to the
 current run and to the file; a flag given for the run stays out of the file. A
 tone or volume change plays a sample of the new tone. Binding rows take the
 next key pressed, and the program refuses Esc, Tab, Enter, Ctrl+C and a dit
-key equal to the dah key.
+key equal to the dah key. The Callsigns row opens an editor: a text input
+for the learner's callsign and a text area for their contacts', one per
+line, from `charm.land/bubbles/v2`. Esc checks both against the callsign
+rules and saves them.
 
 Progress resets by skill: listen, read (which Read and Flash share), send, or
 all, and within a skill by material. The settings screen has a row for each
