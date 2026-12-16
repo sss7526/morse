@@ -77,7 +77,10 @@ var menuItems = []menuItem{
 		{drill.Abbreviations, "hear an abbreviation, type it"},
 	}},
 	{"r", presentPattern, "Read", []materialChoice{{drill.Characters, "see a character's pattern, press its key"}}},
-	{"f", presentFlash, "Flash", []materialChoice{{drill.Characters, "watch a lamp key a character, press its key"}}},
+	{"f", presentFlash, "Flash", []materialChoice{
+		{drill.Characters, "watch a lamp key a character, press its key"},
+		{drill.Groups, "watch a lamp key five characters, type them"},
+	}},
 	{"s", presentSend, "Send", []materialChoice{
 		{drill.Characters, "see a character, key it"},
 		{drill.Groups, "see five characters, key them"},

@@ -83,6 +83,14 @@ func (d *drillScreen) submitItem() (screen, tea.Cmd) {
 	d.phase = phaseFeedback
 	d.save()
 	d.token++
+	if d.present == presentFlash {
+		// A miss stays up as long as Listen's replay of the group sounds.
+		hold := d.cfg.Settings.Pause()
+		if !g.Full() {
+			hold += compareGap + timing.Total(d.spans)
+		}
+		return d, tick(hold, nextMsg{d.token})
+	}
 	done := d.sounding
 	if !g.Full() {
 		done = d.cfg.Sound.Play(d.spans, compareGap)
@@ -95,8 +103,8 @@ func (d *drillScreen) submitItem() (screen, tea.Cmd) {
 }
 
 // typingPanel shows the answer typed so far. A group shows a gap mark for
-// each character still to type; a whole item shows a cursor, so the screen
-// does not give away the item's length.
+// each character still to type, under the lamp in Flash; a whole item shows
+// a cursor, so the screen does not give away the item's length.
 func (d *drillScreen) typingPanel() string {
 	if noun := d.material.Noun(); noun != "" {
 		return keyStyle.Render(string(d.typed)) + dimStyle.Render("_") + "\n\n" +
@@ -109,6 +117,9 @@ func (d *drillScreen) typingPanel() string {
 		} else {
 			cells[i] = dimStyle.Render(gapMark)
 		}
+	}
+	if d.present == presentFlash {
+		return lamp(d.lit) + "\n\n" + strings.Join(cells, " ") + "\n\n" + dimStyle.Render("type the group you see")
 	}
 	return strings.Join(cells, " ") + "\n\n" + dimStyle.Render("type the group you hear")
 }
