@@ -2,6 +2,7 @@ package tui
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -54,10 +55,7 @@ func (r *results) view() string {
 		rows = append(rows, fmt.Sprintf("mean response %.2f s %s", s.MeanResponse.Seconds(), responseFrom(r.present)))
 	}
 	if len(s.Chars) > 0 {
-		rows = append(rows, "")
-		for _, c := range s.Chars {
-			rows = append(rows, charRow(c))
-		}
+		rows = append(rows, "", charColumns(s.Chars))
 	}
 	rows = append(rows, "")
 	for _, u := range s.Unlocked {
@@ -93,9 +91,36 @@ func responseFrom(p presentation) string {
 	return "after the character ended"
 }
 
-// charRow draws one character's accuracy as a 20-cell bar.
-func charRow(c drill.CharSummary) string {
-	const width = 20
+// charRows is the most characters a column of the results holds, so a
+// session over all 41 fits a 24-line terminal.
+const charRows = 14
+
+// charColumns lays out a row for each character, top to bottom in columns
+// of at most charRows, with 20-cell bars in one column and 10-cell bars in
+// more, so three columns fit 80 columns.
+func charColumns(chars []drill.CharSummary) string {
+	columns := (len(chars) + charRows - 1) / charRows
+	perColumn := (len(chars) + columns - 1) / columns
+	bar := 20
+	if columns > 1 {
+		bar = 10
+	}
+	var blocks []string
+	for column := range slices.Chunk(chars, perColumn) {
+		lines := make([]string, len(column))
+		for i, c := range column {
+			lines[i] = charRow(c, bar)
+		}
+		if len(blocks) > 0 {
+			blocks = append(blocks, "    ")
+		}
+		blocks = append(blocks, lipgloss.JoinVertical(lipgloss.Left, lines...))
+	}
+	return lipgloss.JoinHorizontal(lipgloss.Top, blocks...)
+}
+
+// charRow draws one character's accuracy as a bar of width cells.
+func charRow(c drill.CharSummary, width int) string {
 	filled := width * c.Correct / c.Answers
 	bar := goodStyle.Render(strings.Repeat("█", filled)) + dimStyle.Render(strings.Repeat("░", width-filled))
 	return fmt.Sprintf("%s  %s  %d/%d", keyStyle.Render(c.Text), bar, c.Correct, c.Answers)

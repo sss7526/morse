@@ -620,3 +620,65 @@ func TestBars(t *testing.T) {
 
 	assert.Equal(t, "▄▄▄▄▄▄  ▄▄  ▄▄▄▄▄▄", bars(timing.Timeline([]code.Word{{k}}, d), d))
 }
+
+// everyCharacter returns a summary row for each character of the course
+// order, each with fewer right than the one before.
+func everyCharacter() []drill.CharSummary {
+	var chars []drill.CharSummary
+	for i, r := range koch.LCWO {
+		chars = append(chars, drill.CharSummary{Text: string(r), Answers: 50, Correct: 50 - i})
+	}
+	return chars
+}
+
+func TestResultsFitEveryCharacter(t *testing.T) {
+	h := newHarness(t, nil)
+	sum := drill.Summary{Answers: 50, Correct: 40, Chars: everyCharacter(), Unlocked: []rune{'X'}}
+	sum.Course = koch.Progress{Order: koch.LCWO, Level: 41}
+
+	lines := strings.Split(ansi.Strip(newResults(h.cfg, sum, presentListen, drill.Characters, "").view()), "\n")
+
+	assert.LessOrEqual(t, len(lines), 24)
+	var rows []string
+	for _, line := range lines {
+		assert.LessOrEqual(t, lipgloss.Width(line), 80, line)
+		rows = append(rows, strings.TrimSpace(line))
+	}
+	assert.Contains(t, rows, "K  ██████████  50/50    J  ███████░░░  36/50    H  ████░░░░░░  22/50")
+	assert.Contains(t, rows, ".  ███████░░░  37/50    2  ████░░░░░░  23/50", "three columns of 14, 14 and 13")
+}
+
+func TestResultsOneColumnKeepsLongBars(t *testing.T) {
+	h := newHarness(t, nil)
+	sum := drill.Summary{Answers: 50, Correct: 40, Chars: everyCharacter()[:charRows]}
+	sum.Course = koch.Progress{Order: koch.LCWO, Level: 14}
+
+	var rows []string
+	for line := range strings.SplitSeq(ansi.Strip(newResults(h.cfg, sum, presentListen, drill.Characters, "").view()), "\n") {
+		rows = append(rows, strings.TrimSpace(line))
+	}
+
+	assert.Contains(t, rows, "K  ████████████████████  50/50")
+	assert.Contains(t, rows, ".  ██████████████░░░░░░  37/50", "the 14th character keeps one column")
+}
+
+func TestProgressLineListsTheNewestCharacters(t *testing.T) {
+	for level, want := range map[int]string{
+		2:  "level 2 of 41  K M  (no answers at this level)",
+		10: "level 10 of 41  K M U R E S N A P T  (no answers at this level)",
+		11: "level 11 of 41  … M U R E S N A P T L  (no answers at this level)",
+		41: "level 41 of 41  … B ? 4 7 C 1 D 6 0 X  (course complete)",
+	} {
+		assert.Equal(t, want, progressLine(koch.Progress{Order: koch.LCWO, Level: level}), level)
+	}
+}
+
+func TestMenuFitsACompleteCourse(t *testing.T) {
+	progress := seen(41, drill.Listen)
+	progress.Modes["listen"].Course.Recent = slices.Repeat([]bool{true}, koch.Window)
+	h := newHarness(t, progress)
+
+	for line := range strings.SplitSeq(ansi.Strip(h.app.View().Content), "\n") {
+		assert.LessOrEqual(t, lipgloss.Width(line), 80, line)
+	}
+}

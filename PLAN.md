@@ -123,6 +123,10 @@ words and callsigns (milestone 8), the learner's own callsigns (milestone
 - Response time runs from the end of the prompt's last element to the keypress.
 - The drill screen shows the active character set as a grid, 26 cells to a
   row so it fits 80 columns. The pressed key lights its cell.
+- A course's progress line lists its newest ten characters, so it fits 80
+  columns under a menu row. The results screen sets its character bars in
+  up to three columns of 14, so a session over all 41 characters fits 80
+  by 24.
 - Reading mode has two presentations: the static pattern (`-.-`), and a timed
   flash that lights a block for each element at the set speed.
 - The send drill ends a character after a silence of three dits, scores the
@@ -277,7 +281,7 @@ internal/code/         character table, prosigns, text to elements
 internal/timing/       PARIS and Farnsworth timing, element timelines
 internal/koch/         course order, level, promotion rule
 internal/drill/        drill engine: prompt selection, scoring, response time, item alignment
-internal/content/      embedded word list, callsign generator
+internal/content/      embedded word list, callsign generator, callsign rules and call list
 internal/keyer/        straight key decoder, iambic and tap keyers
 internal/audio/        synthesizer
 internal/audio/output/ platform output: pulse on Linux, oto on Windows and macOS
@@ -630,7 +634,7 @@ takes one key.
 
 ```
 > L  Listen  ‹ Groups ›      hear groups of five characters, type them
-       level 12 of 41  K M U R E S N A P T L W  (last 50: 88%)
+       level 12 of 41  … U R E S N A P T L W  (last 50: 88%)
   R  Read      Characters    see a character's pattern, press its key
        level 5 of 41  K M U R E  (last 12: 92%)
   F  Flash     Characters    watch a lamp key a character, press its key

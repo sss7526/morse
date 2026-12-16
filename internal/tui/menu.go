@@ -296,19 +296,30 @@ func keyName(name string) string {
 	return name
 }
 
-// progressLine summarizes a course: level, characters, and accuracy over the
-// promotion window.
+// progressChars is the most characters a progress line lists, the newest
+// ones, so that a complete course's line fits an 80-column terminal under a
+// menu row.
+const progressChars = 10
+
+// progressLine summarizes a course: level, the newest characters, and
+// accuracy over the promotion window.
 func progressLine(c koch.Progress) string {
-	chars := string(c.Characters())
+	unlocked := c.Characters()
+	chars := spaced(string(unlocked[max(0, len(unlocked)-progressChars):]))
+	if len(unlocked) > progressChars {
+		chars = "… " + chars
+	}
 	right, total := c.Accuracy()
 	window := fmt.Sprintf("last %d: %s", total, drill.Percent(right, total))
-	if total == 0 {
+	switch {
+	case c.Complete() && total == 0:
+		window = "course complete"
+	case c.Complete():
+		window += ", course complete"
+	case total == 0:
 		window = "no answers at this level"
 	}
-	if c.Complete() {
-		window += ", course complete"
-	}
-	return fmt.Sprintf("level %d of %d  %s  (%s)", c.Level, len([]rune(c.Order)), spaced(chars), window)
+	return fmt.Sprintf("level %d of %d  %s  (%s)", c.Level, len([]rune(c.Order)), chars, window)
 }
 
 func spaced(s string) string {
