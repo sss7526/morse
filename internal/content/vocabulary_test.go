@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -41,7 +42,7 @@ func TestVocabularyLists(t *testing.T) {
 			// The feedback's sent row: the label, the item spaced out, three
 			// spaces and the meaning, inside the panel's 42 columns.
 			row := "sent  " + strings.Join(strings.Split(w, ""), " ") + "   " + v.Meaning(w)
-			assert.LessOrEqual(t, len(row), 42, row)
+			assert.LessOrEqual(t, utf8.RuneCountInString(row), 42, row)
 		}
 	}
 	assert.NotContains(t, Abbreviations.All(), "BK", "the character course teaches BK as a prosign")
@@ -53,12 +54,31 @@ func TestVocabularyStart(t *testing.T) {
 	assert.Equal(t, 15, QCodes.Start(vocabularyOrder(QCodes)), "Q is the 15th character the Q-codes use")
 	assert.Equal(t, "KMURESNAPTLWIFOYVG5QH38B7CDX", vocabularyOrder(Abbreviations))
 	assert.Equal(t, 10, Abbreviations.Start(vocabularyOrder(Abbreviations)))
-	assert.Equal(t, 3, QCodes.Start("QRS"), "a level that never spells MinItems ends the order")
+	assert.Equal(t, 3, QCodes.Start("QRS"), "with fewer than MinItems at every level, the course starts at its last")
 
 	letters := parseVocabulary("A a\nB b\nC c\n\nD d\nE e\nF f\nG g\nH h\nI i\nJ j\nK k\nL l\n")
 	assert.Equal(t, 10, letters.Start("ABCDEFGHIJKL"), "level n spells n one-letter items")
 	assert.Len(t, letters.All(), 12, "a blank line holds no item")
 	assert.Equal(t, "a", letters.Meaning("A"))
+}
+
+func TestVocabularyOrder(t *testing.T) {
+	assert.Equal(t, "KMURSNPTLZOYVGQHBX", QCodes.Order(koch.LCWO), "every Q-code level brings a character an item uses")
+	order := Abbreviations.Order(koch.LCWO)
+	assert.Equal(t, "KMURESNAPTWIFOGLYV5H8BCQDX37", order)
+	assert.Equal(t, 10, Abbreviations.Start(order))
+
+	for _, v := range []Vocabulary{QCodes, Abbreviations} {
+		order := []rune(v.Order(koch.LCWO))
+		for n := v.Start(string(order)) + 1; n <= len(order); n++ {
+			r := order[n-1]
+			if r == '3' {
+				assert.False(t, v.completes(order[:n-1], r), "3 and 7 spell only 73, so 3 waits a level for 7")
+				continue
+			}
+			assert.True(t, v.completes(order[:n-1], r), "level %d brings %c, which an item spelled there holds", n, r)
+		}
+	}
 }
 
 func TestVocabularyUses(t *testing.T) {
@@ -73,22 +93,24 @@ func TestVocabularyUses(t *testing.T) {
 }
 
 func TestVocabularyDraw(t *testing.T) {
-	chars := []rune(vocabularyOrder(Abbreviations)[:10])
+	chars := []rune(Abbreviations.Order(koch.LCWO)[:10])
 	rng := seeded()
-	for range 50 {
+	var drawn []string
+	for range 200 {
 		w := Abbreviations.Draw(chars, 'T', rng)
 		require.NotEmpty(t, w)
 		assert.True(t, spelledWith(w, chars), w)
-		assert.Contains(t, w, "T", "an item holding the favored character comes first")
+		assert.Contains(t, w, "T", "Draw chooses among the items holding the favored character")
+		drawn = append(drawn, w)
 	}
+	assert.ElementsMatch(t, []string{"ANT", "RPT", "RST", "TU"}, uniq(drawn), "every item holding T comes")
 	assert.Empty(t, QCodes.Draw([]rune("KM"), 'M', rng))
+	assert.Equal(t, "M", Abbreviations.Draw(chars, 'M', rng), "no item at level 10 holds M, so it comes alone")
+}
 
-	var drawn []string
-	for range 200 {
-		drawn = append(drawn, Abbreviations.Draw(chars, 'X', rng))
-	}
-	assert.Contains(t, drawn, "ES", "without the favored character any item can come")
-	assert.True(t, slices.ContainsFunc(drawn, func(w string) bool { return !strings.Contains(w, "T") }))
+func uniq(s []string) []string {
+	slices.Sort(s)
+	return slices.Compact(s)
 }
 
 func TestVocabularyMeaning(t *testing.T) {

@@ -379,7 +379,7 @@ func carry(saved *store.Settings, before, after store.Settings) {
 func (s *settingsScreen) resetWhat(row settingRow) string {
 	what := strings.TrimPrefix(row.label, "Reset ")
 	if scopes := row.scopes(); scopes != nil && scopes[s.scope] != "" {
-		what = strings.TrimSuffix(what, " progress") + " " + strings.ToLower(scopes[s.scope].Label()) + " progress"
+		what = strings.TrimSuffix(what, " progress") + " " + scopes[s.scope].Name() + " progress"
 	}
 	return what
 }

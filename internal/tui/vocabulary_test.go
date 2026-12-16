@@ -39,7 +39,7 @@ func vocabularyProgress(c drill.Course) *store.File {
 // seeds until the first item is want, or any item when want is "".
 func startItem(t *testing.T, progress func() *store.File, c drill.Course, key, want string) (*harness, *drillScreen) {
 	t.Helper()
-	for seed := range uint64(200) {
+	for seed := range uint64(20) {
 		h := newHarness(t, progress())
 		h.cfg.Rand = rand.New(rand.NewPCG(seed, 2)) // #nosec G404 -- tests need a repeatable sequence.
 		h.cfg.Settings.Materials.Listen = c.Material
@@ -147,8 +147,55 @@ func TestSendAbbreviationsRun(t *testing.T) {
 	assert.True(t, d.item.Full())
 	assert.Equal(t, []bool{true}, h.cfg.Progress.Modes["send:abbreviations"].Course.Recent)
 	box := panelBox(t, h.view())
-	assert.Contains(t, strings.Join(box, "\n"), "   "+meaning)
+	assert.Contains(t, strings.Join(box, "\n"), "sent  "+strings.Join(strings.Split(item, ""), " ")+"   "+meaning)
 	assert.Equal(t, rowColumn(t, box, "sent  "), rowColumn(t, box, "keyed "), "the rows keep their columns")
+}
+
+// meaningUnder checks that a feedback panel keeps its size, that its two
+// rows line up, and that meaning stands alone on the line under them.
+func meaningUnder(t *testing.T, box []string, answer, meaning string) {
+	t.Helper()
+	assert.Len(t, box, panelHeight)
+	var rows []int
+	for i, line := range box {
+		assert.Equal(t, panelWidth, lipgloss.Width(line), line)
+		text := strings.Trim(line, "│ ")
+		if strings.HasPrefix(text, "sent  ") || strings.HasPrefix(text, answer+" ") {
+			rows = append(rows, i)
+		}
+	}
+	require.Len(t, rows, 2)
+	assert.NotContains(t, box[rows[0]], meaning)
+	assert.Equal(t, rowColumn(t, box, "sent  "), rowColumn(t, box, answer+" "))
+	assert.Equal(t, meaning, strings.Trim(box[rows[1]+1], "│ "))
+}
+
+func TestListenLongAnswerMovesTheMeaning(t *testing.T) {
+	h, d := startItem(t, func() *store.File { return vocabularyProgress(listenQCodes) }, listenQCodes, "l", "QRM")
+	h.typeText("TTARM")
+	h.ended()
+	h.press("enter")
+
+	require.Equal(t, phaseFeedback, d.phase)
+	require.Len(t, d.item.Pairs, 5, "QRM against TTARM takes five columns")
+	meaningUnder(t, panelBox(t, h.view()), "typed", "interference from stations")
+}
+
+func TestSendLongAnswerMovesTheMeaning(t *testing.T) {
+	progress := func() *store.File {
+		f := vocabularyProgress(sendQCodes)
+		f.Modes["send:qcodes"].Course.Recent = slices.Repeat([]bool{true}, koch.Window-1)
+		return f
+	}
+	h, d := startItem(t, progress, sendQCodes, "s", "QRM")
+	h.keyItem("TTNRM", 60*ms, 3)
+	h.endItem()
+	h.press("enter")
+
+	require.Equal(t, phaseFeedback, d.phase)
+	require.Len(t, d.item.Pairs, 5)
+	require.Len(t, d.item.Unlocked, 1)
+	meaningUnder(t, panelBox(t, h.view()), "keyed", "interference from stations")
 }
 
 func TestSendItemWithoutMeaning(t *testing.T) {

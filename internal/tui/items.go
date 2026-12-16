@@ -6,6 +6,7 @@ import (
 	"unicode/utf8"
 
 	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 
 	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/drill"
@@ -16,6 +17,9 @@ import (
 // gapMark fills an empty slot in the typed answer and the empty side of an
 // aligned column. It has no Morse pattern, so it never reads as a character.
 const gapMark = "·"
+
+// meaningGap separates the sent row from the meaning that ends it.
+const meaningGap = "   "
 
 // maxWrongLines caps the wrong characters a missed Send item spells out: two
 // fit the panel above the straight key's two timing lines.
@@ -109,8 +113,9 @@ func (d *drillScreen) typingPanel() string {
 	return strings.Join(cells, " ") + "\n\n" + dimStyle.Render("type the group you hear")
 }
 
-// keyingPanel shows the item to key, spaced out, and the marks keyed so far,
-// a space between the characters they read as.
+// keyingPanel shows the item to key, spaced out, with its meaning under it
+// when it has one, and the marks keyed so far, a space between the
+// characters they read as.
 func (d *drillScreen) keyingPanel() string {
 	text := make([]string, len(d.sent))
 	for i, sym := range d.sent {
@@ -164,18 +169,21 @@ func (d *drillScreen) itemPanel() string {
 	if d.present == presentSend {
 		row = "keyed "
 	}
+	sentRow := dimStyle.Render("sent  ") + strings.Join(sent, " ")
+	answerRow := dimStyle.Render(row) + strings.Join(typed, " ")
 	// A meaning ends the sent row, and the answer row pads to its width, so
-	// the centered rows keep their columns.
-	var meaning string
+	// the centered rows keep their columns. An answer long enough to push the
+	// row past the panel moves the meaning to the line under the rows.
+	under := ""
 	if m := d.material.Meaning(symbolText(d.sent)); m != "" {
-		meaning = "   " + m
+		if w := lipgloss.Width(sentRow) + len(meaningGap) + lipgloss.Width(m); w <= panelInner {
+			sentRow += dimStyle.Render(meaningGap + m)
+			answerRow += strings.Repeat(" ", w-lipgloss.Width(answerRow))
+		} else {
+			under = dimStyle.Render(m)
+		}
 	}
-	lines := []string{
-		dimStyle.Render("sent  ") + strings.Join(sent, " ") + dimStyle.Render(meaning),
-		dimStyle.Render(row) + strings.Join(typed, " ") + strings.Repeat(" ", len(meaning)),
-		"",
-		dimStyle.Render(verdict),
-	}
+	lines := []string{sentRow, answerRow, under, dimStyle.Render(verdict)}
 	if d.present == presentSend {
 		lines = append(lines, wrongPatterns(g.Pairs, d.keys.keyedItem.Patterns())...)
 	}
@@ -190,7 +198,6 @@ func (d *drillScreen) itemPanel() string {
 	return strings.Join(lines, "\n")
 }
 
-// symbolText joins the symbols' text.
 func symbolText(syms []code.Symbol) string {
 	var b strings.Builder
 	for _, sym := range syms {

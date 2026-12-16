@@ -251,16 +251,20 @@ Choose Q-codes or Abbreviations on the Listen or Send row to drill the
 shorthand of an on-air contact: 20 Q-codes, such as QTH (location) and QRS
 (send slower), and 47 abbreviations, such as TNX (thanks), FB (fine business)
 and 73 (best regards). Each course uses only the characters its list holds, in
-the usual order. The Q-codes course starts at level 15, where Q joins it, and
-opens once your characters in the same skill reach level 26, where Q joins
-them. The abbreviations course starts at level 10, the first that spells ten
+the usual order, except that a new character waits until an item can use it:
+the abbreviations course brings in L after G, for GL, and Q after C, for CQ.
+The Q-codes course starts at level 15, where Q joins it, and opens once your
+characters in the same skill reach level 26, where Q joins them. The
+abbreviations course starts at level 10, the first that spells ten
 abbreviations, and opens once your characters reach level 10.
 
 A Q-code or abbreviation counts as one answer, right only when you copy or key
 every character, and each character still counts toward its own accuracy, so
-a weak one comes up more often. Listen holds the meaning back until you
-answer. The result shows it beside what was sent, as `sent  Q T H   location`,
-and in Listen stays up until you press Enter. Send shows the meaning under the
+a weak one comes up more often. A character that no Q-code or abbreviation at
+your level holds, such as M before O brings OM, comes up alone. Listen holds
+the meaning back until you answer. The result shows it beside what was sent,
+as `sent  Q T H   location`, or under it when your answer runs long, and in
+Listen stays up until you press Enter. Send shows the meaning under the
 Q-code or abbreviation to key.
 
 ## Sending
@@ -297,7 +301,7 @@ The learned speed and rhythm belong to the Send characters course and serve
 every Send material. Resetting Send characters, or all Send progress, forgets
 them; resetting any other Send material keeps them.
 
-### Sending groups, words and callsigns
+### Sending more than one character
 
 Choose Groups, Words, Callsigns, My calls, Q-codes or Abbreviations on the Send
 row to key five characters, a word, a callsign, a Q-code or an abbreviation in
@@ -382,8 +386,10 @@ in a `morse` folder:
 | macOS | `~/Library/Application Support/morse` |
 | Windows | `%AppData%\morse`, usually `C:\Users\NAME\AppData\Roaming\morse` |
 
-morse saves progress in format 2, which v0.3.0 and earlier cannot open. If you
-upgrade from one of those and might go back, copy `progress.json` first.
+morse saves progress in format 2, which v0.3.0 and earlier cannot open, and
+those versions also refuse a `settings.json` that chooses Q-codes or
+Abbreviations on a menu row. If you upgrade from one of them and might go
+back, copy both files first.
 
 ## Commands
 
@@ -399,9 +405,9 @@ morse version              print the version
 `morse play` writes prosigns as `<AR>`. `morse reset` asks before it clears
 anything, and with nothing named it clears every course. A material is
 characters, groups, words, callsigns, mycalls, qcodes or abbreviations:
-`morse reset listen:words`
-clears the words course alone. Flags change a setting for one run without
-saving it: `morse train -h` and `morse play -h` list them.
+`morse reset listen:words` clears the words course alone. Flags change a
+setting for one run without saving it: `morse train -h` and `morse play -h`
+list them.
 
 ## License
 

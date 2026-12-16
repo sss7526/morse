@@ -71,6 +71,15 @@ func (m Material) Label() string {
 	return strings.ToUpper(string(m[:1])) + string(m[1:])
 }
 
+// Name returns the material's name inside a sentence: its label in lower
+// case, except that Q-codes keeps its capital Q.
+func (m Material) Name() string {
+	if m == QCodes {
+		return m.Label()
+	}
+	return strings.ToLower(m.Label())
+}
+
 // Sequence reports whether m plays several characters at a time.
 func (m Material) Sequence() bool { return m == Groups || m.Whole() }
 
@@ -103,7 +112,8 @@ func (m Material) Meaning(item string) string {
 	return ""
 }
 
-// Order returns the characters of base that m's items use, in base's order.
+// Order returns the characters of base that m's items use, in base's order;
+// Q-codes and Abbreviations order theirs as content.Vocabulary.Order says.
 // Characters, which a Course also takes for the empty material, adds
 // koch.Prosigns after base. Groups returns base, and so does MyCalls: the
 // learner's list sets its characters when a session starts
@@ -115,6 +125,9 @@ func (m Material) Order(base string) string {
 	src := m.source()
 	if src == nil {
 		return base
+	}
+	if v, ok := src.(content.Vocabulary); ok {
+		return v.Order(base)
 	}
 	return sourceOrder(src, base)
 }

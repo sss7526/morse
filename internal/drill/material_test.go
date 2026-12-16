@@ -16,7 +16,7 @@ const (
 	letterOrder       = "KMURESNAPTLWIJZFOYVGQHBCDX"
 	callsignOrder     = "KMURESNAPTLWIJZFOYVG5/Q92H38B47C1D60X"
 	qcodeOrder        = "KMURSNPTLZOYVGQHBX"
-	abbreviationOrder = "KMURESNAPTLWIFOYVG5QH38B7CDX"
+	abbreviationOrder = "KMURESNAPTWIFOGLYV5H8BCQDX37"
 )
 
 func TestMaterialOrder(t *testing.T) {
@@ -94,6 +94,12 @@ func TestNewCourseRecord(t *testing.T) {
 	require.NoError(t, abbreviations.Validate())
 }
 
+func TestMaterialName(t *testing.T) {
+	assert.Equal(t, "Q-codes", QCodes.Name())
+	assert.Equal(t, "my calls", MyCalls.Name())
+	assert.Equal(t, "abbreviations", Abbreviations.Name())
+}
+
 func TestMaterialMeaning(t *testing.T) {
 	assert.Equal(t, "interference from stations", QCodes.Meaning("QRM"))
 	assert.Equal(t, "thanks", Abbreviations.Meaning("TNX"))
@@ -117,7 +123,11 @@ func TestVocabularySessionDrawsItsItems(t *testing.T) {
 			for _, sym := range p.Symbols {
 				text.WriteString(sym.Text)
 			}
-			assert.NotEmpty(t, m.Meaning(text.String()), "%s draws %q from its list", m, text.String())
+			if len(p.Symbols) == 1 && m.Meaning(text.String()) == "" {
+				assert.Equal(t, 'M', []rune(text.String())[0], "%s has no item holding M at its start level, so M comes alone", m)
+			} else {
+				assert.NotEmpty(t, m.Meaning(text.String()), "%s draws %q from its list", m, text.String())
+			}
 			_, ok = s.AnswerItem(text.String())
 			require.True(t, ok)
 		}

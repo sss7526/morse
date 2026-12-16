@@ -22,8 +22,7 @@ var (
 type Vocabulary struct {
 	items    []string
 	meanings map[string]string
-	// chars holds every character the items use.
-	chars map[rune]bool
+	chars    map[rune]bool
 }
 
 var (
@@ -66,9 +65,46 @@ func (v Vocabulary) Uses(r rune) bool { return v.chars[r] }
 // Uses accepts.
 func (v Vocabulary) Start(order string) int { return start(v.items, order, MinItems) }
 
+// Order returns the characters of base that the items use. Up to the start
+// level they keep base's order. Each later level takes the earliest
+// character left in base that completes an item with the characters before
+// it, or the earliest left when none does, so a new character waits for an
+// item that can ask it.
+func (v Vocabulary) Order(base string) string {
+	var used []rune
+	for _, r := range base {
+		if v.Uses(r) {
+			used = append(used, r)
+		}
+	}
+	n := v.Start(string(used))
+	order, rest := slices.Clone(used[:n]), slices.Clone(used[n:])
+	for len(rest) > 0 {
+		i := max(0, slices.IndexFunc(rest, func(r rune) bool { return v.completes(order, r) }))
+		order = append(order, rest[i])
+		rest = slices.Delete(rest, i, i+1)
+	}
+	return string(order)
+}
+
+// completes reports whether some item holds r and is spelled with chars and
+// r.
+func (v Vocabulary) completes(chars []rune, r rune) bool {
+	with := append(slices.Clone(chars), r)
+	return slices.ContainsFunc(v.items, func(w string) bool {
+		return strings.ContainsRune(w, r) && spelledWith(w, with)
+	})
+}
+
 // Draw returns an item spelled only with chars, chosen uniformly among those
-// holding favor, or among all it can spell when none holds favor. It returns
-// "" when chars spell no item.
+// holding favor. When no item chars spell holds favor, it returns favor
+// alone, so every unlocked character gets asked; Abbreviations has no item
+// for M before O joins, nor for 3 before 7. It returns "" when chars spell
+// no item.
 func (v Vocabulary) Draw(chars []rune, favor rune, rng *rand.Rand) string {
-	return draw(v.items, chars, favor, rng)
+	item := draw(v.items, chars, favor, rng)
+	if item != "" && !strings.ContainsRune(item, favor) {
+		return string(favor)
+	}
+	return item
 }

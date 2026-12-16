@@ -41,8 +41,7 @@ func (l WordList) Draw(chars []rune, favor rune, rng *rand.Rand) string {
 	return draw(l.words, chars, favor, rng)
 }
 
-// start returns the first level n at which order[:n] spells at least least
-// of items, or len(order) when no level does.
+// start serves Start for WordList and Vocabulary, with least items.
 func start(items []string, order string, least int) int {
 	runes := []rune(order)
 	for n := 1; n <= len(runes); n++ {
@@ -53,9 +52,7 @@ func start(items []string, order string, least int) int {
 	return len(runes)
 }
 
-// draw returns one of items spelled only with chars, chosen uniformly among
-// those holding favor, or among all chars spell when none holds favor, or ""
-// when chars spell none.
+// draw serves Draw for WordList and Vocabulary.
 func draw(items []string, chars []rune, favor rune, rng *rand.Rand) string {
 	pool := spelled(items, chars)
 	if len(pool) == 0 {

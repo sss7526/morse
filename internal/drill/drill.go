@@ -480,8 +480,8 @@ type Summary struct {
 	Chars        []CharSummary
 	Unlocked     []rune
 	Course       koch.Progress
-	// Items counts the items answered in a session of groups, words or
-	// callsigns, and FullItems those copied without an error.
+	// Items counts the items answered in a session of any material but
+	// characters, and FullItems those copied or keyed without an error.
 	Items     int
 	FullItems int
 }

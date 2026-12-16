@@ -1,6 +1,6 @@
 # Milestone 10: Prosigns, Q-codes and abbreviations
 
-Status: planned.
+Status: slices 10.1 and 10.2 built; neither has run by hand yet.
 
 Milestone 10 teaches the shorthand of a contact. Prosigns join the character
 course after its 41 characters, and every skill learns each one as a single
@@ -49,14 +49,15 @@ for AR, `&` for AS or `(` for KN scores right, since each sends the same
 signal, and so does keying a prosign's pattern. No two characters of the
 course share a pattern, so every other answer scores as before.
 
-**D5. A typed prosign starts with `<`.** In Listen, Read and Flash, once
-the course holds a prosign or `=`, `<` opens a prosign answer. The panel
-shows `<` and the letters typed after it. A letter that no prosign name
-continues does nothing, Backspace removes the last key, Tab replays the
-prompt and closes the entry, and Esc pauses and drops the answer. The answer goes in as soon as
-the letters spell a whole name, such as `<SK`: no prosign name begins
-another, so none needs Enter. The response time runs to the `<` key press,
-so typing three or four keys does not count as slowness in the weights.
+**D5. A typed prosign starts with `<`.** In Listen, Read and Flash, once the
+course holds a prosign or `=`, `<` opens a prosign answer. The panel shows
+`<` and the letters typed after it. A letter that no prosign name continues
+does nothing, Backspace removes the last key, Tab replays the prompt and
+closes the entry, and Esc pauses and drops the answer. The answer goes in as
+soon as the letters spell a whole name, such as `<SK`: no prosign name
+begins another, so none needs Enter. The response time runs to the `<` key
+press, so typing three or four keys does not count as slowness in the
+weights.
 
 **D6. A prosign's meaning shows wherever the prosign does.** Its
 introduction, the Send prompt, and the feedback in every skill show the
@@ -104,8 +105,13 @@ rows.** Each runs as the words course does. Its course covers the characters
 of LCWO that its list uses, starts at the first level that spells at least
 `content.MinItems` = 10 of its items, and opens once the same skill's
 character course unlocks that level's last character. Q-codes open at
-character level 26, where Q joins, and Abbreviations at level 10 (M1). One
-item is one answer, right only when copied or keyed exactly. Files and
+character level 26, where Q joins, and Abbreviations at level 10 (M1). Past
+the start level, each level takes the earliest character left in LCWO's
+order that completes an item with the characters before it, so a new
+character arrives with an item that asks it; Abbreviations then hold L back
+until after G, and Q until after C (M1). A favored character that no item
+at the level holds comes alone. One item is one answer, right only when
+copied or keyed exactly. Files and
 `morse reset` name them `qcodes` and `abbreviations`; the menu labels them
 `Q-codes` and `Abbreviations`.
 
@@ -116,8 +122,11 @@ the abbreviations, since the course teaches them as prosigns.
 **D13. A vocabulary item's meaning shows on the Send prompt and on the
 feedback in both skills,** never on a Listen prompt. On the feedback it
 ends the sent row, as `sent  Q R M   interference from stations`, which
-takes at most 40 columns (M3). Listen feedback for both materials waits for
-Enter, as for callsigns.
+takes at most 40 columns when the answer is as long as the item (M3). An
+answer long enough to push the row past the panel's 42 columns moves the
+meaning to the line under the two rows, in place of the blank line, so the
+panel keeps its size. Listen feedback for both materials waits for Enter,
+as for callsigns.
 
 **D14. Flash offers Groups.** Flash and Read share courses, so Flash groups
 keep the `read:groups` course. The lamp keys the group as one timeline, the
@@ -136,10 +145,15 @@ shipped.
   | list | order | start | items there | opens at |
   |---|---|---|---|---|
   | Q-codes | `KMURSNPTLZOYVGQHBX` (18) | 15 | 17 of 20 | 26 |
-  | Abbreviations | `KMURESNAPTLWIFOYVG5QH38B7CDX` (28) | 10 | 10 of 47 | 10 |
+  | Abbreviations | `KMURESNAPTWIFOGLYV5H8BCQDX37` (28) | 10 | 10 of 47 | 10 |
 
   Any minimum from 5 to 12 leaves Q-codes where they are. A minimum of 10
-  moves Abbreviations from level 7, with 5 items, to level 10.
+  moves Abbreviations from level 7, with 5 items, to level 10. In LCWO's own
+  order the abbreviations would unlock L at 11 with no item until YL at 16,
+  Q at 20 with none until CQ at 26, and 3 at 22 with none until 73 at 25.
+  The order above leaves one such level: 3 and 7 appear only in 73, so 3
+  joins at 27 a level before 7. M has no item from level 10 to 13, before O
+  brings OM. Every Q-code level brings a character an item uses.
 - **M2. The panel,** measured by rendering `panelStyle` with lipgloss
   v2.1.1: at 44 by 12 it holds 38 columns and 8 lines inside, and a ninth
   line grows it by one. Send feedback on a straight key takes 9 lines with
@@ -328,13 +342,17 @@ the drill and the results fit 80 by 24 at level 51.
    space and its meaning, as in the appendix.
 2. `vocabulary.go`: `Vocabulary`, with `QCodes` and `Abbreviations` loaded
    from the embedded files; `MinItems = 10`; `Uses` (the characters the
-   list's items hold, so the order is M1's), `Start`, `Draw` and
-   `Meaning(item)`. `Start` and `Draw` share their logic with `WordList`'s.
+   list's items hold), `Start`, `Order` (D11, M1), `Draw` (the favored
+   character alone when no item at the level holds it) and
+   `Meaning(item)`. `Start` and `Draw` share their logic with `WordList`'s;
+   `Material.Order` asks a vocabulary for its order.
 3. Tests: `TestVocabularyLists` (20 and 47 items, uppercase, no repeats, no
    item in both lists, no BK or CL, every item spelled with LCWO's
    characters, every sent row with its meaning within 42 columns);
    `TestVocabularyStart` (15 and 10 over their orders, M1);
-   `TestVocabularyUses`; `TestVocabularyDraw`; `TestVocabularyMeaning`.
+   `TestVocabularyOrder` (M1's orders, and an item for each level's new
+   character but 3); `TestVocabularyUses`; `TestVocabularyDraw`;
+   `TestVocabularyMeaning`.
 
 ### Step 10.2.2: The materials
 
@@ -368,8 +386,10 @@ the drill and the results fit 80 by 24 at level 51.
    `TestSendAbbreviationsRun` (the prompt and the feedback show the
    meaning); `TestSendItemWithoutMeaning`;
    `TestVocabularyPanelKeepsItsSize` (a missed Send QRM on a straight key
-   with two wrong characters and an unlock); `TestMenuFitsTheVocabulary`
-   (M5).
+   with two wrong characters and an unlock);
+   `TestListenLongAnswerMovesTheMeaning` and
+   `TestSendLongAnswerMovesTheMeaning` (D13); `TestSettingsResetNamesQCodes`;
+   `TestMenuFitsTheVocabulary` (M5).
 
 ### Step 10.2.4: Documentation
 

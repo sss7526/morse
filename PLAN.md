@@ -72,9 +72,12 @@ Q-codes and abbreviations follow the words model on Listen and Send, each
 over the characters its list uses: 20 Q-codes over 18 characters, and 47
 abbreviations over 28. Each starts at the first level that spells ten of its
 items, Q-codes at level 15 and abbreviations at level 10, and opens on the
-menu at character level 26 and 10. Each item carries its meaning, which the
-Send prompt and the feedback in both skills show; Listen feedback for both
-waits for Enter. `docs/plans/milestone-10.md` holds the details.
+menu at character level 26 and 10. Past the start level, each level takes
+the earliest character left in the Koch order that completes an item, so a
+new character arrives with an item that asks it, and a favored character
+that no item at the level holds comes alone. Each item carries its meaning,
+which the Send prompt and the feedback in both skills show; Listen feedback
+for both waits for Enter. `docs/plans/milestone-10.md` holds the details.
 
 Content sources, in build order: Koch characters, five-character groups,
 words and callsigns (milestone 8), the learner's own callsigns (milestone
@@ -321,7 +324,7 @@ internal/code/         character table, prosigns, text to elements
 internal/timing/       PARIS and Farnsworth timing, element timelines
 internal/koch/         course order, level, promotion rule
 internal/drill/        drill engine: prompt selection, scoring, response time, item alignment
-internal/content/      embedded lists of words, Q-codes and abbreviations, callsign generator and rules, call list
+internal/content/      word, Q-code and abbreviation lists; callsign generator, rules and call list
 internal/keyer/        straight key decoder, iambic and tap keyers
 internal/audio/        synthesizer
 internal/audio/output/ platform output: pulse on Linux, oto on Windows and macOS

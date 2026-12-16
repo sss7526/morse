@@ -128,7 +128,7 @@ func TestResetVocabulary(t *testing.T) {
 	code := run([]string{"reset", "-y", "-progress", path, "listen:qcodes"}, &stdout, &bytes.Buffer{})
 
 	assert.Equal(t, 0, code)
-	assert.Equal(t, "Reset listen q-codes progress.\n", stdout.String())
+	assert.Equal(t, "Reset listen Q-codes progress.\n", stdout.String())
 	assert.Equal(t, []string{"send:abbreviations"}, modes(t, path))
 }
 
