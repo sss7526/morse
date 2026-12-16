@@ -17,9 +17,9 @@ import (
 // aligned column. It has no Morse pattern, so it never reads as a character.
 const gapMark = "·"
 
-// maxWrongLines caps the wrong characters a missed Send item spells out, so
-// the panel keeps its height with the timing lines below them.
-const maxWrongLines = 3
+// maxWrongLines caps the wrong characters a missed Send item spells out: two
+// fit the panel above the straight key's two timing lines.
+const maxWrongLines = 2
 
 func (d *drillScreen) nextItem() (screen, tea.Cmd) {
 	p, ok := d.session.NextItem()

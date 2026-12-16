@@ -26,7 +26,7 @@ func (r *results) init() tea.Cmd { return nil }
 
 func (r *results) update(msg tea.Msg) (screen, tea.Cmd) {
 	key, ok := msg.(tea.KeyPressMsg)
-	if !ok {
+	if !ok || key.IsRepeat {
 		return r, nil
 	}
 	switch key.String() {

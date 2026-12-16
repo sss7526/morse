@@ -958,32 +958,46 @@ the presses.
 3. `submitKeyed` schedules no `nextMsg`. A miss plays the item after
    `compareGap`, as before, and the command it returns is nil.
 4. `key`: in `phaseFeedback`, Enter in a Send sequence at least `enterGuard`
-   after `shown` stops the sound, so the replay of a miss ends, and calls
-   `next`. Esc still pauses, and resuming moves on to the next item as
-   before.
+   after `shown` stops the sound, when there is one, so the replay of a miss
+   ends, and calls `next`. Enter in Get ready or an introduction does
+   nothing. Esc still pauses, and resuming moves on to the next item as
+   before. The results screen ignores key repeats, since an Enter now opens
+   it and the same Enter held would close it.
 5. `help`: a Send sequence's feedback reads `Enter next   Esc pause`.
 6. `itemPanel`, Send only: under the verdict, one line per wrong column from
    `wrongPatterns(pairs []drill.Pair, keyed []string) []string`, at most
-   `maxWrongLines = 3`, so a missed word still fits the panel with its
-   timing lines. `keyed` holds the read patterns in order, one per pair
-   with a typed character. The lines read `K -.-   keyed .-.` for a wrong
-   character, `K -.-   keyed nothing` for a character left out, and
-   `extra   keyed .-.` for one keyed in excess. An unreadable pattern shows
-   as keyed. The lines tell a learner whether they keyed a character wrong
-   or the drill read a dah of theirs as a dit.
+   `maxWrongLines = 2`: the panel holds eight lines, and a straight-key miss
+   fills six with the two rows, the blank, the verdict and two timing lines.
+   The lines are padded to one width, so the panel centers them as a block.
+   `keyed` holds the read patterns in order, one per pair with a typed
+   character. The lines read `K -.-   keyed .-.` for a wrong character,
+   `K -.-   keyed nothing` for a character left out, and `extra   keyed .-.`
+   for one keyed in excess. An unreadable pattern shows as keyed. The lines
+   tell a learner whether they keyed a character wrong or the drill read a
+   dah of theirs as a dit.
 7. Tests, `internal/tui/send_items_test.go`, with a harness helper
    `nextItem` that moves the clock `enterGuard` on and presses Enter. The
    tests that stepped past a Send item's feedback with `advance` use it.
-   - `TestSendWordsFeedbackWaitsForEnter`: after a right word ends, the
-     drill schedules no `nextMsg`, the help reads `Enter next   Esc
-     pause`, Enter before `enterGuard` passes does nothing, and Enter after
-     it shows the next word.
+   - `TestSendWordsFeedbackWaitsForEnter`: the right word's end returns
+     no command, the help reads `Enter next   Esc pause`, Enter before
+     `enterGuard` passes does nothing, and Enter after it shows the next
+     word. `TestSendWordsMissWaitsForEnter` checks that the Enter that
+     submits a miss returns no command.
    - `TestSendWordsEnterEndsTheReplay`: Enter after a miss stops the sound.
    - `TestSendWordsMissShowsThePatterns`: a word keyed with its first
      letter wrong shows that letter's line.
+   - `TestSendWordsMissKeepsThePanelHeight`: a miss with more wrong
+     columns than `maxWrongLines` keeps the screen's row count.
    - `TestWrongPatterns`: a wrong character, one left out, one in excess,
-     an unreadable pattern, a right item with no lines, and five wrong
-     columns cut to three.
+     an unreadable pattern, a right item with no lines, five wrong columns
+     cut to two, and lines of one width.
+   - `TestSendGroupsEnterLeavesTheIntroAlone`: Enter in Get ready and in an
+     introduction does nothing.
+   - `TestSendWordsWithoutSound`: a miss and Enter with no audio output.
+   - `TestSendCharactersMoveOnWithoutEnter`: a character's feedback
+     schedules the next character, and Enter does not cut it short.
+   - `TestSendWordsSessionRunsToResults`: a repeat of the Enter that opened
+     the results leaves them up.
 8. README, `### Sending groups and words`: the wrong characters' lines,
    and the feedback waiting for Enter.
 

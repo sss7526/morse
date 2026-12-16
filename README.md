@@ -214,7 +214,7 @@ not, press Enter to check it; a mark you are still holding is left out.
 
 The check lines your sending up with what was shown, as in Listen groups, and
 marks a pattern that is no character with `#`. A miss plays the group or word
-and spells out up to three wrong characters, each with its dots and dashes
+and spells out up to two wrong characters, each with its dots and dashes
 beside the ones you keyed, such as `K -.-   keyed .-.`. For a straight key the
 screen also shows the speed you keyed at, your dah to dit ratio, and your mean
 pause inside and between characters, in dits. The result stays up until you

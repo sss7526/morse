@@ -15,7 +15,7 @@ import (
 )
 
 const (
-	// sendHold is how long the send drill shows a correct answer's timing.
+	// sendHold is how long Send characters shows a correct answer's timing.
 	sendHold = time.Second
 	// enterGuard is how long Enter does nothing after a Send item's feedback
 	// appears, so an Enter pressed to finish an item that just ended on its

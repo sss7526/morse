@@ -1,9 +1,11 @@
 package tui
 
 import (
+	"strings"
 	"testing"
 	"time"
 
+	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -75,8 +77,8 @@ func (h *harness) keyPattern(pattern string, dit time.Duration) {
 
 // endItem delivers the last item check the drill scheduled, at the time it
 // falls due or now if that has passed, after checking that it falls at the
-// end of the item's last character.
-func (h *harness) endItem() {
+// end of the item's last character. It returns the drill's command.
+func (h *harness) endItem() tea.Cmd {
 	h.t.Helper()
 	d := h.drill()
 	msg, due, ok := lastTick[itemCheckMsg](h)
@@ -88,7 +90,7 @@ func (h *harness) endItem() {
 	if due.After(h.now) {
 		h.now = due
 	}
-	h.send(msg)
+	return h.send(msg)
 }
 
 // nextItem waits out enterGuard and presses Enter to leave a Send item's
@@ -131,9 +133,10 @@ func TestSendWordsMissWaitsForEnter(t *testing.T) {
 	h.endItem()
 	assert.Equal(t, phasePrompt, d.phase, "a missed word does not end on silence")
 
-	h.press("enter")
+	cmd := h.press("enter")
 
 	require.Equal(t, phaseFeedback, d.phase)
+	assert.Nil(t, cmd, "the feedback waits for Enter")
 	assert.False(t, d.item.Full())
 	assert.Contains(t, ansi.Strip(h.app.View().Content), "missed")
 	require.Len(t, h.sound.plays, 1)
@@ -331,6 +334,12 @@ func TestSendWordsSessionRunsToResults(t *testing.T) {
 	view := h.app.View().Content
 	assert.Contains(t, view, "Send · Words session")
 	assert.Contains(t, view, "2 words, 1 keyed right (50%)")
+
+	held := keyMsg("enter")
+	held.IsRepeat = true
+	h.send(held)
+	_, ok = h.app.current.(*results)
+	assert.True(t, ok, "the Enter that opened the results, held, leaves them up")
 }
 
 func TestSendWordsKeyingOnCancelsTheCheck(t *testing.T) {
@@ -476,13 +485,9 @@ func TestSendWordsEndTheSessionMidItem(t *testing.T) {
 func TestSendWordsFeedbackWaitsForEnter(t *testing.T) {
 	h, d := startSendWords(t)
 	h.keyItem(sentText(d), 60*ms, 3)
-	before := len(h.ticks)
-	h.endItem()
+	cmd := h.endItem()
 	require.Equal(t, phaseFeedback, d.phase)
-	for _, s := range h.ticks[before:] {
-		_, next := s.msg.(nextMsg)
-		assert.False(t, next, "the feedback schedules no next word")
-	}
+	assert.Nil(t, cmd, "the feedback schedules no next word")
 	assert.Contains(t, ansi.Strip(h.app.View().Content), "Enter next   Esc pause")
 
 	h.now = h.now.Add(enterGuard - ms)
@@ -544,10 +549,56 @@ func TestWrongPatterns(t *testing.T) {
 	for _, r := range "KMRSA" {
 		five = append(five, drill.Pair{Sent: r, Typed: 'E'})
 	}
-	assert.Equal(t, []string{"K -.-   keyed .", "M --    keyed .", "R .-.   keyed ."},
+	assert.Equal(t, []string{"K -.-   keyed .", "M --    keyed ."},
 		wrongPatterns(five, []string{".", ".", ".", ".", "."}),
-		"five wrong columns show the first three, padded to one width")
+		"five wrong columns show the first two, padded to one width")
 	assert.Equal(t, []string{"K -.-   keyed nothing", "extra   keyed .-.    "},
 		wrongPatterns([]drill.Pair{{Sent: 'K'}, {Typed: 'R'}}, []string{".-."}),
 		"lines of one width")
+}
+
+func TestSendGroupsEnterLeavesTheIntroAlone(t *testing.T) {
+	h := newHarness(t, nil)
+	h.cfg.Settings.Keyer = keyer.Straight
+	h.cfg.Settings.Materials.Send = drill.Groups
+	h.press("s")
+	h.now = h.now.Add(enterGuard)
+	h.press("enter")
+	assert.Equal(t, phaseReady, h.drill().phase, "Enter leaves Get ready alone")
+
+	h.advance()
+	d := h.drill()
+	require.Equal(t, phaseIntro, d.phase)
+	h.press("enter")
+	assert.Equal(t, phaseIntro, d.phase, "Enter leaves the introduction alone")
+}
+
+func TestSendWordsWithoutSound(t *testing.T) {
+	h := newHarness(t, seenCourses(8, sendCharacters, sendWords))
+	h.cfg.Sound = nil
+	h.cfg.Settings.Keyer = keyer.Straight
+	h.cfg.Settings.Materials.Send = drill.Words
+	h.press("s")
+	h.advance()
+	d := h.drill()
+	require.Equal(t, phasePrompt, d.phase)
+	h.keyItem("EEEE", 60*ms, 3)
+
+	h.press("enter")
+	require.Equal(t, phaseFeedback, d.phase)
+	h.nextItem()
+
+	assert.Equal(t, phasePrompt, d.phase)
+}
+
+func TestSendWordsMissKeepsThePanelHeight(t *testing.T) {
+	h, d := startSendWords(t)
+	rows := strings.Count(h.app.View().Content, "\n")
+	h.keyItem("EEEEEEEE", 60*ms, 3)
+
+	h.press("enter")
+
+	require.Equal(t, phaseFeedback, d.phase)
+	require.Len(t, wrongPatterns(d.item.Pairs, d.keys.keyedItem.Patterns()), maxWrongLines)
+	assert.Equal(t, rows, strings.Count(h.app.View().Content, "\n"))
 }
