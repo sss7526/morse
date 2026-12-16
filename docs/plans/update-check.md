@@ -1,6 +1,8 @@
 # Update check
 
-Status: built; awaits its run by hand.
+Status: done. The trainer ran end to end in a pseudo-terminal: online,
+offline, over a hung connection, and after an upgrade with the answer still
+cached.
 
 morse tells the learner when a newer release is out. It asks GitHub at most
 once a day, when it starts, and a learner with no network sees no
