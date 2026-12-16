@@ -2,11 +2,13 @@ package tui
 
 import (
 	"math"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -14,6 +16,7 @@ import (
 	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
+	"github.com/sss7526/morse/internal/koch"
 	"github.com/sss7526/morse/internal/timing"
 )
 
@@ -120,6 +123,47 @@ func TestSendPatternWithNoCharacter(t *testing.T) {
 	require.Equal(t, phaseFeedback, d.phase)
 	assert.False(t, d.result.Correct)
 	assert.Contains(t, h.view(), "you sent ........., no character")
+}
+
+// panelBox returns the drill panel's lines, border included.
+func panelBox(t *testing.T, view string) []string {
+	t.Helper()
+	var box []string
+	for line := range strings.SplitSeq(ansi.Strip(view), "\n") {
+		if strings.Contains(line, "╭") || len(box) > 0 {
+			box = append(box, strings.TrimSpace(line))
+		}
+		if strings.Contains(line, "╰") {
+			break
+		}
+	}
+	require.NotEmpty(t, box)
+	return box
+}
+
+func TestPanelKeepsItsSize(t *testing.T) {
+	progress := seen(50, drill.Send)
+	progress.Modes["send"].Course.Recent = slices.Repeat([]bool{true}, koch.Window-1)
+	h := newHarness(t, progress)
+	h.cfg.Settings.Keyer = keyer.Straight
+	h.cfg.Releases = true
+	h.press("s")
+	ready := panelBox(t, h.view())
+	require.Len(t, ready, panelHeight)
+	h.advance()
+
+	h.keyStraight("...---...")
+
+	d := h.drill()
+	require.Equal(t, phaseFeedback, d.phase)
+	require.Equal(t, code.SOS, d.result.Unlocked, "a full window at 98% unlocks SOS")
+	box := panelBox(t, h.view())
+	assert.Len(t, box, panelHeight)
+	for _, line := range box {
+		assert.Equal(t, panelWidth, lipgloss.Width(line), line)
+	}
+	assert.Contains(t, strings.Join(box, "\n"), "gaps 1.0 1.0 1.0 1.0 1.0 1.0 1.0 1.0 dits")
+	assert.Contains(t, strings.Join(box, "\n"), "Unlocked <SOS>")
 }
 
 func TestSendCharactersWaitTheStandardGap(t *testing.T) {

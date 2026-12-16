@@ -34,18 +34,22 @@ var (
 )
 
 // The panel keeps one size in every phase, so the lines around it stay put.
+// Inside its border and padding it holds panelInner columns and nine lines:
+// enough for a Send answer on a straight key that unlocks a character.
 const (
-	panelWidth  = 44
-	panelHeight = 12
+	panelWidth  = 48
+	panelHeight = 13
+	panelInner  = panelWidth - 6
 )
 
 // unitCells is the number of terminal cells drawn per dit length.
 const unitCells = 2
 
 // bars draws a timeline as a timing diagram: a dit is a short bar, a dah a
-// bar three times as long, and gaps are spaces in proportion.
+// bar three times as long, and gaps are spaces in proportion. A timeline too
+// long for the panel draws narrower.
 func bars(spans []timing.Span, d timing.Durations) string {
-	return draw(spans, d.Dit/unitCells)
+	return strip([][]timing.Span{spans}, d.Dit, panelInner)[0]
 }
 
 // strip draws timelines one above another on a shared time scale, unitCells

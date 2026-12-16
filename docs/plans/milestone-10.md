@@ -248,7 +248,9 @@ shipped.
    introduction, the prompts, the feedback, `Unlocked` on the feedback and
    the results, the progress lines and the results rows.
 2. The grid, the progress line, the results, the panel and the bars follow
-   D10. Send feedback puts a meaning on the prompt's line (D6).
+   D10. The grid lights the answered character by its pattern, so `+`
+   lights `<AR>`, and Read's wrong-answer feedback draws the prompt and the
+   answer on one scale.
 3. Tests:
    - Expectations of `of 41` for a character course become `of 51`.
    - `TestDrillGridWraps` at level 51: no line over 80 columns, and
@@ -278,7 +280,8 @@ shipped.
 3. The Send prompt for a prosign shows the label and its meaning over
    `key the prosign shown`.
 4. Feedback for a prompt with a meaning shows the meaning beside the label,
-   and `waitsForEnter` holds it until Enter in every skill. A wrong typed
+   on the Send panel too, and `waitsForEnter` holds it until Enter in every
+   skill. A wrong typed
    prosign reads `you pressed <SK>`.
 5. Tests:
    - `TestListenTypesAProsign`: `<`, `A`, `R` answers an AR prompt right,

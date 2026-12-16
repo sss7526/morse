@@ -2,7 +2,6 @@ package tui
 
 import (
 	"fmt"
-	"slices"
 	"strings"
 	"time"
 
@@ -415,7 +414,7 @@ func (d *drillScreen) panel() string {
 	case phasePaused:
 		return "Paused"
 	case phaseIntro:
-		lines := []string{dimStyle.Render("New character"), "", goodStyle.Render(d.prompt.Symbol.Text)}
+		lines := []string{dimStyle.Render("New character"), "", goodStyle.Render(d.prompt.Symbol.Label())}
 		if d.present != presentListen {
 			lines = append(lines, "", bars(d.spans, d.durations))
 		}
@@ -437,7 +436,7 @@ func (d *drillScreen) panel() string {
 	}
 	switch d.present {
 	case presentSend:
-		return keyStyle.Render(d.prompt.Symbol.Text) + "\n\n" + dimStyle.Render("key the character shown")
+		return keyStyle.Render(d.prompt.Symbol.Label()) + "\n\n" + dimStyle.Render("key the character shown")
 	case presentListen:
 		return "?\n\n" + dimStyle.Render("press the character you hear")
 	case presentFlash:
@@ -454,45 +453,49 @@ func (d *drillScreen) feedbackPanel() string {
 		if res.Response < 0 {
 			when = "before the end"
 		}
-		lines := []string{goodStyle.Render(res.Prompt.Text), "", dimStyle.Render("correct, " + when)}
+		lines := []string{goodStyle.Render(res.Prompt.Label()), "", dimStyle.Render("correct, " + when)}
 		if d.present != presentListen {
 			lines = append(lines, "", bars(d.spans, d.durations))
 		}
 		if res.Unlocked != 0 {
-			lines = append(lines, "", goodStyle.Render(fmt.Sprintf("Unlocked %c", res.Unlocked)))
+			lines = append(lines, "", goodStyle.Render("Unlocked "+labels([]rune{res.Unlocked})))
 		}
 		return strings.Join(lines, "\n")
 	}
-	lines := []string{badStyle.Render(res.Prompt.Text)}
-	if d.present != presentListen {
-		lines = append(lines, "", bars(d.spans, d.durations))
+	lines := []string{badStyle.Render(res.Prompt.Label())}
+	if d.present == presentListen {
+		return strings.Join(append(lines, "", dimStyle.Render("you pressed "+res.Answer.Label())), "\n")
 	}
-	lines = append(lines, "", dimStyle.Render("you pressed "+res.Answer.Text))
-	if d.present != presentListen {
-		answer := timing.Timeline([]code.Word{{res.Answer}}, d.durations)
-		lines = append(lines, "", dimStyle.Render(bars(answer, d.durations)))
-	}
+	answer := timing.Timeline([]code.Word{{res.Answer}}, d.durations)
+	rows := strip([][]timing.Span{d.spans, answer}, d.durations.Dit, panelInner)
+	lines = append(lines, "", rows[0], "", dimStyle.Render("you pressed "+res.Answer.Label()), "", dimStyle.Render(rows[1]))
 	return strings.Join(lines, "\n")
 }
 
-// grid shows the unlocked characters and lights the one just pressed.
-// gridRow is the most cells a row of the grid holds: 78 columns, inside an
+// gridWidth is the most columns a row of the grid takes, inside an
 // 80-column terminal.
-const gridRow = 26
+const gridWidth = 78
 
+// grid shows the unlocked characters and lights the one just answered, by
+// its pattern, so + lights AR.
 func (d *drillScreen) grid(course koch.Progress) string {
-	var rows []string
-	for chars := range slices.Chunk(course.Characters(), gridRow) {
-		var cells []string
-		for _, r := range chars {
-			style := cellStyle
-			if d.phase == phaseFeedback && d.result != nil && d.result.Answer.Text == string(r) {
-				style = litCellStyle
-			}
-			cells = append(cells, style.Render(string(r)))
+	var rows, cells []string
+	width := 0
+	for _, r := range course.Characters() {
+		sym, _ := code.Character(r)
+		style := cellStyle
+		if d.phase == phaseFeedback && d.result != nil && d.result.Answer.Pattern == sym.Pattern {
+			style = litCellStyle
 		}
-		rows = append(rows, lipgloss.JoinHorizontal(lipgloss.Top, cells...))
+		cell := style.Render(sym.Label())
+		if width+lipgloss.Width(cell) > gridWidth {
+			rows = append(rows, lipgloss.JoinHorizontal(lipgloss.Top, cells...))
+			cells, width = nil, 0
+		}
+		cells = append(cells, cell)
+		width += lipgloss.Width(cell)
 	}
+	rows = append(rows, lipgloss.JoinHorizontal(lipgloss.Top, cells...))
 	return lipgloss.JoinVertical(lipgloss.Left, rows...)
 }
 

@@ -174,8 +174,8 @@ func (d *drillScreen) itemPanel() string {
 			lines = append(lines, dimStyle.Render(l))
 		}
 	}
-	for _, r := range g.Unlocked {
-		lines = append(lines, "", goodStyle.Render(fmt.Sprintf("Unlocked %c", r)))
+	if len(g.Unlocked) > 0 {
+		lines = append(lines, goodStyle.Render("Unlocked "+labels(g.Unlocked)))
 	}
 	return strings.Join(lines, "\n")
 }

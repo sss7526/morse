@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -13,6 +14,7 @@ import (
 	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
+	"github.com/sss7526/morse/internal/koch"
 	"github.com/sss7526/morse/internal/store"
 )
 
@@ -143,6 +145,22 @@ func TestSendWordsMissWaitsForEnter(t *testing.T) {
 	assert.Equal(t, d.spans, h.sound.plays[0].spans, "the drill plays the word")
 	assert.Equal(t, compareGap, h.sound.plays[0].delay)
 	assert.Equal(t, []bool{false}, h.cfg.Progress.Modes["send:words"].Course.Recent)
+}
+
+func TestItemPanelKeepsItsSize(t *testing.T) {
+	progress := seenCourses(8, sendCharacters, sendWords)
+	progress.Modes["send:words"].Course.Recent = slices.Repeat([]bool{true}, koch.Window-1)
+	h, d := startSend(t, progress, drill.Words, keyer.Straight)
+	h.keyItem("EEEE", 60*ms, 3)
+	h.endItem()
+	h.press("enter")
+
+	require.Equal(t, phaseFeedback, d.phase)
+	require.Len(t, d.item.Unlocked, 1)
+	box := panelBox(t, h.view())
+	assert.Len(t, box, panelHeight)
+	assert.Contains(t, strings.Join(box, "\n"), "keyed", "the missed word spells out a wrong character")
+	assert.Contains(t, strings.Join(box, "\n"), "Unlocked ")
 }
 
 func TestSendWordsEnterWithNothingKeyedWaits(t *testing.T) {

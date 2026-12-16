@@ -2,11 +2,13 @@ package tui
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
+	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/koch"
@@ -300,17 +302,28 @@ func keyName(name string) string {
 	return name
 }
 
-// progressChars is the most characters a progress line lists, the newest
-// ones, so that a complete course's line fits an 80-column terminal under a
-// menu row.
-const progressChars = 10
+// progressWidth is the most columns the newest characters take on a
+// progress line, ten single characters with spaces between, so that a
+// complete course's line fits an 80-column terminal under a menu row.
+const progressWidth = 19
 
 // progressLine summarizes a course: level, the newest characters, and
 // accuracy over the promotion window.
 func progressLine(c koch.Progress) string {
 	unlocked := c.Characters()
-	chars := spaced(string(unlocked[max(0, len(unlocked)-progressChars):]))
-	if len(unlocked) > progressChars {
+	var newest []string
+	width := -1
+	for _, r := range slices.Backward(unlocked) {
+		label := code.Label(string(r))
+		if width+1+len(label) > progressWidth {
+			break
+		}
+		width += 1 + len(label)
+		newest = append(newest, label)
+	}
+	slices.Reverse(newest)
+	chars := strings.Join(newest, " ")
+	if len(newest) < len(unlocked) {
 		chars = "… " + chars
 	}
 	right, total := c.Accuracy()
@@ -326,6 +339,11 @@ func progressLine(c koch.Progress) string {
 	return fmt.Sprintf("level %d of %d  %s  (%s)", c.Level, len([]rune(c.Order)), chars, window)
 }
 
-func spaced(s string) string {
-	return strings.Join(strings.Split(s, ""), " ")
+// labels shows chars with spaces between.
+func labels(chars []rune) string {
+	out := make([]string, len(chars))
+	for i, r := range chars {
+		out[i] = code.Label(string(r))
+	}
+	return strings.Join(out, " ")
 }

@@ -397,7 +397,7 @@ func (d *drillScreen) sendPanel() string {
 		style = badStyle
 	}
 	lines := []string{
-		style.Render(res.Prompt.Text),
+		style.Render(res.Prompt.Label()),
 		"",
 		dimStyle.Render("code  " + rows[0]),
 		dimStyle.Render("sent  ") + rows[1],
@@ -409,7 +409,7 @@ func (d *drillScreen) sendPanel() string {
 	case res.Answer.Text == "":
 		lines = append(lines, dimStyle.Render("you sent "+res.Answer.Pattern+", no character"))
 	default:
-		lines = append(lines, dimStyle.Render("you sent "+res.Answer.Text))
+		lines = append(lines, dimStyle.Render("you sent "+res.Answer.Label()))
 	}
 	if d.keys.kind == keyer.Straight {
 		for _, l := range keyedTiming(c) {
@@ -417,7 +417,7 @@ func (d *drillScreen) sendPanel() string {
 		}
 	}
 	if res.Unlocked != 0 {
-		lines = append(lines, goodStyle.Render(fmt.Sprintf("Unlocked %c", res.Unlocked)))
+		lines = append(lines, goodStyle.Render("Unlocked "+labels([]rune{res.Unlocked})))
 	}
 	return strings.Join(lines, "\n")
 }

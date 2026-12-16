@@ -8,6 +8,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
+	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/drill"
 )
 
@@ -59,7 +60,7 @@ func (r *results) view() string {
 	}
 	rows = append(rows, "")
 	if len(s.Unlocked) > 0 {
-		rows = append(rows, goodStyle.Render("Unlocked "+spaced(string(s.Unlocked))))
+		rows = append(rows, goodStyle.Render("Unlocked "+labels(s.Unlocked)))
 	}
 	course := progressLine(s.Course)
 	if r.material == drill.MyCalls {
@@ -92,37 +93,53 @@ func responseFrom(p presentation) string {
 }
 
 // charRows is the most characters a column of the results holds, so a
-// session over all 41 fits a 24-line terminal, unlocks included; a failed
+// session over all 51 fits a 24-line terminal, unlocks included; a failed
 // save adds a line.
 const charRows = 14
 
+// columnGap is the spaces between two columns of the results.
+const columnGap = 4
+
 // charColumns lays out a row for each character, top to bottom in columns
-// of at most charRows, with 20-cell bars in one column and 10-cell bars in
-// more, so three columns fit 80 columns.
+// of at most charRows. One column takes 20-cell bars. More columns take the
+// widest bars up to 10 cells that keep the rows within 80 columns, and at
+// least 4.
 func charColumns(chars []drill.CharSummary) string {
 	columns := (len(chars) + charRows - 1) / charRows
-	perColumn := (len(chars) + columns - 1) / columns
+	split := slices.Collect(slices.Chunk(chars, (len(chars)+columns-1)/columns))
+	labelWidths := make([]int, len(split))
+	fixed := columnGap * (len(split) - 1)
+	for i, column := range split {
+		counts := 0
+		for _, c := range column {
+			labelWidths[i] = max(labelWidths[i], len(code.Label(c.Text)))
+			counts = max(counts, len(fmt.Sprintf("%d/%d", c.Correct, c.Answers)))
+		}
+		fixed += labelWidths[i] + len("    ") + counts
+	}
 	bar := 20
-	if columns > 1 {
-		bar = 10
+	if len(split) > 1 {
+		bar = max(4, min(10, (80-fixed)/len(split)))
 	}
 	var blocks []string
-	for column := range slices.Chunk(chars, perColumn) {
+	for i, column := range split {
 		lines := make([]string, len(column))
-		for i, c := range column {
-			lines[i] = charRow(c, bar)
+		for j, c := range column {
+			lines[j] = charRow(c, labelWidths[i], bar)
 		}
 		if len(blocks) > 0 {
-			blocks = append(blocks, "    ")
+			blocks = append(blocks, strings.Repeat(" ", columnGap))
 		}
 		blocks = append(blocks, lipgloss.JoinVertical(lipgloss.Left, lines...))
 	}
 	return lipgloss.JoinHorizontal(lipgloss.Top, blocks...)
 }
 
-// charRow draws one character's accuracy as a bar of width cells.
-func charRow(c drill.CharSummary, width int) string {
+// charRow draws one character's accuracy as a bar of width cells, after its
+// label padded to labelWidth.
+func charRow(c drill.CharSummary, labelWidth, width int) string {
 	filled := width * c.Correct / c.Answers
 	bar := goodStyle.Render(strings.Repeat("█", filled)) + dimStyle.Render(strings.Repeat("░", width-filled))
-	return fmt.Sprintf("%s  %s  %d/%d", keyStyle.Render(c.Text), bar, c.Correct, c.Answers)
+	label := fmt.Sprintf("%-*s", labelWidth, code.Label(c.Text))
+	return fmt.Sprintf("%s  %s  %d/%d", keyStyle.Render(label), bar, c.Correct, c.Answers)
 }
