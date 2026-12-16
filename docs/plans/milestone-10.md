@@ -1,6 +1,6 @@
 # Milestone 10: Prosigns, Q-codes and abbreviations
 
-Status: slices 10.1 and 10.2 built; neither has run by hand yet.
+Status: slices 10.1, 10.2 and 10.3 built; none has run by hand yet.
 
 Milestone 10 teaches the shorthand of a contact. Prosigns join the character
 course after its 41 characters, and every skill learns each one as a single
@@ -131,7 +131,9 @@ as for callsigns.
 **D14. Flash offers Groups.** Flash and Read share courses, so Flash groups
 keep the `read:groups` course. The lamp keys the group as one timeline, the
 learner types the five characters as in Listen groups, Tab replays, and the
-feedback moves on by itself as Listen groups' does. The Reset read and flash
+feedback moves on by itself as Listen groups' does. A miss plays nothing,
+since Flash runs without audio, and stays up as long as Listen's replay of
+the group would sound. The Reset read and flash
 progress row gains the All, Characters and Groups scopes.
 
 **D15. QSO phrases move to milestone 11,** planned once milestone 10 has
@@ -413,11 +415,15 @@ on the feedback and waits for Enter; a Send session shows it on the prompt.
    them`).
 2. A Flash item plays the lamp over the group's timeline, and the panel
    shows the lamp above the typed characters. Tab replays; the feedback is
-   Listen groups'.
-3. The Reset read and flash progress row offers All, Characters and Groups.
+   Listen groups' panel, held as D14 says.
+3. The Reset read and flash progress row offers All, Characters and Groups,
+   which the reset rows take from the menu rows.
 4. Tests: `TestFlashGroupsRun` (the lamp's ticks cover the five
-   characters; a typed group scores into `read:groups`);
-   `TestFlashGroupsReplay`; the reset-scope and cycle tests.
+   characters; a typed group scores into `read:groups`; the feedback moves
+   on after the pause); `TestFlashGroupsMissHoldsAsLongAsAReplay`;
+   `TestFlashGroupsReplay`; `TestMenuCyclesFlashMaterial`;
+   `TestSettingsResetReadGroups`; `TestSettingsResetRowScopeStartsAtAll`
+   checks its no-choice case on the Reset all progress row.
 
 ### Step 10.3.2: Documentation
 

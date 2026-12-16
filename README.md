@@ -97,7 +97,7 @@ Run `morse` to open the menu, then press a letter to start a drill:
 |---|---|---|
 | L | Listen | hear a character, a group of five, a word, a callsign, a Q-code or an abbreviation, and type it |
 | R | Read | see its dot-dash pattern and type the character |
-| F | Flash | watch a lamp blink the character and type it |
+| F | Flash | watch a lamp blink a character or a group of five, and type it |
 | S | Send | see a character, a group of five, a word, a callsign, a Q-code or an abbreviation, and key it in Morse |
 
 O opens the settings, and Q quits. Ctrl+C quits from anywhere.
@@ -105,8 +105,9 @@ O opens the settings, and Q quits. Ctrl+C quits from anywhere.
 Each menu row shows its drill's material, the kind of prompt it plays. Left
 and right change the material on the highlighted row: Listen and Send offer
 Characters, one at a time, Groups of five, Words, Callsigns, My calls (the
-callsigns you enter in the settings), Q-codes, or Abbreviations. morse
-remembers your choice.
+callsigns you enter in the settings), Q-codes, or Abbreviations. Flash
+offers Characters or Groups, and Read offers Characters. morse remembers your
+choice.
 
 Each material in Listen, Read and Send keeps its own course, since copying,
 reading and sending are separate skills, and copying a stream of groups is
@@ -188,6 +189,12 @@ The check lines your copy up with what was sent, so a character you miss
 counts against that character alone. Copying `KMSU` for `KMRSU` scores R
 missed and the other four right. The screen then shows what was sent above
 what you typed, and a group with a mistake plays again.
+
+Choose Groups on the Flash row to watch the lamp key five characters in one
+stream, with the same gaps. Type them as in Listen; Tab flashes the group
+again. A group with a mistake stays on screen as long as Listen takes to play
+it again. Flash groups share Read's groups course, as Flash shares Read's
+character course.
 
 ### Words
 
@@ -375,7 +382,8 @@ Esc, Tab, Enter and Ctrl+C control the drills and cannot be bound. The bottom
 of the settings screen resets progress after you confirm: a skill's courses,
 or all of them. On the Reset listen and Reset send progress rows, left and
 right choose every course of the skill or only its characters, groups, words,
-callsigns, My calls, Q-codes or abbreviations.
+callsigns, My calls, Q-codes or abbreviations. On the Reset read and flash
+progress row they choose every course, the characters or the groups.
 
 Your settings and progress are two files, `settings.json` and `progress.json`,
 in a `morse` folder:

@@ -79,6 +79,12 @@ that no item at the level holds comes alone. Each item carries its meaning,
 which the Send prompt and the feedback in both skills show; Listen feedback
 for both waits for Enter. `docs/plans/milestone-10.md` holds the details.
 
+Flash offers Groups as well as Characters. The lamp keys the five
+characters as one timeline, the learner types them as in Listen groups, and
+Tab flashes them again. A Flash group keeps Read's groups course, since Read
+and Flash share courses, and a missed group stays up as long as Listen's
+replay would sound.
+
 Content sources, in build order: Koch characters, five-character groups,
 words and callsigns (milestone 8), the learner's own callsigns (milestone
 9), then prosigns, Q-codes and abbreviations (milestone 10), then QSO
