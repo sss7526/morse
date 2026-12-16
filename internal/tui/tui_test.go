@@ -682,3 +682,75 @@ func TestMenuFitsACompleteCourse(t *testing.T) {
 		assert.LessOrEqual(t, lipgloss.Width(line), 80, line)
 	}
 }
+
+// messagesOf runs cmd, and each command of a batch, and returns their
+// messages.
+func messagesOf(cmd tea.Cmd) []tea.Msg {
+	if cmd == nil {
+		return nil
+	}
+	msg := cmd()
+	if batch, ok := msg.(tea.BatchMsg); ok {
+		var out []tea.Msg
+		for _, c := range batch {
+			out = append(out, messagesOf(c)...)
+		}
+		return out
+	}
+	return []tea.Msg{msg}
+}
+
+func TestAppShowsANewerRelease(t *testing.T) {
+	h := newHarness(t, nil)
+	h.cfg.NewerRelease = func() string { return "v9.0.0" }
+
+	msgs := messagesOf(h.app.Init())
+
+	require.Contains(t, msgs, releaseMsg("v9.0.0"))
+	h.send(releaseMsg("v9.0.0"))
+	assert.Equal(t, "v9.0.0", h.cfg.Release)
+	view := h.view()
+	assert.Contains(t, view, "morse v9.0.0 is out: https://github.com/sss7526/morse/releases/latest")
+	for line := range strings.SplitSeq(view, "\n") {
+		assert.LessOrEqual(t, lipgloss.Width(line), 80, line)
+	}
+}
+
+func TestAppNoNewerRelease(t *testing.T) {
+	h := newHarness(t, nil)
+	h.cfg.NewerRelease = func() string { return "" }
+
+	for _, msg := range messagesOf(h.app.Init()) {
+		h.send(msg)
+	}
+
+	assert.NotContains(t, h.view(), "is out")
+}
+
+func TestAppSkipsTheCheckWhenOff(t *testing.T) {
+	h := newHarness(t, nil)
+	calls := 0
+	h.cfg.NewerRelease = func() string { calls++; return "v9.0.0" }
+	h.cfg.Settings.UpdateCheck = false
+
+	msgs := messagesOf(h.app.Init())
+
+	assert.NotContains(t, msgs, releaseMsg("v9.0.0"))
+	assert.Zero(t, calls)
+}
+
+func TestAppWithoutAChecker(t *testing.T) {
+	h := newHarness(t, nil)
+
+	assert.Empty(t, messagesOf(h.app.Init()))
+}
+
+func TestMenuHidesTheReleaseWhenTheCheckIsOff(t *testing.T) {
+	h := newHarness(t, nil)
+	h.send(releaseMsg("v9.0.0"))
+	require.Contains(t, h.view(), "morse v9.0.0 is out")
+
+	h.cfg.Settings.UpdateCheck = false
+
+	assert.NotContains(t, h.view(), "is out")
+}

@@ -239,7 +239,8 @@ and writes go to a temporary file renamed over the old one.
 
 `settings.json` holds character and Farnsworth speed, tone frequency and
 volume, answers per session, the pause after a correct answer, the keyer, the
-three key bindings, and the learner's callsign and their contacts'. A
+three key bindings, the learner's callsign and their contacts', and whether
+to check for updates. A
 missing file means the defaults, and a missing field keeps its default. The
 command-line flags of `morse train` and `morse play` override the saved
 settings for one run; `-settings PATH` names another file.
@@ -253,6 +254,13 @@ key equal to the dah key. The Callsigns row opens an editor: a text input
 for the learner's callsign and a text area for their contacts', one per
 line, from `charm.land/bubbles/v2`. Esc checks both against the callsign
 rules and saves them.
+
+With the update check on, the trainer asks GitHub's latest-release endpoint
+for morse's newest release at start, from a command off the update loop and
+at most once a day, and the menu names a newer release. `internal/update`
+keeps the last answer in `update.json` under the user cache directory, and
+any failure gives no notice. `docs/plans/update-check.md` holds the
+decisions.
 
 Progress resets by skill: listen, read (which Read and Flash share), send, or
 all, and within a skill by material. The settings screen has a row for each
@@ -286,6 +294,7 @@ internal/keyer/        straight key decoder, iambic and tap keyers
 internal/audio/        synthesizer
 internal/audio/output/ platform output: pulse on Linux, oto on Windows and macOS
 internal/store/        settings and progress files
+internal/update/       update check against GitHub's latest release
 internal/tui/          terminal frontend
 internal/cmd/linkcheck binary inspection for make static-check and release builds
 ```

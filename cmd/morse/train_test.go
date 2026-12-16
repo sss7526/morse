@@ -3,6 +3,8 @@ package main
 import (
 	"bytes"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"testing"
@@ -52,7 +54,7 @@ func TestParseTrainFlags(t *testing.T) {
 	require.NoError(t, err)
 	want := store.Settings{
 		Version: store.SettingsVersion, WPM: 25, FWPM: 15, Tone: 700, Volume: 0.2, Session: 30, PauseMS: 1000,
-		Keyer: keyer.IambicB, StraightKey: "ctrl+space", DitKey: "z", DahKey: "x",
+		Keyer: keyer.IambicB, StraightKey: "ctrl+space", DitKey: "z", DahKey: "x", UpdateCheck: true,
 	}
 	assert.Equal(t, want, cfg.settings)
 	assert.Equal(t, store.DefaultSettings(), cfg.saved, "flags leave the saved settings alone")
@@ -132,6 +134,28 @@ func TestBareMorseRunsTrainer(t *testing.T) {
 	assert.NotNil(t, (*got).Sound)
 	assert.Equal(t, time.Millisecond, (*got).Latency)
 	assert.Empty(t, (*got).Progress.Modes)
+}
+
+func TestTrainChecksForUpdates(t *testing.T) {
+	fakeOutput(t)
+	got := fakeProgram(t)
+	cache := t.TempDir()
+	t.Setenv("XDG_CACHE_HOME", cache)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		assert.Equal(t, "morse/v0.1.0", r.Header.Get("User-Agent"))
+		_, _ = w.Write([]byte(`{"tag_name":"v0.3.0"}`))
+	}))
+	defer srv.Close()
+	previousURL, previousVersion := latestURL, version
+	t.Cleanup(func() { latestURL, version = previousURL, previousVersion })
+	latestURL, version = srv.URL, "v0.1.0"
+
+	code := run([]string{"-progress", filepath.Join(t.TempDir(), "p.json")}, &bytes.Buffer{}, &bytes.Buffer{})
+
+	require.Equal(t, 0, code)
+	require.NotNil(t, (*got).NewerRelease)
+	assert.Equal(t, "v0.3.0", (*got).NewerRelease())
+	assert.FileExists(t, filepath.Join(cache, "morse", "update.json"))
 }
 
 func TestTrainFlagsWithoutSubcommand(t *testing.T) {

@@ -47,6 +47,13 @@ type Config struct {
 	Save     func(*store.File) error
 	Rand     *rand.Rand
 	Now      func() time.Time
+	// NewerRelease returns the version of a release newer than this build,
+	// or "". It may wait on the network, so the app calls it from a
+	// command at start, and only while Settings.UpdateCheck is on. Nil
+	// skips the check.
+	NewerRelease func() string
+	// Release is the version NewerRelease returned.
+	Release string
 }
 
 // keyer returns the keyer the send drill uses: the chosen one, or the tap
@@ -81,13 +88,27 @@ func New(cfg *Config) App {
 }
 
 func (a App) Init() tea.Cmd {
-	return a.current.init()
+	return tea.Batch(a.current.init(), a.checkRelease())
+}
+
+// releaseMsg carries NewerRelease's answer.
+type releaseMsg string
+
+func (a App) checkRelease() tea.Cmd {
+	newer := a.cfg.NewerRelease
+	if newer == nil || !a.cfg.Settings.UpdateCheck {
+		return nil
+	}
+	return func() tea.Msg { return releaseMsg(newer()) }
 }
 
 func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		a.width, a.height = msg.Width, msg.Height
+		return a, nil
+	case releaseMsg:
+		a.cfg.Release = string(msg)
 		return a, nil
 	case tea.KeyboardEnhancementsMsg:
 		a.cfg.Releases = a.cfg.Releases || msg.SupportsEventTypes()

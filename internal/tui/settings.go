@@ -32,6 +32,7 @@ type settingRow struct {
 	open   func(*Config) screen
 	reset  []drill.Kind // the modes a reset row clears; nil clears every mode
 	gap    bool         // a blank line comes before the row
+	hint   string       // the line under the list while the row is selected, in place of its kind's
 }
 
 func (r settingRow) isReset() bool {
@@ -82,6 +83,8 @@ var settingRows = []settingRow{
 	{label: "Dit paddle", value: func(c *Config) string { return keyName(c.Settings.DitKey) }, bind: func(s *store.Settings) *string { return &s.DitKey }},
 	{label: "Dah paddle", value: func(c *Config) string { return keyName(c.Settings.DahKey) }, bind: func(s *store.Settings) *string { return &s.DahKey }},
 	{label: "Callsigns", value: callsValue, open: func(c *Config) screen { return newCalls(c) }, gap: true},
+	{label: "Check for updates", value: updateCheckValue, adjust: toggleUpdateCheck,
+		hint: "Left and right turn it on or off. morse asks GitHub at start, once a day."},
 	{label: "Reset listen progress", reset: []drill.Kind{drill.Listen}, gap: true},
 	{label: "Reset read and flash progress", reset: []drill.Kind{drill.Read}},
 	{label: "Reset send progress", reset: []drill.Kind{drill.Send}},
@@ -152,6 +155,15 @@ func stepSession(s *store.Settings, dir int) {
 
 func stepPause(s *store.Settings, dir int) {
 	s.PauseMS = int(clamp(float64(snap(s.PauseMS, pauseStep, dir)), 0, maxPauseMS))
+}
+
+func toggleUpdateCheck(s *store.Settings, _ int) { s.UpdateCheck = !s.UpdateCheck }
+
+func updateCheckValue(c *Config) string {
+	if c.Settings.UpdateCheck {
+		return "on"
+	}
+	return "off"
 }
 
 func stepKeyer(s *store.Settings, dir int) {
@@ -357,6 +369,9 @@ func carry(saved *store.Settings, before, after store.Settings) {
 	if !slices.Equal(after.Contacts, before.Contacts) {
 		saved.Contacts = slices.Clone(after.Contacts)
 	}
+	if after.UpdateCheck != before.UpdateCheck {
+		saved.UpdateCheck = after.UpdateCheck
+	}
 }
 
 // resetWhat names what the selected reset row clears in its current scope,
@@ -425,6 +440,8 @@ func (s *settingsScreen) status() string {
 		return badStyle.Render("Reset " + s.resetWhat(row) + "? Y resets, any other key cancels.")
 	case s.notice != "":
 		return keyStyle.Render(s.notice)
+	case row.hint != "":
+		return dimStyle.Render(row.hint)
 	case row.adjust != nil:
 		return dimStyle.Render("Left and right change it; changes save at once.")
 	case row.bind != nil:

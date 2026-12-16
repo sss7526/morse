@@ -19,6 +19,9 @@ import (
 // neither a draft nor a prerelease.
 const LatestURL = "https://api.github.com/repos/sss7526/morse/releases/latest"
 
+// PageURL is the web page of morse's newest release.
+const PageURL = "https://github.com/sss7526/morse/releases/latest"
+
 // Interval is how long the answer of a successful check lasts.
 const Interval = 24 * time.Hour
 

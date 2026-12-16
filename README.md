@@ -288,6 +288,7 @@ and save it at once.
 | Keyer | straight key | see [Sending](#sending) |
 | Straight key, Dit paddle, Dah paddle | Space, `[`, `]` | press Enter, then the new key |
 | Callsigns | none | your callsign and the callsigns of stations you work often, for My calls; press Enter to edit them |
+| Check for updates | on | see below |
 
 The Callsigns row opens an editor with two fields: your callsign, and your
 contacts' callsigns, one per line, where spaces and commas also separate
@@ -297,6 +298,16 @@ one letter and one digit, and at most 16 characters, with each `/` between
 two other characters. morse writes it in capitals. The editor refuses a
 contact listed twice or the same as your own callsign, and holds up to 100
 contacts.
+
+With Check for updates on, morse asks GitHub for its newest release when it
+starts, at most once a day, and the menu shows a line when a newer one is out.
+The request goes to `api.github.com` and carries the version you run; GitHub
+also sees your IP address, as with any web request. morse sends nothing else
+and downloads nothing. With no network the check fails quietly and the trainer
+works as usual. The time of the last check and the version it found live in
+`update.json` in a `morse` folder under your user cache directory: `~/.cache`
+on Linux, or `$XDG_CACHE_HOME` if you set it, `~/Library/Caches` on macOS, and
+`%LocalAppData%` on Windows.
 
 Esc, Tab, Enter and Ctrl+C control the drills and cannot be bound. The bottom
 of the settings screen resets progress after you confirm: a skill's courses,

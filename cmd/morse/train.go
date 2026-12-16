@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"math/rand/v2"
+	"runtime/debug"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -14,7 +15,12 @@ import (
 	"github.com/sss7526/morse/internal/audio/output"
 	"github.com/sss7526/morse/internal/store"
 	"github.com/sss7526/morse/internal/tui"
+	"github.com/sss7526/morse/internal/update"
 )
+
+// latestURL is where the update check asks for the newest release. Tests
+// replace it.
+var latestURL = update.LatestURL
 
 // runProgram runs the TUI. Tests replace it.
 var runProgram = func(cfg *tui.Config) error {
@@ -93,6 +99,11 @@ func train(args []string, stderr io.Writer) int {
 	}
 	c.Rand = rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())) // #nosec G404 -- drill order needs no cryptographic randomness.
 	c.Now = time.Now
+	checker := update.Checker{Version: resolveVersion(version, debug.ReadBuildInfo), URL: latestURL, Now: time.Now}
+	if path, err := update.DefaultStatePath(); err == nil {
+		checker.StatePath = path
+	}
+	c.NewerRelease = checker.Newer
 
 	stream, err := openOutput(synth.Render, output.Options{SampleRate: sampleRate, Latency: cfg.latency, AppName: "morse"})
 	if err != nil {

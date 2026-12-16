@@ -4,6 +4,7 @@ import (
 	"errors"
 	"maps"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -368,4 +369,31 @@ func TestSettingsSaveError(t *testing.T) {
 	h.press("right")
 	assert.Contains(t, h.view(), "settings not saved: disk full")
 	assert.InDelta(t, 21, h.cfg.Settings.WPM, 0, "the change still applies to this run")
+}
+
+func TestSettingsTogglesTheUpdateCheck(t *testing.T) {
+	h, saves := openSettings(t, nil)
+	h.cfg.Settings.WPM = 30 // as -wpm 30 sets it for one run
+	h.selectRow("Check for updates")
+	assert.Contains(t, h.view(), "> Check for updates    on")
+	assert.Contains(t, h.view(), "Left and right turn it on or off. morse asks GitHub at start, once a day.")
+
+	h.press("right")
+
+	assert.False(t, h.cfg.Settings.UpdateCheck)
+	assert.Contains(t, h.view(), "> Check for updates    off")
+	require.Len(t, *saves, 1)
+	assert.False(t, (*saves)[0].UpdateCheck)
+	assert.InDelta(t, 20, (*saves)[0].WPM, 0, "the flag's speed stays out of the file")
+
+	h.press("left")
+	assert.True(t, h.cfg.Settings.UpdateCheck)
+	require.Len(t, *saves, 2)
+	assert.True(t, (*saves)[1].UpdateCheck)
+}
+
+func TestSettingsFitTheScreen(t *testing.T) {
+	h, _ := openSettings(t, nil)
+
+	assert.LessOrEqual(t, len(strings.Split(h.view(), "\n")), 24)
 }

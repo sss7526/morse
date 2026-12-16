@@ -35,6 +35,7 @@ func TestSettingsRoundTrip(t *testing.T) {
 	s.WPM, s.FWPM, s.Tone, s.Keyer, s.DitKey = 25, 15, 700, keyer.IambicB, "z"
 	s.Materials.Listen, s.Materials.Flash = drill.Groups, drill.Characters
 	s.Callsign, s.Contacts = "W1XYZ", []string{"K2ABC", "VE3/N3DEF/P"}
+	s.UpdateCheck = false
 
 	require.NoError(t, SaveSettings(path, s))
 	got, err := LoadSettings(path)
@@ -56,6 +57,7 @@ func TestLoadSettingsFillsMissingFields(t *testing.T) {
 	want := DefaultSettings()
 	want.WPM = 25
 	assert.Equal(t, want, s)
+	assert.True(t, s.UpdateCheck, "a file from before the update check loads with it on")
 }
 
 func TestLoadSettingsReadsMaterials(t *testing.T) {

@@ -1,6 +1,6 @@
 # Update check
 
-Status: planned.
+Status: built; awaits its run by hand.
 
 morse tells the learner when a newer release is out. It asks GitHub at most
 once a day, when it starts, and a learner with no network sees no
