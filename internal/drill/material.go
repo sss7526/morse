@@ -35,8 +35,8 @@ type Source interface {
 	// Start returns the first level of order, which holds only runes Uses
 	// accepts, at which the source has enough items to drill.
 	Start(order string) int
-	// Draw returns an item spelled only with chars, holding favor when an
-	// item can, or "" when chars spell no item.
+	// Draw returns an item spelled only with chars, or "" when chars spell
+	// no item. Each source's Draw says how it uses favor.
 	Draw(chars []rune, favor rune, rng *rand.Rand) string
 }
 

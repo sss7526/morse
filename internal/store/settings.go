@@ -74,6 +74,11 @@ func DefaultSettings() Settings {
 	}
 }
 
+// Calls returns the own callsign and the contacts as a list to draw from.
+func (s Settings) Calls() content.CallList {
+	return content.CallList{Own: s.Callsign, Contacts: s.Contacts}
+}
+
 // Speed returns the character and Farnsworth speeds.
 func (s Settings) Speed() timing.Speed {
 	return timing.Speed{WPM: s.WPM, FWPM: s.FWPM}

@@ -423,11 +423,12 @@ callsigns, one per answer, from the first day.
    - `TestCallListWithOnlyYourCallsign`, `TestCallListWithOnlyContacts`,
      `TestCallListEmpty` (`Empty`, and Draw returns "").
    - `TestCallListFavorsContactsHoldingFavor`: every contact drawn holds
-     the favor when one does; `TestCallListFavorNoContactHolds`: every
-     contact comes up.
+     the favor when one does, and each holding it comes up;
+     `TestCallListFavorNoContactHolds`: every contact comes up.
    - `TestCallListUsesOnlyChars`: a callsign chars cannot spell never comes
      up.
-   - `TestCallListUses`, `TestCallListStart`.
+   - `TestCallListUses`, `TestCallListStart`, and `TestSettingsCalls` in
+     `internal/store`.
 
 ### Step 9.2.2: The My calls material and session
 

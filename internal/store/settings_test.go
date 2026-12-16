@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/sss7526/morse/internal/content"
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/timing"
@@ -142,4 +143,10 @@ func TestSettingsValidateAcceptsCallsigns(t *testing.T) {
 		s.Contacts[i] = fmt.Sprintf("K%dA", i)
 	}
 	assert.NoError(t, s.Validate())
+}
+
+func TestSettingsCalls(t *testing.T) {
+	s := DefaultSettings()
+	s.Callsign, s.Contacts = "W1XYZ", []string{"K2ABC"}
+	assert.Equal(t, content.CallList{Own: "W1XYZ", Contacts: []string{"K2ABC"}}, s.Calls())
 }
