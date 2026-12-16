@@ -4,11 +4,10 @@ A Morse code trainer for amateur radio operators, built on the Koch method.
 Each platform gets one Go binary, built with `CGO_ENABLED=0`, with every asset
 embedded.
 
-Status: milestones 0 through 7 are done. Milestones 0 through 4 make up the
+Status: milestones 0 through 8 are done. Milestones 0 through 4 make up the
 proof of concept, released as v0.1.0. Milestone 5 adds group copy, milestone
-6 the menu's choice of material, and milestone 7 a course per material.
-Milestone 8 is in progress: slices 8.1, Listen words, and 8.2, Send groups
-and Send words, are done, and slice 8.3, callsigns, waits on its run by hand.
+6 the menu's choice of material, milestone 7 a course per material, and
+milestone 8 words and callsigns for Listen and Send, and groups for Send.
 
 ## Constraints
 
@@ -729,7 +728,7 @@ never opens another at full difficulty.
   lookup, the reset scope or the key check in turn fails at least one test.
 - A groups session ran by hand on its own course.
 
-### Milestone 8: Words and callsigns
+### Milestone 8: Words and callsigns ✓
 
 **Goal:** Listen and Send offer Words and Callsigns, and Send offers Groups,
 each on a course of its own, with Words and Callsigns locked until the
@@ -751,11 +750,11 @@ step with its tests.
   offers Groups and Words, which end on their own when they read right and on
   Enter otherwise, and whose feedback stays up until Enter and spells out the
   wrong characters' dots and dashes.
-- 8.3 Listen and Send callsigns. Built, waiting on its run by hand:
-  `internal/content` generates callsigns in real formats from a table of
-  amateur prefixes in 27 countries; a callsigns course runs over the order's
-  letters, digits and `/` from level 21; Listen and Send offer Callsigns from
-  character level 24, and a Listen callsign's feedback waits for Enter.
+- 8.3 Listen and Send callsigns. Done: `internal/content` generates callsigns
+  in real formats from a table of amateur prefixes in 27 countries; a callsigns
+  course runs over the order's letters, digits and `/` from level 21; Listen
+  and Send offer Callsigns from character level 24, and a Listen callsign's
+  feedback waits for Enter.
 
 ### After milestone 8
 

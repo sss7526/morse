@@ -1,7 +1,7 @@
 # Milestone 8: Words and callsigns
 
-Status: slices 8.1 and 8.2 are done. Slice 8.3 is built and waits on its run
-by hand.
+Status: done. Slices 8.1, 8.2 and 8.3 ran by hand and passed. Predictions
+P1 to P4 and P6 stay open until learners have run full sessions.
 
 Milestone 8 adds two materials, Words and Callsigns, to the Listen and Send
 skills, and gives Send the Groups material Listen already has. Each new
