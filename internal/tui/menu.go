@@ -68,6 +68,7 @@ var menuItems = []menuItem{
 		{drill.Characters, "hear a character, press its key"},
 		{drill.Groups, "hear groups of five characters, type them"},
 		{drill.Words, "hear a word, type it"},
+		{drill.Callsigns, "hear a callsign, type it"},
 	}},
 	{"r", presentPattern, "Read", []materialChoice{{drill.Characters, "see a character's pattern, press its key"}}},
 	{"f", presentFlash, "Flash", []materialChoice{{drill.Characters, "watch a lamp key a character, press its key"}}},
@@ -75,6 +76,7 @@ var menuItems = []menuItem{
 		{drill.Characters, "see a character, key it"},
 		{drill.Groups, "see five characters, key them"},
 		{drill.Words, "see a word, key it"},
+		{drill.Callsigns, "see a callsign, key it"},
 	}},
 }
 
