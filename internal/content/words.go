@@ -1,5 +1,6 @@
 // Package content holds the items the word-like materials play: an embedded
-// word list, a callsign generator and the learner's own callsigns.
+// word list, a callsign generator, the learner's own callsigns, and lists of
+// Q-codes and abbreviations.
 package content
 
 import (
@@ -31,21 +32,32 @@ func (WordList) Uses(r rune) bool { return 'A' <= r && r <= 'Z' }
 // Start returns the first level n at which order[:n] spells at least
 // MinWords words, or len(order) when no level does. order holds only runes
 // Uses accepts.
-func (l WordList) Start(order string) int {
+func (l WordList) Start(order string) int { return start(l.words, order, MinWords) }
+
+// Draw returns a word spelled only with chars, chosen uniformly among those
+// holding favor, or among all it can spell when none holds favor. It returns
+// "" when chars spell no word.
+func (l WordList) Draw(chars []rune, favor rune, rng *rand.Rand) string {
+	return draw(l.words, chars, favor, rng)
+}
+
+// start returns the first level n at which order[:n] spells at least least
+// of items, or len(order) when no level does.
+func start(items []string, order string, least int) int {
 	runes := []rune(order)
 	for n := 1; n <= len(runes); n++ {
-		if len(l.spelled(runes[:n])) >= MinWords {
+		if len(spelled(items, runes[:n])) >= least {
 			return n
 		}
 	}
 	return len(runes)
 }
 
-// Draw returns a word spelled only with chars, chosen uniformly among those
-// holding favor, or among all it can spell when none holds favor. It returns
-// "" when chars spell no word.
-func (l WordList) Draw(chars []rune, favor rune, rng *rand.Rand) string {
-	pool := l.spelled(chars)
+// draw returns one of items spelled only with chars, chosen uniformly among
+// those holding favor, or among all chars spell when none holds favor, or ""
+// when chars spell none.
+func draw(items []string, chars []rune, favor rune, rng *rand.Rand) string {
+	pool := spelled(items, chars)
 	if len(pool) == 0 {
 		return ""
 	}
@@ -61,10 +73,10 @@ func (l WordList) Draw(chars []rune, favor rune, rng *rand.Rand) string {
 	return pool[rng.IntN(len(pool))]
 }
 
-// spelled returns the words spelled only with chars, in list order.
-func (l WordList) spelled(chars []rune) []string {
+// spelled returns the items spelled only with chars, in list order.
+func spelled(items []string, chars []rune) []string {
 	var out []string
-	for _, w := range l.words {
+	for _, w := range items {
 		if spelledWith(w, chars) {
 			out = append(out, w)
 		}
