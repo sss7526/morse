@@ -5,10 +5,10 @@ Each platform gets one Go binary, built with `CGO_ENABLED=0`, with every asset
 embedded.
 
 Status: milestones 0 through 9 are done. Milestones 0 through 4 make up the
-proof of concept, released as v0.1.0. Milestone 5 adds group copy, milestone
-6 the menu's choice of material, milestone 7 a course per material,
-milestone 8 words and callsigns for Listen and Send, and groups for Send,
-and milestone 9 the learner's own callsigns.
+proof of concept, released as v0.1.0, and v0.2.0 adds milestones 5 through 7.
+Milestone 5 adds group copy, milestone 6 the menu's choice of material,
+milestone 7 a course per material, milestone 8 words and callsigns for Listen
+and Send, and groups for Send, and milestone 9 the learner's own callsigns.
 
 ## Constraints
 
@@ -125,8 +125,8 @@ words and callsigns (milestone 8), the learner's own callsigns (milestone
   row so it fits 80 columns. The pressed key lights its cell.
 - A course's progress line lists its newest ten characters, so it fits 80
   columns under a menu row. The results screen sets its character bars in
-  up to three columns of 14, so a session over all 41 characters fits 80
-  by 24.
+  up to three columns of 14 and its unlocks on one line, so a session over
+  all 41 characters fits 80 by 24; a failed save adds a line.
 - Reading mode has two presentations: the static pattern (`-.-`), and a timed
   flash that lights a block for each element at the set speed.
 - The send drill ends a character after a silence of three dits, scores the
@@ -256,10 +256,13 @@ line, from `charm.land/bubbles/v2`. Esc checks both against the callsign
 rules and saves them.
 
 With the update check on, the trainer asks GitHub's latest-release endpoint
-for morse's newest release at start, from a command off the update loop and
-at most once a day, and the menu names a newer release. `internal/update`
-keeps the last answer in `update.json` under the user cache directory, and
-any failure gives no notice. `docs/plans/update-check.md` holds the
+for morse's newest release at start, from a command off the update loop, and
+the menu names a newer release. `internal/update` compares versions with
+`golang.org/x/mod/semver` and keeps a successful answer in `update.json`
+under the user cache directory for a day; a failure gives no notice and
+asks again at the next start. `make` links a version into a build only at
+a tag on a clean tree; elsewhere Go's pseudo-version stamp names it, which
+sorts after the tag before it. `docs/plans/update-check.md` holds the
 decisions.
 
 Progress resets by skill: listen, read (which Read and Flash share), send, or

@@ -376,7 +376,7 @@ func TestSettingsTogglesTheUpdateCheck(t *testing.T) {
 	h.cfg.Settings.WPM = 30 // as -wpm 30 sets it for one run
 	h.selectRow("Check for updates")
 	assert.Contains(t, h.view(), "> Check for updates    on")
-	assert.Contains(t, h.view(), "Left and right turn it on or off. morse asks GitHub at start, once a day.")
+	assert.Contains(t, h.view(), "Left and right turn it on or off. morse asks GitHub when it starts.")
 
 	h.press("right")
 

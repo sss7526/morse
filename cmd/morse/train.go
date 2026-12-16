@@ -18,9 +18,12 @@ import (
 	"github.com/sss7526/morse/internal/update"
 )
 
-// latestURL is where the update check asks for the newest release. Tests
-// replace it.
-var latestURL = update.LatestURL
+// latestURL is where the update check asks for the newest release, and
+// updateState names the file that keeps its answer. Tests replace both.
+var (
+	latestURL   = update.LatestURL
+	updateState = update.DefaultStatePath
+)
 
 // runProgram runs the TUI. Tests replace it.
 var runProgram = func(cfg *tui.Config) error {
@@ -100,7 +103,7 @@ func train(args []string, stderr io.Writer) int {
 	c.Rand = rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())) // #nosec G404 -- drill order needs no cryptographic randomness.
 	c.Now = time.Now
 	checker := update.Checker{Version: resolveVersion(version, debug.ReadBuildInfo), URL: latestURL, Now: time.Now}
-	if path, err := update.DefaultStatePath(); err == nil {
+	if path, err := updateState(); err == nil {
 		checker.StatePath = path
 	}
 	c.NewerRelease = checker.Newer

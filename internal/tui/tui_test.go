@@ -633,7 +633,7 @@ func everyCharacter() []drill.CharSummary {
 
 func TestResultsFitEveryCharacter(t *testing.T) {
 	h := newHarness(t, nil)
-	sum := drill.Summary{Answers: 50, Correct: 40, Chars: everyCharacter(), Unlocked: []rune{'X'}}
+	sum := drill.Summary{Answers: 500, Correct: 480, Chars: everyCharacter(), Unlocked: []rune("0X")}
 	sum.Course = koch.Progress{Order: koch.LCWO, Level: 41}
 
 	lines := strings.Split(ansi.Strip(newResults(h.cfg, sum, presentListen, drill.Characters, "").view()), "\n")
@@ -646,6 +646,21 @@ func TestResultsFitEveryCharacter(t *testing.T) {
 	}
 	assert.Contains(t, rows, "K  ██████████  50/50    J  ███████░░░  36/50    H  ████░░░░░░  22/50")
 	assert.Contains(t, rows, ".  ███████░░░  37/50    2  ████░░░░░░  23/50", "three columns of 14, 14 and 13")
+	assert.Contains(t, rows, "Unlocked 0 X")
+}
+
+func TestResultsBalanceTheColumns(t *testing.T) {
+	h := newHarness(t, nil)
+	sum := drill.Summary{Answers: 50, Correct: 40, Chars: everyCharacter()[:charRows+1]}
+	sum.Course = koch.Progress{Order: koch.LCWO, Level: 15}
+
+	var rows []string
+	for line := range strings.SplitSeq(ansi.Strip(newResults(h.cfg, sum, presentListen, drill.Characters, "").view()), "\n") {
+		rows = append(rows, strings.TrimSpace(line))
+	}
+
+	assert.Contains(t, rows, "K  ██████████  50/50    P  ████████░░  42/50", "15 characters split 8 and 7")
+	assert.Contains(t, rows, "A  ████████░░  43/50")
 }
 
 func TestResultsOneColumnKeepsLongBars(t *testing.T) {
@@ -671,6 +686,8 @@ func TestProgressLineListsTheNewestCharacters(t *testing.T) {
 	} {
 		assert.Equal(t, want, progressLine(koch.Progress{Order: koch.LCWO, Level: level}), level)
 	}
+	full := koch.Progress{Order: koch.LCWO, Level: 41, Recent: slices.Repeat([]bool{true}, koch.Window)}
+	assert.Equal(t, "level 41 of 41  … B ? 4 7 C 1 D 6 0 X  (last 50: 100%, course complete)", progressLine(full))
 }
 
 func TestMenuFitsACompleteCourse(t *testing.T) {
@@ -702,13 +719,17 @@ func messagesOf(cmd tea.Cmd) []tea.Msg {
 
 func TestAppShowsANewerRelease(t *testing.T) {
 	h := newHarness(t, nil)
-	h.cfg.NewerRelease = func() string { return "v9.0.0" }
+	calls := 0
+	h.cfg.NewerRelease = func() string { calls++; return "v9.0.0" }
 
-	msgs := messagesOf(h.app.Init())
+	cmd := h.app.Init()
+	assert.Zero(t, calls, "Init leaves the request to its command, off the update loop")
+	msgs := messagesOf(cmd)
 
+	assert.Equal(t, 1, calls)
 	require.Contains(t, msgs, releaseMsg("v9.0.0"))
 	h.send(releaseMsg("v9.0.0"))
-	assert.Equal(t, "v9.0.0", h.cfg.Release)
+	assert.Equal(t, "v9.0.0", h.cfg.NewerVersion)
 	view := h.view()
 	assert.Contains(t, view, "morse v9.0.0 is out: https://github.com/sss7526/morse/releases/latest")
 	for line := range strings.SplitSeq(view, "\n") {

@@ -268,8 +268,8 @@ func (m *menu) view() string {
 	if m.notice != "" {
 		rows = append(rows, badStyle.Render(m.notice))
 	}
-	if m.cfg.Settings.UpdateCheck && m.cfg.Release != "" {
-		rows = append(rows, goodStyle.Render(fmt.Sprintf("morse %s is out: %s", m.cfg.Release, update.PageURL)))
+	if m.cfg.Settings.UpdateCheck && m.cfg.NewerVersion != "" {
+		rows = append(rows, goodStyle.Render(fmt.Sprintf("morse %s is out: %s", m.cfg.NewerVersion, update.PageURL)))
 	}
 	rows = append(rows, "", dimStyle.Render("L R F S start   up/down select   left/right material   O settings   Q quit"))
 	return lipgloss.JoinVertical(lipgloss.Left, rows...)

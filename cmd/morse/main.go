@@ -8,7 +8,8 @@ import (
 	"strings"
 )
 
-// make dist sets version through -ldflags "-X main.version=...".
+// GoReleaser, and make for a clean tagged tree, set version through
+// -ldflags "-X main.version=...".
 var version string
 
 const usage = `usage: morse [command] [arguments]

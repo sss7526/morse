@@ -13,7 +13,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          # make derives the version from git describe, which needs the tags.
+          # make reads the tag at HEAD and Go stamps a version from the tags
+          # before it; both need the tags.
           fetch-depth: 0
 
       - uses: actions/setup-go@v7

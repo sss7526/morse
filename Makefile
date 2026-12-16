@@ -2,8 +2,11 @@
 
 BINARY  := morse
 MODULE  := $(shell go list -m)
-VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo devel)
-LDFLAGS := -s -w -X main.version=$(VERSION)
+# VERSION is the tag at HEAD of a clean tree. Elsewhere it stays empty and
+# Go's stamp from the repository names the build: a pseudo-version, which
+# sorts after the last tag where the update check compares them.
+VERSION ?= $(shell git diff --quiet HEAD 2>/dev/null && git describe --tags --exact-match 2>/dev/null)
+LDFLAGS := -s -w $(if $(VERSION),-X main.version=$(VERSION))
 
 GOTEST_VERSION        := v0.0.7
 GOLANGCI_LINT_VERSION := v2.16.0
@@ -50,7 +53,7 @@ help:
 	' $(MAKEFILE_LIST)
 	@echo ""
 	@echo "Variables:"
-	@echo "  VERSION=<string>   version linked into dist and install builds (default: git describe)"
+	@echo "  VERSION=<string>   version linked into dist and install builds (default: the tag at HEAD of a clean tree)"
 	@echo "  PROFILE=<path>     coverage profile for coverage-report (default: coverage/project.coverprofile)"
 	@echo ""
 

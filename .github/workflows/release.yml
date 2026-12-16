@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           # GoReleaser lists the commits since the previous tag in the release
-          # notes, and make derives the version from git describe.
+          # notes, and make reads the tag at HEAD.
           fetch-depth: 0
 
       - uses: actions/setup-go@v7

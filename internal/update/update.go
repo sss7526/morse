@@ -1,5 +1,5 @@
-// Package update asks GitHub whether a newer release of morse is out, at
-// most once a day.
+// Package update asks GitHub whether a newer release of morse is out, and
+// keeps a successful answer for a day.
 package update
 
 import (
@@ -32,7 +32,6 @@ const (
 
 // Checker finds out whether a release newer than Version is out.
 type Checker struct {
-	// Version is the running build's version.
 	Version string
 	URL     string
 	// Client nil uses http.DefaultClient, which honors the proxy

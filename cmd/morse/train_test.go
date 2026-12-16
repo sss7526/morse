@@ -139,23 +139,23 @@ func TestBareMorseRunsTrainer(t *testing.T) {
 func TestTrainChecksForUpdates(t *testing.T) {
 	fakeOutput(t)
 	got := fakeProgram(t)
-	cache := t.TempDir()
-	t.Setenv("XDG_CACHE_HOME", cache)
+	state := filepath.Join(t.TempDir(), "morse", "update.json")
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		assert.Equal(t, "morse/v0.1.0", r.Header.Get("User-Agent"))
 		_, _ = w.Write([]byte(`{"tag_name":"v0.3.0"}`))
 	}))
 	defer srv.Close()
-	previousURL, previousVersion := latestURL, version
-	t.Cleanup(func() { latestURL, version = previousURL, previousVersion })
+	previousURL, previousState, previousVersion := latestURL, updateState, version
+	t.Cleanup(func() { latestURL, updateState, version = previousURL, previousState, previousVersion })
 	latestURL, version = srv.URL, "v0.1.0"
+	updateState = func() (string, error) { return state, nil }
 
 	code := run([]string{"-progress", filepath.Join(t.TempDir(), "p.json")}, &bytes.Buffer{}, &bytes.Buffer{})
 
 	require.Equal(t, 0, code)
 	require.NotNil(t, (*got).NewerRelease)
 	assert.Equal(t, "v0.3.0", (*got).NewerRelease())
-	assert.FileExists(t, filepath.Join(cache, "morse", "update.json"))
+	assert.FileExists(t, state)
 }
 
 func TestTrainFlagsWithoutSubcommand(t *testing.T) {

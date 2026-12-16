@@ -58,8 +58,8 @@ func (r *results) view() string {
 		rows = append(rows, "", charColumns(s.Chars))
 	}
 	rows = append(rows, "")
-	for _, u := range s.Unlocked {
-		rows = append(rows, goodStyle.Render(fmt.Sprintf("Unlocked %c", u)))
+	if len(s.Unlocked) > 0 {
+		rows = append(rows, goodStyle.Render("Unlocked "+spaced(string(s.Unlocked))))
 	}
 	course := progressLine(s.Course)
 	if r.material == drill.MyCalls {
@@ -92,7 +92,8 @@ func responseFrom(p presentation) string {
 }
 
 // charRows is the most characters a column of the results holds, so a
-// session over all 41 fits a 24-line terminal.
+// session over all 41 fits a 24-line terminal, unlocks included; a failed
+// save adds a line.
 const charRows = 14
 
 // charColumns lays out a row for each character, top to bottom in columns

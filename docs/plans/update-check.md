@@ -50,6 +50,15 @@ next start. On asks at the next start.
 
 **U7. No flag and no subcommand.** The setting is the one control.
 
+**U9. A build's version sorts where the build belongs.** GoReleaser links
+the tag. `make dist` and `make install` link a version only at a tag on a
+clean tree; elsewhere they link none, and Go's stamp from the repository
+names the build, such as `v0.2.1-0.20261216185153-ab67019e5f99+dirty`,
+which sorts after `v0.2.0`. `git describe` output such as
+`v0.2.0-48-gab67019` would read as a prerelease of `v0.2.0` and sort
+before it, so a build from main would announce the release it already
+contains.
+
 **U8. The request carries nothing about the learner** beyond what any HTTPS
 request shows GitHub: the address it comes from, and the version in the user
 agent. The README says so and names the setting.
@@ -87,8 +96,8 @@ agent. The README says so and names the setting.
 
 `Settings.UpdateCheck` (`json:"update_check"`), true in `DefaultSettings`;
 `carry` copies it; a "Check for updates" row after Callsigns, value on or
-off, with the hint `Left and right turn it on or off. morse asks GitHub at
-start, once a day.` Tests: an old settings file loads with it on; the row
+off, with the hint `Left and right turn it on or off. morse asks GitHub
+when it starts.` Tests: an old settings file loads with it on; the row
 toggles and saves; carry copies it; the settings screen still fits 24
 lines.
 
@@ -119,8 +128,8 @@ a second start within the day makes no request.
 ## Do not
 
 - Download or install anything: the notice links to the release page.
-- Ask more than once a day, retry within a run, or ask from any subcommand
-  but the trainer.
+- Ask again within a day of a successful check, retry within a run, or
+  ask from any subcommand but the trainer.
 - Show an error, or delay the menu, when the check fails.
 - Send a token, the learner's settings or progress, or any identifier
   beyond the version.

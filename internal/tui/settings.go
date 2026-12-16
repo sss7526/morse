@@ -84,7 +84,7 @@ var settingRows = []settingRow{
 	{label: "Dah paddle", value: func(c *Config) string { return keyName(c.Settings.DahKey) }, bind: func(s *store.Settings) *string { return &s.DahKey }},
 	{label: "Callsigns", value: callsValue, open: func(c *Config) screen { return newCalls(c) }, gap: true},
 	{label: "Check for updates", value: updateCheckValue, adjust: toggleUpdateCheck,
-		hint: "Left and right turn it on or off. morse asks GitHub at start, once a day."},
+		hint: "Left and right turn it on or off. morse asks GitHub when it starts."},
 	{label: "Reset listen progress", reset: []drill.Kind{drill.Listen}, gap: true},
 	{label: "Reset read and flash progress", reset: []drill.Kind{drill.Read}},
 	{label: "Reset send progress", reset: []drill.Kind{drill.Send}},

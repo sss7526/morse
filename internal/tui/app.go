@@ -52,8 +52,8 @@ type Config struct {
 	// command at start, and only while Settings.UpdateCheck is on. Nil
 	// skips the check.
 	NewerRelease func() string
-	// Release is the version NewerRelease returned.
-	Release string
+	// NewerVersion is the version NewerRelease returned.
+	NewerVersion string
 }
 
 // keyer returns the keyer the send drill uses: the chosen one, or the tap
@@ -108,7 +108,7 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		a.width, a.height = msg.Width, msg.Height
 		return a, nil
 	case releaseMsg:
-		a.cfg.Release = string(msg)
+		a.cfg.NewerVersion = string(msg)
 		return a, nil
 	case tea.KeyboardEnhancementsMsg:
 		a.cfg.Releases = a.cfg.Releases || msg.SupportsEventTypes()

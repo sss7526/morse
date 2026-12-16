@@ -300,11 +300,13 @@ contact listed twice or the same as your own callsign, and holds up to 100
 contacts.
 
 With Check for updates on, morse asks GitHub for its newest release when it
-starts, at most once a day, and the menu shows a line when a newer one is out.
-The request goes to `api.github.com` and carries the version you run; GitHub
-also sees your IP address, as with any web request. morse sends nothing else
-and downloads nothing. With no network the check fails quietly and the trainer
-works as usual. The time of the last check and the version it found live in
+starts, and the menu shows a line when a newer one is out. After a check that
+gets an answer, morse waits a day before it asks again; after one that fails,
+it asks at the next start. The request goes to `api.github.com`, through your
+proxy if you set `HTTPS_PROXY`, and carries the version you run; GitHub also
+sees your IP address, as with any web request. morse sends nothing else and
+downloads nothing. With no network the check fails quietly and the trainer
+works as usual. The time of the last answer and the version it named live in
 `update.json` in a `morse` folder under your user cache directory: `~/.cache`
 on Linux, or `$XDG_CACHE_HOME` if you set it, `~/Library/Caches` on macOS, and
 `%LocalAppData%` on Windows.
