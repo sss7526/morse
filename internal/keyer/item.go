@@ -14,7 +14,6 @@ type ItemReader struct {
 	marks  []Mark
 }
 
-// Down records a key-down at at.
 func (r *ItemReader) Down(at time.Time) {
 	r.down = true
 	r.downAt = at
@@ -36,7 +35,7 @@ func (r *ItemReader) Add(m Mark) { r.marks = append(r.marks, m) }
 // Marks returns the finished marks, leaving out a mark still held.
 func (r *ItemReader) Marks() []Mark { return r.marks }
 
-// Reset forgets the item.
+// Reset forgets the item, a mark still held included.
 func (r *ItemReader) Reset() {
 	r.down = false
 	r.marks = nil
@@ -197,7 +196,6 @@ func geoMean(values []float64, keep func(int) bool) (float64, bool) {
 // as zero or negative counts as a microsecond.
 func positive(seconds float64) float64 { return max(seconds, 1e-6) }
 
-// Patterns returns each character's pattern.
 func (k Keyed) Patterns() []string {
 	out := make([]string, len(k.Chars))
 	for i, c := range k.Chars {

@@ -44,8 +44,28 @@ func TestSpreadNeverNarrowsPastItsFloor(t *testing.T) {
 	for range 100 {
 		s.add(0)
 	}
-	assert.InDelta(t, minVar, s.Var, 1e-12)
+	assert.InDelta(t, 0.01, s.Var, 1e-12, "a standard deviation of 0.1")
 	assert.Equal(t, 100, s.N)
+}
+
+func TestSpreadClipsAFarGap(t *testing.T) {
+	s := Spread{Mean: 0, Var: 0.09}
+	s.add(math.Log(1e-6 / 0.06))
+	assert.InDelta(t, LearnRate*-0.9, s.Mean, 1e-12, "the gap counts as one at the class's edge")
+	assert.InDelta(t, 0.09+LearnRate*(0.81-0.09), s.Var, 1e-12)
+}
+
+func TestLearnFromGapsMeasuredTogetherKeepsCharEndInBounds(t *testing.T) {
+	marks := []Mark{
+		{Element: Dah, Start: t0, Length: 180 * ms},
+		{Element: Dah, Start: t0.Add(180 * ms), Length: 180 * ms},
+	}
+	r := Textbook()
+	for range 20 {
+		require.True(t, r.Learn(Read(marks, 60*ms, r), []string{"--"}))
+		require.NoError(t, r.Validate())
+	}
+	assert.Less(t, r.CharEnd(Dah), 3.0, "twenty gaps of nothing pull the end in, not out")
 }
 
 func TestRhythmValidate(t *testing.T) {
@@ -102,6 +122,23 @@ func TestLearnMovesTheDahRatio(t *testing.T) {
 	r := Textbook()
 	require.True(t, r.Learn(Read(marks, 60*ms, r), []string{"-."}))
 	assert.InDelta(t, 3+LearnRate*(4-3), r.Dah, 1e-9)
+}
+
+func TestLearnKeepsTheDahRatioAboveOne(t *testing.T) {
+	marks := []Mark{
+		{Element: Dah, Start: t0, Length: 120 * ms},
+		{Element: Dit, Start: t0.Add(180 * ms), Length: 136 * ms},
+	}
+	r := Textbook()
+	for range 30 {
+		k := Read(marks, 60*ms, r)
+		dah, ok := k.Dah()
+		require.True(t, ok)
+		require.Less(t, dah, 1.0)
+		require.True(t, r.Learn(k, []string{"-."}), "the gap still teaches")
+	}
+	assert.InDelta(t, 3.0, r.Dah, 1e-12)
+	assert.NoError(t, r.Validate())
 }
 
 func TestFollow(t *testing.T) {

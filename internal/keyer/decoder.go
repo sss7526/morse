@@ -72,10 +72,8 @@ func (c Char) mean(e Element) time.Duration {
 // after a silence of a set number of dits. An adaptive decoder moves the
 // estimate toward each mark it reads, so it follows the keyer's speed.
 type Decoder struct {
-	dit time.Duration
-	// charGaps holds the silence, in dits, that ends a character after a
-	// dit and after a dah.
-	charGaps [2]float64
+	dit      time.Duration
+	charGaps [2]float64 // indexed by the last mark's element
 	adapt    bool
 	down     bool
 	downAt   time.Time

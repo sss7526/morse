@@ -73,15 +73,22 @@ func (h *harness) keyPattern(pattern string, dit time.Duration) {
 	}
 }
 
-// endItem moves the clock to the end of the item's last character and
-// delivers the check the drill scheduled for it.
+// endItem delivers the last item check the drill scheduled, at the time it
+// falls due or now if that has passed, after checking that it falls at the
+// end of the item's last character.
 func (h *harness) endItem() {
 	h.t.Helper()
 	d := h.drill()
+	msg, due, ok := lastTick[itemCheckMsg](h)
+	require.True(h.t, ok, "the drill scheduled no item check")
 	end, ok := d.keys.read().Done(d.keys.rhythm)
 	require.True(h.t, ok)
-	h.now = end
-	h.send(itemCheckMsg{d.token, len(d.keys.reader.Marks())})
+	require.Equal(h.t, end, due, "the check falls at the end of the last character")
+	require.Equal(h.t, itemCheckMsg{d.token, len(d.keys.reader.Marks())}, msg)
+	if due.After(h.now) {
+		h.now = due
+	}
+	h.send(msg)
 }
 
 func TestSendWordsRightEndsOnItsOwn(t *testing.T) {
@@ -144,6 +151,8 @@ func TestSendWordsEnterLeavesOutAHeldMark(t *testing.T) {
 
 	require.Equal(t, phaseFeedback, d.phase)
 	assert.True(t, d.item.Full(), "the mark still held is left out")
+	require.NotEmpty(t, h.sound.keys)
+	assert.False(t, h.sound.keys[len(h.sound.keys)-1], "the sidetone stops")
 }
 
 func TestSendWordsUnreadableShowsHash(t *testing.T) {
@@ -373,4 +382,88 @@ func TestItemTimingLeavesOutWhatTheItemLacks(t *testing.T) {
 		read(mark(0, 180), mark(240, 60)), "N has no gap between characters")
 	assert.Equal(t, []string{"20 WPM   dah/dit 3.0", "inside 1.0   between 3.0 dits"},
 		read(mark(0, 180), mark(240, 60), mark(480, 60)), "NE")
+}
+
+func TestSendWordsTapPaddleHeldPastTheCheck(t *testing.T) {
+	h := newHarness(t, seenCourses(8, sendCharacters, sendWords))
+	h.cfg.Settings.Keyer = keyer.Tap
+	h.cfg.Settings.Materials.Send = drill.Words
+	h.press("s")
+	h.advance()
+	d := h.drill()
+	require.Equal(t, keyer.Tap, d.keys.kind)
+	require.True(t, h.cfg.Releases)
+	var last string
+	for i, sym := range d.sent {
+		if i > 0 {
+			h.now = h.now.Add(2 * d.durations.Dit)
+		}
+		for _, e := range sym.Pattern {
+			if last != "" {
+				h.release(last)
+			}
+			last = "]"
+			if e == '.' {
+				last = "["
+			}
+			h.press(last)
+			assert.Equal(t, string(e), h.runPaddle(d.keys.paddle))
+		}
+	}
+	msg, due, ok := lastTick[itemCheckMsg](h)
+	require.True(t, ok)
+	h.now = due
+	h.send(msg)
+	require.Equal(t, phasePrompt, d.phase, "the last key is still held")
+
+	h.now = h.now.Add(100 * ms)
+	h.ticks = nil
+	h.release(last)
+	h.endItem()
+
+	require.Equal(t, phaseFeedback, d.phase, "the release checks again")
+	assert.True(t, d.item.Full())
+}
+
+func TestSendWordsCheckFromBeforeAPauseWaits(t *testing.T) {
+	h, d := startSendWords(t)
+	word := sentText(d)
+	h.keyItem(word, 60*ms, 3)
+	stale, due, ok := lastTick[itemCheckMsg](h)
+	require.True(t, ok)
+	h.press("esc")
+	h.press("enter")
+	require.Equal(t, phasePrompt, d.phase)
+	h.now = due.Add(-time.Second)
+	h.keyItem(word, 60*ms, 3)
+	require.Len(t, d.keys.reader.Marks(), stale.marks)
+
+	h.send(stale)
+	assert.Equal(t, phasePrompt, d.phase, "a check from before the pause submits nothing")
+
+	h.endItem()
+	require.Equal(t, phaseFeedback, d.phase)
+	assert.True(t, d.item.Full())
+}
+
+func TestSendWordsMoveTheSavedDit(t *testing.T) {
+	h, d := startSendWords(t)
+	h.keyItem(sentText(d), 100*ms, 3)
+	h.endItem()
+	require.True(t, d.item.Full())
+	assert.InDelta(t, float64(keyer.Follow(60*ms, 100*ms)), float64(h.cfg.Progress.Modes["send"].StraightDit), float64(time.Microsecond),
+		"the saved dit moves toward the word's own")
+}
+
+func TestSendWordsEndTheSessionMidItem(t *testing.T) {
+	h, d := startSendWords(t)
+	h.keyPattern("-.-", 60*ms)
+	h.press("esc")
+	h.press("esc")
+	_, ok := h.app.current.(*results)
+	require.True(t, ok)
+	assert.Contains(t, h.app.View().Content, "Send · Words session")
+	assert.Empty(t, h.cfg.Progress.Modes["send:words"].Course.Recent, "the unfinished word counts for nothing")
+	assert.Nil(t, h.sound.keyer, "the paddle keyer is detached")
+	_ = d
 }

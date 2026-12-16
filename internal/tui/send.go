@@ -30,10 +30,7 @@ type (
 	itemCheckMsg struct{ token, marks int }
 )
 
-// keyState is the send drill's keying: the keyer, the decoder reading it,
-// the keys held down, the keyer's learned rhythm, and the Send character
-// record that keeps the straight key's dit and each keyer's rhythm between
-// sessions.
+// keyState is the send drill's keying.
 type keyState struct {
 	kind   keyer.Kind
 	paddle keyer.Paddle // nil for a straight key
@@ -52,7 +49,9 @@ type keyState struct {
 	// keyedItem is the last Send item submitted, for its timing line.
 	keyedItem keyer.Keyed
 	rhythm    keyer.Rhythm
-	record    *drill.Record
+	// record is the Send characters record, which keeps the straight key's
+	// dit and each keyer's rhythm between sessions for every Send material.
+	record *drill.Record
 }
 
 // newKeyState starts a straight key from the dit length record saved from
@@ -88,7 +87,6 @@ func (ks *keyState) setCharGaps() {
 	ks.decoder.SetCharGaps(ks.rhythm.LoneCharEnd(keyer.Dit), ks.rhythm.LoneCharEnd(keyer.Dah))
 }
 
-// read reads the item keyed so far.
 func (ks *keyState) read() keyer.Keyed {
 	return keyer.Read(ks.reader.Marks(), ks.dit, ks.rhythm)
 }
@@ -178,6 +176,11 @@ func (d *drillScreen) keyUp(msg tea.KeyReleaseMsg) (screen, tea.Cmd) {
 	}
 	if !straight {
 		ks.paddle.Release(e)
+		// A check that came while the paddle was held submitted nothing;
+		// the release checks again.
+		if ks.reader != nil && d.phase == phasePrompt && len(ks.down) == 0 {
+			return d, d.checkItem()
+		}
 		return d, nil
 	}
 	if d.cfg.Sound != nil {
@@ -235,7 +238,7 @@ func (d *drillScreen) checkItem() tea.Cmd {
 // key is down, and nothing was keyed since the check was scheduled. A
 // missed item waits for Enter. A straight key falls back to the tap paddle
 // on a terminal that sends no releases, so down holds the key whenever the
-// reader holds a mark open.
+// reader holds a mark open, and each release schedules a check of its own.
 func (d *drillScreen) itemCheck(msg itemCheckMsg) (screen, tea.Cmd) {
 	ks := d.keys
 	if msg.token != d.token || d.phase != phasePrompt || len(ks.down) > 0 || len(ks.reader.Marks()) != msg.marks {
@@ -256,8 +259,7 @@ func (d *drillScreen) enterItem() (screen, tea.Cmd) {
 	return d.submitKeyed(d.keys.read())
 }
 
-// submitKeyed scores the keyed item and teaches the rhythm from it. A full
-// item holds sendHold; a missed one plays the item.
+// submitKeyed scores the keyed item and teaches the rhythm from it.
 func (d *drillScreen) submitKeyed(k keyer.Keyed) (screen, tea.Cmd) {
 	ks := d.keys
 	g, ok := d.session.AnswerKeyed(k.Patterns())
@@ -272,18 +274,14 @@ func (d *drillScreen) submitKeyed(k keyer.Keyed) (screen, tea.Cmd) {
 	if ks.paddle != nil {
 		ks.paddle.Reset()
 	}
+	if d.cfg.Sound != nil {
+		d.cfg.Sound.SetKey(false)
+	}
 	d.item = &g
 	d.phase = phaseFeedback
 	d.save()
 	d.token++
-	if g.Full() {
-		return d, tick(sendHold, nextMsg{d.token})
-	}
-	if d.cfg.Sound == nil {
-		return d, tick(wrongHold, nextMsg{d.token})
-	}
-	done := d.cfg.Sound.Play(d.spans, compareGap)
-	return d, after(done, d.cfg.Latency+d.cfg.Settings.Pause(), nextMsg{d.token})
+	return d, d.sendFeedback(g.Full())
 }
 
 func sentRunes(sent []code.Symbol) []rune {

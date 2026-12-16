@@ -116,7 +116,7 @@ No timing threshold is a fixed number of dits. A rhythm holds the learner's
 dah length in dits and four classes of gap: inside a character and between
 characters, each after a dit and after a dah. Each class is a running mean
 and variance of the gap's natural logarithm in dits, with a count. Learners
-differ in all of these, and each learner's change as they improve.
+differ in all of these, and each learner's values change as they improve.
 
 Reading an item:
 
@@ -139,9 +139,16 @@ from the answer when its keyed elements match the target's element for
 element. The target's characters label each gap inside or between, whatever
 the reader made of it, so a learner whose spacing the textbook start
 misreads still teaches the model. Each
-gap moves its class's mean and variance `keyer.LearnRate` (0.2) of the way
+gap, clipped first to within three standard deviations of its class's mean,
+moves the class's mean and variance `keyer.LearnRate` (0.2) of the way
 toward itself, so a class follows roughly the last nine gaps of its kind.
-An answer whose elements differ teaches nothing. A learner starts from the
+The clip keeps a gap measured far off, such as two key events that reached
+the drill together, from moving a class further than a gap at its edge; a
+learner whose gaps keep landing past the edge still moves it there a step
+at a time. The dah ratio learns only from an item whose ratio exceeds 1. An
+answer whose elements differ teaches nothing. A swap among characters of
+one element kind, such as IS keyed as SI, joins to the same elements and
+teaches two gaps under the wrong labels; the clip bounds their pull. A learner starts from the
 textbook rhythm: dah 3, inside mean 1 dit, between mean 3 dits, standard
 deviations 0.3 in log terms (about ±35%).
 
@@ -756,6 +763,8 @@ Files: `internal/keyer/rhythm.go`, `internal/keyer/item.go`, and tests in
      right from a 60 ms dit.
    - `TestReadOneClassOfMarksFromTheDit`: SEE at 120 ms dits reads SEE from a
      120 ms dit, and reads dahs from a 60 ms dit.
+   - `TestReadOneClassCutFollowsTheLearnedDah`: marks of 1.6 dits read as
+     dits from `Textbook()` and as dahs with a learned dah of 2.25.
    - `TestReadKeepsPaddleElements`.
    - `TestReadItemWithNoInsideGaps`: EETTE at textbook timing.
    - `TestLearnLabelsGapsFromTheTarget`: M with a 2.5-dit gap reads TT from
@@ -763,6 +772,12 @@ Files: `internal/keyer/rhythm.go`, `internal/keyer/item.go`, and tests in
      `Inside[1]`.
    - `TestLearnSkipsOtherElements`: `...` against `-.-` returns false and
      leaves the rhythm unchanged.
+   - `TestSpreadClipsAFarGap` and
+     `TestLearnFromGapsMeasuredTogetherKeepsCharEndInBounds`: gaps of
+     1 µs move a class no further than its edge, and twenty of them leave
+     a rhythm that validates with `CharEnd(Dah)` under 3 dits.
+   - `TestLearnKeepsTheDahRatioAboveOne`: thirty items with a dah ratio of
+     0.88 teach their gaps and leave `Dah` at 3.
    - `TestRhythmLearnsEachRhythm`: for each generated rhythm, 100 sessions
      (seeds 0 to 99) of 30 single letters then 50 words from the list,
      starting from `Textbook()` and a 60 ms dit, learning after each
@@ -844,7 +859,9 @@ Files: `internal/keyer/rhythm.go`, `internal/keyer/item.go`, and tests in
 4. `itemCheckMsg`: when its token is current, the phase is the prompt, no
    key is held, and the reader still holds n marks, the drill reads the
    item and submits it when `drill.KeyedText(patterns)` equals the item's
-   characters.
+   characters. A paddle release with no key left down schedules a check as
+   well, since a check that came while the paddle was held submitted
+   nothing.
 5. Enter during a Send sequence's prompt phase submits what the reader
    holds, leaving out a mark still held; with no mark it does nothing.
    `key` routes Enter there before `keyDown`. Enter is reserved, so no
@@ -870,11 +887,13 @@ Files: `internal/keyer/rhythm.go`, `internal/keyer/item.go`, and tests in
 10. Help reads the key help, then `Enter done   Esc pause`.
 11. `nextItem` resets the keys when the drill has them, as `next` does, and
     `pause` clears the reader through `resetKeys`.
-12. Tests, `internal/tui/send_items_test.go`, with harness helpers
-    `keyItem(text, dit, between)`, which keys text on the straight key at
-    exact timing with `between` dits from one character to the next,
-    `keyPattern(pattern, dit)`, and `endItem`, which moves the clock to
-    `Done` and delivers the check:
+12. Tests, `internal/tui/send_items_test.go`. `tick` is a package variable
+    the harness replaces to record each timer the drill sets, with when it
+    falls due. Harness helpers: `keyItem(text, dit, between)`, which keys
+    text on the straight key at exact timing with `between` dits from one
+    character to the next, `keyPattern(pattern, dit)`, and `endItem`, which
+    checks that the drill's last item check falls at `Done` and delivers
+    it then:
     - `TestSendWordsRightEndsOnItsOwn`: a word keyed at textbook timing
       submits once the harness passes `Done`: one true in the send:words
       window and nothing in the send window.
@@ -902,6 +921,13 @@ Files: `internal/keyer/rhythm.go`, `internal/keyer/item.go`, and tests in
     - `TestSendWordsSessionRunsToResults`: `Send · Words session`, `2 words,
       1 keyed right (50%)`.
     - `TestItemTimingLeavesOutWhatTheItemLacks`.
+    - `TestSendWordsTapPaddleHeldPastTheCheck`: a check that falls while
+      the last key is held submits nothing; the release checks again.
+    - `TestSendWordsCheckFromBeforeAPauseWaits`: after a pause and the word
+      keyed again, the check scheduled before the pause submits nothing.
+    - `TestSendWordsMoveTheSavedDit`: a word keyed at 100 ms dits moves
+      `StraightDit` from 60 ms to `Follow(60 ms, 100 ms)`.
+    - `TestSendWordsEndTheSessionMidItem`.
 
 ### Step 8.2.5: Documentation
 

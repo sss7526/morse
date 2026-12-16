@@ -38,7 +38,14 @@ type Spread struct {
 	N    int     `json:"n"`
 }
 
+// add moves s toward x, first clipping x to within tail standard deviations
+// of the mean. A gap measured far off, such as two key events that reached
+// the drill together, then moves the class no further than a gap at its
+// edge, while a learner whose gaps keep landing past the edge still moves
+// it there a step at a time.
 func (s *Spread) add(x float64) {
+	edge := tail * math.Sqrt(s.Var)
+	x = min(max(x, s.Mean-edge), s.Mean+edge)
 	d := x - s.Mean
 	s.Mean += LearnRate * d
 	s.Var = max(s.Var+LearnRate*(d*d-s.Var), minVar)
@@ -61,8 +68,8 @@ func (s Spread) validate(name string) error {
 
 // Rhythm is a learner's keying on one keyer: the dah length in dits, and the
 // gaps inside and between characters after a dit (index 0) and after a dah
-// (index 1). Learners differ in each of these, and each learner's change as
-// they improve, so a rhythm is learned from the learner's keying.
+// (index 1). Learners differ in each of these, and each learner's values
+// change as they improve, so a rhythm is learned from the learner's keying.
 type Rhythm struct {
 	Dah     float64   `json:"dah"`
 	Inside  [2]Spread `json:"inside"`
@@ -78,8 +85,8 @@ func Textbook() Rhythm {
 	return Rhythm{Dah: 3, Inside: [2]Spread{inside, inside}, Between: [2]Spread{between, between}}
 }
 
-// Validate checks that Dah exceeds 1, that every variance is positive and
-// every count at least 0, and that every value is finite.
+// Validate rejects a rhythm that Learn cannot produce, so a damaged progress
+// file fails to load.
 func (r Rhythm) Validate() error {
 	if !finite(r.Dah) || r.Dah <= 1 {
 		return fmt.Errorf("keyer: rhythm dah %v, want a finite number above 1", r.Dah)
@@ -146,7 +153,7 @@ func (r *Rhythm) Learn(k Keyed, target []string) bool {
 		}
 		want.WriteString(p)
 	}
-	if strings.Join(k.Patterns(), "") != want.String() || len(between) != len(k.gaps) {
+	if strings.Join(k.Patterns(), "") != want.String() {
 		return false
 	}
 	for i, g := range k.gaps {
@@ -156,13 +163,15 @@ func (r *Rhythm) Learn(k Keyed, target []string) bool {
 			r.Inside[g.after.index()].add(g.log)
 		}
 	}
-	if dah, ok := k.Dah(); ok {
+	// A dah ratio of 1 or less comes from an item whose marks the decoder
+	// classified against a dit that changed within it; learning it could
+	// carry Dah to 1, which Validate rejects.
+	if dah, ok := k.Dah(); ok && dah > 1 {
 		r.Dah += LearnRate * (dah - r.Dah)
 	}
 	return true
 }
 
-// Follow returns old moved LearnRate of the way toward measured.
 func Follow(old, measured time.Duration) time.Duration {
 	return old + time.Duration(LearnRate*float64(measured-old))
 }

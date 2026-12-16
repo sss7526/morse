@@ -111,7 +111,9 @@ func (d *drillScreen) init() tea.Cmd {
 	return tea.Batch(ready, waitElement(d.keys.paddle))
 }
 
-func tick(after time.Duration, msg tea.Msg) tea.Cmd {
+// tick delivers msg after the given wait. Tests replace it to record what
+// the drill schedules.
+var tick = func(after time.Duration, msg tea.Msg) tea.Cmd {
 	return tea.Tick(after, func(time.Time) tea.Msg { return msg })
 }
 

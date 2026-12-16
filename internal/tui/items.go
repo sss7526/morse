@@ -149,7 +149,7 @@ func (d *drillScreen) itemPanel() string {
 		}
 	}
 	row := "typed "
-	if d.keys != nil {
+	if d.present == presentSend {
 		row = "keyed "
 	}
 	lines := []string{
@@ -158,7 +158,7 @@ func (d *drillScreen) itemPanel() string {
 		"",
 		dimStyle.Render(verdict),
 	}
-	if d.keys != nil && d.keys.kind == keyer.Straight {
+	if d.present == presentSend && d.keys.kind == keyer.Straight {
 		for _, l := range itemTiming(d.keys.keyedItem) {
 			lines = append(lines, dimStyle.Render(l))
 		}

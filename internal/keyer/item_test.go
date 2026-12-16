@@ -65,6 +65,17 @@ func TestReadOneClassOfMarksFromTheDit(t *testing.T) {
 	assert.Equal(t, "-----", keyed, "with no dah to compare, marks twice the dit read as dahs")
 }
 
+func TestReadOneClassCutFollowsTheLearnedDah(t *testing.T) {
+	marks := exact("H", 60*ms)
+	for i := range marks {
+		marks[i].Length = 96 * ms
+	}
+	r := Textbook()
+	assert.Equal(t, []string{"...."}, Read(marks, 60*ms, r).Patterns(), "1.6 dits is under the textbook cut of 1.73")
+	r.Dah = 2.25
+	assert.Equal(t, []string{"----"}, Read(marks, 60*ms, r).Patterns(), "a learned dah of 2.25 cuts at 1.5 dits")
+}
+
 func TestReadUnevenDitsStayOneClass(t *testing.T) {
 	// H keyed with dits of 90 to 125 ms: the best cut through them leaves
 	// two sides far closer than a dah ratio, so they stay dits.

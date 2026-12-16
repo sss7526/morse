@@ -3,6 +3,7 @@ package tui
 import (
 	"math/rand/v2"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
@@ -55,6 +56,24 @@ type harness struct {
 	now   time.Time
 	saves int
 	cfg   *Config
+	ticks []scheduled
+}
+
+// scheduled is a message the drill set a timer for, and when it falls due.
+type scheduled struct {
+	due time.Time
+	msg tea.Msg
+}
+
+// lastTick returns the latest message of type T the drill scheduled.
+func lastTick[T tea.Msg](h *harness) (T, time.Time, bool) {
+	for _, s := range slices.Backward(h.ticks) {
+		if msg, ok := s.msg.(T); ok {
+			return msg, s.due, true
+		}
+	}
+	var zero T
+	return zero, time.Time{}, false
 }
 
 var t0 = time.Date(2026, 12, 14, 12, 0, 0, 0, time.UTC)
@@ -77,6 +96,12 @@ func newHarness(t *testing.T, progress *store.File) *harness {
 		Now:      func() time.Time { return h.now },
 	}
 	h.app = New(h.cfg)
+	real := tick
+	tick = func(after time.Duration, msg tea.Msg) tea.Cmd {
+		h.ticks = append(h.ticks, scheduled{h.now.Add(after), msg})
+		return real(after, msg)
+	}
+	t.Cleanup(func() { tick = real })
 	return h
 }
 
