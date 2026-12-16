@@ -132,6 +132,24 @@ func TestResetVocabulary(t *testing.T) {
 	assert.Equal(t, []string{"send:abbreviations"}, modes(t, path))
 }
 
+func TestResetFlashGroups(t *testing.T) {
+	for _, arg := range []string{"flash:groups", "read:groups"} {
+		path := filepath.Join(t.TempDir(), "p.json")
+		f, err := store.Load(path)
+		require.NoError(t, err)
+		f.Record(drill.Course{Kind: drill.Read, Material: drill.Characters}, koch.LCWO)
+		f.Record(drill.Course{Kind: drill.Read, Material: drill.Groups}, koch.LCWO)
+		require.NoError(t, store.Save(path, f))
+
+		var stdout bytes.Buffer
+		code := run([]string{"reset", "-y", "-progress", path, arg}, &stdout, &bytes.Buffer{})
+
+		assert.Equal(t, 0, code, arg)
+		assert.Equal(t, "Reset read and flash groups progress.\n", stdout.String(), arg)
+		assert.Equal(t, []string{"read"}, modes(t, path), arg)
+	}
+}
+
 func TestResetWithNoFile(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "none.json")
 	var stdout bytes.Buffer

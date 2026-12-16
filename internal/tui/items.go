@@ -84,7 +84,8 @@ func (d *drillScreen) submitItem() (screen, tea.Cmd) {
 	d.save()
 	d.token++
 	if d.present == presentFlash {
-		// A miss stays up as long as Listen's replay of the group sounds.
+		// A miss also stays up for as long as Listen's replay of the group
+		// sounds.
 		hold := d.cfg.Settings.Pause()
 		if !g.Full() {
 			hold += compareGap + timing.Total(d.spans)

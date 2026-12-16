@@ -191,10 +191,11 @@ missed and the other four right. The screen then shows what was sent above
 what you typed, and a group with a mistake plays again.
 
 Choose Groups on the Flash row to watch the lamp key five characters in one
-stream, with the same gaps. Type them as in Listen; Tab flashes the group
-again. A group with a mistake stays on screen as long as Listen takes to play
-it again. Flash groups share Read's groups course, as Flash shares Read's
-character course.
+stream, with the character gaps your Farnsworth setting gives. Type them as
+in Listen; Tab flashes the group again. A group with a mistake stays on
+screen for as long as it took to flash, plus 0.4 s and your pause after a
+correct answer. Flash groups keep a course of their own, which the Reset read
+and flash progress row and `morse reset flash:groups` clear.
 
 ### Words
 

@@ -81,9 +81,10 @@ for both waits for Enter. `docs/plans/milestone-10.md` holds the details.
 
 Flash offers Groups as well as Characters. The lamp keys the five
 characters as one timeline, the learner types them as in Listen groups, and
-Tab flashes them again. A Flash group keeps Read's groups course, since Read
-and Flash share courses, and a missed group stays up as long as Listen's
-replay would sound.
+Tab flashes them again. Read and Flash share courses, so Flash groups keep
+the `read:groups` course, which the Read row has no material to play. A
+missed group plays nothing and stays up for the group's length, the 0.4 s
+gap Listen leaves before a replay, and the pause after a correct answer.
 
 Content sources, in build order: Koch characters, five-character groups,
 words and callsigns (milestone 8), the learner's own callsigns (milestone

@@ -132,9 +132,10 @@ as for callsigns.
 keep the `read:groups` course. The lamp keys the group as one timeline, the
 learner types the five characters as in Listen groups, Tab replays, and the
 feedback moves on by itself as Listen groups' does. A miss plays nothing,
-since Flash runs without audio, and stays up as long as Listen's replay of
-the group would sound. The Reset read and flash
-progress row gains the All, Characters and Groups scopes.
+since Flash makes no sound and works without audio, and stays up for as long
+as Listen's replay of the group would sound, then the pause after a correct
+answer. The Reset read and flash progress row gains the All, Characters and
+Groups scopes.
 
 **D15. QSO phrases move to milestone 11,** planned once milestone 10 has
 shipped.
@@ -418,12 +419,19 @@ on the feedback and waits for Enter; a Send session shows it on the prompt.
    Listen groups' panel, held as D14 says.
 3. The Reset read and flash progress row offers All, Characters and Groups,
    which the reset rows take from the menu rows.
-4. Tests: `TestFlashGroupsRun` (the lamp's ticks cover the five
-   characters; a typed group scores into `read:groups`; the feedback moves
-   on after the pause); `TestFlashGroupsMissHoldsAsLongAsAReplay`;
-   `TestFlashGroupsReplay`; `TestMenuCyclesFlashMaterial`;
-   `TestSettingsResetReadGroups`; `TestSettingsResetRowScopeStartsAtAll`
-   checks its no-choice case on the Reset all progress row.
+4. Tests: `TestFlashGroupsRun` (the lamp sits above the cells and its
+   ticks cover the five characters; a typed group scores into
+   `read:groups`; the feedback moves on after the pause);
+   `TestFlashGroupsMissHoldsAsLongAsAReplay`; `TestFlashGroupsPlayNoSound`
+   (with audio attached); `TestFlashGroupsReplay` (Tab darkens the lamp,
+   makes Enter wait and leaves the first flash's edges stale);
+   `TestFlashGroupsIntroduceUnseenCharacters`;
+   `TestFlashGroupsPauseClearsTheAnswerAndResumeFlashes`;
+   `TestFlashGroupsSessionRunsToResults`; `TestMenuCyclesFlashMaterial`;
+   `TestSettingsResetReadGroups`; `TestSettingsResetReadScopes`;
+   `TestResetFlashGroups` in `cmd/morse`;
+   `TestSettingsResetRowScopeStartsAtAll` checks its no-choice case on the
+   Reset all progress row.
 
 ### Step 10.3.2: Documentation
 
