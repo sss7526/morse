@@ -312,6 +312,20 @@ func TestWordSessionBelowItsStartLevelPlaysACharacter(t *testing.T) {
 	assert.Regexp(t, `^[KM]$`, groupText(nextGroup(t, s)), "K and M spell no word")
 }
 
+func TestCallsignSessionDrawsCallsigns(t *testing.T) {
+	course := Course{Kind: Listen, Material: Callsigns}
+	record := NewCourseRecord(course, koch.LCWO)
+	for _, c := range record.Course.Characters() {
+		record.Stats[string(c)] = &CharStats{Results: []bool{true}}
+	}
+	s := NewSession(course, record, 500, seeded())
+	for range 200 {
+		call := groupText(nextGroup(t, s))
+
+		assert.Regexp(t, `^[KMURESNAPTLWIJZFOYVG]{1,2}5[KMURESNAPTLWIJZFOYVG]{1,3}$`, call)
+	}
+}
+
 func TestWordAnswerCountsOneAnswer(t *testing.T) {
 	record := seenWords(8)
 	s := NewSession(listenWords, record, 50, seeded())

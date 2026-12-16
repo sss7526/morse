@@ -20,6 +20,8 @@ const (
 	Groups Material = "groups"
 	// Words presents one word from the embedded list at a time.
 	Words Material = "words"
+	// Callsigns presents one generated callsign at a time.
+	Callsigns Material = "callsigns"
 )
 
 // MaxTyped is the longest answer a word-like material takes: one more than
@@ -41,10 +43,10 @@ type Source interface {
 // ParseMaterial returns the material named name.
 func ParseMaterial(name string) (Material, error) {
 	switch m := Material(name); m {
-	case Characters, Groups, Words:
+	case Characters, Groups, Words, Callsigns:
 		return m, nil
 	}
-	return "", fmt.Errorf("drill: unknown material %q, want characters, groups or words", name)
+	return "", fmt.Errorf("drill: unknown material %q, want characters, groups, words or callsigns", name)
 }
 
 // Label returns the material's display name.
@@ -62,8 +64,11 @@ func (m Material) Whole() bool { return m.source() != nil }
 // Noun names one item of a whole material, such as "word". It returns "" for
 // Characters and Groups.
 func (m Material) Noun() string {
-	if m == Words {
+	switch m {
+	case Words:
 		return "word"
+	case Callsigns:
+		return "callsign"
 	}
 	return ""
 }
@@ -107,8 +112,11 @@ func (m Material) Opens(base string) int {
 }
 
 func (m Material) source() Source {
-	if m == Words {
+	switch m {
+	case Words:
 		return content.Words
+	case Callsigns:
+		return content.Callsigns
 	}
 	return nil
 }

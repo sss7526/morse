@@ -26,6 +26,7 @@ func savedProgress(t *testing.T) string {
 	}
 	f.Record(drill.Course{Kind: drill.Listen, Material: drill.Groups}, koch.LCWO).Course.Level = 3
 	f.Record(drill.Course{Kind: drill.Listen, Material: drill.Words}, koch.LCWO).Course.Level = 9
+	f.Record(drill.Course{Kind: drill.Listen, Material: drill.Callsigns}, koch.LCWO)
 	require.NoError(t, store.Save(path, f))
 	return path
 }
@@ -57,7 +58,7 @@ func TestResetOneModeAfterConfirmation(t *testing.T) {
 
 	assert.Equal(t, 0, code)
 	assert.Equal(t, "Reset send progress in "+path+"? [y/N] Reset send progress.\n", stdout.String())
-	assert.ElementsMatch(t, []string{"listen", "listen:groups", "listen:words", "read"}, modes(t, path))
+	assert.ElementsMatch(t, []string{"listen", "listen:groups", "listen:words", "listen:callsigns", "read"}, modes(t, path))
 }
 
 func TestResetDeclined(t *testing.T) {
@@ -68,7 +69,7 @@ func TestResetDeclined(t *testing.T) {
 		code := run([]string{"reset", "-progress", path}, &stdout, &bytes.Buffer{})
 		assert.Equal(t, 1, code, "answer %q", answer)
 		assert.Contains(t, stdout.String(), "Reset all progress in "+path+"? [y/N] Nothing reset.")
-		assert.Len(t, modes(t, path), 5)
+		assert.Len(t, modes(t, path), 6)
 	}
 }
 
@@ -98,10 +99,11 @@ func TestResetOneMaterial(t *testing.T) {
 		what string
 		left []string
 	}{
-		"listen:groups":     {"listen groups", []string{"listen", "listen:words", "read", "send"}},
-		"listen:words":      {"listen words", []string{"listen", "listen:groups", "read", "send"}},
-		"listen:characters": {"listen characters", []string{"listen:groups", "listen:words", "read", "send"}},
-		"flash:characters":  {"read and flash characters", []string{"listen", "listen:groups", "listen:words", "send"}},
+		"listen:groups":     {"listen groups", []string{"listen", "listen:words", "listen:callsigns", "read", "send"}},
+		"listen:words":      {"listen words", []string{"listen", "listen:groups", "listen:callsigns", "read", "send"}},
+		"listen:callsigns":  {"listen callsigns", []string{"listen", "listen:groups", "listen:words", "read", "send"}},
+		"listen:characters": {"listen characters", []string{"listen:groups", "listen:words", "listen:callsigns", "read", "send"}},
+		"flash:characters":  {"read and flash characters", []string{"listen", "listen:groups", "listen:words", "listen:callsigns", "send"}},
 	} {
 		path := savedProgress(t)
 		var stdout bytes.Buffer
