@@ -91,8 +91,8 @@ characters of base that uses accepts, in base's order, for
 **D5. `drill` owns which modes offer which material.**
 `func Offers(k Kind) []Material` returns the material table's order for
 Listen and Send, characters for Read, and characters and groups for
-Flash. The menu builds its rows from it and keeps only each choice's
-description, and a test fails when a choice has none.
+Flash. The menu builds its rows from it and keeps each row's key and
+each choice's description, and a test fails when a choice has none.
 `func CheckOffered(k Kind, m Material, name func(Material) string) error`
 writes the sentence `<mode> has no <material> course; want <list>`,
 naming each offered material as name writes it, so `morse reset` names

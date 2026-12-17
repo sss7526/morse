@@ -216,14 +216,14 @@ func (m *menu) view() string {
 		}
 		label := c.material.Label()
 		pad := strings.Repeat(" ", max(0, materialWidth-len(label)))
-		about, progress := c.about, courseLine(m.cfg, c.material, rec.Course)
+		desc, progress := c.about, courseLine(m.cfg, c.material, rec.Course)
 		if level, open := m.opens(item, c.material); !open {
 			label = dimStyle.Render(label)
-			about = fmt.Sprintf("opens at %s level %d", item.kind.Label(), level)
+			desc = fmt.Sprintf("opens at %s level %d", item.kind.Label(), level)
 			progress = fmt.Sprintf("locked until characters reach level %d (now %d)", level, m.characterLevel(item))
 		}
 		line := fmt.Sprintf("%s%s  %-7s %s %s %s%s  %s", cursor, keyStyle.Render(strings.ToUpper(item.key)), item.kind.Label(),
-			left, label, right, pad, dimStyle.Render(about))
+			left, label, right, pad, dimStyle.Render(desc))
 		rows = append(rows, line, "      "+dimStyle.Render(progress))
 		if item.kind == drill.Send {
 			for _, l := range keyerLines(m.cfg) {

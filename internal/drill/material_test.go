@@ -148,16 +148,16 @@ func TestParseMaterial(t *testing.T) {
 	assert.EqualError(t, err, `drill: unknown material "phrases", want characters, groups, prosigns, words, callsigns, mycalls, qcodes or abbreviations`)
 }
 
+// every lists the materials in the material table's order.
+var every = []Material{Characters, Groups, Prosigns, Words, Callsigns, MyCalls, QCodes, Abbreviations}
+
 func TestMaterialTableNamesEachMaterialOnce(t *testing.T) {
-	want := []Material{Characters, Groups, Prosigns, Words, Callsigns, MyCalls, QCodes, Abbreviations}
-	got := make([]Material, len(materials))
-	for i, r := range materials {
-		got[i] = r.material
-		m, err := ParseMaterial(string(r.material))
-		require.NoError(t, err, r.material)
-		assert.Equal(t, r.material, m)
+	assert.Equal(t, every, allMaterials())
+	for _, want := range every {
+		m, err := ParseMaterial(string(want))
+		require.NoError(t, err, want)
+		assert.Equal(t, want, m)
 	}
-	assert.Equal(t, want, got)
 }
 
 func TestMaxCallsignFitsTheAnswer(t *testing.T) {
@@ -165,7 +165,6 @@ func TestMaxCallsignFitsTheAnswer(t *testing.T) {
 }
 
 func TestOffers(t *testing.T) {
-	every := []Material{Characters, Groups, Prosigns, Words, Callsigns, MyCalls, QCodes, Abbreviations}
 	assert.Equal(t, every, Offers(Listen))
 	assert.Equal(t, every, Offers(Send))
 	assert.Equal(t, []Material{Characters}, Offers(Read))

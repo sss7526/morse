@@ -60,7 +60,7 @@ type materialInfo struct {
 	label    string
 	noun     string
 	source   Source
-	// listenWaits keeps a Listen result on screen until Enter, so the
+	// listenWaits keeps every Listen result on screen until Enter, so the
 	// learner can check a callsign letter by letter or read a meaning.
 	listenWaits bool
 }
@@ -141,8 +141,9 @@ func (m Material) Label() string {
 	return string(m)
 }
 
-// ListenWaits reports whether a Listen result for m stays on screen until
-// Enter.
+// ListenWaits reports whether every Listen result for m stays on screen
+// until Enter, whatever its prompt. A result whose prompt has a meaning,
+// such as a prosign's, waits in any material.
 func (m Material) ListenWaits() bool {
 	info, _ := m.info()
 	return info.listenWaits
