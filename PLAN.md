@@ -893,13 +893,15 @@ consolidation part 5.
 
 ### Optimization
 
-**Goal:** logic that two packages each write lives in one place, and each
-job has one way of doing it: the name parsers, text to timeline, the test
-setup that several test packages repeat, and what a scan of the whole
-tree adds.
+**Goal:** logic that several packages write lives in one place, each job
+has one way of doing it, and exported API has a use outside its package:
+name parsing, symbol and timing helpers, material facts, config files,
+resets and key bindings, subcommand errors, test setup and the build
+files.
 
-`docs/plans/optimization.md` holds the plan: the scan first, then a part
-for each finding, each checked before the next starts.
+`docs/plans/optimization.md` holds the plan: the scan of the whole tree,
+then thirteen parts, each checked before the next starts, and three open
+questions.
 
 ### Milestone 11: QSO phrases
 

@@ -1,154 +1,456 @@
 # Optimization
 
-Status: planned. Part 1 runs first and adds a part to this plan for each
-thing it finds, before any other part is built.
+Status: part 1, the scan, is done. Parts 2 to 14 are planned. Q1 to Q3
+wait on answers before the parts they touch are built.
 
-Two packages each write logic that belongs in one place, and some jobs
-are done more than one way. A list of the functions that more than one
-package defines under the same name found three cases (M1 to M3). That
-list finds only code that shares a name, so part 1 reads the whole tree
-for logic that repeats under different names.
-
-The work runs as four parts, each reviewed and checked before the next
-starts:
+Several packages write logic that belongs in one place, some jobs are done
+more than one way, and some exported API has no use outside its package.
+Part 1 found them; each later part gives one area one home and one way.
 
 | part | changes | check by hand |
 |---|---|---|
-| 1 | the scan; this plan gains a part for each finding | none |
-| 2 | one parser for a name chosen from a list | the keyer error of a bad settings file |
-| 3 | one way from text to a timeline | `morse play` |
-| 4 | a test-support package for the seeded random source and `fill` | none |
+| 1 | the scan | none |
+| 2 | names chosen from a list | the keyer error of a bad settings file; `morse reset -h` |
+| 3 | symbol and pattern helpers in `code` | a Send words session on the straight key |
+| 4 | element lengths, the Farnsworth rule and text to timeline in `timing` | `morse play CQ`; the menu and settings speed lines |
+| 5 | counts in a window and characters in base order | none |
+| 6 | which modes offer which material, and which wait for Enter, in `drill` | the menu rows; a Listen callsigns session; `morse reset -h` |
+| 7 | config file paths, reads and writes | train with a missing and with a present settings file |
+| 8 | progress resets and key binding rules | a reset from settings and from `morse reset`; rebinding a key to a used one |
+| 9 | TUI repeats | the results screen; a session with no sound |
+| 10 | flags and errors in `cmd/morse` | bad flags and arguments to each subcommand |
+| 11 | audio output byte math | `morse play CQ` |
+| 12 | dead, test-only and over-exported API | none |
+| 13 | a test-support package | none |
+| 14 | the build files | `make ci` |
 
 ## Decisions
 
-**D1. One function parses a name chosen from a list.** Package
-`internal/enum` holds
-`func Parse[T ~string](what, name string, all []T) (T, error)`. It
-returns the choice named name, or the error
-`unknown <what> "<name>", want <list>`, with the list written by
-`english.WordSeries(…, "or")`. `drill.ParseKind`, `drill.ParseMaterial`
-and `keyer.ParseKind` call it and add their package's prefix. The drill
-errors keep their text. The keyer error lists its kinds as the drill
-errors list theirs: `want a, b or c` in place of `want one of a, b, c`.
+**D1. One function parses a name chosen from a list, and one writes the
+list.** Package `internal/enum` holds
+`func Parse[T ~string](what, name string, all []T) (T, error)`, which
+returns the choice named name or the error
+`unknown <what> "<name>", want <list>`, and
+`func Series[T ~string](all []T, conjunction string) string`, which writes
+the list with `english.WordSeries`. `drill.ParseKind`,
+`drill.ParseMaterial` and `keyer.ParseKind` call `Parse` and add their
+package's prefix. The drill errors keep their text; the keyer error lists
+its kinds as the drill errors do, `want a, b or c` in place of
+`want one of a, b, c`. The `-keyer` usage and `morse reset`'s usage take
+their lists from `keyer.Kinds`, `drill.Kinds` and `drill.Offers` (D5)
+through `Series`.
 
-The function sits in a package of its own. `keyer` could hold it for
+The functions sit in a package of their own. `keyer` could hold them for
 `drill`, which imports `keyer`, but parsing a name has nothing to do with
 keying. Code generators such as enumer and go-enum write a parser for
 each type from `go:generate` comments; one generic function covers the
-three types with no generation step.
+three types with no generation step. `morse reset` keeps its own
+`unknown mode %q`: it takes `all` as well as the modes, and the mode list
+would leave `all` out.
 
-`morse reset` keeps its own `unknown mode %q`: it takes `all` as well as
-the modes, and the mode list would leave `all` out.
+**D2. `code` owns what a symbol and a word read as.** `code` gains:
 
-**D2. `timing` turns text into a timeline.**
-`func TextTimeline(text string, s Speed) ([]Span, error)` encodes the
-text, works out the durations and builds the timeline. `parsePlay` calls
-it, and the `timeline` helpers of the audio and play tests each become a
-call to it and a `require.NoError`. `parsePlay` then loads the settings
-before it encodes the text, so a run with a bad settings file and text
-with no Morse reports the settings file first.
+- `func (s Symbol) Rune() rune`, the first rune of `Text`, for the five
+  `[]rune(sym.Text)[0]` (M5);
+- `func (w Word) Text() string` and `func (w Word) Patterns() []string`,
+  for `symbolText`, `sentPatterns` and the test copies;
+- `func Spell(patterns []string) []rune`, with
+  `const Unreadable = utf8.RuneError` for a pattern no symbol has.
+  `drill.KeyedText` and `drill.Unreadable` move here, and the keyer
+  tests' `spell` calls it, so their failure output shows the replacement
+  character where it shows `#` now.
 
-**D3. A test-support package holds the setup that several test packages
+**D3. `timing` owns element lengths, the Farnsworth rule and text to
+timeline.** `func (d Durations) Mark(dah bool) time.Duration` gives a
+mark's length for `Timeline`, the keyer's sender and the send screen.
+`func (s Speed) Farnsworth() bool`, true when 0 < FWPM < WPM, decides
+whether the menu and the settings screen show Farnsworth.
+`func TextTimeline(text string, s Speed) ([]Span, error)` encodes text,
+works out the durations and builds the timeline; `parsePlay` calls it and
+loads the settings before it encodes the text, so a run with a bad
+settings file and text with no Morse reports the settings file first.
+
+**D4. A window's count and a base order's filter each have one home.**
+`running.Count(window []bool) int` counts the right answers for
+`koch.Progress.Accuracy` and `drill.CharStats.accuracy`.
+`content.Usable(base string, uses func(rune) bool) string` returns the
+characters of base that uses accepts, in base's order, for
+`drill.sourceOrder`, `Vocabulary.Order` and the test helper `usedOrder`.
+
+**D5. `drill` owns which modes offer which material.**
+`func Offers(k Kind) []Material` reads a table in `drill`. The menu
+builds its rows from it and keeps only each row's description, and a
+test fails when a row has none. `morse reset` reads `drill.Offers` and no
+longer imports `tui`. The material table gains `listenWaits`, true for
+callsigns, my calls, Q-codes and abbreviations, and
+`func (m Material) ListenWaits() bool`; `waitsForEnter` reads it in place
+of its own list.
+
+**D6. One package reads and writes the config files.** Package
+`internal/configfile` holds `Path(name string) (string, error)`, which
+returns `morse/<name>` under `os.UserConfigDir`;
+`Read(path string, v any) (found bool, err error)`; and
+`Write(path string, v any) error`, which writes indented JSON through a
+temporary file and a rename, as `store.writeJSON` does now. `store` and
+`update` call them. `store.checkVersion(path string, got, want int)`
+checks both files' versions and reports a version of 0 as
+`no version field`. Visible changes: a progress file with no version
+reports `no version field` in place of `format version 0, want 1`, and
+`update.json` is written indented and atomically.
+
+**D7. Resets and binding rules each have one home.**
+`func (f *File) Clear(c drill.Course)` clears c's course, or every course
+of c's kind when c has no material, and `func (c Course) Name() string`
+names it, as in `listen groups`. `morse reset` and the settings screen
+call both. `Settings.Validate` returns a
+`BindingError{Flag, Key string; Reserved bool}` for a binding it refuses,
+and the settings screen's `bindingConflict` validates the changed
+settings and words its sentence from that error. No text changes.
+
+**D8. The TUI repeats nothing go-humanize or a shared value does.**
+`english.Plural` replaces `plural` and the drill header's `noun + "s"`;
+both give the same text for every noun the materials use, which a test
+checks. `Config.sound()` returns a silent `Sounder` when `Sound` is nil,
+and the guards around playing go; the nil checks that decide what a
+screen offers stay. `releaseWatch` notes from a message whether the
+terminal sends key releases, for the app and the keytest model. The drill
+screen's `help` builds each phase's hints and adds `Esc pause` once.
+
+**D9. Every subcommand registers `-progress` one way and reports errors
+one way.** `addProgressFlag(fs *flag.FlagSet) func() (string, error)`
+registers `-progress` and resolves its default, for `train` and `reset`.
+A flag error prints once, as the flag package prints it. An argument
+error prints as `<prefix>: <error>` and then the usage, the order the
+flag package uses. The prefix is `morse:` for `train`, which a bare
+`morse` runs, and `morse <name>:` for every other subcommand, `keytest`
+included.
+
+**D10. The audio outputs share their byte math.** `output.go` holds
+`bytesPerSample` and `queued(bytes int64, rate int) time.Duration`, for
+the PulseAudio and oto outputs. The oto output's `Latency` wraps its
+error as `output: %w`, as every other error in the package reads.
+
+**D11. Exported API has a use outside its package.**
+`Session.Kind` and `update.Checker.Client` go. `Session.Material`,
+`WordList.All` and `Vocabulary.All` go and their tests read the fields.
+`Checker.Timeout` becomes the package variable `timeout`, commented
+`Tests replace it.` as the repository's other test hooks are. These
+become unexported, each only where the build confirms no other package
+uses it: keyer's `Iambic`, `TapPaddle` and `LearnRate`; koch's
+`PassPercent` and `ErrProgress`; content's `OwnShare`, `MinItems` and
+`MinWords`; update's `Interval`; drill's `Align`, `Source`,
+`Session.Done`, `Material.Order` and `Material.StartLevel`; audio's
+`ErrTone`; timing's `ErrSpeed`. Docs that name a renamed identifier name
+it as it reads after the change.
+
+**D12. A test-support package holds the setup that several test packages
 repeat.** Package `internal/testutil`, imported only by tests, holds:
 
 - `Rand(seed, stream uint64) *rand.Rand`, with the one `#nosec G404`
   note. Its doc says a test that records counts from the sequence keeps
-  its seed and stream, since a change of either changes the counts.
-  `seeded()` in the content and drill tests becomes `testutil.Rand(1, 2)`,
-  the two sources the TUI tests build inline call it, and `newRand` in
-  the keyer tests goes, its four callers passing their seeds and streams
-  to `testutil.Rand`.
-- `Fill(p *koch.Progress, n int)`, from the drill and TUI tests.
+  its seed and stream. `seeded()` becomes `testutil.Rand(1, 2)`, the TUI
+  tests' inline sources call it, and the keyer tests' `newRand` goes,
+  its callers passing their seeds and streams.
+- `T0`, the fixed time the drill, keyer and TUI tests share.
+- `Fill(p *koch.Progress, n int)`.
+- `Durations(t *testing.T, s timing.Speed) timing.Durations` and
+  `Timeline(t *testing.T, text string, s timing.Speed) []timing.Span`,
+  each failing the test on an error.
 
-`seen` in the drill tests and `answer` in the TUI tests both mark every
-unlocked character of a record answered, and they stay apart. The drill
-tests run inside package `drill`, which cannot import a package that
-imports `drill`, and exporting them from `drill` would put API only tests
-read in production code (consolidation D12).
+The koch and timing tests keep their own copies, since `testutil` imports
+both packages.
+
+**D13. GoReleaser's platform list feeds lint, and one macro installs the
+tools.** `LINT_GOOS` reads the `goos` list from `.goreleaser.yaml`, and
+`lint` fails when the list comes out empty. `define go-install-tool`
+installs a versioned tool into `bin/` through a temporary directory and
+a rename, for golangci-lint and go-licenses.
+
+## Open questions
+
+- **Q1. Key handling through `bubbles/key` and `bubbles/help`.** Each
+  screen matches key names in its own `switch` (29 matches across six
+  files) and writes its help line as a separate string, so the two can
+  disagree. `bubbles` is already a dependency; its `key.Binding` holds a
+  key and its help text together, and `help.Model` renders the enabled
+  bindings, with a separator and styles that can reproduce today's help
+  lines. Adopting it touches every screen's key handling.
+- **Q2. The straight key's dit is learned two ways.** A character drill
+  saves the decoder's running estimate, which moves a quarter of the way
+  toward each mark (`send.go:327`). An item drill saves `Follow`, which
+  moves a fifth of the way toward each item's dit (`send.go:273`). One
+  rule for both changes how fast the straight key adapts in one of the
+  two drills.
+- **Q3. Settings that name a material the mode does not offer.**
+  `Settings.Validate` accepts `"read": "groups"`, which the menu ignores.
+  With `drill.Offers` (D5), `Validate` can refuse it, which turns such a
+  settings file from ignored to an error.
 
 ## Measured
 
-- **M1. Name parsers.** `drill.ParseKind` (`course.go:12`) checks the
-  name with `slices.Contains` and lists `Kinds`; `drill.ParseMaterial`
-  (`material.go:88`) looks the name up in the material table and lists
-  its rows. Both write the list with `english.WordSeries`.
-  `keyer.ParseKind` (`keyer.go:56`) loops over `Kinds` and writes the
-  list with `strings.Join`. Callers: course names (`course.go:43, 49`),
-  rhythm keys in `Record.Validate` (`drill.go:90`), `Settings.Validate`
-  (`settings.go:134, 153`) and `morse reset` (`reset.go:106, 113`). Tests
-  pin the drill texts (`course_test.go:46`, `material_test.go:152`,
-  `settings_test.go:120`); none pins the keyer text, which a settings
-  file with an unknown keyer shows.
-- **M2. Text to timeline.** `parsePlay` encodes the text (`play.go:47`),
-  takes the durations from the settings' speed (`:56`) and builds the
-  timeline (`:63`). The `timeline` helpers of the audio tests
-  (`synth_test.go:53`, 7 calls) and the play tests (`play_test.go:63`, 3
-  calls) repeat the three steps and differ only in taking a WPM or a
-  `Speed`. The TUI builds its timelines from symbols, never from text.
+- **M1. Name parsers.** `drill.ParseKind` (`course.go:12`) and
+  `drill.ParseMaterial` (`material.go:88`) write their lists with
+  `english.WordSeries`; `keyer.ParseKind` (`keyer.go:56`) loops and joins
+  with `", "`. The `-keyer` usage (`cmd/morse/settings.go:39`) and
+  `resetUsage` (`reset.go:23`) write their lists by hand. Tests pin the
+  drill texts (`course_test.go:46`, `material_test.go:152`,
+  `settings_test.go:120`); none pins the keyer text.
+- **M2. Text to timeline.** `parsePlay` encodes, takes the durations and
+  builds the timeline (`play.go:47, 56, 63`). The `timeline` helpers of
+  the audio tests (`synth_test.go:53`) and play tests (`play_test.go:63`)
+  repeat the three steps. Eleven test sites call `Durations()` and then
+  `require.NoError`.
 - **M3. Test setup.** Five places build a seeded random source, three
-  ways: `seeded()` in `content/words_test.go:16` and
-  `drill/drill_test.go:19`, inline in `tui/tui_test.go:123` and
-  `tui/vocabulary_test.go:33`, and `newRand` in `keyer/gen_test.go:87`.
-  Each carries its own `#nosec G404` note. `fill` is the same in
-  `drill_test.go` and `tui_test.go`, with 16 calls between them.
-- **M4. Names shared without shared logic.** `draw`: `content` picks a
-  word, `tui` renders spans, and the keyer tests draw a number from a
-  range. `patterns`: the code tests label symbols, and the keyer tests
-  map text to patterns. `release` and `run` name unrelated jobs.
+  ways, each with its own `#nosec G404` note: `seeded()` in
+  `content/words_test.go:16` and `drill/drill_test.go:19`, inline in
+  `tui/tui_test.go:123` and `tui/vocabulary_test.go:33`, and `newRand`
+  in `keyer/gen_test.go:87`. `fill` is the same in `drill_test.go:38` and
+  `tui_test.go:203`. `t0` is the same date in the drill, keyer and TUI
+  tests.
+- **M4. Element length.** `Timeline` (`timing.go:100`), the keyer's
+  sender (`keyer.go:146`) and the send screen (`send.go:212`) each pick
+  `Dit` or `Dah`. The menu (`menu.go:242`) and the settings screen
+  (`settings.go:92`) each decide whether Farnsworth is on.
+- **M5. Symbols.** `[]rune(sym.Text)[0]` appears at `tui/drill.go:285`,
+  `drill/drill.go:332` and `drill/item.go:165, 183, 203`. `symbolText`
+  (`tui/items.go:214`) joins symbol text, and `sentPatterns`
+  (`tui/send.go:286`) lists patterns. `drill.KeyedText` (`item.go:178`)
+  and the keyer tests' `spell` (`gen_test.go:92`) both decode patterns.
+- **M6. Counts and orders.** `koch.Progress.Accuracy` (`progress.go:83`)
+  and `drill.CharStats.accuracy` (`drill.go:49`) both count the trues in
+  a window. `drill.sourceOrder` (`material.go:161`), `Vocabulary.Order`
+  (`vocabulary.go:73`) and the test helper `usedOrder`
+  (`vocabulary_test.go:17`) each keep the characters of a base order a
+  source uses.
+- **M7. Material facts outside the table.** Which modes offer which
+  material lives in `tui.menuItems`, and `morse reset` imports `tui` to
+  read it (`reset.go:117`). `waitsForEnter` (`tui/drill.go:642`) lists
+  four materials by hand.
+- **M8. Config files.** `store.DefaultPath` (`store.go:66`),
+  `DefaultSettingsPath` (`settings.go:202`) and `update.DefaultStatePath`
+  (`update.go:139`) each join a name under `os.UserConfigDir`. `Load`
+  (`store.go:75`) and `LoadSettings` (`settings.go:212`) each read, treat
+  a missing file as the defaults, decode and check the version, and they
+  word a missing version differently. `store.writeJSON` writes through a
+  temporary file and a rename; `update.save` (`update.go:127`) calls
+  `os.WriteFile`.
+- **M9. Resets and bindings.** `morse reset` (`reset.go:76`) and the
+  settings screen (`settings.go:400`) each choose between `Reset` and
+  `ResetCourse` and each name what they cleared. `Settings.Validate`
+  (`settings.go:137`) and `bindingConflict` (`tui/settings.go:322`) each
+  check reserved keys and a dit key equal to the dah key.
+- **M10. TUI repeats.** `plural` (`results.go:72`) and `noun + "s"`
+  (`tui/drill.go:479`) pluralize by hand. Seventeen checks of
+  `cfg.Sound` against nil, most guarding a call. The app
+  (`app.go:114`) and the keytest model (`keytest.go:35, 48`) each work
+  out whether the terminal sends key releases. Seven of the nine returns
+  of the drill screen's `help` end in `Esc pause`.
+- **M11. Subcommands.** `train` (`train.go:51, 64`) and `reset`
+  (`reset.go:40, 53`) register `-progress` with the same text and
+  default. `train` and `play` print a flag error twice, once from the
+  flag package and again after the usage; `reset` prints it once.
+  `reset` prints an argument error before the usage, `train` and `play`
+  after it. `keytest` prefixes its errors `morse:`.
+- **M12. Audio output.** `bytesPerSample` and the queued-bytes-to-time
+  conversion appear in `output_linux.go:69` and `output_oto.go:14, 51`.
+  `output_oto.go:49` returns an error without the `output:` prefix.
+- **M13. API.** `deadcode` finds no unreachable function. `Session.Kind`
+  has no caller, and nothing sets `Checker.Client`. Only tests call
+  `Session.Material`, `WordList.All` and `Vocabulary.All`, and only tests
+  set `Checker.Timeout`. The names D11 unexports have no use outside
+  their package; `ErrTone`, `ErrSpeed` and `ErrProgress` are checked
+  only by their own package's tests.
+- **M14. Build files.** `LINT_GOOS` (`Makefile:28`) repeats the `goos`
+  list of `.goreleaser.yaml:18`. golangci-lint installs into `bin/` and
+  then moves the binary (`Makefile:117`); go-licenses installs through a
+  temporary directory and a rename (`Makefile:149`).
+
+## Set aside
+
+These repeat a name or a shape, and each stays as it is:
+
+- `draw`, `patterns`, `release` and `run` name unrelated jobs in the
+  packages that define them.
+- `code.index` and `code.reverse` build the two directions of one table.
+- The drill tests' `seen` and the TUI tests' `answer` and `seenCourses`
+  build `drill` records. The drill tests run inside package `drill`,
+  which cannot import a package that imports `drill`, and exporting them
+  from `drill` would put API only tests read in production code.
+- `const ms = time.Millisecond` in three test packages names a unit.
+- Table-driven tests whose loops share a shape check different rules.
+- `store` and `audio` both check the volume and tone ranges: `audio`
+  guards its own API, and `store` names the setting for the learner.
+- `store`'s validation messages carry no package prefix: the settings
+  screen shows them to the learner as they are.
+- `NewSession` and `NewCallsSession` take different arguments: my calls
+  draws from the learner's settings and fails on an empty list, which no
+  other material does.
+- `koch.Window`, `store.Version`, `store.SettingsVersion`,
+  `drill.MaxTyped` and `drill.NewRecord` are read outside their package
+  only by tests, which build valid values with them.
+- `MaxCallsign` and `MaxTyped` hold different rules.
+- `Session.decode` and `code.Decode` differ: the course order picks the
+  prosigns.
+- The decoder's 2-dit cut and `Read`'s cut at the square root of the dah
+  ratio belong to different readers.
+- `checkout` and `setup-go` repeat in two workflows: a composite action
+  cannot hold `checkout`.
+- `make install` builds outside GoReleaser, which builds only releases
+  and snapshots.
+- `carry`'s field list has a test that guards it.
+- `morse reset`'s `listen:characters` and `Course.Key` are different
+  syntaxes.
+- The two `Kind.Label` methods belong to different types with different
+  rules.
+- The Bubble Tea key names such as `"esc"` stay strings unless Q1 moves
+  them into bindings.
 
 ## Part 1: The scan
 
-Two readers, one of them given none of M1 to M3, read the whole tree
-(production code, tests, build files and docs) for logic that two
-packages write separately and for one job done more than one way. Each
-reports every case with its files and lines. Each finding becomes a part
-of this plan with its measurement and decision, or goes into M4 with the
-reason it stays.
+Done. One reader, given none of these findings, read the whole tree. A
+second pass ran `dupl` and `goconst` through golangci-lint, `deadcode`
+from golang.org/x/tools (which reports a function planted for the check),
+a list of exported names with no outside use, and searches for repeated
+formatting and error wording. Every finding above was checked against the
+code before it went into this plan.
 
-## Part 2: One name parser
+## Part 2: Names from a list
 
-- `internal/enum/enum.go`, new: `Parse` as D1 gives it.
-- `internal/enum/enum_test.go`: `TestParse` checks a match, an unknown
-  name and the error text, for a list of one, two and three choices.
+- `internal/enum/enum.go`, new: `Parse` and `Series` as D1 gives them.
+- `enum_test.go`: `TestParse` checks a match, an unknown name and the
+  error text for lists of one, two and three; `TestSeries` checks the
+  lists.
 - `drill.ParseKind`, `drill.ParseMaterial` and `keyer.ParseKind` call
-  `enum.Parse` and wrap its error with their prefix.
-- `keyer_test.go`: `TestParseKind` pins the new keyer text.
-- The drill and settings tests keep their texts unchanged.
+  `Parse`. `keyer_test.go`: `TestParseKind` pins the new keyer text.
+- `cmd/morse/settings.go`: the `-keyer` usage lists `keyer.Kinds`.
+- `cmd/morse/reset.go`: `resetUsage` lists the modes from `drill.Kinds`;
+  `TestResetUsage` checks the list.
 
-## Part 3: Text to timeline
+## Part 3: Symbols and patterns
 
-- `internal/timing/timing.go`: `TextTimeline` as D2 gives it.
-- `timing_test.go`: `TestTextTimeline` checks text with no Morse, a bad
-  speed, and spans equal to `Timeline` of the encoded words.
-- `cmd/morse/play.go`: `parsePlay` loads the settings, then calls
-  `TextTimeline`.
-- `synth_test.go` and `play_test.go`: `timeline` calls `TextTimeline`.
+- `internal/code/code.go`: `Symbol.Rune`, `Word.Text`, `Word.Patterns`,
+  `Spell` and `Unreadable` as D2 gives them, with tests.
+- `drill` and `tui` call them; `KeyedText`, `drill.Unreadable`,
+  `symbolText` and `sentPatterns` go. The keyer tests' `spell` returns
+  `string(code.Spell(patterns))`.
 
-## Part 4: Test support
+## Part 4: Timing
 
-- `internal/testutil/testutil.go`, new: `Rand` and `Fill` as D3 gives
-  them.
-- The content, drill, keyer and TUI tests call them; `seeded`, `fill`
-  and `newRand` go.
+- `internal/timing/timing.go`: `Durations.Mark`, `Speed.Farnsworth` and
+  `TextTimeline` as D3 gives them. `TestMark`, `TestFarnsworth` and
+  `TestTextTimeline` (text with no Morse, a bad speed, and spans equal to
+  `Timeline` of the encoded words).
+- `Timeline`, the keyer's sender, the send screen, the menu, the
+  settings screen and `parsePlay` call them.
+
+## Part 5: Counts and orders
+
+- `internal/running`: `Count`, with `TestCount`.
+- `internal/content`: `Usable`, with `TestUsable`.
+- `Progress.Accuracy`, `CharStats.accuracy`, `sourceOrder`,
+  `Vocabulary.Order` and `usedOrder` call them.
+
+## Part 6: Material facts
+
+- `internal/drill`: `Offers` and `Material.ListenWaits` as D5 gives them.
+  `TestOffers` pins each mode's materials in menu order.
+- `internal/tui/menu.go`: the rows come from `drill.Offers`, with a
+  description per mode and material; `TestEveryMenuRowHasADescription`.
+  `tui.Materials` goes.
+- `waitsForEnter` reads `ListenWaits`. `morse reset` reads `drill.Offers`,
+  and `resetUsage` names the materials of Read and Flash from it;
+  `TestResetUsage` checks them.
+
+## Part 7: Config files
+
+- `internal/configfile/configfile.go`, new: `Path`, `Read` and `Write` as
+  D6 gives them, with `TestPath`, `TestReadMissing`, `TestReadBadJSON`,
+  `TestWriteRoundTrip` and `TestWriteLeavesNoTemporaryFile`.
+- `store`: `DefaultPath`, `DefaultSettingsPath`, `Load`, `LoadSettings`,
+  `Save` and `SaveSettings` call them; `writeJSON` goes;
+  `checkVersion` as D6 gives it. The missing-version case of
+  `TestLoadRejectsANewerOrMissingFormat` expects `no version field`.
+- `update`: `DefaultStatePath`, `load` and `save` call them.
+
+## Part 8: Resets and bindings
+
+- `store.File.Clear` and `drill.Course.Name` as D7 gives them, with
+  `TestClear` and `TestCourseName`.
+- `morse reset` and the settings screen's reset call them.
+- `store.BindingError` as D7 gives it; `bindingConflict` reads it with
+  `errors.As`. `TestSettingsRebind` keeps its texts.
+
+## Part 9: TUI repeats
+
+- `english.Plural` replaces `plural` and `noun + "s"`;
+  `TestPluralsMatchEveryNoun` checks each material's noun.
+- `Config.sound` and the silent `Sounder`; the play guards go.
+  `TestSilentSoundPlaysNothing`, and the screens' no-sound tests stay.
+- `releaseWatch` for the app and the keytest model.
+- `help` adds `Esc pause` once; `TestHelpLines` pins each phase's line.
+
+## Part 10: Subcommands
+
+- `cmd/morse/settings.go`: `addProgressFlag` as D9 gives it.
+- `train`, `play`, `reset` and `keytest` report errors as D9 gives it.
+  The subcommand tests pin one flag error, one argument error and their
+  order for each subcommand.
+
+## Part 11: Audio output
+
+- `internal/audio/output/output.go`: `bytesPerSample` and `queued`, with
+  `TestQueued`. Both outputs call them; the oto `Latency` wraps its
+  error.
+
+## Part 12: API
+
+- D11's removals and renames, one package at a time, with `make ci`
+  after each. A name stays exported if the build shows a use outside its
+  package, and M13 records it.
+
+## Part 13: Test support
+
+- `internal/testutil/testutil.go`, new: D12's helpers.
+- The content, drill, keyer, TUI, audio and cmd/morse tests call them;
+  `seeded`, `fill`, `newRand`, `t0` and the `timeline` helpers go.
 - Check: the counts `TestRhythmLearnsEachRhythm` and
   `TestLoneCharactersReadNoWorseThanTheStandardGap` log match M5 of
   `dah-ratio.md`.
 
+## Part 14: Build files
+
+- `Makefile`: `LINT_GOOS` and `go-install-tool` as D13 gives them.
+- Check: `make lint` names the three platforms, and with `bin/` removed
+  `make ci` installs both tools.
+
 ## Check by hand
 
-On copies of the settings and progress files:
+On copies of the settings and progress files, after the part named:
 
-- Part 2: a settings file with `"keyer": "bug"` fails with a list of the
-  keyer kinds ending in `or`.
-- Part 3: `morse play CQ` sounds as before, and `morse play "~"` fails
-  as before.
+- 2: a settings file with `"keyer": "bug"` fails with the keyer kinds
+  ending in `or`; `morse reset -h` lists the modes.
+- 3: a Send words session on the straight key reads and scores as before.
+- 4: `morse play CQ` sounds as before; the menu and settings screen show
+  Farnsworth as before.
+- 6: the menu shows the same rows; a Listen callsigns session waits for
+  Enter after each answer; `morse reset -h` names the materials of Read
+  and Flash.
+- 7: train starts with no settings file and with one; a progress file
+  with no version fails with `no version field`.
+- 8: a reset from the settings screen and from `morse reset` clears and
+  names the same courses; rebinding the dit key to the dah key refuses
+  with the same sentence.
+- 9: the results screen reads as before; with no sound device, the
+  screens offer what they offered before.
+- 10: a bad flag prints its error once, and a bad argument prints the
+  error and then the usage, for each subcommand.
+- 11: `morse play CQ` sounds as before.
 
 ## Do not
 
 - Change what the drills ask, score or save, or the settings and
   progress file formats.
-- Change an error text beyond the keyer's list (D1), or an error order
-  beyond `parsePlay`'s (D2).
+- Change an error or help text beyond D1, D3, D6 and D9.
 - Change the seed or stream a test uses.
-- Export from production code what only tests read.
-- Leave a finding out of this plan without its reason in M4.
+- Build a part that Q1, Q2 or Q3 touches before it has an answer.
+- Leave a finding out of this plan without its reason under Set aside.
