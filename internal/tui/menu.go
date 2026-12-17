@@ -8,6 +8,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
+	"github.com/dustin/go-humanize/english"
 	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
@@ -237,7 +238,7 @@ func (m *menu) view() string {
 	if s.Speed().Farnsworth() {
 		speed += fmt.Sprintf(", Farnsworth %g WPM", s.FWPM)
 	}
-	rows = append(rows, dimStyle.Render(fmt.Sprintf("%s   %s per session", speed, plural(s.Session, "answer"))))
+	rows = append(rows, dimStyle.Render(fmt.Sprintf("%s   %s per session", speed, english.Plural(s.Session, "answer", ""))))
 	if m.cfg.Sound == nil {
 		rows = append(rows, badStyle.Render(fmt.Sprintf("No audio: %v", m.cfg.SoundError)))
 	}

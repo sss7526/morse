@@ -28,11 +28,11 @@ func NewKeytest(now func() time.Time) *Keytest {
 func (k *Keytest) Init() tea.Cmd { return nil }
 
 func (k *Keytest) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	k.releases = noteReleases(k.releases, msg)
 	switch msg := msg.(type) {
 	case tea.KeyboardEnhancementsMsg:
 		k.answered = true
 		k.flags = msg.Flags
-		k.releases = k.releases || msg.SupportsEventTypes()
 	case tea.KeyPressMsg:
 		if msg.String() == "ctrl+c" {
 			return k, tea.Quit
@@ -45,7 +45,6 @@ func (k *Keytest) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		return k, tea.Println(k.line(event, msg.String(), ""))
 	case tea.KeyReleaseMsg:
-		k.releases = true
 		held := ""
 		if at, ok := k.pressed[msg.String()]; ok {
 			held = fmt.Sprintf("  held %d ms", k.now().Sub(at).Milliseconds())

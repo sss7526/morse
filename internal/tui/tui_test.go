@@ -14,6 +14,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
+	"github.com/dustin/go-humanize/english"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -648,6 +649,44 @@ func TestCtrlCQuitsFromDrill(t *testing.T) {
 
 	require.NotNil(t, cmd)
 	assert.Equal(t, tea.Quit(), cmd())
+}
+
+func TestNoteReleases(t *testing.T) {
+	press, release := tea.KeyPressMsg{Code: 'a', Text: "a"}, tea.KeyReleaseMsg{Code: 'a', Text: "a"}
+	assert.False(t, noteReleases(false, press))
+	assert.True(t, noteReleases(false, release))
+	assert.True(t, noteReleases(true, press), "a release seen once stays seen")
+	assert.True(t, noteReleases(false, tea.KeyboardEnhancementsMsg{Flags: 3}), "flags 3 report event types")
+	assert.False(t, noteReleases(false, tea.KeyboardEnhancementsMsg{Flags: 1}))
+	assert.True(t, noteReleases(true, tea.KeyboardEnhancementsMsg{Flags: 1}), "a reply without event types keeps a release seen before it")
+}
+
+func TestSilentSoundPlaysNothing(t *testing.T) {
+	cfg := &Config{}
+	s := cfg.sound()
+	assert.Equal(t, silent{}, s)
+	assert.Nil(t, s.Play([]timing.Span{{Down: true, Duration: time.Second}}, 0), "after reads nil as a sound already over")
+	require.NoError(t, s.SetTone(600, 0.5))
+	s.Stop()
+	s.SetKey(true)
+	s.SetKeyer(nil)
+
+	f := &fakeSound{}
+	cfg.Sound = f
+	assert.Same(t, f, cfg.sound())
+}
+
+func TestPluralsMatchEveryNoun(t *testing.T) {
+	nouns := []string{"answer", "group", "contact"}
+	for _, m := range drill.Offers(drill.Listen) {
+		if n := m.Noun(); n != "" {
+			nouns = append(nouns, n)
+		}
+	}
+	for _, n := range nouns {
+		assert.Equal(t, "2 "+n+"s", english.Plural(2, n, ""), n)
+		assert.Equal(t, "1 "+n, english.Plural(1, n, ""), n)
+	}
 }
 
 func TestEveryMenuRowHasADescription(t *testing.T) {

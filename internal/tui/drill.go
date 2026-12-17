@@ -10,6 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
+	"github.com/dustin/go-humanize/english"
 	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/koch"
@@ -203,9 +204,7 @@ func (d *drillScreen) key(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 		case msg.String() == "esc":
 			return d.pause(), nil
 		case msg.String() == "enter" && d.waitsForEnter() && d.cfg.Now().Sub(d.shown) >= enterGuard:
-			if d.cfg.Sound != nil {
-				d.cfg.Sound.Stop()
-			}
+			d.cfg.sound().Stop()
 			return d.next()
 		}
 		return d, nil
@@ -332,8 +331,8 @@ func (d *drillScreen) presentPrompt() tea.Cmd {
 	length := timing.Total(d.spans)
 	switch d.kind {
 	case drill.Listen:
-		d.cfg.Sound.Stop()
-		d.sounding = d.cfg.Sound.Play(d.spans, 0)
+		d.cfg.sound().Stop()
+		d.sounding = d.cfg.sound().Play(d.spans, 0)
 		d.session.Expect(now.Add(length + d.cfg.Latency))
 		return after(d.sounding, d.cfg.Latency, endedMsg{d.token})
 	case drill.Flash:
@@ -360,20 +359,20 @@ func (d *drillScreen) flash() tea.Cmd {
 
 func (d *drillScreen) intro() tea.Cmd {
 	d.token++
-	if d.kind == drill.Send && d.cfg.Sound != nil {
-		d.cfg.Sound.Play(d.spans, 0)
+	if d.kind == drill.Send {
+		d.cfg.sound().Play(d.spans, 0)
 	}
 	if d.kind != drill.Listen {
 		return tick(introHold, nextMsg{d.token})
 	}
-	d.cfg.Sound.Stop()
+	d.cfg.sound().Stop()
 	var done <-chan struct{}
 	for i := range introRepeats {
 		gap := time.Duration(0)
 		if i > 0 {
 			gap = compareGap
 		}
-		done = d.cfg.Sound.Play(d.spans, gap)
+		done = d.cfg.sound().Play(d.spans, gap)
 	}
 	return after(done, d.cfg.Latency+d.cfg.Settings.Pause(), nextMsg{d.token})
 }
@@ -410,23 +409,21 @@ func (d *drillScreen) compare(res drill.Result) <-chan struct{} {
 	case d.kind == drill.Listen && res.Correct:
 		return d.sounding
 	case d.kind == drill.Listen:
-		replay := d.cfg.Sound.Play(d.spans, compareGap)
+		replay := d.cfg.sound().Play(d.spans, compareGap)
 		if res.Answer.Pattern == "" {
 			return replay
 		}
 		answer := timing.Timeline([]code.Word{{res.Answer}}, d.durations)
-		return d.cfg.Sound.Play(answer, compareGap)
-	case d.kind == drill.Send && !res.Correct && d.cfg.Sound != nil:
-		return d.cfg.Sound.Play(d.spans, compareGap)
+		return d.cfg.sound().Play(answer, compareGap)
+	case d.kind == drill.Send && !res.Correct:
+		return d.cfg.sound().Play(d.spans, compareGap)
 	}
 	return nil
 }
 
 func (d *drillScreen) pause() screen {
 	d.token++
-	if d.cfg.Sound != nil {
-		d.cfg.Sound.Stop()
-	}
+	d.cfg.sound().Stop()
 	d.paused = d.phase
 	d.phase = phasePaused
 	d.lit = false
@@ -454,9 +451,7 @@ func (d *drillScreen) resume() (screen, tea.Cmd) {
 
 func (d *drillScreen) finish() (screen, tea.Cmd) {
 	d.token++
-	if d.cfg.Sound != nil {
-		d.cfg.Sound.Stop()
-	}
+	d.cfg.sound().Stop()
 	if d.keys != nil {
 		d.closeKeys()
 	}
@@ -476,7 +471,7 @@ func (d *drillScreen) view() string {
 	name := title(d.kind, d.material)
 	counted := "answers"
 	if noun := d.material.Noun(); noun != "" {
-		counted = noun + "s"
+		counted = english.PluralWord(2, noun, "")
 	}
 	level := fmt.Sprintf("level %2d of %d   ", course.Level, len([]rune(course.Order)))
 	if d.material == drill.MyCalls {

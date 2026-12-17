@@ -160,9 +160,7 @@ func (d *drillScreen) keyDown(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 	} else if c, ok := ks.decoder.Down(now); ok {
 		return d.keyed(c)
 	}
-	if d.cfg.Sound != nil {
-		d.cfg.Sound.SetKey(true)
-	}
+	d.cfg.sound().SetKey(true)
 	return d, nil
 }
 
@@ -185,9 +183,7 @@ func (d *drillScreen) keyUp(msg tea.KeyReleaseMsg) (screen, tea.Cmd) {
 		}
 		return d, nil
 	}
-	if d.cfg.Sound != nil {
-		d.cfg.Sound.SetKey(false)
-	}
+	d.cfg.sound().SetKey(false)
 	if d.phase != phasePrompt {
 		return d, nil
 	}
@@ -274,9 +270,7 @@ func (d *drillScreen) submitKeyed(k keyer.Keyed) (screen, tea.Cmd) {
 	if ks.paddle != nil {
 		ks.paddle.Reset()
 	}
-	if d.cfg.Sound != nil {
-		d.cfg.Sound.SetKey(false)
-	}
+	d.cfg.sound().SetKey(false)
 	return d, d.showItem(g)
 }
 
@@ -331,18 +325,14 @@ func (d *drillScreen) resetKeys() {
 	if ks.paddle != nil {
 		ks.paddle.Reset()
 	}
-	if d.cfg.Sound != nil {
-		d.cfg.Sound.SetKey(false)
-	}
+	d.cfg.sound().SetKey(false)
 }
 
 func (d *drillScreen) closeKeys() {
 	ks := d.keys
-	if d.cfg.Sound != nil {
-		d.cfg.Sound.SetKey(false)
-		if ks.paddle != nil {
-			d.cfg.Sound.SetKeyer(nil)
-		}
+	d.cfg.sound().SetKey(false)
+	if ks.paddle != nil {
+		d.cfg.sound().SetKeyer(nil)
 	}
 	if ks.paddle != nil {
 		ks.paddle.Close()

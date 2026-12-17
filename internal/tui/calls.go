@@ -11,6 +11,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
+	"github.com/dustin/go-humanize/english"
 	"github.com/sss7526/morse/internal/content"
 	"github.com/sss7526/morse/internal/koch"
 	"github.com/sss7526/morse/internal/store"
@@ -141,9 +142,9 @@ func callsSummary(list content.CallList) string {
 	case n == 0:
 		return own
 	case own == "":
-		return plural(n, "contact")
+		return english.Plural(n, "contact", "")
 	}
-	return own + " and " + plural(n, "contact")
+	return own + " and " + english.Plural(n, "contact", "")
 }
 
 // callsLine summarizes the learner's callsigns and the My calls course's

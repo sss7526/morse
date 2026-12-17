@@ -296,12 +296,12 @@ func (c *Config) change(edit func(*store.Settings)) (notice string, applied bool
 			notice = "settings not saved: " + err.Error()
 		}
 	}
-	if c.Sound != nil && (after.Tone != before.Tone || after.Volume != before.Volume) {
-		if err := c.Sound.SetTone(after.Tone, after.Volume); err != nil {
+	if after.Tone != before.Tone || after.Volume != before.Volume {
+		if err := c.sound().SetTone(after.Tone, after.Volume); err != nil {
 			return err.Error(), true
 		}
-		c.Sound.Stop()
-		c.Sound.Play(toneSample, 0)
+		c.sound().Stop()
+		c.sound().Play(toneSample, 0)
 	}
 	return notice, true
 }

@@ -8,6 +8,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
+	"github.com/dustin/go-humanize/english"
 	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/drill"
 )
@@ -44,13 +45,13 @@ func (r *results) view() string {
 	rows := []string{
 		titleStyle.Render(title(s.Kind, r.material) + " session"),
 		"",
-		fmt.Sprintf("%s, %d correct (%s)", plural(s.Answers, "answer"), s.Correct, drill.Percent(s.Correct, s.Answers)),
+		fmt.Sprintf("%s, %d correct (%s)", english.Plural(s.Answers, "answer", ""), s.Correct, drill.Percent(s.Correct, s.Answers)),
 	}
 	switch {
 	case r.material.Whole():
-		rows[2] = fmt.Sprintf("%s, %d %s right (%s)", plural(s.Answers, r.material.Noun()), s.Correct, answered(s.Kind), drill.Percent(s.Correct, s.Answers))
+		rows[2] = fmt.Sprintf("%s, %d %s right (%s)", english.Plural(s.Answers, r.material.Noun(), ""), s.Correct, answered(s.Kind), drill.Percent(s.Correct, s.Answers))
 	case s.Items > 0:
-		rows = append(rows, fmt.Sprintf("%s, %d %s without an error", plural(s.Items, "group"), s.FullItems, answered(s.Kind)))
+		rows = append(rows, fmt.Sprintf("%s, %d %s without an error", english.Plural(s.Items, "group", ""), s.FullItems, answered(s.Kind)))
 	case s.Correct > 0:
 		rows = append(rows, fmt.Sprintf("mean response %.2f s %s", s.MeanResponse.Seconds(), responseFrom(s.Kind)))
 	}
@@ -67,13 +68,6 @@ func (r *results) view() string {
 	}
 	rows = append(rows, "", dimStyle.Render("Enter menu   Q quit"))
 	return lipgloss.JoinVertical(lipgloss.Left, rows...)
-}
-
-func plural(n int, noun string) string {
-	if n == 1 {
-		return "1 " + noun
-	}
-	return fmt.Sprintf("%d %ss", n, noun)
 }
 
 // responseFrom says where a drill's response time starts.

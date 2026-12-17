@@ -24,6 +24,16 @@ type Sounder interface {
 	SetTone(frequency, volume float64) error
 }
 
+// silent stands in for the output when none opened. Its Play returns nil,
+// which after reads as a sound already over.
+type silent struct{}
+
+func (silent) Play([]timing.Span, time.Duration) <-chan struct{} { return nil }
+func (silent) Stop()                                             {}
+func (silent) SetKey(bool)                                       {}
+func (silent) SetKeyer(audio.Keyer)                              {}
+func (silent) SetTone(float64, float64) error                    { return nil }
+
 // Config holds what the screens share.
 type Config struct {
 	// Sound is nil when no audio output opened; SoundError says why.
@@ -54,6 +64,28 @@ type Config struct {
 	NewerRelease func() string
 	// NewerVersion is the version NewerRelease returned.
 	NewerVersion string
+}
+
+// noteReleases returns true once msg or an earlier message, its result in
+// seen, shows that the terminal sends key release events: a release itself,
+// or a reply to the keyboard enhancement request that reports them.
+func noteReleases(seen bool, msg tea.Msg) bool {
+	switch msg := msg.(type) {
+	case tea.KeyboardEnhancementsMsg:
+		return seen || msg.SupportsEventTypes()
+	case tea.KeyReleaseMsg:
+		return true
+	}
+	return seen
+}
+
+// sound returns the output, or one that plays nothing when none opened.
+// What a screen offers still depends on whether Sound is nil.
+func (c *Config) sound() Sounder {
+	if c.Sound == nil {
+		return silent{}
+	}
+	return c.Sound
 }
 
 // keyer returns the keyer the send drill uses: the chosen one, or the tap
@@ -103,6 +135,7 @@ func (a App) checkRelease() tea.Cmd {
 }
 
 func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	a.cfg.Releases = noteReleases(a.cfg.Releases, msg)
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		a.width, a.height = msg.Width, msg.Height
@@ -110,15 +143,9 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case releaseMsg:
 		a.cfg.NewerVersion = string(msg)
 		return a, nil
-	case tea.KeyboardEnhancementsMsg:
-		a.cfg.Releases = a.cfg.Releases || msg.SupportsEventTypes()
-	case tea.KeyReleaseMsg:
-		a.cfg.Releases = true
 	case tea.KeyPressMsg:
 		if msg.String() == "ctrl+c" {
-			if a.cfg.Sound != nil {
-				a.cfg.Sound.Stop()
-			}
+			a.cfg.sound().Stop()
 			return a, tea.Quit
 		}
 	}
