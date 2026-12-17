@@ -74,6 +74,7 @@ func TestMaterialShape(t *testing.T) {
 		assert.Equal(t, want.noun, m.Noun(), m)
 		assert.Equal(t, want.label, m.Label(), m)
 	}
+	assert.Equal(t, "bogus", Material("bogus").Label(), "a material the program lacks")
 }
 
 func TestNewCourseRecord(t *testing.T) {
@@ -152,6 +153,25 @@ func TestParseMaterial(t *testing.T) {
 	_, err := ParseMaterial("phrases")
 
 	assert.EqualError(t, err, `drill: unknown material "phrases", want characters, groups, prosigns, words, callsigns, mycalls, qcodes or abbreviations`)
+}
+
+func TestMaterialTableNamesEachMaterialOnce(t *testing.T) {
+	want := []Material{Characters, Groups, Prosigns, Words, Callsigns, MyCalls, QCodes, Abbreviations}
+	got := make([]Material, len(materials))
+	for i, r := range materials {
+		got[i] = r.material
+		m, err := ParseMaterial(string(r.material))
+		require.NoError(t, err, r.material)
+		assert.Equal(t, r.material, m)
+	}
+	assert.Equal(t, want, got)
+}
+
+func TestEither(t *testing.T) {
+	assert.Empty(t, either(nil))
+	assert.Equal(t, "a", either([]string{"a"}))
+	assert.Equal(t, "a or b", either([]string{"a", "b"}))
+	assert.Equal(t, "a, b or c", either([]string{"a", "b", "c"}))
 }
 
 func TestMaxCallsignFitsTheAnswer(t *testing.T) {

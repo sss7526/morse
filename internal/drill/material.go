@@ -54,24 +54,61 @@ type Source interface {
 	Draw(chars []rune, favor rune, rng *rand.Rand) string
 }
 
-// ParseMaterial returns the material named name.
-func ParseMaterial(name string) (Material, error) {
-	switch m := Material(name); m {
-	case Characters, Groups, Prosigns, Words, Callsigns, MyCalls, QCodes, Abbreviations:
-		return m, nil
-	}
-	return "", fmt.Errorf("drill: unknown material %q, want characters, groups, prosigns, words, callsigns, mycalls, qcodes or abbreviations", name)
+type materialInfo struct {
+	material Material
+	label    string
+	noun     string
+	source   Source
 }
 
-// Label returns the material's display name.
-func (m Material) Label() string {
-	switch m {
-	case MyCalls:
-		return "My calls"
-	case QCodes:
-		return "Q-codes"
+// materials lists the materials in the order ParseMaterial's error names
+// them.
+var materials = []materialInfo{
+	{Characters, "Characters", "", nil},
+	{Groups, "Groups", "", nil},
+	{Prosigns, "Prosigns", "", nil},
+	{Words, "Words", "word", content.Words},
+	{Callsigns, "Callsigns", "callsign", content.Callsigns},
+	{MyCalls, "My calls", "callsign", nil},
+	{QCodes, "Q-codes", "Q-code", content.QCodes},
+	{Abbreviations, "Abbreviations", "abbreviation", content.Abbreviations},
+}
+
+func (m Material) info() (materialInfo, bool) {
+	i := slices.IndexFunc(materials, func(r materialInfo) bool { return r.material == m })
+	if i < 0 {
+		return materialInfo{}, false
 	}
-	return strings.ToUpper(string(m[:1])) + string(m[1:])
+	return materials[i], true
+}
+
+// ParseMaterial returns the material named name.
+func ParseMaterial(name string) (Material, error) {
+	if info, ok := Material(name).info(); ok {
+		return info.material, nil
+	}
+	names := make([]string, len(materials))
+	for i, r := range materials {
+		names[i] = string(r.material)
+	}
+	return "", fmt.Errorf("drill: unknown material %q, want %s", name, either(names))
+}
+
+// either joins names as a choice: "a, b or c".
+func either(names []string) string {
+	if len(names) < 2 {
+		return strings.Join(names, "")
+	}
+	return strings.Join(names[:len(names)-1], ", ") + " or " + names[len(names)-1]
+}
+
+// Label returns the material's display name, or m itself for a material the
+// program lacks.
+func (m Material) Label() string {
+	if info, ok := m.info(); ok {
+		return info.label
+	}
+	return string(m)
 }
 
 // Name returns the material's name inside a sentence: its label in lower
@@ -93,17 +130,8 @@ func (m Material) Whole() bool { return m == MyCalls || m.source() != nil }
 // Noun names one item of a whole material, such as "word". It returns "" for
 // Characters, Groups and Prosigns.
 func (m Material) Noun() string {
-	switch m {
-	case Words:
-		return "word"
-	case Callsigns, MyCalls:
-		return "callsign"
-	case QCodes:
-		return "Q-code"
-	case Abbreviations:
-		return "abbreviation"
-	}
-	return ""
+	info, _ := m.info()
+	return info.noun
 }
 
 // Meaning returns what item stands for in a material whose items have
@@ -173,17 +201,8 @@ func (m Material) Opens(base string) int {
 }
 
 func (m Material) source() Source {
-	switch m {
-	case Words:
-		return content.Words
-	case Callsigns:
-		return content.Callsigns
-	case QCodes:
-		return content.QCodes
-	case Abbreviations:
-		return content.Abbreviations
-	}
-	return nil
+	info, _ := m.info()
+	return info.source
 }
 
 // NewCourseRecord starts a record for course c over the base order: its
