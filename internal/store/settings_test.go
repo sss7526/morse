@@ -48,8 +48,7 @@ func TestSettingsRoundTrip(t *testing.T) {
 }
 
 func TestLoadSettingsFillsMissingFields(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "settings.json")
-	require.NoError(t, os.WriteFile(path, []byte(`{"version": 1, "wpm": 25}`), 0o600))
+	path := writeFile(t, `{"version": 1, "wpm": 25}`)
 
 	s, err := LoadSettings(path)
 
@@ -70,8 +69,7 @@ func TestMaterialsFor(t *testing.T) {
 }
 
 func TestLoadSettingsReadsMaterials(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "settings.json")
-	require.NoError(t, os.WriteFile(path, []byte(`{"version": 1, "materials": {"listen": "groups"}}`), 0o600))
+	path := writeFile(t, `{"version": 1, "materials": {"listen": "groups"}}`)
 
 	s, err := LoadSettings(path)
 
@@ -89,8 +87,7 @@ func TestLoadSettingsRejectsBadFiles(t *testing.T) {
 		"bad contact":   `{"version": 1, "contacts": ["k2abc"]}`,
 	} {
 		t.Run(name, func(t *testing.T) {
-			path := filepath.Join(t.TempDir(), "settings.json")
-			require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
+			path := writeFile(t, content)
 			_, err := LoadSettings(path)
 			require.Error(t, err)
 			assert.Contains(t, err.Error(), path)

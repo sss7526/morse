@@ -1,7 +1,6 @@
 package tui
 
 import (
-	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -126,7 +125,7 @@ func TestSendWordsMissWaitsForEnter(t *testing.T) {
 
 func TestItemPanelKeepsItsSize(t *testing.T) {
 	progress := seenCourses(8, sendCharacters, sendWords)
-	progress.Modes["send:words"].Course.Recent = slices.Repeat([]bool{true}, koch.Window-1)
+	fill(&progress.Modes["send:words"].Course, koch.Window-1)
 	h := newHarness(t, progress)
 	d := h.start(sendWords)
 	h.keyItem("EEEE", 60*ms, 3)

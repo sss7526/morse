@@ -135,9 +135,7 @@ func TestWordsSessionRunsToResults(t *testing.T) {
 
 func TestWordsUnlockShowsAndIntroducesTheLetter(t *testing.T) {
 	progress := seenWords()
-	for range koch.Window - 1 {
-		progress.Modes["listen:words"].Course.Record(true)
-	}
+	fill(&progress.Modes["listen:words"].Course, koch.Window-1)
 	h := newHarness(t, progress)
 	d := h.start(listenWords)
 	h.typeText(sentText(d))

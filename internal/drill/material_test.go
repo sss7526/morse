@@ -119,11 +119,8 @@ func TestMaterialMeaning(t *testing.T) {
 
 func TestVocabularySessionDrawsItsItems(t *testing.T) {
 	for _, m := range []Material{QCodes, Abbreviations} {
-		record := NewCourseRecord(Course{Kind: Listen, Material: m}, koch.LCWO)
-		for _, r := range record.Course.Characters() {
-			record.Stats[string(r)] = &CharStats{Results: []bool{true}}
-		}
-		s := NewSession(Course{Kind: Listen, Material: m}, record, 20, seeded())
+		c := Course{Kind: Listen, Material: m}
+		s := NewSession(c, seen(c, m.StartLevel(koch.LCWO)), 20, seeded())
 		for range 20 {
 			p, ok := s.NextItem()
 			require.True(t, ok, m)

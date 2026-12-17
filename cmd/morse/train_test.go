@@ -24,12 +24,10 @@ import (
 func fakeProgram(t *testing.T) **tui.Config {
 	t.Helper()
 	var got *tui.Config
-	previous := runProgram
-	t.Cleanup(func() { runProgram = previous })
-	runProgram = func(cfg *tui.Config) error {
+	swap(t, &runProgram, func(cfg *tui.Config) error {
 		got = cfg
 		return nil
-	}
+	})
 	return &got
 }
 
@@ -107,10 +105,8 @@ func TestParseTrainErrors(t *testing.T) {
 }
 
 func TestKeytestCommand(t *testing.T) {
-	previous := runKeytest
-	t.Cleanup(func() { runKeytest = previous })
 	calls := 0
-	runKeytest = func() error { calls++; return nil }
+	swap(t, &runKeytest, func() error { calls++; return nil })
 	assert.Equal(t, 0, run([]string{"keytest"}, &bytes.Buffer{}, &bytes.Buffer{}))
 	assert.Equal(t, 1, calls)
 
@@ -145,10 +141,9 @@ func TestTrainChecksForUpdates(t *testing.T) {
 		_, _ = w.Write([]byte(`{"tag_name":"v0.3.0"}`))
 	}))
 	defer srv.Close()
-	previousURL, previousState, previousVersion := latestURL, updateState, version
-	t.Cleanup(func() { latestURL, updateState, version = previousURL, previousState, previousVersion })
-	latestURL, version = srv.URL, "v0.1.0"
-	updateState = func() (string, error) { return state, nil }
+	swap(t, &latestURL, srv.URL)
+	swap(t, &version, "v0.1.0")
+	swap(t, &updateState, func() (string, error) { return state, nil })
 
 	code := run([]string{"-progress", filepath.Join(t.TempDir(), "p.json")}, &bytes.Buffer{}, &bytes.Buffer{})
 
@@ -188,11 +183,9 @@ func TestTrainSavesSettingsToTheSettingsFile(t *testing.T) {
 }
 
 func TestTrainWithoutAudio(t *testing.T) {
-	previous := openOutput
-	t.Cleanup(func() { openOutput = previous })
-	openOutput = func(output.Render, output.Options) (output.Stream, error) {
+	swap(t, &openOutput, func(output.Render, output.Options) (output.Stream, error) {
 		return nil, errors.New("no server")
-	}
+	})
 	got := fakeProgram(t)
 
 	code := run([]string{"train", "-progress", filepath.Join(t.TempDir(), "p.json")}, &bytes.Buffer{}, &bytes.Buffer{})
@@ -205,11 +198,9 @@ func TestTrainWithoutAudio(t *testing.T) {
 func TestTrainLoadsAndSavesProgress(t *testing.T) {
 	fakeOutput(t)
 	got := fakeProgram(t)
-	path := filepath.Join(t.TempDir(), "p.json")
-	f, err := store.Load(path)
-	require.NoError(t, err)
-	f.Record(drill.Course{Kind: drill.Read, Material: drill.Characters}, "KMU").Course.Level = 3
-	require.NoError(t, store.Save(path, f))
+	path := saveProgress(t, func(f *store.File) {
+		f.Record(drill.Course{Kind: drill.Read, Material: drill.Characters}, "KMU").Course.Level = 3
+	})
 
 	code := run([]string{"train", "-progress", path}, &bytes.Buffer{}, &bytes.Buffer{})
 

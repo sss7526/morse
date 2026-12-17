@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"io"
 	"os"
 	"path/filepath"
 	"slices"
@@ -21,26 +22,41 @@ import (
 // path.
 func savedProgress(t *testing.T) string {
 	t.Helper()
-	path := filepath.Join(t.TempDir(), "p.json")
-	f, err := store.Load(path)
-	require.NoError(t, err)
-	for _, k := range []drill.Kind{drill.Listen, drill.Read, drill.Flash, drill.Send} {
-		f.Record(drill.Course{Kind: k, Material: drill.Characters}, koch.LCWO).Course.Level = 5
-	}
-	f.Record(drill.Course{Kind: drill.Listen, Material: drill.Groups}, koch.LCWO).Course.Level = 3
-	f.Record(drill.Course{Kind: drill.Flash, Material: drill.Groups}, koch.LCWO).Course.Level = 4
-	f.Record(drill.Course{Kind: drill.Listen, Material: drill.Words}, koch.LCWO).Course.Level = 9
-	f.Record(drill.Course{Kind: drill.Listen, Material: drill.Callsigns}, koch.LCWO)
-	f.Record(drill.Course{Kind: drill.Listen, Material: drill.MyCalls}, koch.LCWO).Course = koch.Progress{Order: "KMW1", Level: 4}
-	require.NoError(t, store.Save(path, f))
-	return path
+	return saveProgress(t, func(f *store.File) {
+		for _, k := range drill.Kinds {
+			f.Record(drill.Course{Kind: k, Material: drill.Characters}, koch.LCWO).Course.Level = 5
+		}
+		f.Record(drill.Course{Kind: drill.Listen, Material: drill.Groups}, koch.LCWO).Course.Level = 3
+		f.Record(drill.Course{Kind: drill.Flash, Material: drill.Groups}, koch.LCWO).Course.Level = 4
+		f.Record(drill.Course{Kind: drill.Listen, Material: drill.Words}, koch.LCWO).Course.Level = 9
+		f.Record(drill.Course{Kind: drill.Listen, Material: drill.Callsigns}, koch.LCWO)
+		f.Record(drill.Course{Kind: drill.Listen, Material: drill.MyCalls}, koch.LCWO).Course = koch.Progress{Order: "KMW1", Level: 4}
+	})
 }
 
 func withStdin(t *testing.T, input string) {
 	t.Helper()
-	previous := stdin
-	t.Cleanup(func() { stdin = previous })
-	stdin = strings.NewReader(input)
+	swap(t, &stdin, io.Reader(strings.NewReader(input)))
+}
+
+// swap sets *v to value for the rest of the test.
+func swap[T any](t *testing.T, v *T, value T) {
+	t.Helper()
+	previous := *v
+	t.Cleanup(func() { *v = previous })
+	*v = value
+}
+
+// saveProgress writes the progress file that edit makes of an empty one and
+// returns its path.
+func saveProgress(t *testing.T, edit func(*store.File)) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "p.json")
+	f, err := store.Load(path)
+	require.NoError(t, err)
+	edit(f)
+	require.NoError(t, store.Save(path, f))
+	return path
 }
 
 func modes(t *testing.T, path string) []string {
@@ -125,12 +141,10 @@ func TestResetOneMaterial(t *testing.T) {
 }
 
 func TestResetVocabulary(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "p.json")
-	f, err := store.Load(path)
-	require.NoError(t, err)
-	f.Record(drill.Course{Kind: drill.Listen, Material: drill.QCodes}, koch.LCWO)
-	f.Record(drill.Course{Kind: drill.Send, Material: drill.Abbreviations}, koch.LCWO)
-	require.NoError(t, store.Save(path, f))
+	path := saveProgress(t, func(f *store.File) {
+		f.Record(drill.Course{Kind: drill.Listen, Material: drill.QCodes}, koch.LCWO)
+		f.Record(drill.Course{Kind: drill.Send, Material: drill.Abbreviations}, koch.LCWO)
+	})
 
 	var stdout bytes.Buffer
 	code := run([]string{"reset", "-y", "-progress", path, "listen:qcodes"}, &stdout, &bytes.Buffer{})
@@ -141,13 +155,11 @@ func TestResetVocabulary(t *testing.T) {
 }
 
 func TestResetProsigns(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "p.json")
-	f, err := store.Load(path)
-	require.NoError(t, err)
-	f.Record(drill.Course{Kind: drill.Send, Material: drill.Characters}, koch.LCWO)
-	f.Record(drill.Course{Kind: drill.Send, Material: drill.Prosigns}, koch.LCWO)
-	f.Record(drill.Course{Kind: drill.Listen, Material: drill.Prosigns}, koch.LCWO)
-	require.NoError(t, store.Save(path, f))
+	path := saveProgress(t, func(f *store.File) {
+		f.Record(drill.Course{Kind: drill.Send, Material: drill.Characters}, koch.LCWO)
+		f.Record(drill.Course{Kind: drill.Send, Material: drill.Prosigns}, koch.LCWO)
+		f.Record(drill.Course{Kind: drill.Listen, Material: drill.Prosigns}, koch.LCWO)
+	})
 
 	var stdout bytes.Buffer
 	code := run([]string{"reset", "-y", "-progress", path, "send:prosigns"}, &stdout, &bytes.Buffer{})

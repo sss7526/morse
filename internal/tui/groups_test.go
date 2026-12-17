@@ -142,9 +142,7 @@ func TestGroupsEmptyAnswerScoresFiveMisses(t *testing.T) {
 
 func TestGroupsUnlockShowsAndIntroducesTheCharacter(t *testing.T) {
 	progress := seenCourses(2, listenGroups)
-	for range koch.Window - 2 {
-		progress.Modes["listen:groups"].Course.Record(true)
-	}
+	fill(&progress.Modes["listen:groups"].Course, koch.Window-2)
 	h := newHarness(t, progress)
 	d := h.start(listenGroups)
 	h.typeText(sentText(d))

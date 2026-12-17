@@ -1,7 +1,6 @@
 package tui
 
 import (
-	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -25,11 +24,7 @@ var (
 func progressOver(c drill.Course, order string, unseen ...rune) *store.File {
 	r := drill.NewRecord(order)
 	r.Course.Level = len([]rune(order))
-	for _, ch := range order {
-		if !slices.Contains(unseen, ch) {
-			r.Stats[string(ch)] = &drill.CharStats{Results: []bool{true}}
-		}
-	}
+	answer(r, unseen...)
 	return &store.File{Version: store.Version, Modes: map[string]*drill.Record{c.Key(): r}}
 }
 
@@ -37,14 +32,11 @@ func progressOver(c drill.Course, order string, unseen ...rune) *store.File {
 // every prosign there answered unless listed in unseen.
 func prosigns(kind drill.Kind, level int, unseen ...rune) *store.File {
 	c := drill.Course{Kind: kind, Material: drill.Prosigns}
-	r := drill.NewCourseRecord(c, koch.LCWO)
-	r.Course.Level = level
-	for _, ch := range r.Course.Characters() {
-		if !slices.Contains(unseen, ch) {
-			r.Stats[string(ch)] = &drill.CharStats{Results: []bool{true}}
-		}
+	f := seenCourses(level, c)
+	for _, ch := range unseen {
+		delete(f.Modes[c.Key()].Stats, string(ch))
 	}
-	return &store.File{Version: store.Version, Modes: map[string]*drill.Record{c.Key(): r}}
+	return f
 }
 
 // typeAnswer types the right answer to sym: a prosign as its letters.
@@ -244,7 +236,7 @@ func TestWrongProsignShowsItsName(t *testing.T) {
 
 func TestFeedbackNamesAnUnlockedProsign(t *testing.T) {
 	progress := prosigns(drill.Listen, 2)
-	progress.Modes["listen:prosigns"].Course.Recent = slices.Repeat([]bool{true}, koch.Window-1)
+	fill(&progress.Modes["listen:prosigns"].Course, koch.Window-1)
 	h := newHarness(t, progress)
 	d := h.start(listenProsigns)
 

@@ -2,7 +2,6 @@ package tui
 
 import (
 	"math/rand/v2"
-	"slices"
 	"strings"
 	"testing"
 
@@ -21,10 +20,7 @@ import (
 // every character seen.
 func vocabularyProgress(c drill.Course) *store.File {
 	f := seenCourses(26, drill.Course{Kind: c.Kind, Material: drill.Characters})
-	r := f.Record(c, koch.LCWO)
-	for _, ch := range r.Course.Characters() {
-		r.Stats[string(ch)] = &drill.CharStats{Results: []bool{true}}
-	}
+	answer(f.Record(c, koch.LCWO))
 	return f
 }
 
@@ -169,7 +165,7 @@ func TestListenLongAnswerMovesTheMeaning(t *testing.T) {
 func TestSendLongAnswerMovesTheMeaning(t *testing.T) {
 	progress := func() *store.File {
 		f := vocabularyProgress(sendQCodes)
-		f.Modes["send:qcodes"].Course.Recent = slices.Repeat([]bool{true}, koch.Window-1)
+		fill(&f.Modes["send:qcodes"].Course, koch.Window-1)
 		return f
 	}
 	h, d := startItem(t, progress, sendQCodes, "QRM")
@@ -199,7 +195,7 @@ func TestSendItemWithoutMeaning(t *testing.T) {
 func TestVocabularyPanelKeepsItsSize(t *testing.T) {
 	progress := func() *store.File {
 		f := vocabularyProgress(sendQCodes)
-		f.Modes["send:qcodes"].Course.Recent = slices.Repeat([]bool{true}, koch.Window-1)
+		fill(&f.Modes["send:qcodes"].Course, koch.Window-1)
 		return f
 	}
 	h, d := startItem(t, progress, sendQCodes, "QRM")

@@ -309,19 +309,23 @@ as before.
 
 - `internal/drill`: `seen(c Course, level int) *Record` replaces
   `seenRecord`, `prosignRecord`, `seenWords` and the inline copies in
-  `item_test.go` and `material_test.go`.
-- `internal/tui`: `prosigns` builds on `seenCourses`. `progressOver` and
-  `vocabularyProgress` call one loop.
+  `item_test.go` and `material_test.go`. `listenCharacters` and
+  `listenProsigns` join `listenWords` as course variables.
+- `internal/tui`: `answer(r *drill.Record, unseen ...rune)` gives each
+  unlocked character but those in `unseen` an answer. `seenCourses`,
+  `progressOver` and `vocabularyProgress` call it, and `prosigns` builds
+  on `seenCourses`.
 - `cmd/morse`: `saveProgress(t *testing.T, edit func(*store.File)) string`
   replaces the load, record and save in `savedProgress`,
   `TestResetVocabulary`, `TestResetProsigns` and
   `TestTrainLoadsAndSavesProgress`.
 - `internal/drill` and `internal/tui`: `fill(p *koch.Progress, right int)`
   sets the recent window to `right` right answers. It replaces the
-  `Record(true)` loops and the `slices.Repeat` assignments that build a
-  course short of an unlock, except where a test checks `Record` itself.
+  `Record(true)` loops and the `slices.Repeat` assignments to a course's
+  window. The assertion in `flash_test.go` and the progress literal in
+  `TestProgressLineListsTheNewestCharacters` keep `slices.Repeat`.
 - `internal/store`: `writeFile(t *testing.T, content string) string`
-  replaces the temporary-file setup in its ten tests.
+  replaces the temporary-file setup in eleven places.
 - `cmd/morse`: `swap[T any](t *testing.T, v *T, value T)` replaces the
   six hand-written swaps of package variables and restores them through
   `t.Cleanup`.

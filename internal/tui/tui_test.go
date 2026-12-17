@@ -178,11 +178,24 @@ func seenCourses(level int, courses ...drill.Course) *store.File {
 	for _, c := range courses {
 		r := f.Record(c, koch.LCWO)
 		r.Course.Level = level
-		for _, c := range r.Course.Characters() {
-			r.Stats[string(c)] = &drill.CharStats{Results: []bool{true}}
-		}
+		answer(r)
 	}
 	return f
+}
+
+// answer gives r an answer for each character unlocked, except those in
+// unseen.
+func answer(r *drill.Record, unseen ...rune) {
+	for _, ch := range r.Course.Characters() {
+		if !slices.Contains(unseen, ch) {
+			r.Stats[string(ch)] = &drill.CharStats{Results: []bool{true}}
+		}
+	}
+}
+
+// fill sets p's window to right right answers.
+func fill(p *koch.Progress, right int) {
+	p.Recent = slices.Repeat([]bool{true}, right)
 }
 
 func (h *harness) send(msg tea.Msg) tea.Cmd {
@@ -524,9 +537,7 @@ func TestFlashLamp(t *testing.T) {
 
 func TestUnlockShowsAndIntroduces(t *testing.T) {
 	progress := seen(2, drill.Listen)
-	for range koch.Window - 1 {
-		progress.Modes["listen"].Course.Record(true)
-	}
+	fill(&progress.Modes["listen"].Course, koch.Window-1)
 	h := newHarness(t, progress)
 	h.start(listenCharacters)
 
@@ -542,9 +553,7 @@ func TestUnlockShowsAndIntroduces(t *testing.T) {
 func TestLevelSurvivesRestart(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "progress.json")
 	progress := seen(2, drill.Listen)
-	for range koch.Window - 1 {
-		progress.Modes["listen"].Course.Record(true)
-	}
+	fill(&progress.Modes["listen"].Course, koch.Window-1)
 	h := newHarness(t, progress)
 	h.cfg.Save = func(f *store.File) error { return store.Save(path, f) }
 	h.start(listenCharacters)
@@ -867,7 +876,7 @@ func TestProgressLineListsTheNewestCharacters(t *testing.T) {
 
 func TestMenuFitsACompleteCourse(t *testing.T) {
 	progress := seen(41, drill.Listen)
-	progress.Modes["listen"].Course.Recent = slices.Repeat([]bool{true}, koch.Window)
+	fill(&progress.Modes["listen"].Course, koch.Window)
 	h := newHarness(t, progress)
 
 	for line := range strings.SplitSeq(h.view(), "\n") {

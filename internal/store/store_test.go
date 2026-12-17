@@ -15,6 +15,15 @@ import (
 	"github.com/sss7526/morse/internal/koch"
 )
 
+// writeFile writes content to a file in a new temporary directory and
+// returns its path.
+func writeFile(t *testing.T, content string) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "file.json")
+	require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
+	return path
+}
+
 func TestLoadMissingFile(t *testing.T) {
 	f, err := Load(filepath.Join(t.TempDir(), "none.json"))
 
@@ -97,9 +106,8 @@ func TestFindLeavesTheFileAlone(t *testing.T) {
 }
 
 func TestLoadReadsAFileWithoutMaterials(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "progress.json")
 	content := `{"version": 1, "modes": {"listen": {"course": {"order": "KMU", "level": 3}}, "send": {"course": {"order": "KMU", "level": 2}}}}`
-	require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
+	path := writeFile(t, content)
 
 	f, err := Load(path)
 
@@ -109,11 +117,10 @@ func TestLoadReadsAFileWithoutMaterials(t *testing.T) {
 }
 
 func TestLoadMovesReadGroupsToFlash(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "progress.json")
 	content := `{"version": 1, "modes": {
 		"read": {"course": {"order": "KMU", "level": 3}},
 		"read:groups": {"course": {"order": "KMU", "level": 2, "recent": [true, false]}, "stats": {"K": {"results": [true], "response": 0}}}}}`
-	require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
+	path := writeFile(t, content)
 
 	f, err := Load(path)
 
@@ -138,8 +145,7 @@ func TestLoadNamesTheFilesOwnKey(t *testing.T) {
 		`{"version": 1, "modes": {"read:groups": null}}`:                                     `mode "read:groups" has no record`,
 		`{"version": 1, "modes": {"read:groups": {"course": {"order": "KMU", "level": 9}}}}`: `mode "read:groups": koch: invalid progress`,
 	} {
-		path := filepath.Join(t.TempDir(), "progress.json")
-		require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
+		path := writeFile(t, content)
 
 		_, err := Load(path)
 
@@ -148,11 +154,10 @@ func TestLoadNamesTheFilesOwnKey(t *testing.T) {
 }
 
 func TestLoadKeepsBothGroupCourses(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "progress.json")
 	content := `{"version": 1, "modes": {
 		"read:groups": {"course": {"order": "KMU", "level": 2}},
 		"flash:groups": {"course": {"order": "KMU", "level": 3}}}}`
-	require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
+	path := writeFile(t, content)
 
 	f, err := Load(path)
 
@@ -166,8 +171,7 @@ func TestLoadRejectsANewerOrMissingFormat(t *testing.T) {
 		`{"version": 2, "modes": {}}`: "format version 2, want 1",
 		`{"modes": {}}`:               "format version 0, want 1",
 	} {
-		path := filepath.Join(t.TempDir(), "progress.json")
-		require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
+		path := writeFile(t, content)
 
 		_, err := Load(path)
 
@@ -189,8 +193,7 @@ func TestLoadRejectsBadFiles(t *testing.T) {
 		"characters key":   `{"version": 1, "modes": {"listen:characters": {"course": {"order": "KMU", "level": 2}}}}`,
 	} {
 		t.Run(name, func(t *testing.T) {
-			path := filepath.Join(t.TempDir(), "progress.json")
-			require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
+			path := writeFile(t, content)
 
 			_, err := Load(path)
 
@@ -200,11 +203,10 @@ func TestLoadRejectsBadFiles(t *testing.T) {
 }
 
 func TestLoadReadsARhythmWithoutDahVar(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "progress.json")
 	content := `{"version": 1, "modes": {"send": {"course": {"order": "KMU", "level": 2}, "rhythms": {"straight": {"dah": 3.14,
 		"inside": [{"mean": 0, "var": 0.05, "n": 9}, {"mean": 0, "var": 0.05, "n": 7}],
 		"between": [{"mean": 1.1, "var": 0.09, "n": 0}, {"mean": 1.1, "var": 0.09, "n": 0}]}}}}}`
-	require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
+	path := writeFile(t, content)
 
 	f, err := Load(path)
 
@@ -215,8 +217,7 @@ func TestLoadReadsARhythmWithoutDahVar(t *testing.T) {
 }
 
 func TestLoadFillsMissingMaps(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "progress.json")
-	require.NoError(t, os.WriteFile(path, []byte(`{"version": 1, "modes": {"read": {"course": {"order": "KMU", "level": 2}}}}`), 0o600))
+	path := writeFile(t, `{"version": 1, "modes": {"read": {"course": {"order": "KMU", "level": 2}}}}`)
 
 	f, err := Load(path)
 

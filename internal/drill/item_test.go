@@ -84,7 +84,7 @@ func groupText(p ItemPrompt) string {
 }
 
 func TestNextGroupDrawsFromTheUnlockedSet(t *testing.T) {
-	s := NewSession(Course{Kind: Listen, Material: Groups}, seenRecord(6), 500, seeded())
+	s := NewSession(Course{Kind: Listen, Material: Groups}, seen(listenCharacters, 6), 500, seeded())
 	unlocked := string(s.Course().Characters())
 
 	var stream []rune
@@ -131,7 +131,7 @@ func TestIntroGroupTakesNoAnswer(t *testing.T) {
 }
 
 func TestAnswerGroupRecordsEachSentCharacter(t *testing.T) {
-	record := seenRecord(2)
+	record := seen(listenCharacters, 2)
 	record.Stats["K"].Response = 300 * time.Millisecond
 	s := NewSession(Course{Kind: Listen, Material: Groups}, record, 50, seeded())
 	nextGroup(t, s)
@@ -161,7 +161,7 @@ func TestAnswerGroupRecordsEachSentCharacter(t *testing.T) {
 }
 
 func TestAnswerGroupRefusesBadAnswers(t *testing.T) {
-	s := NewSession(Course{Kind: Listen, Material: Groups}, seenRecord(2), 50, seeded())
+	s := NewSession(Course{Kind: Listen, Material: Groups}, seen(listenCharacters, 2), 50, seeded())
 
 	_, ok := s.AnswerItem("KMKMK")
 	assert.False(t, ok, "no group drawn yet")
@@ -180,7 +180,7 @@ func TestAnswerGroupRefusesBadAnswers(t *testing.T) {
 }
 
 func TestAnswerGroupCountsFullGroups(t *testing.T) {
-	s := NewSession(Course{Kind: Listen, Material: Groups}, seenRecord(2), 10, seeded())
+	s := NewSession(Course{Kind: Listen, Material: Groups}, seen(listenCharacters, 2), 10, seeded())
 
 	g, ok := s.AnswerItem(groupText(nextGroup(t, s)))
 	require.True(t, ok)
@@ -197,10 +197,8 @@ func TestAnswerGroupCountsFullGroups(t *testing.T) {
 }
 
 func TestUnlockMidGroupIntroducesBeforeTheNextGroup(t *testing.T) {
-	record := seenRecord(2)
-	for range koch.Window - 2 {
-		record.Course.Record(true)
-	}
+	record := seen(listenCharacters, 2)
+	fill(&record.Course, koch.Window-2)
 	s := NewSession(Course{Kind: Listen, Material: Groups}, record, 50, seeded())
 	sent := groupText(nextGroup(t, s))
 
@@ -217,7 +215,7 @@ func TestUnlockMidGroupIntroducesBeforeTheNextGroup(t *testing.T) {
 
 func TestGroupSessionRunsTheFewestGroupsThatReachItsLength(t *testing.T) {
 	for _, tt := range []struct{ length, groups int }{{50, 10}, {5, 1}, {12, 3}} {
-		s := NewSession(Course{Kind: Listen, Material: Groups}, seenRecord(4), tt.length, seeded())
+		s := NewSession(Course{Kind: Listen, Material: Groups}, seen(listenCharacters, 4), tt.length, seeded())
 		groups := 0
 		for {
 			p, ok := s.NextItem()
@@ -238,7 +236,7 @@ func TestGroupSessionRunsTheFewestGroupsThatReachItsLength(t *testing.T) {
 }
 
 func TestNextGroupFavorsWeakCharacters(t *testing.T) {
-	record := seenRecord(4)
+	record := seen(listenCharacters, 4)
 	record.Stats["U"].Results = slices.Repeat([]bool{false}, historyLength)
 	s := NewSession(Course{Kind: Listen, Material: Groups}, record, 5000, seeded())
 
@@ -254,19 +252,8 @@ func TestNextGroupFavorsWeakCharacters(t *testing.T) {
 
 var listenWords = Course{Kind: Listen, Material: Words}
 
-// seenWords returns a words record at level whose letters all have stats, so
-// sessions skip the introductions.
-func seenWords(level int) *Record {
-	r := NewCourseRecord(listenWords, koch.LCWO)
-	r.Course.Level = level
-	for _, c := range r.Course.Characters() {
-		r.Stats[string(c)] = &CharStats{Results: []bool{true}}
-	}
-	return r
-}
-
 func TestWordSessionDrawsSpellableWords(t *testing.T) {
-	s := NewSession(listenWords, seenWords(8), 500, seeded())
+	s := NewSession(listenWords, seen(listenWords, 8), 500, seeded())
 	list := content.Words.All()
 	for range 200 {
 		w := groupText(nextGroup(t, s))
@@ -277,7 +264,7 @@ func TestWordSessionDrawsSpellableWords(t *testing.T) {
 }
 
 func TestWordSessionRarelyRepeatsAnItem(t *testing.T) {
-	record := seenWords(15)
+	record := seen(listenWords, 15)
 	record.Stats["Z"] = &CharStats{Results: []bool{false, false, false, false}}
 	s := NewSession(listenWords, record, 5000, seeded())
 	last, repeats := "", 0
@@ -293,7 +280,7 @@ func TestWordSessionRarelyRepeatsAnItem(t *testing.T) {
 }
 
 func TestWordSessionFavorsWeakLetters(t *testing.T) {
-	record := seenWords(14)
+	record := seen(listenWords, 14)
 	record.Stats["J"] = &CharStats{Results: []bool{false, false, false, false}}
 	s := NewSession(listenWords, record, 1000, seeded())
 	holding := 0
@@ -307,17 +294,14 @@ func TestWordSessionFavorsWeakLetters(t *testing.T) {
 }
 
 func TestWordSessionBelowItsStartLevelPlaysACharacter(t *testing.T) {
-	s := NewSession(listenWords, seenWords(2), 50, seeded())
+	s := NewSession(listenWords, seen(listenWords, 2), 50, seeded())
 
 	assert.Regexp(t, `^[KM]$`, groupText(nextGroup(t, s)), "K and M spell no word")
 }
 
 func TestCallsignSessionDrawsCallsigns(t *testing.T) {
 	course := Course{Kind: Listen, Material: Callsigns}
-	record := NewCourseRecord(course, koch.LCWO)
-	for _, c := range record.Course.Characters() {
-		record.Stats[string(c)] = &CharStats{Results: []bool{true}}
-	}
+	record := seen(course, Callsigns.StartLevel(koch.LCWO))
 	s := NewSession(course, record, 500, seeded())
 	for range 200 {
 		call := groupText(nextGroup(t, s))
@@ -327,7 +311,7 @@ func TestCallsignSessionDrawsCallsigns(t *testing.T) {
 }
 
 func TestWordAnswerCountsOneAnswer(t *testing.T) {
-	record := seenWords(8)
+	record := seen(listenWords, 8)
 	s := NewSession(listenWords, record, 50, seeded())
 
 	g, ok := s.AnswerItem(groupText(nextGroup(t, s)))
@@ -344,7 +328,7 @@ func TestWordAnswerCountsOneAnswer(t *testing.T) {
 }
 
 func TestWordAnswerUpdatesLetterAccuracy(t *testing.T) {
-	record := seenWords(8)
+	record := seen(listenWords, 8)
 	s := NewSession(listenWords, record, 50, seeded())
 	setGroup(s, "MAKE")
 
@@ -363,7 +347,7 @@ func TestWordAnswerUpdatesLetterAccuracy(t *testing.T) {
 }
 
 func TestWordAnswerRefusesLongAnswers(t *testing.T) {
-	s := NewSession(listenWords, seenWords(8), 50, seeded())
+	s := NewSession(listenWords, seen(listenWords, 8), 50, seeded())
 	setGroup(s, "MAKE")
 
 	_, ok := s.AnswerItem(strings.Repeat("M", MaxTyped+1))
@@ -383,12 +367,10 @@ func TestWordUnlockIntroducesTheLetter(t *testing.T) {
 		"unknown": {known: 8, intro: true},
 	} {
 		t.Run(name, func(t *testing.T) {
-			record := seenWords(8)
-			for range koch.Window - 1 {
-				record.Course.Record(true)
-			}
+			record := seen(listenWords, 8)
+			fill(&record.Course, koch.Window-1)
 			s := NewSession(listenWords, record, 50, seeded())
-			s.Know(seenRecord(tc.known))
+			s.Know(seen(listenCharacters, tc.known))
 
 			g, ok := s.AnswerItem(groupText(nextGroup(t, s)))
 
@@ -406,7 +388,7 @@ func TestWordUnlockIntroducesTheLetter(t *testing.T) {
 }
 
 func TestWordSummaryCountsWords(t *testing.T) {
-	s := NewSession(listenWords, seenWords(8), 50, seeded())
+	s := NewSession(listenWords, seen(listenWords, 8), 50, seeded())
 	setGroup(s, "MAKE")
 	_, ok := s.AnswerItem("MAKE")
 	require.True(t, ok)
@@ -435,7 +417,7 @@ func TestKeyedText(t *testing.T) {
 }
 
 func TestAnswerKeyedScoresAWord(t *testing.T) {
-	record := seenWords(8)
+	record := seen(listenWords, 8)
 	s := NewSession(sendWords, record, 50, seeded())
 	_, ok := s.AnswerKeyed([]string{"--"})
 	assert.False(t, ok, "no word drawn yet")
@@ -452,7 +434,7 @@ func TestAnswerKeyedScoresAWord(t *testing.T) {
 }
 
 func TestAnswerKeyedUnreadablePattern(t *testing.T) {
-	record := seenWords(8)
+	record := seen(listenWords, 8)
 	s := NewSession(sendWords, record, 50, seeded())
 	setGroup(s, "MAKE")
 
@@ -467,7 +449,7 @@ func TestAnswerKeyedUnreadablePattern(t *testing.T) {
 }
 
 func TestAnswerKeyedTakesAnyLength(t *testing.T) {
-	s := NewSession(sendWords, seenWords(8), 50, seeded())
+	s := NewSession(sendWords, seen(listenWords, 8), 50, seeded())
 	setGroup(s, "MAKE")
 	keyed := make([]string, MaxTyped+4)
 	for i := range keyed {
@@ -480,7 +462,7 @@ func TestAnswerKeyedTakesAnyLength(t *testing.T) {
 }
 
 func TestAnswerKeyedGroupCountsEachCharacter(t *testing.T) {
-	record := seenRecord(2)
+	record := seen(listenCharacters, 2)
 	s := NewSession(Course{Kind: Send, Material: Groups}, record, 50, seeded())
 	nextGroup(t, s)
 	setGroup(s, "KMKMK")

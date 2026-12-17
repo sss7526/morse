@@ -11,7 +11,7 @@ import (
 )
 
 func TestCourseKey(t *testing.T) {
-	assert.Equal(t, "listen", Course{Kind: Listen, Material: Characters}.Key())
+	assert.Equal(t, "listen", listenCharacters.Key())
 	assert.Equal(t, "listen", Course{Kind: Listen}.Key(), "no material means characters")
 	assert.Equal(t, "listen:groups", Course{Kind: Listen, Material: Groups}.Key())
 	assert.Equal(t, "send", Course{Kind: Send, Material: Characters}.Key())
@@ -51,7 +51,7 @@ func TestParseCourseRejects(t *testing.T) {
 }
 
 func TestKnowSkipsIntroductionsTheOtherCourseGave(t *testing.T) {
-	chars := seenRecord(3)
+	chars := seen(listenCharacters, 3)
 	groups := NewRecord(koch.LCWO)
 	groups.Course.Level = 4
 	s := NewSession(Course{Kind: Listen, Material: Groups}, groups, 50, seeded())
@@ -82,12 +82,10 @@ func TestKnowSkipsTheIntroductionOfAnUnlockedCharacter(t *testing.T) {
 		"unknown": {known: 2, intro: true},
 	} {
 		t.Run(name, func(t *testing.T) {
-			record := seenRecord(2)
-			for range koch.Window - 1 {
-				record.Course.Record(true)
-			}
+			record := seen(listenCharacters, 2)
+			fill(&record.Course, koch.Window-1)
 			s := NewSession(Course{Kind: Listen, Material: Groups}, record, 50, seeded())
-			s.Know(seenRecord(tc.known))
+			s.Know(seen(listenCharacters, tc.known))
 			sent := groupText(nextGroup(t, s))
 
 			g, ok := s.AnswerItem(sent)

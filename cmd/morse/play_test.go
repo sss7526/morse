@@ -37,9 +37,7 @@ func (f *fakeStream) Close() error {
 func fakeOutput(t *testing.T) *fakeStream {
 	t.Helper()
 	f := &fakeStream{stop: make(chan struct{})}
-	previous := openOutput
-	t.Cleanup(func() { openOutput = previous })
-	openOutput = func(render output.Render, opts output.Options) (output.Stream, error) {
+	swap(t, &openOutput, func(render output.Render, opts output.Options) (output.Stream, error) {
 		f.opts = opts
 		f.wg.Go(func() {
 			buf := make([]float32, 480)
@@ -56,7 +54,7 @@ func fakeOutput(t *testing.T) *fakeStream {
 			}
 		})
 		return f, nil
-	}
+	})
 	return f
 }
 
@@ -131,11 +129,9 @@ func TestPlayRendersWholeTimeline(t *testing.T) {
 }
 
 func TestPlayOutputError(t *testing.T) {
-	previous := openOutput
-	t.Cleanup(func() { openOutput = previous })
-	openOutput = func(output.Render, output.Options) (output.Stream, error) {
+	swap(t, &openOutput, func(output.Render, output.Options) (output.Stream, error) {
 		return nil, errors.New("no device")
-	}
+	})
 	var stderr bytes.Buffer
 
 	code := play([]string{"E"}, &bytes.Buffer{}, &stderr)

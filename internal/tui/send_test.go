@@ -128,7 +128,7 @@ func panelBox(t *testing.T, view string) []string {
 
 func TestPanelKeepsItsSize(t *testing.T) {
 	progress := prosigns(drill.Send, 10)
-	progress.Modes["send:prosigns"].Course.Recent = slices.Repeat([]bool{true}, koch.Window-1)
+	fill(&progress.Modes["send:prosigns"].Course, koch.Window-1)
 	h := newHarness(t, progress)
 	h.cfg.Settings.Materials.Send = drill.Prosigns
 	h.cfg.Settings.Keyer = keyer.Straight
