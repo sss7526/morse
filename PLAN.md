@@ -877,7 +877,7 @@ release definitions.
 `docs/plans/consolidation.md` holds the plan: six parts, each run by hand
 before the next starts.
 
-### Dah ratio learning
+### Dah ratio learning ✓
 
 **Goal:** one far-off answer moves the learned dah ratio no further than
 one far-off gap moves a gap class.

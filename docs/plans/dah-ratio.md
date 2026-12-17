@@ -1,6 +1,8 @@
 # Dah ratio learning
 
-Status: planned.
+Status: done. The trainer ran by hand on a progress file whose straight
+key rhythm lacked `dah_var`: it loaded, Send characters read as before,
+and the file saved `dah_var` beside `dah`.
 
 At 1bdaa59, `keyer.Rhythm.Learn` moved `Dah`, the learned dah length in
 dits, a fifth of the way toward each right answer's dah ratio, with no
