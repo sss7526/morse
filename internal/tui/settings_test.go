@@ -391,6 +391,17 @@ func TestSettingsResetOneListenMaterial(t *testing.T) {
 	assert.Contains(t, h.view(), "Listen characters progress reset.")
 }
 
+func TestSettingsResetReportsAFailedSave(t *testing.T) {
+	h, _ := openSettings(t, seen(2, drill.Listen))
+	h.cfg.Save = func(*store.File) error { return errors.New("disk full") }
+	h.selectRow("Reset listen progress")
+	h.press("enter")
+	h.press("y")
+
+	assert.Contains(t, h.view(), "progress not saved: disk full")
+	assert.NotContains(t, h.view(), "progress reset.")
+}
+
 func TestSettingsResetNamesQCodes(t *testing.T) {
 	progress := vocabularyProgress(listenQCodes)
 	h, _ := openSettings(t, progress)

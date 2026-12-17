@@ -247,7 +247,7 @@ func (d *drillScreen) itemCheck(msg itemCheckMsg) (screen, tea.Cmd) {
 		return d, nil
 	}
 	k := ks.read()
-	if !slices.Equal(drill.KeyedText(k.Patterns()), sentRunes(d.sent)) {
+	if !slices.Equal(drill.KeyedText(k.Patterns()), []rune(symbolText(d.sent))) {
 		return d, nil
 	}
 	return d.submitKeyed(k)
@@ -281,14 +281,6 @@ func (d *drillScreen) submitKeyed(k keyer.Keyed) (screen, tea.Cmd) {
 		d.cfg.Sound.SetKey(false)
 	}
 	return d, d.showItem(g)
-}
-
-func sentRunes(sent []code.Symbol) []rune {
-	out := make([]rune, len(sent))
-	for i, sym := range sent {
-		out[i] = []rune(sym.Text)[0]
-	}
-	return out
 }
 
 func sentPatterns(sent []code.Symbol) []string {
@@ -398,7 +390,7 @@ func (d *drillScreen) sendPanel() string {
 		}
 	}
 	if res.Unlocked != 0 {
-		lines = append(lines, goodStyle.Render("Unlocked "+labels([]rune{res.Unlocked})))
+		lines = append(lines, unlockedLine([]rune{res.Unlocked}))
 	}
 	return strings.Join(lines, "\n")
 }
@@ -432,9 +424,9 @@ func keyedTiming(k keyer.Keyed, c keyer.Char) []string {
 }
 
 func (d *drillScreen) keyHelp() string {
-	s := d.cfg.Settings
+	keys := keyNames(d.cfg.Settings, d.keys.kind)
 	if d.keys.kind == keyer.Straight {
-		return keyName(s.StraightKey) + " key"
+		return keys + " key"
 	}
-	return fmt.Sprintf("%s dit   %s dah", keyName(s.DitKey), keyName(s.DahKey))
+	return keys
 }

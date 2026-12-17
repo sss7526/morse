@@ -35,6 +35,11 @@ type settingRow struct {
 	hint   string       // the line under the list while the row is selected, in place of its kind's
 }
 
+// keyRow is the row of the key binding that bind points to.
+func keyRow(label string, bind func(*store.Settings) *string) settingRow {
+	return settingRow{label: label, value: func(c *Config) string { return keyName(*bind(&c.Settings)) }, bind: bind}
+}
+
 func (r settingRow) isReset() bool {
 	return r.value == nil
 }
@@ -69,9 +74,9 @@ var settingRows = []settingRow{
 	{label: "Answers per session", value: func(c *Config) string { return fmt.Sprint(c.Settings.Session) }, adjust: stepSession},
 	{label: "Pause after correct", value: func(c *Config) string { return fmt.Sprintf("%.1f s", c.Settings.Pause().Seconds()) }, adjust: stepPause},
 	{label: "Keyer", value: keyerValue, adjust: stepKeyer},
-	{label: "Straight key", value: func(c *Config) string { return keyName(c.Settings.StraightKey) }, bind: func(s *store.Settings) *string { return &s.StraightKey }},
-	{label: "Dit paddle", value: func(c *Config) string { return keyName(c.Settings.DitKey) }, bind: func(s *store.Settings) *string { return &s.DitKey }},
-	{label: "Dah paddle", value: func(c *Config) string { return keyName(c.Settings.DahKey) }, bind: func(s *store.Settings) *string { return &s.DahKey }},
+	keyRow("Straight key", func(s *store.Settings) *string { return &s.StraightKey }),
+	keyRow("Dit paddle", func(s *store.Settings) *string { return &s.DitKey }),
+	keyRow("Dah paddle", func(s *store.Settings) *string { return &s.DahKey }),
 	{label: "Callsigns", value: callsValue, open: func(c *Config) screen { return newCalls(c) }},
 	{label: "Check for updates", value: updateCheckValue, adjust: toggleUpdateCheck,
 		hint: "Left and right turn it on or off. morse asks GitHub when it starts."},
@@ -300,6 +305,18 @@ func (c *Config) change(edit func(*store.Settings)) (notice string, applied bool
 	return notice, true
 }
 
+// saveProgress saves the progress file and returns the notice that reports
+// a failure, or "" when the save succeeds or nothing saves.
+func (c *Config) saveProgress() string {
+	if c.Save == nil {
+		return ""
+	}
+	if err := c.Save(c.Progress); err != nil {
+		return "progress not saved: " + err.Error()
+	}
+	return ""
+}
+
 // bindingConflict explains why name cannot be row's binding, or returns ""
 // when it can.
 func bindingConflict(s store.Settings, row settingRow, name string) string {
@@ -388,10 +405,8 @@ func (s *settingsScreen) resetProgress(row settingRow) {
 		s.cfg.Progress.Reset(row.reset...)
 	}
 	s.notice = strings.ToUpper(what[:1]) + what[1:] + " reset."
-	if s.cfg.Save != nil {
-		if err := s.cfg.Save(s.cfg.Progress); err != nil {
-			s.notice = "progress not saved: " + err.Error()
-		}
+	if notice := s.cfg.saveProgress(); notice != "" {
+		s.notice = notice
 	}
 }
 

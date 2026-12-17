@@ -356,6 +356,19 @@ func TestListenCorrectAnswer(t *testing.T) {
 	assert.Contains(t, h.app.View().Content, "correct, 0.30 s")
 }
 
+func TestDrillReportsAFailedProgressSave(t *testing.T) {
+	h := newHarness(t, seen(2, drill.Listen))
+	h.cfg.Save = func(*store.File) error { return errors.New("disk full") }
+	h.press("l")
+	h.advance()
+	d := h.drill()
+
+	h.press(d.prompt.Symbol.Text)
+
+	require.Equal(t, phaseFeedback, d.phase)
+	assert.Contains(t, h.view(), "progress not saved: disk full")
+}
+
 func TestListenAnswerDuringPlaybackScores(t *testing.T) {
 	h := newHarness(t, seen(2, drill.Listen))
 	h.press("l")

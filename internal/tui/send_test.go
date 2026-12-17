@@ -407,7 +407,7 @@ func TestMenuShowsKeyer(t *testing.T) {
 	require.GreaterOrEqual(t, send, 0)
 	require.Greater(t, len(lines), send+2)
 	assert.Contains(t, lines[send+2], "keyer:", "the keyer lines follow the Send row and its progress line")
-	assert.Contains(t, view, "tap paddle on [ dit  ] dah")
+	assert.Contains(t, view, "tap paddle on [ dit   ] dah")
 	assert.Contains(t, view, "Straight key and iambic need key release events,")
 
 	h.send(tea.KeyboardEnhancementsMsg{Flags: 3})
@@ -467,29 +467,56 @@ func TestKeyedTiming(t *testing.T) {
 		{Element: keyer.Dit, Start: t0.Add(240 * ms), Length: 60 * ms},
 		{Element: keyer.Dah, Start: t0.Add(390 * ms), Length: 180 * ms},
 	}}
-	read := func(c keyer.Char) keyer.Keyed { return keyer.Read(c.Marks, 60*ms, keyer.Textbook()) }
-	assert.Equal(t, []string{"20 WPM   dah/dit 3.0", "gaps 1.0 1.5 dits"}, keyedTiming(read(c), c))
+	read := func(ch keyer.Char, r keyer.Rhythm) keyer.Keyed { return keyer.Read(ch.Marks, 60*ms, r) }
+	assert.Equal(t, []string{"20 WPM   dah/dit 3.0", "gaps 1.0 1.5 dits"}, keyedTiming(read(c, keyer.Textbook()), c))
 
 	dahs := keyer.Char{Marks: []keyer.Mark{{Element: keyer.Dah, Start: t0, Length: 240 * ms}}}
-	assert.Equal(t, []string{"15 WPM"}, keyedTiming(read(dahs), dahs))
+	assert.Equal(t, []string{"15 WPM"}, keyedTiming(read(dahs, keyer.Textbook()), dahs))
+	long := keyer.Textbook()
+	long.Dah = 4
+	assert.Equal(t, []string{"20 WPM"}, keyedTiming(read(dahs, long), dahs), "a dah alone gives the dit at the rhythm's dah ratio")
 }
 
 func TestKeyedTimingUsesTheReadDit(t *testing.T) {
 	h, d := sendDrill(t, keyer.Straight, true)
 	h.press("space")
-	h.now = h.now.Add(45 * ms)
+	h.now = h.now.Add(40 * ms)
 	h.release("space")
 	h.now = h.now.Add(60 * ms)
 	h.press("space")
-	h.now = h.now.Add(80 * ms)
+	h.now = h.now.Add(90 * ms)
 	h.release("space")
 	h.now = h.now.Add(time.Second)
 	h.send(flushMsg{d.token})
 	require.Equal(t, phaseFeedback, d.phase)
 	require.Equal(t, "..", d.keys.char.Pattern)
 
-	assert.Contains(t, h.view(), "20 WPM", "the geometric mean of 45 and 80 ms is 60 ms; their average, 62.5 ms, reads 19 WPM")
-	assert.Contains(t, h.view(), "gaps 1.0 dits")
+	view := h.view()
+	assert.Contains(t, view, "20 WPM", "the geometric mean of 40 and 90 ms is 60 ms; their average, 65 ms, reads 18 WPM")
+	assert.Contains(t, view, "gaps 1.0 dits", "the 60 ms gap in a 65 ms dit reads 0.9")
+}
+
+func TestKeyedTimingUsesTheLearnedDahRatio(t *testing.T) {
+	progress := seen(2, drill.Send)
+	rhythm := keyer.Textbook()
+	rhythm.Dah = 4
+	progress.Modes["send"].Rhythms = map[keyer.Kind]keyer.Rhythm{keyer.Straight: rhythm}
+	h := newHarness(t, progress)
+	h.cfg.Settings.Keyer = keyer.Straight
+	h.press("s")
+	h.advance()
+	d := h.drill()
+	require.Equal(t, phasePrompt, d.phase)
+
+	h.press("space")
+	h.now = h.now.Add(240 * ms)
+	h.release("space")
+	h.now = h.now.Add(time.Second)
+	h.send(flushMsg{d.token})
+	require.Equal(t, phaseFeedback, d.phase)
+	require.Equal(t, "-", d.keys.char.Pattern)
+
+	assert.Contains(t, h.view(), "20 WPM", "a 240 ms dah at a dah ratio of 4 gives a 60 ms dit")
 }
 
 func TestResultsNameWhereResponseStarts(t *testing.T) {

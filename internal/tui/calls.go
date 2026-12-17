@@ -12,7 +12,6 @@ import (
 	"charm.land/lipgloss/v2"
 
 	"github.com/sss7526/morse/internal/content"
-	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/koch"
 	"github.com/sss7526/morse/internal/store"
 )
@@ -154,7 +153,7 @@ func callsLine(list content.CallList, c koch.Progress) string {
 		return "add your callsign and contacts in settings (O)"
 	}
 	right, total := c.Accuracy()
-	window := fmt.Sprintf("last %d: %s", total, drill.Percent(right, total))
+	window := windowText(right, total)
 	if total == 0 {
 		window = "no answers yet"
 	}

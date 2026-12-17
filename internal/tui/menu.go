@@ -221,10 +221,7 @@ func (m *menu) view() string {
 		}
 		label := c.material.Label()
 		pad := strings.Repeat(" ", max(0, materialWidth-len(label)))
-		about, progress := c.about, progressLine(rec.Course)
-		if c.material == drill.MyCalls {
-			progress = callsLine(m.cfg.Settings.Calls(), rec.Course)
-		}
+		about, progress := c.about, courseLine(m.cfg, c.material, rec.Course)
 		if level, open := m.opens(item, c.material); !open {
 			label = dimStyle.Render(label)
 			about = fmt.Sprintf("opens at %s level %d", item.kind.Label(), level)
@@ -264,16 +261,20 @@ func (m *menu) view() string {
 func keyerLines(cfg *Config) []string {
 	s := cfg.Settings
 	kind := cfg.keyer()
-	keys := fmt.Sprintf("%s dit  %s dah", keyName(s.DitKey), keyName(s.DahKey))
-	if kind == keyer.Straight {
-		keys = keyName(s.StraightKey)
-	}
-	lines := []string{dimStyle.Render("keyer: ") + kind.Label() + dimStyle.Render(" on "+keys)}
+	lines := []string{dimStyle.Render("keyer: ") + kind.Label() + dimStyle.Render(" on "+keyNames(s, kind))}
 	if !cfg.Releases {
 		lines = append(lines, dimStyle.Render("Straight key and iambic need key release events,"),
 			dimStyle.Render("and this terminal has sent none."))
 	}
 	return lines
+}
+
+// keyNames names the keys that keyer k sends with.
+func keyNames(s store.Settings, k keyer.Kind) string {
+	if k == keyer.Straight {
+		return keyName(s.StraightKey)
+	}
+	return fmt.Sprintf("%s dit   %s dah", keyName(s.DitKey), keyName(s.DahKey))
 }
 
 // keyName returns a binding as the screen shows it.
@@ -288,6 +289,15 @@ func keyName(name string) string {
 // progress line, ten single characters with spaces between, so that a
 // complete course's line fits an 80-column terminal under a menu row.
 const progressWidth = 19
+
+// courseLine summarizes the course of material m: the learner's callsigns
+// for My calls, and progressLine for the others.
+func courseLine(cfg *Config, m drill.Material, c koch.Progress) string {
+	if m == drill.MyCalls {
+		return callsLine(cfg.Settings.Calls(), c)
+	}
+	return progressLine(c)
+}
 
 // progressLine summarizes a course: level, the newest characters, and
 // accuracy over the promotion window.
@@ -309,7 +319,7 @@ func progressLine(c koch.Progress) string {
 		chars = "… " + chars
 	}
 	right, total := c.Accuracy()
-	window := fmt.Sprintf("last %d: %s", total, drill.Percent(right, total))
+	window := windowText(right, total)
 	switch {
 	case c.Complete() && total == 0:
 		window = "course complete"
@@ -319,6 +329,15 @@ func progressLine(c koch.Progress) string {
 		window = "no answers at this level"
 	}
 	return fmt.Sprintf("level %d of %d  %s  (%s)", c.Level, len([]rune(c.Order)), chars, window)
+}
+
+// windowText gives the accuracy over a course's recent answers.
+func windowText(right, total int) string {
+	return fmt.Sprintf("last %d: %s", total, drill.Percent(right, total))
+}
+
+func unlockedLine(chars []rune) string {
+	return goodStyle.Render("Unlocked " + labels(chars))
 }
 
 // labels shows chars with spaces between.

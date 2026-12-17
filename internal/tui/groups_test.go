@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -76,6 +77,14 @@ func TestGroupsSpaceCharactersAtTheFarnsworthGap(t *testing.T) {
 		}
 	}
 	assert.Equal(t, drill.GroupLength-1, gaps)
+}
+
+func TestGroupsIgnoreTextOfSeveralCharacters(t *testing.T) {
+	h, d := startGroups(t, seenCourses(2, listenGroups))
+
+	h.send(tea.KeyPressMsg{Code: 'a', Text: "ab"})
+
+	assert.Empty(t, d.typed)
 }
 
 func TestGroupsTypeDuringPlaybackAndSubmitAfter(t *testing.T) {

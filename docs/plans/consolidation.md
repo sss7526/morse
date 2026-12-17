@@ -232,13 +232,16 @@ material last chosen.
   calls it.
 - `internal/timing/timing.go`: `func WPM(dit time.Duration) float64`, the
   inverse of the dit that `Durations` gives. `speedLine` calls it.
-- `internal/keyer/decoder.go`: `Char.MeanDit`, `Char.MeanDah` and their
-  test go when nothing else calls them.
+- `internal/keyer/decoder.go`: `Char.MeanDit` and `Char.MeanDah` go when
+  nothing else calls them; `TestCharTiming` keeps its gap checks as
+  `TestCharGaps`.
 - `internal/timing/timing.go`: `Durations` and `WPM` share `parisDit`.
-- Tests: `TestKeyedTiming` reads its characters with `keyer.Read`.
-  `TestKeyedTimingUsesTheReadDit`: a character keyed with dits of 45 and
-  80 ms reads 20 WPM, the speed of their geometric mean, where their
-  average reads 19. `TestWPMInvertsDurations`.
+- Tests: `TestKeyedTiming` reads its characters with `keyer.Read`, and a
+  lone 240 ms dah at a dah ratio of 4 reads 20 WPM.
+  `TestKeyedTimingUsesTheReadDit`: a character keyed with dits of 40 and
+  90 ms reads 20 WPM, the speed of their geometric mean, where their
+  average reads 18. `TestKeyedTimingUsesTheLearnedDahRatio`: the same
+  through the drill with a stored rhythm. `TestWPMInvertsDurations`.
 
 ### Step 4.3: Repeated pieces
 
@@ -255,7 +258,10 @@ material last chosen.
 | key rows | `keyRow(label string, bind func(*store.Settings) *string) settingRow` | the three key rows that name each field twice |
 
 Tests: the existing view tests pass, apart from the menu's key line,
-which reads `[ dit   ] dah` (D6).
+which reads `[ dit   ] dah` (D6). `TestDrillReportsAFailedProgressSave`
+and `TestSettingsResetReportsAFailedSave` show the failed-save notice;
+`TestGroupsIgnoreTextOfSeveralCharacters` covers `morseRune`'s one-rune
+check.
 
 ### Check by hand
 

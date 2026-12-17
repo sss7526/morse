@@ -3,7 +3,6 @@ package tui
 import (
 	"fmt"
 	"strings"
-	"unicode/utf8"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
@@ -62,15 +61,9 @@ func (d *drillScreen) itemKey(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 		}
 		return d, nil
 	}
-	text := answerText(msg)
-	if utf8.RuneCountInString(text) != 1 || len(d.typed) >= d.session.MaxTyped() {
-		return d, nil
+	if r, ok := morseRune(msg); ok && len(d.typed) < d.session.MaxTyped() {
+		d.typed = append(d.typed, r)
 	}
-	sym, ok := code.Character([]rune(text)[0])
-	if !ok {
-		return d, nil
-	}
-	d.typed = append(d.typed, []rune(sym.Text)[0])
 	return d, nil
 }
 
@@ -82,9 +75,10 @@ func (d *drillScreen) submitItem() (screen, tea.Cmd) {
 	return d, d.showItem(g)
 }
 
-// showItem shows a scored item and plays a missed one again when there is
-// sound. The feedback stays up for a set hold in Flash, until Enter when
-// waitsForEnter says so, and otherwise until the sound and the pause end.
+// showItem shows a scored item. Flash holds the feedback for a set time and
+// plays nothing. Elsewhere a missed item plays again when there is sound,
+// and the feedback stays up until Enter when waitsForEnter says so, or else
+// until the sound and the pause end.
 func (d *drillScreen) showItem(g drill.ItemResult) tea.Cmd {
 	d.item = &g
 	d.phase = phaseFeedback
@@ -185,7 +179,7 @@ func (d *drillScreen) itemPanel() string {
 		}
 	}
 	row := "typed "
-	if d.kind == drill.Send {
+	if d.keyingItem() {
 		row = "keyed "
 	}
 	sentRow := dimStyle.Render("sent  ") + strings.Join(sent, " ")
@@ -203,16 +197,16 @@ func (d *drillScreen) itemPanel() string {
 		}
 	}
 	lines := []string{sentRow, answerRow, under, dimStyle.Render(verdict)}
-	if d.kind == drill.Send {
+	if d.keyingItem() {
 		lines = append(lines, wrongPatterns(g.Pairs, d.keys.keyedItem.Patterns())...)
 	}
-	if d.kind == drill.Send && d.keys.kind == keyer.Straight {
+	if d.keyingItem() && d.keys.kind == keyer.Straight {
 		for _, l := range itemTiming(d.keys.keyedItem) {
 			lines = append(lines, dimStyle.Render(l))
 		}
 	}
 	if len(g.Unlocked) > 0 {
-		lines = append(lines, goodStyle.Render("Unlocked "+labels(g.Unlocked)))
+		lines = append(lines, unlockedLine(g.Unlocked))
 	}
 	return strings.Join(lines, "\n")
 }

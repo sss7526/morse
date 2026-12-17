@@ -178,7 +178,7 @@ func (d *drillScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 			return d.flush(msg)
 		}
 	case itemCheckMsg:
-		if d.keys != nil && d.keys.reader != nil {
+		if d.keyingItem() {
 			return d.itemCheck(msg)
 		}
 	}
@@ -220,10 +220,10 @@ func (d *drillScreen) key(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 			return d, d.presentPrompt()
 		}
 	}
+	if d.keyingItem() && msg.String() == "enter" {
+		return d.enterItem()
+	}
 	if d.keys != nil {
-		if d.keys.reader != nil && msg.String() == "enter" {
-			return d.enterItem()
-		}
 		return d.keyDown(msg)
 	}
 	if d.material.Sequence() {
@@ -250,17 +250,14 @@ func (d *drillScreen) entryKey(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 		d.entry = d.entry[:max(0, len(d.entry)-1)]
 		return d, nil
 	}
-	text := answerText(msg)
-	if utf8.RuneCountInString(text) != 1 {
-		return d, nil
-	}
-	if _, ok := code.Character([]rune(text)[0]); !ok {
+	r, ok := morseRune(msg)
+	if !ok {
 		return d, nil
 	}
 	if d.entry == "" {
 		d.entryAt = d.cfg.Now()
 	}
-	letters := d.entry + strings.ToUpper(text)
+	letters := d.entry + string(r)
 	d.entry = ""
 	switch {
 	case slices.ContainsFunc(code.ProsignNames(), func(name string) bool {
@@ -272,6 +269,20 @@ func (d *drillScreen) entryKey(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 		return d.answer(letters, d.entryAt)
 	}
 	return d.scored(d.session.AnswerName(letters, d.entryAt))
+}
+
+// morseRune returns the character a key press types, as the drills show
+// it, when the character has a Morse pattern.
+func morseRune(msg tea.KeyPressMsg) (rune, bool) {
+	text := answerText(msg)
+	if utf8.RuneCountInString(text) != 1 {
+		return 0, false
+	}
+	sym, ok := code.Character([]rune(text)[0])
+	if !ok {
+		return 0, false
+	}
+	return []rune(sym.Text)[0], true
 }
 
 // answer scores text, one character answered at at, and shows the feedback.
@@ -454,11 +465,8 @@ func (d *drillScreen) finish() (screen, tea.Cmd) {
 }
 
 func (d *drillScreen) save() {
-	if d.cfg.Save == nil {
-		return
-	}
-	if err := d.cfg.Save(d.cfg.Progress); err != nil {
-		d.status = "progress not saved: " + err.Error()
+	if notice := d.cfg.saveProgress(); notice != "" {
+		d.status = notice
 	}
 }
 
@@ -511,10 +519,10 @@ func (d *drillScreen) panel() string {
 		}
 		return d.feedbackPanel()
 	}
+	if d.keyingItem() {
+		return d.keyingPanel()
+	}
 	if d.material.Sequence() {
-		if d.keys != nil {
-			return d.keyingPanel()
-		}
 		return d.typingPanel()
 	}
 	if d.kind == drill.Send {
@@ -574,7 +582,7 @@ func (d *drillScreen) feedbackPanel() string {
 			lines = append(lines, "", bars(d.spans, d.durations))
 		}
 		if res.Unlocked != 0 {
-			lines = append(lines, "", goodStyle.Render("Unlocked "+labels([]rune{res.Unlocked})))
+			lines = append(lines, "", unlockedLine([]rune{res.Unlocked}))
 		}
 		return strings.Join(lines, "\n")
 	}
@@ -619,6 +627,10 @@ func (d *drillScreen) grid(course koch.Progress) string {
 	return lipgloss.JoinVertical(lipgloss.Left, rows...)
 }
 
+// keyingItem reports whether the drill keys a Sequence material, which a
+// keyer.ItemReader reads whole.
+func (d *drillScreen) keyingItem() bool { return d.keys != nil && d.keys.reader != nil }
+
 // waitsForEnter reports whether the feedback on screen stays up until Enter:
 // a Send item's does; in Listen, a callsign's, generated or from the
 // learner's list, a Q-code's and an abbreviation's; and in every skill, a
@@ -627,10 +639,9 @@ func (d *drillScreen) waitsForEnter() bool {
 	if d.phase != phaseFeedback {
 		return false
 	}
-	sendItem := d.keys != nil && d.keys.reader != nil
 	listenItem := slices.Contains([]drill.Material{drill.Callsigns, drill.MyCalls, drill.QCodes, drill.Abbreviations}, d.material)
 	meaning := !d.material.Sequence() && d.result != nil && hasMeaning(d.result.Prompt)
-	return sendItem || d.kind == drill.Listen && listenItem || meaning
+	return d.keyingItem() || d.kind == drill.Listen && listenItem || meaning
 }
 
 func (d *drillScreen) help() string {
@@ -643,10 +654,10 @@ func (d *drillScreen) help() string {
 		}
 		return "Esc pause"
 	case phasePrompt:
+		if d.keyingItem() {
+			return d.keyHelp() + "   Enter done   Esc pause"
+		}
 		if d.material.Sequence() {
-			if d.keys != nil {
-				return d.keyHelp() + "   Enter done   Esc pause"
-			}
 			return "Enter submit   Backspace delete   Tab replay   Esc pause"
 		}
 		switch {
