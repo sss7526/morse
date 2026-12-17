@@ -340,6 +340,7 @@ cmd/morse/             entry point and subcommands
 internal/code/         character table, prosigns, text to elements
 internal/timing/       PARIS and Farnsworth timing, element timelines
 internal/running/      moving average and window of the newest values
+internal/enum/         parsing and listing names chosen from a list
 internal/koch/         course order, level, promotion rule
 internal/drill/        drill engine: prompt selection, scoring, response time, item alignment
 internal/content/      word, Q-code and abbreviation lists; callsign generator, rules and call list

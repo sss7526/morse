@@ -11,23 +11,22 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/dustin/go-humanize/english"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/sss7526/morse/internal/drill"
+	"github.com/sss7526/morse/internal/enum"
 	"github.com/sss7526/morse/internal/store"
 	"github.com/sss7526/morse/internal/tui"
 )
 
-const resetUsage = `usage: morse reset [flags] [MODE...]
-
-Clears saved progress after asking for confirmation. MODE is listen, read,
-flash, send, or all. A mode alone clears every material's course in it, and
-a mode and material such as listen:groups or listen:characters clears one.
-Read holds only characters, and flash only characters and groups. With no
-MODE, reset clears all progress. Settings stay as they are.
-
-flags:
-`
+var resetUsage = "usage: morse reset [flags] [MODE...]\n\n" + ansi.Wordwrap(fmt.Sprintf(
+	"Clears saved progress after asking for confirmation. MODE is %s. "+
+		"A mode alone clears every material's course in it, and a mode and material "+
+		"such as listen:groups or listen:characters clears one. "+
+		"Read holds only characters, and flash only characters and groups. "+
+		"With no MODE, reset clears all progress. Settings stay as they are.",
+	enum.Series(append(enum.Strings(drill.Kinds), "all"), "or"),
+), 75, "") + "\n\nflags:\n"
 
 func reset(args []string, stdout, stderr io.Writer) int {
 	flags := flag.NewFlagSet("reset", flag.ContinueOnError)
@@ -135,9 +134,9 @@ func resetTargets(args []string) ([]drill.Course, string, error) {
 		for i := range names {
 			names[i] += " progress"
 		}
-		return targets, english.WordSeries(names, "and"), nil
+		return targets, enum.Series(names, "and"), nil
 	}
-	return targets, english.WordSeries(names, "and") + " progress", nil
+	return targets, enum.Series(names, "and") + " progress", nil
 }
 
 // courseList writes mode's courses of materials as reset takes them, such as
@@ -147,5 +146,5 @@ func courseList(mode string, materials []drill.Material) string {
 	for i, m := range materials {
 		keys[i] = mode + ":" + string(m)
 	}
-	return english.WordSeries(keys, "or")
+	return enum.Series(keys, "or")
 }

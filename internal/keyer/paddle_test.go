@@ -247,8 +247,7 @@ func TestKinds(t *testing.T) {
 		assert.NotEqual(t, string(k), k.Label())
 	}
 	_, err := ParseKind("bug")
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "straight, iambic-a, iambic-b, tap")
+	require.EqualError(t, err, `keyer: unknown keyer "bug", want straight, iambic-a, iambic-b or tap`)
 
 	assert.True(t, Straight.NeedsReleases())
 	assert.True(t, IambicA.NeedsReleases())

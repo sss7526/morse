@@ -221,8 +221,12 @@ func TestResetUsage(t *testing.T) {
 
 	stderr.Reset()
 	assert.Equal(t, 0, run([]string{"reset", "-h"}, &bytes.Buffer{}, &stderr))
-	assert.Contains(t, stderr.String(), "MODE is listen, read,\nflash, send, or all")
-	assert.Contains(t, stderr.String(), "Read holds only characters, and flash only characters and groups.")
+	help := strings.Join(strings.Fields(stderr.String()), " ")
+	assert.Contains(t, help, "MODE is listen, read, flash, send or all.")
+	assert.Contains(t, help, "Read holds only characters, and flash only characters and groups.")
+	for line := range strings.SplitSeq(stderr.String(), "\n") {
+		assert.LessOrEqual(t, len(line), 80, "the usage wraps: %q", line)
+	}
 }
 
 func TestResetRefusesACourseTheModeNeverPlays(t *testing.T) {

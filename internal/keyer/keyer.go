@@ -10,10 +10,10 @@ package keyer
 
 import (
 	"fmt"
-	"strings"
 	"sync"
 	"time"
 
+	"github.com/sss7526/morse/internal/enum"
 	"github.com/sss7526/morse/internal/timing"
 )
 
@@ -54,16 +54,11 @@ var Kinds = []Kind{Straight, IambicA, IambicB, Tap}
 
 // ParseKind returns the kind named s.
 func ParseKind(s string) (Kind, error) {
-	for _, k := range Kinds {
-		if string(k) == s {
-			return k, nil
-		}
+	k, err := enum.Parse("keyer", s, Kinds)
+	if err != nil {
+		return "", fmt.Errorf("keyer: %w", err)
 	}
-	names := make([]string, len(Kinds))
-	for i, k := range Kinds {
-		names[i] = string(k)
-	}
-	return "", fmt.Errorf("keyer: unknown keyer %q, want one of %s", s, strings.Join(names, ", "))
+	return k, nil
 }
 
 // NeedsReleases reports whether the kind needs key release events: a straight

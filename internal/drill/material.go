@@ -7,9 +7,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/dustin/go-humanize/english"
-
 	"github.com/sss7526/morse/internal/content"
+	"github.com/sss7526/morse/internal/enum"
 	"github.com/sss7526/morse/internal/koch"
 )
 
@@ -86,14 +85,15 @@ func (m Material) info() (materialInfo, bool) {
 
 // ParseMaterial returns the material named name.
 func ParseMaterial(name string) (Material, error) {
-	if info, ok := Material(name).info(); ok {
-		return info.material, nil
-	}
-	names := make([]string, len(materials))
+	all := make([]Material, len(materials))
 	for i, r := range materials {
-		names[i] = string(r.material)
+		all[i] = r.material
 	}
-	return "", fmt.Errorf("drill: unknown material %q, want %s", name, english.WordSeries(names, "or"))
+	m, err := enum.Parse("material", name, all)
+	if err != nil {
+		return "", fmt.Errorf("drill: %w", err)
+	}
+	return m, nil
 }
 
 // Label returns the material's display name, or m itself for a material the

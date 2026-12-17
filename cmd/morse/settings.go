@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/sss7526/morse/internal/enum"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/store"
 )
@@ -36,7 +37,7 @@ func addSettingFlags(fs *flag.FlagSet, keying bool) *settingFlags {
 	}
 	fs.IntVar(&f.v.Session, "session", d.Session, "answers per session")
 	fs.DurationVar(&f.pause, "pause", d.Pause(), "gap after a correct answer before the next prompt")
-	fs.StringVar(&f.keyer, "keyer", f.keyer, "send drill keyer: straight, iambic-a, iambic-b or tap; a terminal without key release events gets tap")
+	fs.StringVar(&f.keyer, "keyer", f.keyer, "send drill keyer: "+enum.Series(keyer.Kinds, "or")+"; a terminal without key release events gets tap")
 	fs.StringVar(&f.v.StraightKey, "straight-key", d.StraightKey, "straight key binding")
 	fs.StringVar(&f.v.DitKey, "dit-key", d.DitKey, "dit paddle binding")
 	fs.StringVar(&f.v.DahKey, "dah-key", d.DahKey, "dah paddle binding")

@@ -32,13 +32,18 @@ list.** Package `internal/enum` holds
 returns the choice named name or the error
 `unknown <what> "<name>", want <list>`, and
 `func Series[T ~string](all []T, conjunction string) string`, which writes
-the list with `english.WordSeries`. `drill.ParseKind`,
+the list with `english.WordSeries`, and
+`func Strings[T ~string](all []T) []string`, for a list that adds a word
+of its own, as `morse reset` adds `all`. `drill.ParseKind`,
 `drill.ParseMaterial` and `keyer.ParseKind` call `Parse` and add their
 package's prefix. The drill errors keep their text; the keyer error lists
 its kinds as the drill errors do, `want a, b or c` in place of
 `want one of a, b, c`. The `-keyer` usage and `morse reset`'s usage take
 their lists from `keyer.Kinds`, `drill.Kinds` and `drill.Offers` (D5)
-through `Series`. Every list the code writes in prose goes through
+through `Series`. `morse reset` wraps its usage paragraph at 75 columns
+with `ansi.Wordwrap` from `github.com/charmbracelet/x/ansi`, a dependency
+already; the lines break where they do now, and the mode list loses the
+comma before `or all`. Every list the code writes in prose goes through
 `Series`, `morse reset`'s three included, so `english.WordSeries` has one
 caller.
 
@@ -322,15 +327,18 @@ code before it went into this plan.
 
 ## Part 2: Names from a list
 
-- `internal/enum/enum.go`, new: `Parse` and `Series` as D1 gives them.
+- `internal/enum/enum.go`, new: `Parse`, `Series` and `Strings` as D1
+  gives them.
 - `enum_test.go`: `TestParse` checks a match, an unknown name and the
-  error text for lists of one, two and three; `TestSeries` checks the
-  lists.
+  error text for lists of one, two and three; `TestSeries` and
+  `TestStrings` check the lists.
 - `drill.ParseKind`, `drill.ParseMaterial` and `keyer.ParseKind` call
   `Parse`. `keyer_test.go`: `TestParseKind` pins the new keyer text.
-- `cmd/morse/settings.go`: the `-keyer` usage lists `keyer.Kinds`.
-- `cmd/morse/reset.go`: `resetUsage` lists the modes from `drill.Kinds`;
-  `TestResetUsage` checks the list.
+- `cmd/morse/settings.go`: the `-keyer` usage lists `keyer.Kinds`;
+  `TestTrainHelpNamesTheKeyers` checks it.
+- `cmd/morse/reset.go`: `resetUsage` lists the modes from `drill.Kinds`
+  and wraps; `TestResetUsage` checks the list and that no line passes 80
+  columns.
 
 ## Part 3: Symbols and patterns
 

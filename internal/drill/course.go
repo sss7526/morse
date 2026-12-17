@@ -2,22 +2,18 @@ package drill
 
 import (
 	"fmt"
-	"slices"
 	"strings"
 
-	"github.com/dustin/go-humanize/english"
+	"github.com/sss7526/morse/internal/enum"
 )
 
 // ParseKind returns the mode named name.
 func ParseKind(name string) (Kind, error) {
-	if k := Kind(name); slices.Contains(Kinds, k) {
-		return k, nil
+	k, err := enum.Parse("mode", name, Kinds)
+	if err != nil {
+		return "", fmt.Errorf("drill: %w", err)
 	}
-	names := make([]string, len(Kinds))
-	for i, k := range Kinds {
-		names[i] = string(k)
-	}
-	return "", fmt.Errorf("drill: unknown mode %q, want %s", name, english.WordSeries(names, "or"))
+	return k, nil
 }
 
 // Course names one Koch course: a mode and the material it plays. Each

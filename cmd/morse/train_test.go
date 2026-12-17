@@ -82,6 +82,15 @@ func TestParseTrainRejectsBadSettingsFile(t *testing.T) {
 	assert.Contains(t, stderr.String(), path)
 }
 
+func TestTrainHelpNamesTheKeyers(t *testing.T) {
+	var stderr bytes.Buffer
+
+	code := run([]string{"train", "-h"}, &bytes.Buffer{}, &stderr)
+
+	assert.Equal(t, 0, code)
+	assert.Contains(t, stderr.String(), "send drill keyer: straight, iambic-a, iambic-b or tap;")
+}
+
 func TestParseTrainErrors(t *testing.T) {
 	for _, args := range [][]string{
 		{"-wpm", "0"},
