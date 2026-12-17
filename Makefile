@@ -25,7 +25,9 @@ GOLANGCI_LINT_FLAGS := run --verbose --color always --timeout=5m
 # line names a newer Go language version than the Go that built it.
 GOLANGCI_LINT := bin/golangci-lint-$(GOLANGCI_LINT_VERSION)-$(shell go env GOVERSION)
 
-LINT_GOOS := linux darwin windows
+# lint runs once for each GOOS the release builds, read from the goos list in
+# .goreleaser.yaml.
+LINT_GOOS := $(shell sed -n 's/^ *goos: *\[\(.*\)\]/\1/p' .goreleaser.yaml | tr -d ',')
 
 # go-licenses reads GOOS and GOARCH to pick the dependency graph, and go run
 # would build go-licenses itself for that GOOS, so licenses installs it here.
@@ -34,6 +36,19 @@ GO_LICENSES := bin/go-licenses-$(GO_LICENSES_VERSION)
 # GoReleaser's build pre-hook sets these for each target.
 LICENSE_OS   ?= $(shell go env GOOS)
 LICENSE_ARCH ?= $(shell go env GOARCH)
+
+# go-install-tool installs the package at a version, $(1), as the target. It
+# builds for the host whatever GOOS and GOARCH say, into a temporary directory
+# whose binary it renames into place: GoReleaser runs the license hooks of its
+# targets in parallel, and a rename never leaves a half-written tool.
+define go-install-tool
+@mkdir -p bin
+@set -e; tmp=$$(mktemp -d bin/install.XXXXXX); \
+echo "install: $(1)"; \
+GOOS= GOARCH= GOBIN=$(CURDIR)/$$tmp go install $(1); \
+mv $$tmp/* $@; \
+rmdir $$tmp
+endef
 
 .DEFAULT_GOAL := help
 
@@ -106,18 +121,17 @@ test:
 
 ##@ Linting
 
-## lint: run golangci-lint once for each of linux, darwin and windows
+## lint: run golangci-lint once for each GOOS in .goreleaser.yaml
 .PHONY: lint
 lint: $(GOLANGCI_LINT)
+	$(if $(LINT_GOOS),,$(error lint: .goreleaser.yaml has no goos list))
 	@set -e; for os in $(LINT_GOOS); do \
 		echo "lint: GOOS=$$os"; \
 		GOOS=$$os $(GOLANGCI_LINT) $(GOLANGCI_LINT_FLAGS) ./...; \
 	done
 
 $(GOLANGCI_LINT):
-	@mkdir -p bin
-	GOOS= GOARCH= GOBIN=$(CURDIR)/bin go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCI_LINT_VERSION)
-	mv bin/golangci-lint $@
+	$(call go-install-tool,github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCI_LINT_VERSION))
 
 ##@ Building
 
@@ -144,14 +158,8 @@ licenses: $(GO_LICENSES)
 	cp "$$(go env GOROOT)/LICENSE" $$dir/go/LICENSE; \
 	cp internal/content/NOTICE $$dir/words/NOTICE
 
-# GoReleaser runs the license hooks of its targets in parallel, so each
-# install renames its own copy into place.
 $(GO_LICENSES):
-	@mkdir -p bin
-	@set -e; tmp=$$(mktemp -d bin/go-licenses.XXXXXX); \
-	GOOS= GOARCH= GOBIN=$(CURDIR)/$$tmp go install github.com/google/go-licenses/v2@$(GO_LICENSES_VERSION); \
-	mv $$tmp/go-licenses $@; \
-	rmdir $$tmp
+	$(call go-install-tool,github.com/google/go-licenses/v2@$(GO_LICENSES_VERSION))
 
 ## release-check: validate .goreleaser.yaml
 .PHONY: release-check
@@ -210,7 +218,7 @@ uninstall:
 .PHONY: test-coverage
 test-coverage:
 	@mkdir -p coverage
-	go test -covermode=atomic -coverprofile=coverage/project.coverprofile ./...
+	go test -covermode=atomic -coverprofile=coverage/project.coverprofile $$(go list ./... | grep -v '/internal/testutil$$')
 
 ## coverage-report: print per-package coverage from the most recent profile
 .PHONY: coverage-report
