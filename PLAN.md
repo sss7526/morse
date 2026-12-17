@@ -896,12 +896,11 @@ consolidation part 5.
 **Goal:** logic that several packages write lives in one place, each job
 has one way of doing it, and exported API has a use outside its package:
 name parsing, symbol and timing helpers, material facts, config files,
-resets and key bindings, subcommand errors, test setup and the build
-files.
+resets and key binding rules, subcommand errors, test setup, the build
+files, and keys that carry their help text.
 
 `docs/plans/optimization.md` holds the plan: the scan of the whole tree,
-then thirteen parts, each checked before the next starts, and three open
-questions.
+then fourteen parts, each checked before the next starts.
 
 ### Milestone 11: QSO phrases
 

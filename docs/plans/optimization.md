@@ -1,7 +1,6 @@
 # Optimization
 
-Status: part 1, the scan, is done. Parts 2 to 14 are planned. Q1 to Q3
-wait on answers before the parts they touch are built.
+Status: part 1, the scan, is done. Parts 2 to 15 are planned.
 
 Several packages write logic that belongs in one place, some jobs are done
 more than one way, and some exported API has no use outside its package.
@@ -14,7 +13,7 @@ Part 1 found them; each later part gives one area one home and one way.
 | 3 | symbol and pattern helpers in `code` | a Send words session on the straight key |
 | 4 | element lengths, the Farnsworth rule and text to timeline in `timing` | `morse play CQ`; the menu and settings speed lines |
 | 5 | counts in a window and characters in base order | none |
-| 6 | which modes offer which material, and which wait for Enter, in `drill` | the menu rows; a Listen callsigns session; `morse reset -h` |
+| 6 | which modes offer which material, and which wait for Enter, in `drill` | the menu rows; a Listen callsigns session; `morse reset -h`; a settings file naming a material its mode lacks |
 | 7 | config file paths, reads and writes | train with a missing and with a present settings file |
 | 8 | progress resets and key binding rules | a reset from settings and from `morse reset`; rebinding a key to a used one |
 | 9 | TUI repeats | the results screen; a session with no sound |
@@ -23,6 +22,7 @@ Part 1 found them; each later part gives one area one home and one way.
 | 12 | dead, test-only and over-exported API | none |
 | 13 | a test-support package | none |
 | 14 | the build files | `make ci` |
+| 15 | key bindings that carry their help text | every screen's keys and help line |
 
 ## Decisions
 
@@ -38,7 +38,9 @@ package's prefix. The drill errors keep their text; the keyer error lists
 its kinds as the drill errors do, `want a, b or c` in place of
 `want one of a, b, c`. The `-keyer` usage and `morse reset`'s usage take
 their lists from `keyer.Kinds`, `drill.Kinds` and `drill.Offers` (D5)
-through `Series`.
+through `Series`. Every list the code writes in prose goes through
+`Series`, `morse reset`'s three included, so `english.WordSeries` has one
+caller.
 
 The functions sit in a package of their own. `keyer` could hold them for
 `drill`, which imports `keyer`, but parsing a name has nothing to do with
@@ -113,8 +115,7 @@ both give the same text for every noun the materials use, which a test
 checks. `Config.sound()` returns a silent `Sounder` when `Sound` is nil,
 and the guards around playing go; the nil checks that decide what a
 screen offers stay. `releaseWatch` notes from a message whether the
-terminal sends key releases, for the app and the keytest model. The drill
-screen's `help` builds each phase's hints and adds `Esc pause` once.
+terminal sends key releases, for the app and the keytest model.
 
 **D9. Every subcommand registers `-progress` one way and reports errors
 one way.** `addProgressFlag(fs *flag.FlagSet) func() (string, error)`
@@ -166,25 +167,25 @@ tools.** `LINT_GOOS` reads the `goos` list from `.goreleaser.yaml`, and
 installs a versioned tool into `bin/` through a temporary directory and
 a rename, for golangci-lint and go-licenses.
 
-## Open questions
+**D14. Each key binding carries its help text.** Every screen matches
+keys through `bubbles/key` bindings, made with `key.NewBinding`,
+`key.WithKeys` and `key.WithHelp`, and checked with `key.Matches`. Each
+help line comes from `help.Model.ShortHelpView` over the bindings the
+current phase enables, with `ShortSeparator` set to three spaces and
+plain styles under `dimStyle`, so the lines read as they do now. A
+phase disables the bindings it does not take, so a key and its hint
+appear and disappear together. The learner's straight key and paddle
+bindings come from the settings. `bubbles` is already a dependency.
+Hand-written key switches (29 matches across six files) and help strings
+go.
 
-- **Q1. Key handling through `bubbles/key` and `bubbles/help`.** Each
-  screen matches key names in its own `switch` (29 matches across six
-  files) and writes its help line as a separate string, so the two can
-  disagree. `bubbles` is already a dependency; its `key.Binding` holds a
-  key and its help text together, and `help.Model` renders the enabled
-  bindings, with a separator and styles that can reproduce today's help
-  lines. Adopting it touches every screen's key handling.
-- **Q2. The straight key's dit is learned two ways.** A character drill
-  saves the decoder's running estimate, which moves a quarter of the way
-  toward each mark (`send.go:327`). An item drill saves `Follow`, which
-  moves a fifth of the way toward each item's dit (`send.go:273`). One
-  rule for both changes how fast the straight key adapts in one of the
-  two drills.
-- **Q3. Settings that name a material the mode does not offer.**
-  `Settings.Validate` accepts `"read": "groups"`, which the menu ignores.
-  With `drill.Offers` (D5), `Validate` can refuse it, which turns such a
-  settings file from ignored to an error.
+**D15. Settings refuse a material the mode does not offer.**
+`Settings.Validate` checks each mode's material against `drill.Offers`
+and refuses one the mode lacks with
+`<mode> has no <material> course; want <list>`, the sentence
+`morse reset` uses. A settings file with `"read": "groups"` then fails
+to load in place of being ignored. Only an edit by hand writes such a
+file.
 
 ## Measured
 
@@ -302,8 +303,13 @@ These repeat a name or a shape, and each stays as it is:
   syntaxes.
 - The two `Kind.Label` methods belong to different types with different
   rules.
-- The Bubble Tea key names such as `"esc"` stay strings unless Q1 moves
-  them into bindings.
+- The straight key's dit is learned two ways. A character drill saves
+  the decoder's running estimate, which moves a quarter of the way toward
+  each mark (`send.go:327`), since it reads each mark as the learner keys
+  it. An item drill saves `Follow`, which moves a fifth of the way toward
+  each item's dit (`send.go:273`), since it reads the item once keying
+  ends. One rule for both would change how fast the straight key adapts
+  in one of the two drills.
 
 ## Part 1: The scan
 
@@ -360,6 +366,8 @@ code before it went into this plan.
 - `waitsForEnter` reads `ListenWaits`. `morse reset` reads `drill.Offers`,
   and `resetUsage` names the materials of Read and Flash from it;
   `TestResetUsage` checks them.
+- `store.Settings.Validate` refuses a material its mode lacks (D15);
+  `TestValidateRefusesAMaterialTheModeLacks` pins the sentence.
 
 ## Part 7: Config files
 
@@ -387,7 +395,6 @@ code before it went into this plan.
 - `Config.sound` and the silent `Sounder`; the play guards go.
   `TestSilentSoundPlaysNothing`, and the screens' no-sound tests stay.
 - `releaseWatch` for the app and the keytest model.
-- `help` adds `Esc pause` once; `TestHelpLines` pins each phase's line.
 
 ## Part 10: Subcommands
 
@@ -423,6 +430,17 @@ code before it went into this plan.
 - Check: `make lint` names the three platforms, and with `bin/` removed
   `make ci` installs both tools.
 
+## Part 15: Key bindings
+
+- `internal/tui/keys.go`, new: the bindings of each screen, and
+  `helpLine(bindings ...key.Binding) string` as D14 gives it.
+- Each screen's `Update` matches with `key.Matches`, and its view draws
+  its help line with `helpLine`; the drill screen's `help` and `keyHelp`
+  enable the bindings of the phase.
+- Tests: `TestHelpLines` pins each screen's and each phase's help line,
+  written out as it reads now, before the switch; the screen tests that
+  press keys stay.
+
 ## Check by hand
 
 On copies of the settings and progress files, after the part named:
@@ -434,7 +452,8 @@ On copies of the settings and progress files, after the part named:
   Farnsworth as before.
 - 6: the menu shows the same rows; a Listen callsigns session waits for
   Enter after each answer; `morse reset -h` names the materials of Read
-  and Flash.
+  and Flash; a settings file with `"read": "groups"` fails with the
+  sentence D15 gives.
 - 7: train starts with no settings file and with one; a progress file
   with no version fails with `no version field`.
 - 8: a reset from the settings screen and from `morse reset` clears and
@@ -445,12 +464,13 @@ On copies of the settings and progress files, after the part named:
 - 10: a bad flag prints its error once, and a bad argument prints the
   error and then the usage, for each subcommand.
 - 11: `morse play CQ` sounds as before.
+- 15: every screen's help line reads as before, and every key does what
+  it did, in each drill phase and on each keyer.
 
 ## Do not
 
 - Change what the drills ask, score or save, or the settings and
   progress file formats.
-- Change an error or help text beyond D1, D3, D6 and D9.
+- Change an error or help text beyond D1, D3, D6, D9 and D15.
 - Change the seed or stream a test uses.
-- Build a part that Q1, Q2 or Q3 touches before it has an answer.
 - Leave a finding out of this plan without its reason under Set aside.
