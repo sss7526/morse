@@ -6,6 +6,7 @@ import (
 	"math/rand/v2"
 	"time"
 
+	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
@@ -144,7 +145,7 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		a.cfg.newerVersion = string(msg)
 		return a, nil
 	case tea.KeyPressMsg:
-		if msg.String() == "ctrl+c" {
+		if key.Matches(msg, interruptKey) {
 			a.cfg.sound().Stop()
 			return a, tea.Quit
 		}

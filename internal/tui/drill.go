@@ -7,6 +7,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
@@ -113,7 +114,7 @@ func newDrill(cfg *Config, kind drill.Kind, material drill.Material) (*drillScre
 	}
 	if kind == drill.Send {
 		keying := cfg.Progress.Record(drill.Course{Kind: drill.Send, Material: drill.Characters}, koch.LCWO)
-		if d.keys, err = newKeyState(cfg.keyer(), durations, keying, material.Sequence()); err != nil {
+		if d.keys, err = newKeyState(cfg.Settings, cfg.keyer(), durations, keying, material.Sequence()); err != nil {
 			return nil, err
 		}
 	}
@@ -190,37 +191,28 @@ func (d *drillScreen) key(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 	if msg.IsRepeat {
 		return d, nil
 	}
-	switch d.phase {
-	case phasePaused:
-		switch msg.String() {
-		case "enter", "space":
-			return d.resume()
-		case "esc":
-			return d.finish()
-		}
-		return d, nil
-	case phaseReady, phaseIntro, phaseFeedback:
-		switch {
-		case msg.String() == "esc":
-			return d.pause(), nil
-		case msg.String() == "enter" && d.waitsForEnter() && d.cfg.Now().Sub(d.shown) >= enterGuard:
-			d.cfg.sound().Stop()
-			return d.next()
-		}
-		return d, nil
-	}
-
-	switch msg.String() {
-	case "esc":
+	k := d.bindings()
+	switch {
+	case key.Matches(msg, k.resume):
+		return d.resume()
+	case key.Matches(msg, k.end):
+		return d.finish()
+	case key.Matches(msg, k.pause):
 		return d.pause(), nil
-	case "tab":
-		if d.kind == drill.Listen || d.kind == drill.Flash {
-			d.entry = ""
-			return d, d.presentPrompt()
+	case key.Matches(msg, k.next):
+		if d.cfg.Now().Sub(d.shown) < enterGuard {
+			return d, nil
 		}
-	}
-	if d.keyingItem() && msg.String() == "enter" {
+		d.cfg.sound().Stop()
+		return d.next()
+	case key.Matches(msg, k.replay):
+		d.entry = ""
+		return d, d.presentPrompt()
+	case key.Matches(msg, k.done):
 		return d.enterItem()
+	}
+	if d.phase != phasePrompt {
+		return d, nil
 	}
 	if d.keys != nil {
 		return d.keyDown(msg)
@@ -245,7 +237,7 @@ func (d *drillScreen) key(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 // pattern, or after letters as everything typed. Backspace removes the last
 // letter.
 func (d *drillScreen) entryKey(msg tea.KeyPressMsg) (screen, tea.Cmd) {
-	if msg.String() == "backspace" {
+	if key.Matches(msg, drillKeys.erase) {
 		d.entry = d.entry[:max(0, len(d.entry)-1)]
 		return d, nil
 	}
@@ -485,7 +477,7 @@ func (d *drillScreen) view() string {
 	if d.status != "" {
 		rows = append(rows, badStyle.Render(d.status))
 	}
-	rows = append(rows, "", dimStyle.Render(d.help()))
+	rows = append(rows, "", d.help())
 	return lipgloss.JoinVertical(lipgloss.Center, rows...)
 }
 
@@ -638,32 +630,26 @@ func (d *drillScreen) waitsForEnter() bool {
 	return d.keyingItem() || d.kind == drill.Listen && d.material.ListenWaits() || meaning
 }
 
-func (d *drillScreen) help() string {
-	switch d.phase {
-	case phasePaused:
-		return "Enter resume   Esc end session"
-	case phaseFeedback:
-		if d.waitsForEnter() {
-			return "Enter next   Esc pause"
-		}
-		return "Esc pause"
-	case phasePrompt:
-		if d.keyingItem() {
-			return d.keyHelp() + "   Enter done   Esc pause"
-		}
-		if d.material.Sequence() {
-			return "Enter submit   Backspace delete   Tab replay   Esc pause"
-		}
-		switch {
-		case d.kind == drill.Send:
-			return d.keyHelp() + "   Esc pause"
-		case d.entry != "":
-			return "Backspace delete   Tab replay   Esc pause"
-		case d.kind == drill.Read:
-			return "Esc pause"
-		}
-		return "Tab replay   Esc pause"
-	default:
-		return "Esc pause"
+// bindings returns the drill's bindings, each enabled in the phases that take
+// it: Tab replays in Listen and Flash, Backspace edits a sequence or a
+// prosign's letters, and the keyer's keys key in the prompt.
+func (d *drillScreen) bindings() drillKeyMap {
+	k := drillKeys
+	prompt := d.phase == phasePrompt
+	if prompt && d.keys != nil {
+		k.keyer = d.keys.bindings
 	}
+	k.resume.SetEnabled(d.phase == phasePaused)
+	k.end.SetEnabled(d.phase == phasePaused)
+	k.pause.SetEnabled(d.phase != phasePaused)
+	k.next.SetEnabled(d.waitsForEnter())
+	k.done.SetEnabled(prompt && d.keyingItem())
+	k.submit.SetEnabled(prompt && d.keys == nil && d.material.Sequence())
+	k.erase.SetEnabled(k.submit.Enabled() || prompt && d.entry != "")
+	k.replay.SetEnabled(prompt && (d.kind == drill.Listen || d.kind == drill.Flash))
+	return k
+}
+
+func (d *drillScreen) help() string {
+	return helpLine(d.bindings().help()...)
 }

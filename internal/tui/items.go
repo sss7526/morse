@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
@@ -49,13 +50,13 @@ func (d *drillScreen) nextItem() (screen, tea.Cmd) {
 // itemKey edits and submits the typed answer. Enter and Space submit only
 // once the item has finished playing, so an early press cannot cut it short.
 func (d *drillScreen) itemKey(msg tea.KeyPressMsg) (screen, tea.Cmd) {
-	switch msg.String() {
-	case "backspace":
+	switch {
+	case key.Matches(msg, drillKeys.erase):
 		if n := len(d.typed); n > 0 {
 			d.typed = d.typed[:n-1]
 		}
 		return d, nil
-	case "enter", "space":
+	case key.Matches(msg, drillKeys.submit):
 		if d.played {
 			return d.submitItem()
 		}

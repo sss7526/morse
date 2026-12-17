@@ -6,6 +6,7 @@ import (
 	"strings"
 	"unicode"
 
+	"charm.land/bubbles/v2/key"
 	"charm.land/bubbles/v2/textarea"
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
@@ -56,8 +57,8 @@ func (c *callsScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 		c.contacts.SetStyles(textarea.DefaultStyles(msg.IsDark()))
 		return c, nil
 	case tea.KeyPressMsg:
-		switch msg.String() {
-		case "tab", "shift+tab":
+		switch {
+		case key.Matches(msg, callsKeys.other):
 			if msg.IsRepeat {
 				return c, nil
 			}
@@ -67,7 +68,7 @@ func (c *callsScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 			}
 			c.contacts.Blur()
 			return c, c.own.Focus()
-		case "esc":
+		case key.Matches(msg, callsKeys.save):
 			if msg.IsRepeat {
 				return c, nil
 			}
@@ -125,7 +126,7 @@ func (c *callsScreen) view() string {
 		"Your callsign", c.own.View(), "",
 		"Contacts, one per line", c.contacts.View(), "",
 		status, "",
-		dimStyle.Render("Tab other field   Esc save and return"),
+		helpLine(callsKeys.other, callsKeys.save),
 	)
 }
 

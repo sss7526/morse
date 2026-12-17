@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
@@ -27,14 +28,14 @@ func newResults(cfg *Config, summary drill.Summary, material drill.Material, sta
 func (r *results) init() tea.Cmd { return nil }
 
 func (r *results) update(msg tea.Msg) (screen, tea.Cmd) {
-	key, ok := msg.(tea.KeyPressMsg)
-	if !ok || key.IsRepeat {
+	press, ok := msg.(tea.KeyPressMsg)
+	if !ok || press.IsRepeat {
 		return r, nil
 	}
-	switch key.String() {
-	case "enter", "esc", "space":
+	switch {
+	case key.Matches(press, resultsKeys.menu):
 		return newMenu(r.cfg), nil
-	case "q":
+	case key.Matches(press, resultsKeys.quit):
 		return r, tea.Quit
 	}
 	return r, nil
@@ -66,7 +67,7 @@ func (r *results) view() string {
 	if r.status != "" {
 		rows = append(rows, badStyle.Render(r.status))
 	}
-	rows = append(rows, "", dimStyle.Render("Enter menu   Q quit"))
+	rows = append(rows, "", helpLine(resultsKeys.menu, resultsKeys.quit))
 	return lipgloss.JoinVertical(lipgloss.Left, rows...)
 }
 

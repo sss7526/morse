@@ -373,21 +373,6 @@ func TestReadTabKeepsTheResponseClock(t *testing.T) {
 	assert.Equal(t, 3200*time.Millisecond, d.result.Response)
 }
 
-func TestPromptHelpOffersTabWhereItReplays(t *testing.T) {
-	for k, want := range map[drill.Kind]string{
-		drill.Listen: "Tab replay   Esc pause",
-		drill.Read:   "Esc pause",
-		drill.Flash:  "Tab replay   Esc pause",
-	} {
-		h := newHarness(t, seen(2, k))
-		h.press(string(k[:1]))
-		h.advance()
-		d := current[*drillScreen](h)
-		require.Equal(t, phasePrompt, d.phase, k)
-		assert.Equal(t, want, d.help(), k)
-	}
-}
-
 func TestCorrectFeedbackDrawsThePatternOutsideListen(t *testing.T) {
 	for k, bars := range map[drill.Kind]bool{drill.Listen: false, drill.Read: true, drill.Flash: true} {
 		h := newHarness(t, seen(2, k))

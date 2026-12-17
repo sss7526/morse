@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
@@ -202,22 +203,22 @@ func newSettings(cfg *Config) *settingsScreen {
 func (s *settingsScreen) init() tea.Cmd { return nil }
 
 func (s *settingsScreen) update(msg tea.Msg) (screen, tea.Cmd) {
-	key, ok := msg.(tea.KeyPressMsg)
+	press, ok := msg.(tea.KeyPressMsg)
 	if !ok {
 		return s, nil
 	}
 	row := settingRows[s.selected]
 	switch {
 	case s.binding:
-		if key.IsRepeat {
+		if press.IsRepeat {
 			return s, nil
 		}
 		s.binding = false
-		if key.String() == "esc" {
+		if key.Matches(press, settingsKeys.cancel) {
 			s.notice = ""
 			return s, nil
 		}
-		name := key.String()
+		name := press.String()
 		if msg := bindingConflict(s.cfg.Settings, row, name); msg != "" {
 			s.notice = msg
 			return s, nil
@@ -226,7 +227,7 @@ func (s *settingsScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 		return s, nil
 	case s.confirm:
 		s.confirm = false
-		if key.String() != "y" {
+		if !key.Matches(press, settingsKeys.confirm) {
 			s.notice = "Reset canceled."
 			return s, nil
 		}
@@ -235,22 +236,22 @@ func (s *settingsScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 	}
 
 	s.notice = ""
-	switch key.String() {
-	case "esc", "q":
+	switch {
+	case key.Matches(press, settingsKeys.back):
 		// A held key would carry on through the menu, which quits on it.
-		if key.IsRepeat {
+		if press.IsRepeat {
 			return s, nil
 		}
 		return newMenu(s.cfg), nil
-	case "up", "k":
+	case key.Matches(press, upKey):
 		s.selected = (s.selected + len(settingRows) - 1) % len(settingRows)
 		s.scope = 0
-	case "down", "j":
+	case key.Matches(press, downKey):
 		s.selected = (s.selected + 1) % len(settingRows)
 		s.scope = 0
-	case "left", "h", "right", "l":
+	case key.Matches(press, settingsKeys.previous, settingsKeys.next):
 		dir := 1
-		if key.String() == "left" || key.String() == "h" {
+		if key.Matches(press, settingsKeys.previous) {
 			dir = -1
 		}
 		if row.adjust != nil {
@@ -260,7 +261,7 @@ func (s *settingsScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 		if n := len(row.scopes()); n > 0 {
 			s.scope = (s.scope + n + dir) % n
 		}
-	case "enter", "space":
+	case key.Matches(press, settingsKeys.choose):
 		switch {
 		case row.bind != nil:
 			s.binding = true
@@ -451,7 +452,7 @@ func (s *settingsScreen) view() string {
 		rows = append(rows, line)
 	}
 	rows = append(rows, "", s.status())
-	rows = append(rows, "", dimStyle.Render("up/down select   left/right change   Enter rebind, edit or reset   Esc menu"))
+	rows = append(rows, "", helpLine(upKey, settingsKeys.previous, settingsKeys.choose, settingsKeys.back))
 	return lipgloss.JoinVertical(lipgloss.Left, rows...)
 }
 

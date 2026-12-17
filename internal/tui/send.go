@@ -6,11 +6,13 @@ import (
 	"strings"
 	"time"
 
+	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
+	"github.com/sss7526/morse/internal/store"
 	"github.com/sss7526/morse/internal/timing"
 )
 
@@ -32,8 +34,9 @@ type (
 
 // keyState is the send drill's keying.
 type keyState struct {
-	kind   keyer.Kind
-	paddle keyer.Paddle // nil for a straight key
+	kind     keyer.Kind
+	bindings keyerKeys
+	paddle   keyer.Paddle // nil for a straight key
 	// decoder reads one character at a time in the Send characters drill.
 	// reader collects a whole item in a Send sequence, read against dit.
 	// Each drill has one of them.
@@ -61,8 +64,8 @@ type keyState struct {
 // the set speed. It reads characters where the keyer's rhythm in record ends
 // them, or the textbook rhythm when record has none for the keyer. A
 // sequence collects whole items in place of decoding each character.
-func newKeyState(kind keyer.Kind, d timing.Durations, record *drill.Record, sequence bool) (*keyState, error) {
-	ks := &keyState{kind: kind, down: map[string]bool{}, record: record, rhythm: keyer.Textbook(), dit: d.Dit}
+func newKeyState(s store.Settings, kind keyer.Kind, d timing.Durations, record *drill.Record, sequence bool) (*keyState, error) {
+	ks := &keyState{kind: kind, bindings: newKeyerKeys(s, kind), down: map[string]bool{}, record: record, rhythm: keyer.Textbook(), dit: d.Dit}
 	if r, ok := record.Rhythms[kind]; ok {
 		ks.rhythm = r
 	}
@@ -118,17 +121,15 @@ func waitElement(p keyer.Paddle) tea.Cmd {
 	}
 }
 
-// binding returns the paddle element or straight key that name is bound to
-// in the active keyer.
-func (d *drillScreen) binding(name string) (e keyer.Element, straight, ok bool) {
-	s := d.cfg.Settings
-	if d.keys.kind == keyer.Straight {
-		return 0, true, name == s.StraightKey
-	}
-	switch name {
-	case s.DitKey:
+// element returns the paddle element or straight key that msg's key is
+// bound to in the active keyer.
+func (ks *keyState) element(msg fmt.Stringer) (e keyer.Element, straight, ok bool) {
+	switch {
+	case key.Matches(msg, ks.bindings.straight):
+		return 0, true, true
+	case key.Matches(msg, ks.bindings.dit):
 		return keyer.Dit, false, true
-	case s.DahKey:
+	case key.Matches(msg, ks.bindings.dah):
 		return keyer.Dah, false, true
 	}
 	return 0, false, false
@@ -137,7 +138,7 @@ func (d *drillScreen) binding(name string) (e keyer.Element, straight, ok bool) 
 func (d *drillScreen) keyDown(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 	ks := d.keys
 	name := msg.String()
-	e, straight, ok := d.binding(name)
+	e, straight, ok := ks.element(msg)
 	if !ok {
 		return d, nil
 	}
@@ -168,9 +169,8 @@ func (d *drillScreen) keyDown(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 // still lets go of the sidetone and the paddle.
 func (d *drillScreen) keyUp(msg tea.KeyReleaseMsg) (screen, tea.Cmd) {
 	ks := d.keys
-	name := msg.String()
-	delete(ks.down, name)
-	e, straight, ok := d.binding(name)
+	delete(ks.down, msg.String())
+	e, straight, ok := ks.element(msg)
 	if !ok {
 		return d, nil
 	}
@@ -398,12 +398,4 @@ func keyedTiming(k keyer.Keyed, c keyer.Char) []string {
 		lines = append(lines, "gaps "+strings.Join(units, " ")+" dits")
 	}
 	return lines
-}
-
-func (d *drillScreen) keyHelp() string {
-	keys := keyNames(d.cfg.Settings, d.keys.kind)
-	if d.keys.kind == keyer.Straight {
-		return keys + " key"
-	}
-	return keys
 }

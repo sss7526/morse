@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
 )
 
@@ -34,7 +35,7 @@ func (k *Keytest) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		k.answered = true
 		k.flags = msg.Flags
 	case tea.KeyPressMsg:
-		if msg.String() == "ctrl+c" {
+		if key.Matches(msg, interruptKey) {
 			return k, tea.Quit
 		}
 		event := "press"

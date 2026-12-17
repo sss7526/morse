@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
@@ -31,7 +32,8 @@ type materialChoice struct {
 	about    string
 }
 
-var menuKeys = map[drill.Kind]string{drill.Listen: "l", drill.Read: "r", drill.Flash: "f", drill.Send: "s"}
+// modeKeys starts each mode's menu row.
+var modeKeys = map[drill.Kind]string{drill.Listen: "l", drill.Read: "r", drill.Flash: "f", drill.Send: "s"}
 
 // about describes each menu choice by mode and material.
 var about = map[drill.Course]string{
@@ -61,7 +63,7 @@ var about = map[drill.Course]string{
 var menuItems = func() []menuItem {
 	items := make([]menuItem, len(drill.Kinds))
 	for i, k := range drill.Kinds {
-		items[i] = menuItem{key: menuKeys[k], kind: k}
+		items[i] = menuItem{key: modeKeys[k], kind: k}
 		for _, m := range drill.Offers(k) {
 			items[i].materials = append(items[i].materials, materialChoice{m, about[drill.Course{Kind: k, Material: m}]})
 		}
@@ -92,30 +94,30 @@ func newMenu(cfg *Config) *menu {
 func (m *menu) init() tea.Cmd { return nil }
 
 func (m *menu) update(msg tea.Msg) (screen, tea.Cmd) {
-	key, ok := msg.(tea.KeyPressMsg)
+	press, ok := msg.(tea.KeyPressMsg)
 	if !ok {
 		return m, nil
 	}
-	switch key.String() {
-	case "q", "esc":
+	switch {
+	case key.Matches(press, menuKeys.quit):
 		// A held key arrives here from the screen it closed.
-		if key.IsRepeat {
+		if press.IsRepeat {
 			return m, nil
 		}
 		return m, tea.Quit
-	case "up", "k":
+	case key.Matches(press, upKey):
 		m.selected = (m.selected + len(menuItems) - 1) % len(menuItems)
-	case "down", "j":
+	case key.Matches(press, downKey):
 		m.selected = (m.selected + 1) % len(menuItems)
-	case "o":
+	case key.Matches(press, menuKeys.settings):
 		return newSettings(m.cfg), nil
-	case "left", "right":
-		m.cycle(key.String() == "right")
-	case "enter", "space":
+	case key.Matches(press, menuKeys.previous, menuKeys.next):
+		m.cycle(key.Matches(press, menuKeys.next))
+	case key.Matches(press, menuKeys.choose):
 		return m.start(menuItems[m.selected])
-	default:
+	case key.Matches(press, menuKeys.start):
 		for i, item := range menuItems {
-			if key.String() == item.key {
+			if press.String() == item.key {
 				m.selected = i
 				return m.start(item)
 			}
@@ -247,7 +249,7 @@ func (m *menu) view() string {
 	if m.cfg.Settings.UpdateCheck && m.cfg.newerVersion != "" {
 		rows = append(rows, goodStyle.Render(fmt.Sprintf("morse %s is out: %s", m.cfg.newerVersion, update.PageURL)))
 	}
-	rows = append(rows, "", dimStyle.Render("L R F S start   up/down select   left/right material   O settings   Q quit"))
+	rows = append(rows, "", helpLine(menuKeys.start, upKey, menuKeys.previous, menuKeys.settings, menuKeys.quit))
 	return lipgloss.JoinVertical(lipgloss.Left, rows...)
 }
 

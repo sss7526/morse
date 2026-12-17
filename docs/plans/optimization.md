@@ -220,7 +220,9 @@ help line comes from `help.Model.ShortHelpView` over the bindings the
 current phase enables, with `ShortSeparator` set to three spaces and
 plain styles under `dimStyle`, so the lines read as they do now. A
 phase disables the bindings it does not take, so a key and its hint
-appear and disappear together. The learner's straight key and paddle
+appear and disappear together. A binding that shares an entry, as down
+shares "up/down select" with up, or that no help line names, as ctrl+c
+and the menu's Enter, carries no help text. The learner's straight key and paddle
 bindings come from the settings. `bubbles` is already a dependency.
 Hand-written key switches (29 matches across six files) and help strings
 go.
@@ -541,14 +543,25 @@ code before it went into this plan.
 
 ## Part 15: Key bindings
 
-- `internal/tui/keys.go`, new: the bindings of each screen, and
-  `helpLine(bindings ...key.Binding) string` as D14 gives it.
-- Each screen's `Update` matches with `key.Matches`, and its view draws
-  its help line with `helpLine`; the drill screen's `help` and `keyHelp`
-  enable the bindings of the phase.
-- Tests: `TestHelpLines` pins each screen's and each phase's help line,
-  written out as it reads now, before the switch; the screen tests that
-  press keys stay.
+- `internal/tui/keys.go`, new: the bindings of each screen (`menuKeys`,
+  `settingsKeys`, `callsKeys`, `resultsKeys`, `drillKeys`, and `upKey`,
+  `downKey` and `interruptKey`, which several screens share), the
+  learner's keyer keys from the settings (`keyerKeys`), and
+  `helpLine(bindings ...key.Binding) string` as D14 gives it. The menu's
+  start binding takes its keys from the menu rows, and the map that
+  gives each mode its row key becomes `modeKeys`.
+- Each screen's `update` matches with `key.Matches`, and its view draws
+  its help line with `helpLine`. The drill's `bindings` enables each
+  binding in the phases that take it, and both `key` and `help` read
+  it; `keyHelp` goes. `keyState` holds the keyer keys and matches a
+  press or release with `element`. The settings screen still reads a
+  rebinding's key by name, and the answer entry reads typed characters.
+- Tests: `TestHelpLines` and `TestDrillHelpLines` pin each screen's and
+  each drill phase's and keyer's help line, written out as they read
+  before the switch; `TestEveryKeyOfABindingActs` presses the second
+  key of the bindings no other test presses. The screen tests that press
+  keys stay, and `TestPromptHelpOffersTabWhereItReplays` goes, since
+  `TestDrillHelpLines` holds its three cases.
 
 ## Check by hand
 
