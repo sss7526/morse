@@ -271,11 +271,7 @@ func TestDecoderReadsPaddleOutput(t *testing.T) {
 	d := NewDecoder(d20.Dit, streamGap, false)
 	var marks []Mark
 	for _, m := range sent {
-		length := d20.Dit
-		if m.e == Dah {
-			length = d20.Dah
-		}
-		marks = append(marks, Mark{Start: t0.Add(m.at), Length: length})
+		marks = append(marks, Mark{Start: t0.Add(m.at), Length: d20.Mark(m.e == Dah)})
 	}
 	assert.Equal(t, "C", text(decodeAll(d, keyEvents(marks))))
 }

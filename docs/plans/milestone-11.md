@@ -281,8 +281,11 @@ Add the list and its draw to `internal/content`.
 ### Step 11.1.2: The material and the session
 
 1. `internal/drill/material.go`:
-   - `Phrases Material = "phrases"`, listed after Abbreviations.
+   - `Phrases Material = "phrases"`, listed after Abbreviations, with
+     `listenWaits` true.
    - `ParseMaterial` lists nine materials.
+   - `Offers` gives Listen the nine. Send keeps the eight until step
+     11.2.2.
    - `Label` gives "Phrases" and `Noun` gives "phrase".
    - `Sequence` is true. `Whole` stays false: one phrase is not one answer.
    - `Order(base)` returns `content.Phrases.Order(base + koch.Prosigns)`.
@@ -309,9 +312,10 @@ Add the list and its draw to `internal/content`.
      - It refuses text longer than `MaxPhraseTyped`, and a character with
        no pattern.
    - `Session.KeyedText(patterns []string) []rune` reads each pattern
-     through `decode`, or as `Unreadable`. It replaces the package
-     function `KeyedText`. For every course but Phrases it gives the same
-     runes, since no other sequence course holds a prosign.
+     through `decode`, or as `code.Unreadable`. It replaces `code.Spell`
+     in `drill` and on the send screen. For every course but Phrases it
+     gives the same runes, since no other sequence course holds a
+     prosign.
    - `answerRunes` scores Phrases by words (D5): one `count` per sent word,
      `Words` filled, and each character's statistics added.
 3. `internal/drill/drill.go`: `Know(others ...*Record)` skips the
@@ -339,10 +343,10 @@ Add the list and its draw to `internal/content`.
 
 ### Step 11.1.3: Listen phrases on screen
 
-1. `internal/tui/menu.go`: the Listen row gains
-   `{drill.Phrases, "hear a QSO phrase, type it"}` after Abbreviations.
-   The settings reset scopes and `morse reset listen:phrases` follow from
-   `Materials`.
+1. `internal/tui/menu.go`: `about` gains
+   `{drill.Listen, drill.Phrases}: "hear a QSO phrase, type it"`. The
+   Listen row, the settings reset scopes and `morse reset listen:phrases`
+   follow from `drill.Offers`.
 2. `internal/tui/drill.go`, `newDrill`:
    - Phrases starts `drill.NewPhraseSession` with `cfg.Settings.Callsign`.
    - It calls `Know` with the skill's characters record and its Prosigns
@@ -360,8 +364,8 @@ Add the list and its draw to `internal/content`.
      `copied right`, or `3 of 4 words right`.
    - `keyingPanel` and `itemPanel` read the meaning from `d.meaning`
      (D14).
-4. `waitsForEnter` includes Listen Phrases. The header counts `words`
-   (D12).
+4. `waitsForEnter` holds for Listen Phrases through `ListenWaits`. The
+   header counts `words` (D12).
 5. `internal/tui/results.go`: Phrases reads as D12 says.
 6. Tests (`internal/tui/phrases_test.go`):
    - `TestMenuLocksPhrasesBelowTheirLevel` (31 locked, 32 open).
@@ -422,7 +426,8 @@ feedback waits for Enter.
 
 ### Step 11.2.2: Send phrases on screen
 
-1. The Send row gains `{drill.Phrases, "see a QSO phrase, key it"}`.
+1. `Offers` gives Send Phrases, and `about` gains
+   `{drill.Send, drill.Phrases}: "see a QSO phrase, key it"`.
 2. `keyingPanel` for Phrases (D8) shows four parts:
    - the phrase;
    - the gloss;
@@ -430,8 +435,8 @@ feedback waits for Enter.
      unreadable pattern, cut to its last 36 columns behind `…`;
    - `key the phrase shown`.
 3. `itemCheck` compares `d.session.KeyedText(k.Patterns())` with the sent
-   runes. `submitKeyed` passes `sentPatterns` with an empty string between
-   words to `learn`.
+   runes. `submitKeyed` passes the sent words' `Patterns` to `learn`, with
+   an empty string between words.
 4. `itemTiming` for Phrases takes `Spacing` and, when `ok`, prints the
    three means of D9. Otherwise it prints the inside and between means as
    for any item.

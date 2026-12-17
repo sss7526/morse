@@ -120,6 +120,11 @@ func TestParsePlayErrors(t *testing.T) {
 	}
 }
 
+func TestParsePlayChecksTheSettingsBeforeTheText(t *testing.T) {
+	_, err := parsePlay([]string{"-wpm", "0", "CQ#"}, &bytes.Buffer{})
+	require.ErrorIs(t, err, timing.ErrSpeed)
+}
+
 func TestPlayRendersWholeTimeline(t *testing.T) {
 	f := fakeOutput(t)
 	var stdout, stderr bytes.Buffer

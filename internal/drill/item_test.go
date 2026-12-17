@@ -105,8 +105,8 @@ func TestNextGroupIntroducesUnseenCharactersFirst(t *testing.T) {
 	m := nextGroup(t, s)
 	group := nextGroup(t, s)
 
-	assert.Equal(t, ItemPrompt{Symbols: []code.Symbol{symbol('K')}, Intro: true}, k)
-	assert.Equal(t, ItemPrompt{Symbols: []code.Symbol{symbol('M')}, Intro: true}, m)
+	assert.Equal(t, ItemPrompt{Symbols: code.Word{symbol('K')}, Intro: true}, k)
+	assert.Equal(t, ItemPrompt{Symbols: code.Word{symbol('M')}, Intro: true}, m)
 	assert.False(t, group.Intro)
 	_, ok := s.AnswerItem("K")
 	assert.True(t, ok)
@@ -201,7 +201,7 @@ func TestUnlockMidGroupIntroducesBeforeTheNextGroup(t *testing.T) {
 	assert.Equal(t, []rune{'U'}, g.Unlocked)
 	assert.Len(t, record.Course.Recent, GroupLength-2, "the rest of the group starts the next window")
 	intro := nextGroup(t, s)
-	assert.Equal(t, ItemPrompt{Symbols: []code.Symbol{symbol('U')}, Intro: true}, intro)
+	assert.Equal(t, ItemPrompt{Symbols: code.Word{symbol('U')}, Intro: true}, intro)
 	assert.Equal(t, []rune{'U'}, s.Summary().Unlocked)
 }
 
@@ -371,7 +371,7 @@ func TestWordUnlockIntroducesTheLetter(t *testing.T) {
 			assert.Equal(t, 9, s.Course().Level)
 			p := nextGroup(t, s)
 			if tc.intro {
-				assert.Equal(t, ItemPrompt{Symbols: []code.Symbol{symbol('P')}, Intro: true}, p)
+				assert.Equal(t, ItemPrompt{Symbols: code.Word{symbol('P')}, Intro: true}, p)
 			} else {
 				assert.False(t, p.Intro)
 			}

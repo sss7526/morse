@@ -58,7 +58,7 @@ func TestKnowSkipsIntroductionsTheOtherCourseGave(t *testing.T) {
 
 	s.Know(chars)
 
-	assert.Equal(t, ItemPrompt{Symbols: []code.Symbol{symbol('R')}, Intro: true}, nextGroup(t, s),
+	assert.Equal(t, ItemPrompt{Symbols: code.Word{symbol('R')}, Intro: true}, nextGroup(t, s),
 		"K, M and U have answers in the character course")
 	assert.False(t, nextGroup(t, s).Intro)
 }

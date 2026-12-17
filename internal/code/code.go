@@ -22,7 +22,8 @@ type Symbol struct {
 // Label returns the text that shows the symbol.
 func (s Symbol) Label() string { return Label(s.Text) }
 
-// Rune returns the symbol's character, or a prosign's rune.
+// Rune returns the symbol's character, or a prosign's rune, and
+// utf8.RuneError for a symbol with no text.
 func (s Symbol) Rune() rune {
 	r, _ := utf8.DecodeRuneInString(s.Text)
 	return r
@@ -45,6 +46,15 @@ func (w Word) Patterns() []string {
 	out := make([]string, len(w))
 	for i, s := range w {
 		out[i] = s.Pattern
+	}
+	return out
+}
+
+// Runes returns the rune of each symbol in w.
+func (w Word) Runes() []rune {
+	out := make([]rune, len(w))
+	for i, s := range w {
+		out[i] = s.Rune()
 	}
 	return out
 }

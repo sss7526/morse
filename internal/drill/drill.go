@@ -142,7 +142,7 @@ type Session struct {
 
 	// item is the item awaiting an answer, or nil, and lastItem the text of
 	// the last item a whole material drew.
-	item      []code.Symbol
+	item      code.Word
 	lastItem  string
 	items     int
 	fullItems int

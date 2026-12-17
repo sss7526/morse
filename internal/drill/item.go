@@ -61,7 +61,7 @@ func (s *Session) NextItem() (ItemPrompt, bool) {
 	if len(s.intros) > 0 {
 		r := s.intros[0]
 		s.intros = s.intros[1:]
-		return ItemPrompt{Symbols: []code.Symbol{symbol(r)}, Intro: true}, true
+		return ItemPrompt{Symbols: code.Word{symbol(r)}, Intro: true}, true
 	}
 	if s.pending != "" {
 		s.item, s.pending = symbols(s.pending), ""
@@ -78,7 +78,7 @@ func (s *Session) NextItem() (ItemPrompt, bool) {
 		s.item = symbols(item)
 		return ItemPrompt{Symbols: s.item}, true
 	}
-	group := make([]code.Symbol, GroupLength)
+	group := make(code.Word, GroupLength)
 	for i := range group {
 		r := s.pick()
 		s.remember(r)
@@ -122,8 +122,8 @@ func (s *Session) unmet(item string) []rune {
 	return out
 }
 
-func symbols(text string) []code.Symbol {
-	out := make([]code.Symbol, 0, len(text))
+func symbols(text string) code.Word {
+	out := make(code.Word, 0, len(text))
 	for _, r := range text {
 		out = append(out, symbol(r))
 	}
@@ -178,10 +178,7 @@ func (s *Session) AnswerKeyed(patterns []string) (ItemResult, bool) {
 }
 
 func (s *Session) answerRunes(answer []rune) ItemResult {
-	sent := make([]rune, len(s.item))
-	for i, sym := range s.item {
-		sent[i] = sym.Rune()
-	}
+	sent := s.item.Runes()
 
 	whole := s.material.Whole()
 	g := ItemResult{Pairs: Align(sent, answer)}

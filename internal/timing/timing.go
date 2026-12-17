@@ -116,7 +116,8 @@ func Timeline(words []code.Word, d Durations) []Span {
 	return spans
 }
 
-// TextTimeline encodes text and lays it out at speed s.
+// TextTimeline encodes text and lays it out at speed s. It returns
+// code.Encode's error for text with no Morse, and then ErrSpeed's.
 func TextTimeline(text string, s Speed) ([]Span, error) {
 	words, err := code.Encode(text)
 	if err != nil {

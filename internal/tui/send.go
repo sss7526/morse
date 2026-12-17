@@ -244,7 +244,7 @@ func (d *drillScreen) itemCheck(msg itemCheckMsg) (screen, tea.Cmd) {
 		return d, nil
 	}
 	k := ks.read()
-	if !slices.Equal(code.Spell(k.Patterns()), []rune(d.sent.Text())) {
+	if !slices.Equal(code.Spell(k.Patterns()), d.sent.Runes()) {
 		return d, nil
 	}
 	return d.submitKeyed(k)

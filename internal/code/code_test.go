@@ -299,15 +299,18 @@ func TestSymbolRune(t *testing.T) {
 	assert.Equal(t, utf8.RuneError, Symbol{}.Rune(), "a symbol with no text")
 }
 
-func TestWordTextAndPatterns(t *testing.T) {
+func TestWordTextRunesAndPatterns(t *testing.T) {
 	words, err := Encode("ab <ar>")
 	require.NoError(t, err)
 	require.Len(t, words, 2)
 	assert.Equal(t, "AB", words[0].Text())
+	assert.Equal(t, []rune("AB"), words[0].Runes())
 	assert.Equal(t, []string{".-", "-..."}, words[0].Patterns())
 	assert.Equal(t, string(AR), words[1].Text())
+	assert.Equal(t, []rune{AR}, words[1].Runes())
 	assert.Equal(t, []string{".-.-."}, words[1].Patterns())
 	assert.Empty(t, Word(nil).Text())
+	assert.Empty(t, Word(nil).Runes())
 	assert.Empty(t, Word(nil).Patterns())
 }
 

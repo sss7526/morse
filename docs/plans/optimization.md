@@ -60,7 +60,9 @@ would leave `all` out.
 - `func (s Symbol) Rune() rune`, the first rune of `Text`, for the five
   `[]rune(sym.Text)[0]` (M5);
 - `func (w Word) Text() string` and `func (w Word) Patterns() []string`,
-  for `symbolText`, `sentPatterns` and the test copies;
+  for `symbolText`, `sentPatterns` and the test copies, and
+  `func (w Word) Runes() []rune`, for the sent runes the session scores
+  and the send screen compares;
 - `func Spell(patterns []string) []rune`, with
   `const Unreadable = utf8.RuneError` for a pattern no symbol has.
   `drill.KeyedText` and `drill.Unreadable` move here, and the keyer
@@ -71,11 +73,13 @@ would leave `all` out.
 timeline.** `func (d Durations) Mark(dah bool) time.Duration` gives a
 mark's length for `Timeline`, the keyer's sender and the send screen.
 `func (s Speed) Farnsworth() bool`, true when 0 < FWPM < WPM, decides
-whether the menu and the settings screen show Farnsworth.
+whether the menu and the settings screen show Farnsworth, and `stepWPM`
+turns Farnsworth off when it reads false.
 `func TextTimeline(text string, s Speed) ([]Span, error)` encodes text,
 works out the durations and builds the timeline; `parsePlay` calls it and
-loads the settings before it encodes the text, so a run with a bad
-settings file and text with no Morse reports the settings file first.
+loads the settings before it encodes the text. A run with text that has
+no Morse and a bad settings file, or a flag the settings refuse such as
+`-wpm 0`, then reports the settings first.
 
 **D4. A window's count and a base order's filter each have one home.**
 `running.Count(window []bool) int` counts the right answers for
@@ -346,17 +350,18 @@ code before it went into this plan.
 
 ## Part 3: Symbols and patterns
 
-- `internal/code/code.go`: `Symbol.Rune`, `Word.Text`, `Word.Patterns`,
-  `Spell` and `Unreadable` as D2 gives them, with `TestSymbolRune`,
-  `TestWordTextAndPatterns` and `TestSpell`, which takes over
-  `TestKeyedText`.
-- `drill.ItemPrompt.Symbols` and the drill screen's `sent` become
-  `code.Word`. `drill` and `tui` call the new methods; `KeyedText`,
+- `internal/code/code.go`: `Symbol.Rune`, `Word.Text`, `Word.Runes`,
+  `Word.Patterns`, `Spell` and `Unreadable` as D2 gives them, with
+  `TestSymbolRune`, `TestWordTextRunesAndPatterns` and `TestSpell`,
+  which takes over `TestKeyedText`.
+- `drill.ItemPrompt.Symbols`, the session's item and the drill screen's
+  `sent` become `code.Word`. `drill` and `tui` call the new methods; `KeyedText`,
   `drill.Unreadable`, `symbolText`, `sentPatterns` and the tests'
   `groupText` and `sentText` go. The keyer tests' `spell` returns
   `string(code.Spell(patterns))`.
 - `TestSendWordsMissWaitsForEnter` checks that a missed word teaches the
-  rhythm nothing, which no test checked.
+  rhythm nothing and leaves the saved straight key dit, which no test
+  checked.
 
 ## Part 4: Timing
 
@@ -368,8 +373,9 @@ code before it went into this plan.
   settings screen's Farnsworth row and `stepWPM`, `parsePlay`, and the
   audio and play tests' `timeline` helpers call them.
 - `TestFarnsworthShowsOnlyWhenItStretchesTheGaps` checks the menu and
-  the settings row at an FWPM of 0, below WPM and equal to WPM, which no
-  test checked.
+  the settings row at an FWPM of 0, below WPM and equal to WPM; no test
+  checked the menu line or an FWPM equal to WPM.
+- `TestParsePlayChecksTheSettingsBeforeTheText` pins D3's order.
 
 ## Part 5: Counts and orders
 

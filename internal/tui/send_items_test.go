@@ -109,7 +109,8 @@ func TestSendWordsRightEndsOnItsOwn(t *testing.T) {
 
 func TestSendWordsMissWaitsForEnter(t *testing.T) {
 	h, d := startSendWords(t)
-	h.keyItem("EEEE", 60*ms, 3)
+	dit := h.cfg.Progress.Modes["send"].StraightDit
+	h.keyItem("EEEE", 100*ms, 3)
 	h.endItem()
 	assert.Equal(t, phasePrompt, d.phase, "a missed word does not end on silence")
 
@@ -124,6 +125,7 @@ func TestSendWordsMissWaitsForEnter(t *testing.T) {
 	assert.Equal(t, compareGap, h.sound.plays[0].delay)
 	assert.Equal(t, []bool{false}, h.cfg.Progress.Modes["send:words"].Course.Recent)
 	assert.NotContains(t, h.cfg.Progress.Modes["send"].Rhythms, keyer.Straight, "a missed word teaches the rhythm nothing")
+	assert.Equal(t, dit, h.cfg.Progress.Modes["send"].StraightDit, "a missed word keyed at 100 ms leaves the dit")
 }
 
 func TestItemPanelKeepsItsSize(t *testing.T) {
