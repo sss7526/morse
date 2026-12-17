@@ -92,7 +92,9 @@ and pull requests. `release.yml` runs `make verify`, then `make release`.
   package 0.21 s.
 - **M4. Builds, with warm caches.** `make dist static-check` takes 1.4 s.
   `goreleaser build --snapshot --clean`, licenses and `linkcheck`
-  included, takes 3.1 s, and `goreleaser check` 0.6 s.
+  included, takes 3.1 s, and `goreleaser check` 0.6 s. After step 6.1 a
+  warm `make dist` takes 1.3 s, and 4.5 s when it must install
+  go-licenses.
 - **M5. License files.** GoReleaser running the license step once per
   target, as a build pre-hook with `{{ .Os }}` and `{{ .Arch }}`, writes
   a `dist/licenses` tree identical to `make licenses` (`diff -r`), and a
@@ -418,13 +420,16 @@ pass.
 `Makefile`:
 
 - `verify`: fmt-check, test, lint, vuln and `deps-check`. `deps-check`
-  keeps today's purego check of the Linux dependency graph.
+  keeps the purego check of the Linux dependency graph.
 - `dist`: `$(GORELEASER) build --snapshot --clean`.
-- `licenses`: one platform's files, for `LICENSE_OS` and `LICENSE_ARCH`,
-  into `dist/licenses/OS_ARCH/`.
+- `licenses`: one platform's files, for `LICENSE_OS` and `LICENSE_ARCH`
+  (the host's by default), into `dist/licenses/OS_ARCH/`.
+- The go-licenses install goes through a temporary folder in `bin/` and a
+  rename, since GoReleaser runs the six license hooks at once and a fresh
+  checkout has no `bin/`.
 - `ci`: verify, release-check and dist.
 - `PLATFORMS`, `static-check` and the `dist` loop go. `build` stays as a
-  target, outside `ci`.
+  target, outside `ci`. `VERSION` now links only `make install` builds.
 
 `.goreleaser.yaml`:
 
@@ -432,15 +437,35 @@ pass.
 - The before hook `make licenses` goes. A build pre-hook runs
   `make licenses LICENSE_OS={{ .Os }} LICENSE_ARCH={{ .Arch }}`.
 - The comment about `make dist`'s folder goes.
+- `snapshot.version_template` is
+  `{{ incpatch .Version }}-SNAPSHOT-{{ .ShortCommit }}`. GoReleaser's
+  default, `0.4.1-SNAPSHOT-…` after v0.4.1, would sort before the release
+  it follows, so the update check would announce v0.4.1 to a build that
+  holds it. Before this step `make dist` linked no version off a tag, and
+  Go's pseudo-version sorted after the tag.
 
-Docs: PLAN.md's Local CI table and Release section.
+`.github/workflows/release.yml`: the attest step reads
+`dist/checksums.txt`, where GoReleaser now writes it.
 
-Checks: `make ci`, `make release-check`, `make release-snapshot`, and
-`diff -r` of `dist/licenses` against a tree from the old `make licenses`.
+Docs: PLAN.md's Local CI table, Release section and the linkcheck line of
+the layout; U9 in `update-check.md`.
+
+Checks, all run:
+
+- `make ci`, `make release-check` and `make release-snapshot` pass.
+- With `bin/go-licenses-v2.0.1` removed, `make dist` installs it once per
+  hook without a collision and writes a `dist/licenses` tree identical
+  (`diff -r`, 150 files) to the old `make licenses`.
+- Each snapshot archive holds its platform's licenses (25, 25, 26, 26, 24,
+  24 files), and `sha256sum -c dist/checksums.txt` passes.
+- `morse version` on a `make dist` binary prints `v0.4.2-SNAPSHOT-d62dcc1`.
+- In a scratch clone, a linux build with `CGO_ENABLED=1` fails at the
+  linkcheck post hook, and a license step that cannot copy the notice
+  fails at the pre hook; `make dist` exits nonzero for both.
 
 ### Step 6.2: Workflows
 
-- `.github/workflows/ci.yml`: `on: push: branches: ['**']` and
+- `.github/workflows/ci.yml`: `on: push: branches: ["**"]` and
   `pull_request`.
 - `.github/workflows/release.yml`: `make verify`, then `make release`.
 - Docs: PLAN.md's Release section.

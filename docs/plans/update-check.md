@@ -53,13 +53,14 @@ next start. On asks at the next start.
 **U7. No flag and no subcommand.** The setting is the one control.
 
 **U9. A build's version sorts where the build belongs.** GoReleaser links
-the tag. `make dist` and `make install` link a version only at a tag on a
-clean tree; elsewhere they link none, and Go's stamp from the repository
-names the build, such as `v0.2.1-0.20261216185153-ab67019e5f99+dirty`,
-which sorts after `v0.2.0`. `git describe` output such as
-`v0.2.0-48-gab67019` would read as a prerelease of `v0.2.0` and sort
-before it, so a build from main would announce the release it already
-contains.
+the tag, and a snapshot the next patch version's prerelease, such as
+`v0.4.2-SNAPSHOT-abc1234` after `v0.4.1`. `make install` links a version
+only at a tag on a clean tree; elsewhere it links none, and Go's stamp
+from the repository names the build, such as
+`v0.2.1-0.20261216185153-ab67019e5f99+dirty`, which sorts after
+`v0.2.0`. `git describe` output such as `v0.2.0-48-gab67019` would read as
+a prerelease of `v0.2.0` and sort before it, so a build from main would
+announce the release it already contains.
 
 **U8. The request carries nothing about the learner** beyond what any HTTPS
 request shows GitHub: the address it comes from, and the version in the user

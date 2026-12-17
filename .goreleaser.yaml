@@ -2,13 +2,13 @@ version: 2
 
 project_name: morse
 
-# make dist writes its binaries to dist/, so GoReleaser builds in a folder of
-# its own and --clean leaves them alone.
-dist: dist/release
+dist: dist
 
-before:
-  hooks:
-    - make licenses
+# A snapshot links the next patch version's prerelease, such as
+# v0.4.2-SNAPSHOT-abc1234 after v0.4.1, so the update check sorts it after
+# the last release.
+snapshot:
+  version_template: "{{ incpatch .Version }}-SNAPSHOT-{{ .ShortCommit }}"
 
 builds:
   - main: ./cmd/morse
@@ -24,6 +24,8 @@ builds:
     ldflags:
       - -s -w -X main.version=v{{ .Version }}
     hooks:
+      pre:
+        - make licenses LICENSE_OS={{ .Os }} LICENSE_ARCH={{ .Arch }}
       post:
         - go run ./internal/cmd/linkcheck {{ .Path }}
 

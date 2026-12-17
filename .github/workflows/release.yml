@@ -38,4 +38,4 @@ jobs:
       - name: Attest the archives
         uses: actions/attest-build-provenance@v4
         with:
-          subject-checksums: dist/release/checksums.txt
+          subject-checksums: dist/checksums.txt
