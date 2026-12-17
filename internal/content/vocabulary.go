@@ -71,12 +71,7 @@ func (v Vocabulary) Start(order string) int { return start(v.items, order, MinIt
 // it, or the earliest left when none does, so a new character waits for an
 // item that can ask it.
 func (v Vocabulary) Order(base string) string {
-	var used []rune
-	for _, r := range base {
-		if v.Uses(r) {
-			used = append(used, r)
-		}
-	}
+	used := []rune(Usable(base, v.Uses))
 	n := v.Start(string(used))
 	order, rest := slices.Clone(used[:n]), slices.Clone(used[n:])
 	for len(rest) > 0 {

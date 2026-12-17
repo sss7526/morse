@@ -15,6 +15,17 @@ func Toward[T ~int64 | ~float64](current, sample T, weight float64) T {
 	return current + T(weight*float64(sample-current))
 }
 
+// Count returns how many answers in window are right.
+func Count(window []bool) int {
+	n := 0
+	for _, ok := range window {
+		if ok {
+			n++
+		}
+	}
+	return n
+}
+
 // Append adds v to window and drops the oldest values past n.
 func Append[T any](window []T, v T, n int) []T {
 	window = append(window, v)

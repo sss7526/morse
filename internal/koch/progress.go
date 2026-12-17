@@ -81,12 +81,7 @@ func (p Progress) Complete() bool {
 
 // Accuracy returns the correct and total answers in Recent.
 func (p Progress) Accuracy() (correct, total int) {
-	for _, ok := range p.Recent {
-		if ok {
-			correct++
-		}
-	}
-	return correct, len(p.Recent)
+	return running.Count(p.Recent), len(p.Recent)
 }
 
 // Record adds an answer to Recent. Once Recent holds a full Window at

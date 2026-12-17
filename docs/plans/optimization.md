@@ -370,8 +370,10 @@ code before it went into this plan.
 
 - `internal/running`: `Count`, with `TestCount`.
 - `internal/content`: `Usable`, with `TestUsable`.
-- `Progress.Accuracy`, `CharStats.accuracy`, `sourceOrder`,
-  `Vocabulary.Order` and `usedOrder` call them.
+- `Progress.Accuracy`, `CharStats.accuracy`, `Vocabulary.Order`, the
+  my calls session and the material orders call them; `sourceOrder`
+  goes, and `usedOrder` becomes a call to `Usable`.
+- `TestAccuracy` checks `Progress.Accuracy` directly, which no test did.
 
 ## Part 6: Material facts
 

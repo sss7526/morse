@@ -16,7 +16,7 @@ import (
 // the first callsign that uses it. NewCallsSession returns an error when list
 // uses fewer than koch.StartLevel characters of base.
 func NewCallsSession(kind Kind, list content.CallList, record *Record, base string, length int, rng *rand.Rand) (*Session, error) {
-	order := sourceOrder(list, base)
+	order := content.Usable(base, list.Uses)
 	n := utf8.RuneCountInString(order)
 	if n < koch.StartLevel {
 		return nil, fmt.Errorf("drill: the callsigns use %d characters of the course order, want at least %d", n, koch.StartLevel)

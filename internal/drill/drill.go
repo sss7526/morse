@@ -50,13 +50,7 @@ func (c *CharStats) accuracy() (float64, bool) {
 	if c == nil || len(c.Results) == 0 {
 		return 0, false
 	}
-	right := 0
-	for _, ok := range c.Results {
-		if ok {
-			right++
-		}
-	}
-	return float64(right) / float64(len(c.Results)), true
+	return float64(running.Count(c.Results)) / float64(len(c.Results)), true
 }
 
 // Record is one mode's saved state.

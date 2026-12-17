@@ -91,3 +91,13 @@ func TestValidate(t *testing.T) {
 		assert.ErrorIs(t, p.Validate(), ErrProgress, "%+v", p)
 	}
 }
+
+func TestAccuracy(t *testing.T) {
+	right, total := Progress{}.Accuracy()
+	assert.Zero(t, right)
+	assert.Zero(t, total)
+
+	right, total = Progress{Recent: []bool{true, false, true}}.Accuracy()
+	assert.Equal(t, 2, right)
+	assert.Equal(t, 3, total)
+}

@@ -14,15 +14,7 @@ import (
 )
 
 // usedOrder returns the characters of LCWO that src uses, in its order.
-func usedOrder(src interface{ Uses(rune) bool }) string {
-	var b strings.Builder
-	for _, r := range koch.LCWO {
-		if src.Uses(r) {
-			b.WriteRune(r)
-		}
-	}
-	return b.String()
-}
+func usedOrder(src interface{ Uses(rune) bool }) string { return Usable(koch.LCWO, src.Uses) }
 
 func TestVocabularyLists(t *testing.T) {
 	item := regexp.MustCompile(`^[A-Z0-9]+$`)

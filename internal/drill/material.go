@@ -153,19 +153,7 @@ func (m Material) Order(base string) string {
 	if v, ok := src.(content.Vocabulary); ok {
 		return v.Order(base)
 	}
-	return sourceOrder(src, base)
-}
-
-// sourceOrder returns the characters of base that src uses, in base's
-// order.
-func sourceOrder(src Source, base string) string {
-	var b strings.Builder
-	for _, r := range base {
-		if src.Uses(r) {
-			b.WriteRune(r)
-		}
-	}
-	return b.String()
+	return content.Usable(base, src.Uses)
 }
 
 // StartLevel returns the level m's course starts at over base, at least

@@ -17,6 +17,12 @@ func TestToward(t *testing.T) {
 	assert.InDelta(t, -0.5, Toward(0.0, -2.0, 0.25), 1e-12)
 }
 
+func TestCount(t *testing.T) {
+	assert.Zero(t, Count(nil))
+	assert.Zero(t, Count([]bool{false, false}))
+	assert.Equal(t, 2, Count([]bool{true, false, true}))
+}
+
 func TestAppend(t *testing.T) {
 	var w []int
 	w = Append(w, 1, 3)
