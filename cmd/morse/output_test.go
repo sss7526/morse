@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"flag"
+	"io"
 	"testing"
 	"time"
 
@@ -34,6 +35,12 @@ func TestLatencyFlag(t *testing.T) {
 		assert.Contains(t, err.Error(), bad+", want a positive duration")
 		assert.Contains(t, out, "-latency duration", "the usage names the value a duration")
 	}
+
+	std := flag.NewFlagSet("test", flag.ContinueOnError)
+	std.SetOutput(io.Discard)
+	std.Duration("latency", 0, "")
+	want := std.Parse([]string{"-latency", "soon"})
+	require.Error(t, want)
 	_, _, err = parse("-latency", "soon")
-	assert.Error(t, err)
+	assert.EqualError(t, err, want.Error(), "a value that is no duration fails as a duration flag does")
 }

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"time"
@@ -25,7 +26,8 @@ func (l *latencyFlag) String() string { return time.Duration(*l).String() }
 func (l *latencyFlag) Set(s string) error {
 	d, err := time.ParseDuration(s)
 	if err != nil {
-		return err
+		// The flag package's own duration flags give this text.
+		return errors.New("parse error")
 	}
 	if d <= 0 {
 		return fmt.Errorf("%v, want a positive duration", d)

@@ -87,8 +87,9 @@ keeps the frequency and volume a new learner hears. `audio` keeps only
 flag set as a `flag.Value` that refuses a duration of zero or less while
 the flags parse, and `openAudio` opens the output with the options
 `train` and `play` share. A bad value then fails as the other flags'
-values do: `invalid value "0s" for flag -latency: 0s, want a positive
-duration`, after the usage.
+values do, after the usage: `invalid value "0s" for flag -latency: 0s,
+want a positive duration`, and for a value that is no duration the flag
+package's own `parse error`.
 
 **D12. Production code keeps nothing only tests read.** `Session.Results`
 goes, and the drill tests read `s.results`. `playConfig.speed` goes, and
@@ -98,13 +99,23 @@ the play tests compare `cfg.spans` with the timeline their speed gives.
 **D13. One moving average and one window.** Package `internal/running`
 holds `Toward`, which moves a value a weight's share of the way to a
 sample, and `Append`, which adds a value to a window and drops the oldest
-past its length. Every moving average and every window calls them. No
-library fits: `github.com/VividCortex/ewma` keeps its average in its own
-struct, with a warm-up and a decay set by an integer age, so it cannot
-take the averages the progress file stores or a weight of 0.3, and
-`container/ring` keeps a fixed ring where the progress file saves a
-slice. The response average moves by at most 1 ns (M9); every other
-average computes the same value as before.
+past its length. Every moving average and every window calls them.
+
+`github.com/VividCortex/ewma` can hold one of these averages:
+`NewMovingAverage(age)` sets the weight to 2/(age + 1), so an age of 17/3
+gives 0.3, and `Set` loads a stored average. Each update would then build
+an average, set it, add the sample and read the value back as a
+`float64`. Its form, `new·w + old·(1 − w)`, would change the rounding of
+the decoder's and the rhythm's averages (M9), and the module would add a
+dependency and its license to every archive. `container/ring` keeps a
+fixed ring where the progress file saves a slice.
+
+The response average moves by at most 1 ns (M9). `Toward` rounds its
+step before the add, so on arm64, where the compiler fused `Spread.add`'s
+multiply and add, the spreads now round as on amd64 and can differ from
+before by rounding (M10). The decoder's dit estimate and `Follow` compute
+the same values as before on every architecture, and the spreads do on
+amd64.
 
 ## Measured
 
@@ -135,8 +146,8 @@ average computes the same value as before.
 - **M6. Tone defaults.** `audio.DefaultTone` is 600 Hz at volume 0.4 with
   a 5 ms ramp, and `store.DefaultSettings` sets 600 Hz and 0.4 again.
   Production reads only `DefaultTone.Ramp` (`train.go` and the `-ramp`
-  default in `play.go`); twelve audio tests use `DefaultTone` as a test
-  tone.
+  default in `play.go`); the audio tests use `DefaultTone` as their tone
+  in 15 places.
 - **M7. The `-latency` flag.** `train.go` and `play.go` each register it
   with the same default and text, check it with the same sentence, and
   open the output with the same `output.Options`.
@@ -153,6 +164,16 @@ average computes the same value as before.
   1 ns. `Progress.Record` trims its window with `slices.Delete`,
   `CharStats.addResult` reslices from `len − n`, and `Session.remember`
   drops `[1:]`.
+- **M10. Fused multiply and add.** The Go spec lets a compiler fuse
+  `x*y + z` into one instruction that rounds once, and an explicit
+  conversion stops it. On arm64, `Spread.add` compiles to 5 fused
+  instructions (`FMADDD`, `FNMSUBD`); amd64 at the default `GOAMD64=v1`
+  has none. Built with `GOAMD64=v3`, which fuses as arm64 does, the old
+  `Spread.add` and one through `Toward` give a different mean in 415,117
+  of 2 million random steps and a different variance in 317,396; at the
+  default they never differ. The decoder's dit estimate and `Follow`
+  convert their product to a duration before the add, so nothing fuses,
+  and they never differ.
 
 ## Part 1: The material table
 
@@ -549,7 +570,8 @@ the v0.4.2 release.
 - `cmd/morse/output.go`, new:
   - `const defaultLatency = 20 * time.Millisecond`.
   - `type latencyFlag time.Duration`, a `flag.Value` whose `Set` parses a
-    duration and refuses one of zero or less with
+    duration, fails a value that is no duration with the flag package's
+    `parse error`, and refuses one of zero or less with
     `"%v, want a positive duration"`.
   - `func addLatencyFlag(fs *flag.FlagSet) *time.Duration`. Its usage,
     ``output buffer `duration` to request``, keeps the help's
@@ -561,18 +583,19 @@ the v0.4.2 release.
     from `play.go`.
 - `train.go` and `play.go` call both and drop their own check.
 - Tests: the `-latency 0s` cases of `TestParsePlayErrors` and
-  `TestParseTrainErrors` stay; `TestLatencyFlag` checks the default, a
-  set value, the refusal text and the help's type name.
-  `TestPlayRendersWholeTimeline` passes `-latency 35ms` and
-  `TestBareMorseRunsTrainer` checks the default reach the output options,
-  which no test checked for a set value.
+  `TestParseTrainErrors` stay. `TestLatencyFlag` checks the default, a
+  set value, the refusal text, the help's type name, and that a value
+  that is no duration fails with a `flag.Duration`'s text.
+  `TestPlayRendersWholeTimeline` passes `-latency 35ms` and checks that
+  it reaches the output options; `TestBareMorseRunsTrainer` checks that
+  `train`'s default does.
 
 ### Step 7.3: API only tests read
 
 - `internal/drill/drill.go`: `Session.Results` goes; the drill tests read
   `s.results`.
-- `cmd/morse/play.go`: `playConfig.speed` goes, a local in `parsePlay`
-  takes its place. `TestParsePlay` and `TestParsePlayUsesSavedSettings`
+- `cmd/morse/play.go`: `playConfig.speed` goes, and `parsePlay` takes
+  the durations from `settings.Speed()`. `TestParsePlay` and `TestParsePlayUsesSavedSettings`
   check `cfg.spans` against `timing.Timeline` of the text at the speed
   they set.
 - `internal/keyer/decoder.go`: `CharGap` goes. `decoder_test.go` gains
@@ -583,7 +606,9 @@ the v0.4.2 release.
 
 - `internal/running/running.go`, new:
   - `func Toward[T ~int64 | ~float64](current, sample T, weight float64) T`
-    returns `current + T(weight·float64(sample − current))`.
+    returns `current + T(weight·float64(sample − current))`. The
+    conversion to T rounds the step, so no compiler fuses the multiply
+    and the add (M10).
   - `func Append[T any](window []T, v T, n int) []T` appends v and keeps
     the last n.
 - Callers: the decoder's dit estimate, `CharStats.add`, `Spread.add`
@@ -611,6 +636,6 @@ progress files.
 - Change the error texts of `ParseMaterial`, `ParseKind` or
   `morse reset`.
 - Change a stored value beyond the 1 ns rounding of the response average
-  (D13).
+  and the rounding of the spreads on arm64 (D13).
 - Change the tone, volume or ramp a new learner hears.
 - Drop a test's assertion while merging tests.
