@@ -51,7 +51,7 @@ func (r settingRow) scopes() []drill.Material {
 	if !r.isReset() || len(r.reset) != 1 {
 		return nil
 	}
-	materials := Materials(r.reset[0])
+	materials := drill.Offers(r.reset[0])
 	if len(materials) < 2 {
 		return nil
 	}

@@ -31,48 +31,43 @@ type materialChoice struct {
 	about    string
 }
 
-var menuItems = []menuItem{
-	{"l", drill.Listen, []materialChoice{
-		{drill.Characters, "hear a character, press its key"},
-		{drill.Groups, "hear groups of five characters, type them"},
-		{drill.Prosigns, "hear a prosign, type its letters"},
-		{drill.Words, "hear a word, type it"},
-		{drill.Callsigns, "hear a callsign, type it"},
-		{drill.MyCalls, "hear your callsigns, type them"},
-		{drill.QCodes, "hear a Q-code, type it"},
-		{drill.Abbreviations, "hear an abbreviation, type it"},
-	}},
-	{"r", drill.Read, []materialChoice{{drill.Characters, "see a character's pattern, press its key"}}},
-	{"f", drill.Flash, []materialChoice{
-		{drill.Characters, "watch a lamp key a character, press its key"},
-		{drill.Groups, "watch a lamp key five characters, type them"},
-	}},
-	{"s", drill.Send, []materialChoice{
-		{drill.Characters, "see a character, key it"},
-		{drill.Groups, "see five characters, key them"},
-		{drill.Prosigns, "see a prosign, key it as one character"},
-		{drill.Words, "see a word, key it"},
-		{drill.Callsigns, "see a callsign, key it"},
-		{drill.MyCalls, "see your callsigns, key them"},
-		{drill.QCodes, "see a Q-code, key it"},
-		{drill.Abbreviations, "see an abbreviation, key it"},
-	}},
+var menuKeys = map[drill.Kind]string{drill.Listen: "l", drill.Read: "r", drill.Flash: "f", drill.Send: "s"}
+
+// about describes each menu choice by mode and material.
+var about = map[drill.Course]string{
+	{Kind: drill.Listen, Material: drill.Characters}:    "hear a character, press its key",
+	{Kind: drill.Listen, Material: drill.Groups}:        "hear groups of five characters, type them",
+	{Kind: drill.Listen, Material: drill.Prosigns}:      "hear a prosign, type its letters",
+	{Kind: drill.Listen, Material: drill.Words}:         "hear a word, type it",
+	{Kind: drill.Listen, Material: drill.Callsigns}:     "hear a callsign, type it",
+	{Kind: drill.Listen, Material: drill.MyCalls}:       "hear your callsigns, type them",
+	{Kind: drill.Listen, Material: drill.QCodes}:        "hear a Q-code, type it",
+	{Kind: drill.Listen, Material: drill.Abbreviations}: "hear an abbreviation, type it",
+	{Kind: drill.Read, Material: drill.Characters}:      "see a character's pattern, press its key",
+	{Kind: drill.Flash, Material: drill.Characters}:     "watch a lamp key a character, press its key",
+	{Kind: drill.Flash, Material: drill.Groups}:         "watch a lamp key five characters, type them",
+	{Kind: drill.Send, Material: drill.Characters}:      "see a character, key it",
+	{Kind: drill.Send, Material: drill.Groups}:          "see five characters, key them",
+	{Kind: drill.Send, Material: drill.Prosigns}:        "see a prosign, key it as one character",
+	{Kind: drill.Send, Material: drill.Words}:           "see a word, key it",
+	{Kind: drill.Send, Material: drill.Callsigns}:       "see a callsign, key it",
+	{Kind: drill.Send, Material: drill.MyCalls}:         "see your callsigns, key them",
+	{Kind: drill.Send, Material: drill.QCodes}:          "see a Q-code, key it",
+	{Kind: drill.Send, Material: drill.Abbreviations}:   "see an abbreviation, key it",
 }
 
-// Materials returns the materials the menu offers in mode k, in menu order:
-// the only materials whose courses k plays.
-func Materials(k drill.Kind) []drill.Material {
-	for _, item := range menuItems {
-		if item.kind == k {
-			materials := make([]drill.Material, len(item.materials))
-			for i, c := range item.materials {
-				materials[i] = c.material
-			}
-			return materials
+// menuItems holds a row per mode, offering the materials drill.Offers
+// lists.
+var menuItems = func() []menuItem {
+	items := make([]menuItem, len(drill.Kinds))
+	for i, k := range drill.Kinds {
+		items[i] = menuItem{key: menuKeys[k], kind: k}
+		for _, m := range drill.Offers(k) {
+			items[i].materials = append(items[i].materials, materialChoice{m, about[drill.Course{Kind: k, Material: m}]})
 		}
 	}
-	return nil
-}
+	return items
+}()
 
 // title names a drill: its skill, and its material when that is not
 // characters.

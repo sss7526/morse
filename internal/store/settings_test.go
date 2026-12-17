@@ -77,6 +77,20 @@ func TestLoadSettingsReadsMaterials(t *testing.T) {
 	assert.Equal(t, Materials{Listen: drill.Groups}, s.Materials, "rows the file leaves out stay empty")
 }
 
+func TestValidateRefusesAMaterialTheModeLacks(t *testing.T) {
+	s := DefaultSettings()
+	s.Materials.Read = drill.Groups
+	require.EqualError(t, s.Validate(), "read has no groups course; want characters")
+
+	s = DefaultSettings()
+	s.Materials.Flash = drill.Words
+	require.EqualError(t, s.Validate(), "flash has no words course; want characters or groups")
+
+	s = DefaultSettings()
+	s.Materials = Materials{Listen: drill.Abbreviations, Read: drill.Characters, Flash: drill.Groups, Send: drill.MyCalls}
+	require.NoError(t, s.Validate())
+}
+
 func TestLoadSettingsRejectsBadFiles(t *testing.T) {
 	for name, content := range map[string]string{
 		"not json":      `{`,
@@ -84,6 +98,7 @@ func TestLoadSettingsRejectsBadFiles(t *testing.T) {
 		"no version":    `{"wpm": 20}`,
 		"bad value":     `{"version": 1, "volume": 2}`,
 		"bad material":  `{"version": 1, "materials": {"read": "poetry"}}`,
+		"unoffered":     `{"version": 1, "materials": {"read": "groups"}}`,
 		"bad contact":   `{"version": 1, "contacts": ["k2abc"]}`,
 	} {
 		t.Run(name, func(t *testing.T) {

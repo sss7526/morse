@@ -153,6 +153,9 @@ func (s Settings) Validate() error {
 		if _, err := drill.ParseMaterial(string(m)); err != nil {
 			return err
 		}
+		if err := drill.CheckOffered(k, m, func(o drill.Material) string { return string(o) }); err != nil {
+			return err
+		}
 	}
 	return s.validateCallsigns()
 }

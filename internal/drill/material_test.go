@@ -163,3 +163,31 @@ func TestMaterialTableNamesEachMaterialOnce(t *testing.T) {
 func TestMaxCallsignFitsTheAnswer(t *testing.T) {
 	assert.LessOrEqual(t, content.MaxCallsign, MaxTyped)
 }
+
+func TestOffers(t *testing.T) {
+	every := []Material{Characters, Groups, Prosigns, Words, Callsigns, MyCalls, QCodes, Abbreviations}
+	assert.Equal(t, every, Offers(Listen))
+	assert.Equal(t, every, Offers(Send))
+	assert.Equal(t, []Material{Characters}, Offers(Read))
+	assert.Equal(t, []Material{Characters, Groups}, Offers(Flash))
+	assert.Nil(t, Offers("sing"))
+}
+
+func TestListenWaits(t *testing.T) {
+	var waits []Material
+	for _, m := range Offers(Listen) {
+		if m.ListenWaits() {
+			waits = append(waits, m)
+		}
+	}
+	assert.Equal(t, []Material{Callsigns, MyCalls, QCodes, Abbreviations}, waits)
+	assert.False(t, Material("poems").ListenWaits())
+}
+
+func TestCheckOffered(t *testing.T) {
+	plain := func(m Material) string { return string(m) }
+	require.NoError(t, CheckOffered(Flash, Groups, plain))
+	require.EqualError(t, CheckOffered(Read, Groups, plain), "read has no groups course; want characters")
+	require.EqualError(t, CheckOffered(Flash, Words, func(m Material) string { return "flash:" + string(m) }),
+		"flash has no words course; want flash:characters or flash:groups")
+}

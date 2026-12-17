@@ -85,10 +85,16 @@ characters of base that uses accepts, in base's order, for
 `drill.sourceOrder`, `Vocabulary.Order` and the test helper `usedOrder`.
 
 **D5. `drill` owns which modes offer which material.**
-`func Offers(k Kind) []Material` reads a table in `drill`. The menu
-builds its rows from it and keeps only each row's description, and a
-test fails when a row has none. `morse reset` reads `drill.Offers` and no
-longer imports `tui`. The material table gains `listenWaits`, true for
+`func Offers(k Kind) []Material` returns the material table's order for
+Listen and Send, characters for Read, and characters and groups for
+Flash. The menu builds its rows from it and keeps only each choice's
+description, and a test fails when a choice has none.
+`func CheckOffered(k Kind, m Material, name func(Material) string) error`
+writes the sentence `<mode> has no <material> course; want <list>`,
+naming each offered material as name writes it, so `morse reset` names
+them as `flash:groups` and a settings file as `groups`. `morse reset`
+reads `drill.Offers` and `CheckOffered` and no longer imports `tui`; its
+`courseList` goes. The material table gains `listenWaits`, true for
 callsigns, my calls, Q-codes and abbreviations, and
 `func (m Material) ListenWaits() bool`; `waitsForEnter` reads it in place
 of its own list.
@@ -185,12 +191,11 @@ Hand-written key switches (29 matches across six files) and help strings
 go.
 
 **D15. Settings refuse a material the mode does not offer.**
-`Settings.Validate` checks each mode's material against `drill.Offers`
-and refuses one the mode lacks with
-`<mode> has no <material> course; want <list>`, the sentence
-`morse reset` uses. A settings file with `"read": "groups"` then fails
-to load in place of being ignored. Only an edit by hand writes such a
-file.
+`Settings.Validate` refuses a material the mode lacks through
+`drill.CheckOffered`, as in `read has no groups course; want characters`.
+A settings file with `"read": "groups"` then fails to load in place of
+being ignored. Only an edit by hand writes such a file: every release
+offered Read characters alone and saved Flash's choice under `flash`.
 
 ## Measured
 
@@ -377,16 +382,20 @@ code before it went into this plan.
 
 ## Part 6: Material facts
 
-- `internal/drill`: `Offers` and `Material.ListenWaits` as D5 gives them.
-  `TestOffers` pins each mode's materials in menu order.
+- `internal/drill`: `Offers`, `CheckOffered` and `Material.ListenWaits`
+  as D5 gives them. `TestOffers` pins each mode's materials in menu
+  order; `TestCheckOffered` and `TestListenWaits` cover the others.
 - `internal/tui/menu.go`: the rows come from `drill.Offers`, with a
-  description per mode and material; `TestEveryMenuRowHasADescription`.
-  `tui.Materials` goes.
-- `waitsForEnter` reads `ListenWaits`. `morse reset` reads `drill.Offers`,
-  and `resetUsage` names the materials of Read and Flash from it;
-  `TestResetUsage` checks them.
+  description per mode and material in the map `about`;
+  `TestEveryMenuRowHasADescription` checks that each choice has one and
+  each description has a choice. `tui.Materials` and
+  `TestMaterialsFollowTheMenu` go.
+- `waitsForEnter` reads `ListenWaits`. `morse reset` reads `drill.Offers`
+  and `CheckOffered`, and `resetUsage` names the materials of Read and
+  Flash from `Offers`; `TestResetUsage` pins the paragraph.
 - `store.Settings.Validate` refuses a material its mode lacks (D15);
-  `TestValidateRefusesAMaterialTheModeLacks` pins the sentence.
+  `TestValidateRefusesAMaterialTheModeLacks` pins the sentence, and
+  `TestLoadSettingsRejectsBadFiles` gains the file case.
 
 ## Part 7: Config files
 

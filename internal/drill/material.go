@@ -60,19 +60,44 @@ type materialInfo struct {
 	label    string
 	noun     string
 	source   Source
+	// listenWaits keeps a Listen result on screen until Enter, so the
+	// learner can check a callsign letter by letter or read a meaning.
+	listenWaits bool
 }
 
 // materials lists the materials in the order ParseMaterial's error names
-// them.
+// them and Listen and Send offer them.
 var materials = []materialInfo{
-	{Characters, "Characters", "", nil},
-	{Groups, "Groups", "", nil},
-	{Prosigns, "Prosigns", "", nil},
-	{Words, "Words", "word", content.Words},
-	{Callsigns, "Callsigns", "callsign", content.Callsigns},
-	{MyCalls, "My calls", "callsign", nil},
-	{QCodes, "Q-codes", "Q-code", content.QCodes},
-	{Abbreviations, "Abbreviations", "abbreviation", content.Abbreviations},
+	{Characters, "Characters", "", nil, false},
+	{Groups, "Groups", "", nil, false},
+	{Prosigns, "Prosigns", "", nil, false},
+	{Words, "Words", "word", content.Words, false},
+	{Callsigns, "Callsigns", "callsign", content.Callsigns, true},
+	{MyCalls, "My calls", "callsign", nil, true},
+	{QCodes, "Q-codes", "Q-code", content.QCodes, true},
+	{Abbreviations, "Abbreviations", "abbreviation", content.Abbreviations, true},
+}
+
+func allMaterials() []Material {
+	all := make([]Material, len(materials))
+	for i, r := range materials {
+		all[i] = r.material
+	}
+	return all
+}
+
+// Offers returns the materials mode k plays, in menu order, or nil for a
+// mode the program lacks.
+func Offers(k Kind) []Material {
+	switch k {
+	case Listen, Send:
+		return allMaterials()
+	case Read:
+		return []Material{Characters}
+	case Flash:
+		return []Material{Characters, Groups}
+	}
+	return nil
 }
 
 func (m Material) info() (materialInfo, bool) {
@@ -83,13 +108,24 @@ func (m Material) info() (materialInfo, bool) {
 	return materials[i], true
 }
 
+// CheckOffered returns an error when mode k does not offer m. The error
+// names each material k offers as name writes it, so a caller can name
+// them as its input spells them.
+func CheckOffered(k Kind, m Material, name func(Material) string) error {
+	offers := Offers(k)
+	if slices.Contains(offers, m) {
+		return nil
+	}
+	names := make([]string, len(offers))
+	for i, o := range offers {
+		names[i] = name(o)
+	}
+	return fmt.Errorf("%s has no %s course; want %s", k, m, enum.Series(names, "or"))
+}
+
 // ParseMaterial returns the material named name.
 func ParseMaterial(name string) (Material, error) {
-	all := make([]Material, len(materials))
-	for i, r := range materials {
-		all[i] = r.material
-	}
-	m, err := enum.Parse("material", name, all)
+	m, err := enum.Parse("material", name, allMaterials())
 	if err != nil {
 		return "", fmt.Errorf("drill: %w", err)
 	}
@@ -103,6 +139,13 @@ func (m Material) Label() string {
 		return info.label
 	}
 	return string(m)
+}
+
+// ListenWaits reports whether a Listen result for m stays on screen until
+// Enter.
+func (m Material) ListenWaits() bool {
+	info, _ := m.info()
+	return info.listenWaits
 }
 
 // Name returns the material's name inside a sentence: its label in lower

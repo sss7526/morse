@@ -639,9 +639,8 @@ func (d *drillScreen) waitsForEnter() bool {
 	if d.phase != phaseFeedback {
 		return false
 	}
-	listenItem := slices.Contains([]drill.Material{drill.Callsigns, drill.MyCalls, drill.QCodes, drill.Abbreviations}, d.material)
 	meaning := !d.material.Sequence() && d.result != nil && hasMeaning(d.result.Prompt)
-	return d.keyingItem() || d.kind == drill.Listen && listenItem || meaning
+	return d.keyingItem() || d.kind == drill.Listen && d.material.ListenWaits() || meaning
 }
 
 func (d *drillScreen) help() string {

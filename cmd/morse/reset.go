@@ -16,17 +16,27 @@ import (
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/enum"
 	"github.com/sss7526/morse/internal/store"
-	"github.com/sss7526/morse/internal/tui"
 )
 
 var resetUsage = "usage: morse reset [flags] [MODE...]\n\n" + ansi.Wordwrap(fmt.Sprintf(
 	"Clears saved progress after asking for confirmation. MODE is %s. "+
 		"A mode alone clears every material's course in it, and a mode and material "+
 		"such as listen:groups or listen:characters clears one. "+
-		"Read holds only characters, and flash only characters and groups. "+
+		"Read holds only %s, and flash only %s. "+
 		"With no MODE, reset clears all progress. Settings stay as they are.",
 	enum.Series(append(enum.Strings(drill.Kinds), "all"), "or"),
+	offerNames(drill.Read), offerNames(drill.Flash),
 ), 75, "") + "\n\nflags:\n"
+
+// offerNames lists the materials mode k offers, as in "characters and
+// groups".
+func offerNames(k drill.Kind) string {
+	var names []string
+	for _, m := range drill.Offers(k) {
+		names = append(names, m.Name())
+	}
+	return enum.Series(names, "and")
+}
 
 func reset(args []string, stdout, stderr io.Writer) int {
 	flags := flag.NewFlagSet("reset", flag.ContinueOnError)
@@ -113,8 +123,8 @@ func resetTargets(args []string) ([]drill.Course, string, error) {
 			if err != nil {
 				return nil, "", err
 			}
-			if offered := tui.Materials(k); !slices.Contains(offered, m) {
-				return nil, "", fmt.Errorf("%s has no %s course; want %s", mode, m, courseList(mode, offered))
+			if err := drill.CheckOffered(k, m, func(o drill.Material) string { return mode + ":" + string(o) }); err != nil {
+				return nil, "", err
 			}
 			t.Material = m
 			name += " " + m.Name()
@@ -137,14 +147,4 @@ func resetTargets(args []string) ([]drill.Course, string, error) {
 		return targets, enum.Series(names, "and"), nil
 	}
 	return targets, enum.Series(names, "and") + " progress", nil
-}
-
-// courseList writes mode's courses of materials as reset takes them, such as
-// "flash:characters or flash:groups".
-func courseList(mode string, materials []drill.Material) string {
-	keys := make([]string, len(materials))
-	for i, m := range materials {
-		keys[i] = mode + ":" + string(m)
-	}
-	return enum.Series(keys, "or")
 }

@@ -650,6 +650,28 @@ func TestCtrlCQuitsFromDrill(t *testing.T) {
 	assert.Equal(t, tea.Quit(), cmd())
 }
 
+func TestEveryMenuRowHasADescription(t *testing.T) {
+	require.Len(t, menuItems, len(drill.Kinds))
+	choices := 0
+	for _, item := range menuItems {
+		assert.NotEmpty(t, item.key, item.kind)
+		assert.Equal(t, drill.Offers(item.kind), materialsOf(item), item.kind)
+		for _, c := range item.materials {
+			assert.NotEmpty(t, c.about, "%s %s", item.kind, c.material)
+			choices++
+		}
+	}
+	assert.Len(t, about, choices, "every description has its row")
+}
+
+func materialsOf(item menuItem) []drill.Material {
+	out := make([]drill.Material, len(item.materials))
+	for i, c := range item.materials {
+		out[i] = c.material
+	}
+	return out
+}
+
 func TestMenuNavigation(t *testing.T) {
 	h := newHarness(t, nil)
 

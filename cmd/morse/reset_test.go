@@ -16,7 +16,6 @@ import (
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/koch"
 	"github.com/sss7526/morse/internal/store"
-	"github.com/sss7526/morse/internal/tui"
 )
 
 // savedProgress writes a progress file with every course and returns its
@@ -250,16 +249,9 @@ func TestResetRefusesACourseTheModeNeverPlays(t *testing.T) {
 
 func TestResetTakesEveryCourseTheMenuPlays(t *testing.T) {
 	for _, k := range drill.Kinds {
-		for _, m := range tui.Materials(k) {
+		for _, m := range drill.Offers(k) {
 			_, _, err := resetTargets([]string{string(k) + ":" + string(m)})
 			assert.NoError(t, err, "%s:%s", k, m)
 		}
 	}
-}
-
-func TestCourseList(t *testing.T) {
-	assert.Equal(t, "read:characters", courseList("read", []drill.Material{drill.Characters}))
-	assert.Equal(t, "flash:characters or flash:groups", courseList("flash", []drill.Material{drill.Characters, drill.Groups}))
-	assert.Equal(t, "send:characters, send:groups or send:words",
-		courseList("send", []drill.Material{drill.Characters, drill.Groups, drill.Words}))
 }

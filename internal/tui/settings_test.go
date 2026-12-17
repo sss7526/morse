@@ -458,23 +458,15 @@ func TestSettingsResetSendWordsKeepsTheRhythm(t *testing.T) {
 	assert.Equal(t, 100*ms, progress.Modes["send"].StraightDit)
 }
 
-func TestMaterialsFollowTheMenu(t *testing.T) {
-	every := []drill.Material{drill.Characters, drill.Groups, drill.Prosigns, drill.Words, drill.Callsigns, drill.MyCalls, drill.QCodes, drill.Abbreviations}
-	assert.Equal(t, every, Materials(drill.Listen))
-	assert.Equal(t, every, Materials(drill.Send))
-	assert.Equal(t, []drill.Material{drill.Characters}, Materials(drill.Read))
-	assert.Equal(t, []drill.Material{drill.Characters, drill.Groups}, Materials(drill.Flash))
-}
-
 func TestResetScopesFollowTheMenu(t *testing.T) {
 	rows := 0
 	for _, r := range settingRows {
-		if !r.isReset() || len(r.reset) != 1 || len(Materials(r.reset[0])) < 2 {
+		if !r.isReset() || len(r.reset) != 1 || len(drill.Offers(r.reset[0])) < 2 {
 			assert.Nil(t, r.scopes(), r.label)
 			continue
 		}
 		rows++
-		assert.Equal(t, append([]drill.Material{""}, Materials(r.reset[0])...), r.scopes(), r.label)
+		assert.Equal(t, append([]drill.Material{""}, drill.Offers(r.reset[0])...), r.scopes(), r.label)
 	}
 	assert.Equal(t, 3, rows, "listen, flash and send offer scopes")
 }
