@@ -33,6 +33,15 @@ func (c Course) Key() string {
 	return string(c.Kind) + ":" + string(c.Material)
 }
 
+// Name names the course inside a sentence, as in "listen groups", or names
+// the mode alone for a course without a material.
+func (c Course) Name() string {
+	if c.Material == "" {
+		return string(c.Kind)
+	}
+	return string(c.Kind) + " " + c.Material.Name()
+}
+
 // ParseCourse reads a key that Key wrote.
 func ParseCourse(key string) (Course, error) {
 	name, material, found := strings.Cut(key, ":")

@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"slices"
@@ -30,9 +31,9 @@ type settingRow struct {
 	adjust func(s *store.Settings, dir int)
 	bind   func(s *store.Settings) *string
 	open   func(*Config) screen
-	reset  []drill.Kind // the modes a reset row clears; nil clears every mode
-	gap    bool         // a blank line comes before the row
-	hint   string       // the line under the list while the row is selected, in place of its kind's
+	reset  drill.Kind // the mode a reset row clears; "" clears every mode
+	gap    bool       // a blank line comes before the row
+	hint   string     // the line under the list while the row is selected, in place of its kind's
 }
 
 // keyRow is the row of the key binding that bind points to.
@@ -48,10 +49,10 @@ func (r settingRow) isReset() bool {
 // skill offers more than one material: "" for every course of the skill,
 // then each material. It returns nil for any other row.
 func (r settingRow) scopes() []drill.Material {
-	if !r.isReset() || len(r.reset) != 1 {
+	if !r.isReset() || r.reset == "" {
 		return nil
 	}
-	materials := drill.Offers(r.reset[0])
+	materials := drill.Offers(r.reset)
 	if len(materials) < 2 {
 		return nil
 	}
@@ -80,10 +81,10 @@ var settingRows = []settingRow{
 	{label: "Callsigns", value: callsValue, open: func(c *Config) screen { return newCalls(c) }},
 	{label: "Check for updates", value: updateCheckValue, adjust: toggleUpdateCheck,
 		hint: "Left and right turn it on or off. morse asks GitHub when it starts."},
-	{label: "Reset listen progress", reset: []drill.Kind{drill.Listen}, gap: true},
-	{label: "Reset read progress", reset: []drill.Kind{drill.Read}},
-	{label: "Reset flash progress", reset: []drill.Kind{drill.Flash}},
-	{label: "Reset send progress", reset: []drill.Kind{drill.Send}},
+	{label: "Reset listen progress", reset: drill.Listen, gap: true},
+	{label: "Reset read progress", reset: drill.Read},
+	{label: "Reset flash progress", reset: drill.Flash},
+	{label: "Reset send progress", reset: drill.Send},
 	{label: "Reset all progress"},
 }
 
@@ -320,20 +321,18 @@ func (c *Config) saveProgress() string {
 // bindingConflict explains why name cannot be row's binding, or returns ""
 // when it can.
 func bindingConflict(s store.Settings, row settingRow, name string) string {
-	if store.ReservedKeys[name] {
-		return fmt.Sprintf("%s controls the drills. Choose another key.", keyName(name))
-	}
-	var other string
-	switch row.bind(&s) {
-	case &s.DitKey:
-		other = "dah paddle"
-	case &s.DahKey:
-		other = "dit paddle"
-	}
 	after := s
 	*row.bind(&after) = name
-	if after.DitKey != after.DahKey {
+	var refused *store.BindingError
+	if !errors.As(after.Validate(), &refused) {
 		return ""
+	}
+	if refused.Reserved {
+		return fmt.Sprintf("%s controls the drills. Choose another key.", keyName(name))
+	}
+	other := "dit paddle"
+	if row.bind(&s) == &s.DitKey {
+		other = "dah paddle"
 	}
 	return fmt.Sprintf("%s is the %s. Choose another key.", keyName(name), other)
 }
@@ -387,22 +386,35 @@ func carry(saved *store.Settings, before, after store.Settings) {
 	}
 }
 
+// resetCourse returns the course the reset row clears in its current
+// scope, where a course without a material stands for the whole mode, and
+// false on the row that clears all progress.
+func (s *settingsScreen) resetCourse(row settingRow) (drill.Course, bool) {
+	if row.reset == "" {
+		return drill.Course{}, false
+	}
+	c := drill.Course{Kind: row.reset}
+	if scopes := row.scopes(); scopes != nil {
+		c.Material = scopes[s.scope]
+	}
+	return c, true
+}
+
 // resetWhat names what the selected reset row clears in its current scope,
 // as in "listen groups progress".
 func (s *settingsScreen) resetWhat(row settingRow) string {
-	what := strings.TrimPrefix(row.label, "Reset ")
-	if scopes := row.scopes(); scopes != nil && scopes[s.scope] != "" {
-		what = strings.TrimSuffix(what, " progress") + " " + scopes[s.scope].Name() + " progress"
+	if c, ok := s.resetCourse(row); ok {
+		return c.Name() + " progress"
 	}
-	return what
+	return "all progress"
 }
 
 func (s *settingsScreen) resetProgress(row settingRow) {
 	what := s.resetWhat(row)
-	if scopes := row.scopes(); scopes != nil && scopes[s.scope] != "" {
-		s.cfg.Progress.ResetCourse(drill.Course{Kind: row.reset[0], Material: scopes[s.scope]})
+	if c, ok := s.resetCourse(row); ok {
+		s.cfg.Progress.Clear(c)
 	} else {
-		s.cfg.Progress.Reset(row.reset...)
+		s.cfg.Progress.ClearAll()
 	}
 	s.notice = strings.ToUpper(what[:1]) + what[1:] + " reset."
 	if notice := s.cfg.saveProgress(); notice != "" {

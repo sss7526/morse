@@ -105,8 +105,28 @@ func (s Settings) Pause() time.Duration {
 	return time.Duration(s.PauseMS) * time.Millisecond
 }
 
-// ReservedKeys control the drills, so no binding may use them.
-var ReservedKeys = map[string]bool{"esc": true, "tab": true, "enter": true, "ctrl+c": true}
+// BindingError reports a key binding that Validate refuses: one with no
+// key, one on a key the drills use (Reserved), or the dah paddle on the dit
+// paddle's key.
+type BindingError struct {
+	// Flag names the binding's flag without its dash, as in "dit-key".
+	Flag     string
+	Key      string
+	Reserved bool
+}
+
+func (e *BindingError) Error() string {
+	switch {
+	case e.Key == "":
+		return fmt.Sprintf("-%s is empty", e.Flag)
+	case e.Reserved:
+		return fmt.Sprintf("-%s %q: the drills use %s", e.Flag, e.Key, e.Key)
+	}
+	return fmt.Sprintf("-dit-key and -dah-key are both %q", e.Key)
+}
+
+// reservedKeys control the drills, so no binding may use them.
+var reservedKeys = map[string]bool{"esc": true, "tab": true, "enter": true, "ctrl+c": true}
 
 // Validate checks every setting. Its errors name settings by their
 // command-line flags, and the callsigns, which have none, as callsign and
@@ -131,15 +151,12 @@ func (s Settings) Validate() error {
 		return err
 	}
 	for _, b := range []struct{ flag, name string }{{"straight-key", s.StraightKey}, {"dit-key", s.DitKey}, {"dah-key", s.DahKey}} {
-		if b.name == "" {
-			return fmt.Errorf("-%s is empty", b.flag)
-		}
-		if ReservedKeys[b.name] {
-			return fmt.Errorf("-%s %q: the drills use %s", b.flag, b.name, b.name)
+		if b.name == "" || reservedKeys[b.name] {
+			return &BindingError{Flag: b.flag, Key: b.name, Reserved: b.name != ""}
 		}
 	}
 	if s.DitKey == s.DahKey {
-		return fmt.Errorf("-dit-key and -dah-key are both %q", s.DitKey)
+		return &BindingError{Flag: "dah-key", Key: s.DahKey}
 	}
 	for _, k := range drill.Kinds {
 		m := *s.Materials.For(k)

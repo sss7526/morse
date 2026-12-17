@@ -462,12 +462,12 @@ func TestSettingsResetSendWordsKeepsTheRhythm(t *testing.T) {
 func TestResetScopesFollowTheMenu(t *testing.T) {
 	rows := 0
 	for _, r := range settingRows {
-		if !r.isReset() || len(r.reset) != 1 || len(drill.Offers(r.reset[0])) < 2 {
+		if !r.isReset() || r.reset == "" || len(drill.Offers(r.reset)) < 2 {
 			assert.Nil(t, r.scopes(), r.label)
 			continue
 		}
 		rows++
-		assert.Equal(t, append([]drill.Material{""}, drill.Offers(r.reset[0])...), r.scopes(), r.label)
+		assert.Equal(t, append([]drill.Material{""}, drill.Offers(r.reset)...), r.scopes(), r.label)
 	}
 	assert.Equal(t, 3, rows, "listen, flash and send offer scopes")
 }

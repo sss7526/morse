@@ -83,14 +83,10 @@ func reset(args []string, stdout, stderr io.Writer) int {
 		}
 	}
 	if targets == nil {
-		progress.Reset()
+		progress.ClearAll()
 	}
 	for _, t := range targets {
-		if t.Material == "" {
-			progress.Reset(t.Kind)
-		} else {
-			progress.ResetCourse(t)
-		}
+		progress.Clear(t)
 	}
 	if err := store.Save(*path, progress); err != nil {
 		_, _ = fmt.Fprintln(stderr, "morse reset:", err)
@@ -117,7 +113,6 @@ func resetTargets(args []string) ([]drill.Course, string, error) {
 			return nil, "", fmt.Errorf("unknown mode %q", mode)
 		}
 		t := drill.Course{Kind: k}
-		name := mode
 		if found {
 			m, err := drill.ParseMaterial(material)
 			if err != nil {
@@ -127,14 +122,13 @@ func resetTargets(args []string) ([]drill.Course, string, error) {
 				return nil, "", err
 			}
 			t.Material = m
-			name += " " + m.Name()
 			oneMaterial = true
 		}
 		if slices.Contains(targets, t) {
 			continue
 		}
 		targets = append(targets, t)
-		names = append(names, name)
+		names = append(names, t.Name())
 	}
 	if len(targets) == 0 {
 		return nil, "all progress", nil

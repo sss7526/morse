@@ -4,7 +4,6 @@ package store
 
 import (
 	"fmt"
-	"slices"
 
 	"github.com/sss7526/morse/internal/configfile"
 	"github.com/sss7526/morse/internal/drill"
@@ -37,26 +36,23 @@ func (f *File) Find(c drill.Course) *drill.Record {
 	return f.Modes[c.Key()]
 }
 
-// Reset deletes every course of each kind, or all progress when kinds is
-// empty.
-func (f *File) Reset(kinds ...drill.Kind) {
-	if len(kinds) == 0 {
-		clear(f.Modes)
+// Clear deletes the progress of course c, or of every course of c's mode
+// when c has no material.
+func (f *File) Clear(c drill.Course) {
+	if c.Material != "" {
+		delete(f.Modes, c.Key())
 		return
 	}
 	for key := range f.Modes {
 		// Load accepts only keys that parse.
-		c, _ := drill.ParseCourse(key)
-		if slices.Contains(kinds, c.Kind) {
+		if k, _ := drill.ParseCourse(key); k.Kind == c.Kind {
 			delete(f.Modes, key)
 		}
 	}
 }
 
-// ResetCourse deletes the progress of c alone.
-func (f *File) ResetCourse(c drill.Course) {
-	delete(f.Modes, c.Key())
-}
+// ClearAll deletes all progress.
+func (f *File) ClearAll() { clear(f.Modes) }
 
 // DefaultPath returns morse/progress.json under os.UserConfigDir.
 func DefaultPath() (string, error) {

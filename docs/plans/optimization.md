@@ -120,12 +120,16 @@ make a temporary file in the working directory before its rename fails.
 
 **D7. Resets and binding rules each have one home.**
 `func (f *File) Clear(c drill.Course)` clears c's course, or every course
-of c's kind when c has no material, and `func (c Course) Name() string`
-names it, as in `listen groups`. `morse reset` and the settings screen
-call both. `Settings.Validate` returns a
-`BindingError{Flag, Key string; Reserved bool}` for a binding it refuses,
-and the settings screen's `bindingConflict` validates the changed
-settings and words its sentence from that error. No text changes.
+of c's kind when c has no material, and `func (f *File) ClearAll()`
+clears every course; they replace `Reset` and `ResetCourse`.
+`func (c Course) Name() string` names a course, as in `listen groups`, or
+its mode alone. `morse reset` and the settings screen call them; a
+settings reset row holds one mode, or none for all progress.
+`Settings.Validate` returns a
+`*BindingError{Flag, Key string; Reserved bool}` for a binding it
+refuses, and the settings screen's `bindingConflict` validates the
+changed settings and words its sentence from that error. `ReservedKeys`
+becomes `reservedKeys`, since `store` alone reads it. No text changes.
 
 **D8. The TUI repeats nothing go-humanize or a shared value does.**
 `english.Plural` replaces `plural` and the drill header's `noun + "s"`;
@@ -425,11 +429,15 @@ code before it went into this plan.
 
 ## Part 8: Resets and bindings
 
-- `store.File.Clear` and `drill.Course.Name` as D7 gives them, with
-  `TestClear` and `TestCourseName`.
-- `morse reset` and the settings screen's reset call them.
-- `store.BindingError` as D7 gives it; `bindingConflict` reads it with
-  `errors.As`. `TestSettingsRebind` keeps its texts.
+- `store.File.Clear`, `ClearAll` and `drill.Course.Name` as D7 gives
+  them, with `TestClearAModeClearsEveryCourseInIt`,
+  `TestClearACourseClearsItAlone`, `TestClearAll` and `TestCourseName`.
+- `morse reset` and the settings screen's reset call them; the settings
+  screen's `resetCourse` gives the row's course in its scope.
+- `store.BindingError` as D7 gives it, with
+  `TestValidateReturnsABindingError`; `bindingConflict` reads it with
+  `errors.As`. `TestSettingsValidate` and `TestSettingsRebind` keep
+  their texts.
 
 ## Part 9: TUI repeats
 

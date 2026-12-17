@@ -235,31 +235,31 @@ func everyCourse() *File {
 	return f
 }
 
-func TestResetClearsEveryCourseOfASkill(t *testing.T) {
+func TestClearAModeClearsEveryCourseInIt(t *testing.T) {
 	f := everyCourse()
 
-	f.Reset(drill.Send, drill.Listen)
+	f.Clear(drill.Course{Kind: drill.Listen})
 
-	assert.Equal(t, []string{"read"}, slices.Collect(maps.Keys(f.Modes)))
-}
-
-func TestResetCourseClearsOneCourse(t *testing.T) {
-	f := everyCourse()
-
-	f.ResetCourse(listenGroups)
-	assert.ElementsMatch(t, []string{"listen", "read", "send"}, slices.Collect(maps.Keys(f.Modes)))
-
-	f.ResetCourse(listen)
 	assert.ElementsMatch(t, []string{"read", "send"}, slices.Collect(maps.Keys(f.Modes)))
 }
 
-func TestResetClearsAll(t *testing.T) {
+func TestClearACourseClearsItAlone(t *testing.T) {
 	f := everyCourse()
 
-	f.Reset()
+	f.Clear(listenGroups)
+	assert.ElementsMatch(t, []string{"listen", "read", "send"}, slices.Collect(maps.Keys(f.Modes)))
+
+	f.Clear(listen)
+	assert.ElementsMatch(t, []string{"read", "send"}, slices.Collect(maps.Keys(f.Modes)))
+}
+
+func TestClearAll(t *testing.T) {
+	f := everyCourse()
+
+	f.ClearAll()
 
 	assert.Empty(t, f.Modes)
-	assert.NotNil(t, f.Modes, "a reset file still takes new records")
+	assert.NotNil(t, f.Modes, "a cleared file still takes new records")
 }
 
 func TestDefaultPath(t *testing.T) {

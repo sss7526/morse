@@ -77,6 +77,23 @@ func TestLoadSettingsReadsMaterials(t *testing.T) {
 	assert.Equal(t, Materials{Listen: drill.Groups}, s.Materials, "rows the file leaves out stay empty")
 }
 
+func TestValidateReturnsABindingError(t *testing.T) {
+	for name, tc := range map[string]struct {
+		change func(*Settings)
+		want   BindingError
+	}{
+		"empty":    {func(s *Settings) { s.StraightKey = "" }, BindingError{Flag: "straight-key"}},
+		"reserved": {func(s *Settings) { s.DitKey = "tab" }, BindingError{Flag: "dit-key", Key: "tab", Reserved: true}},
+		"clash":    {func(s *Settings) { s.DahKey = s.DitKey }, BindingError{Flag: "dah-key", Key: DefaultSettings().DitKey}},
+	} {
+		s := DefaultSettings()
+		tc.change(&s)
+		var got *BindingError
+		require.ErrorAs(t, s.Validate(), &got, name)
+		assert.Equal(t, tc.want, *got, name)
+	}
+}
+
 func TestValidateRefusesAMaterialTheModeLacks(t *testing.T) {
 	s := DefaultSettings()
 	s.Materials.Read = drill.Groups
