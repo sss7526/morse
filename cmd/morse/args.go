@@ -35,8 +35,6 @@ func parseFlags(fs *flag.FlagSet, args []string) error {
 // printed is an error the flag package has printed.
 type printed struct{ error }
 
-func (p printed) Unwrap() error { return p.error }
-
 // usageError is a bad argument. argFailure prints it and then the usage,
 // the order the flag package prints a bad flag in.
 type usageError struct {
@@ -44,11 +42,10 @@ type usageError struct {
 	usage func()
 }
 
-func (u usageError) Unwrap() error { return u.error }
-
-// argFailure reports err from reading a subcommand's arguments and returns
-// the exit code: 0 for -h, which the flag package has answered, and 2
-// otherwise. prefix names the subcommand, as in "morse play".
+// argFailure reports err from reading a subcommand's arguments or the
+// settings they name, and returns the exit code: 0 for -h, which the flag
+// package has answered, and 2 otherwise. prefix names the subcommand, as in
+// "morse play".
 func argFailure(stderr io.Writer, prefix string, err error) int {
 	if errors.Is(err, flag.ErrHelp) {
 		return 0

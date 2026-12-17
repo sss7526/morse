@@ -153,8 +153,9 @@ registers `-progress` and resolves its default, for `train` and `reset`.
 A flag error prints once, as the flag package prints it. An argument
 error prints as `<prefix>: <error>` and then the usage, the order the
 flag package uses. The prefix is `morse:` for `train`, which a bare
-`morse` runs, and `morse <name>:` for every other subcommand, `keytest`
-included.
+`morse` runs, and for an unknown command, and `morse <name>:` for every
+other subcommand, `keytest` and `version` included; those two take no
+arguments and print the top-level usage after the error.
 
 **D10. The audio outputs share their byte math.** `output.go` holds
 `bytesPerSample` and `queued(bytes int64, rate int) time.Duration`, for
@@ -474,10 +475,13 @@ code before it went into this plan.
   `usageError`, an argument error that carries the usage; and
   `argFailure`, which prints either as D9 gives it and returns the exit
   code.
-- `train`, `play`, `reset` and `keytest` report errors through them.
+- `train`, `play` and `reset` report argument errors through them, and
+  so do `keytest` and `version` given an argument and an unknown
+  command; `keytest` reports a failed run under `morse keytest:`.
   `TestSubcommandsReportArgumentErrorsOneWay` pins one flag error, one
-  argument error and their order for `train`, `play` and `reset`;
-  `TestKeytestCommand` pins the `morse keytest:` prefix.
+  argument error, their order and a single usage for `train`, `play`
+  and `reset`, and the argument errors of `keytest`, `version` and an
+  unknown command; `TestKeytestCommand` pins the run error's prefix.
 
 ## Part 11: Audio output
 

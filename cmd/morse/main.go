@@ -35,6 +35,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	if len(args) == 0 || strings.HasPrefix(args[0], "-") && !helpFlags[args[0]] {
 		return train(args, stderr)
 	}
+	printUsage := func() { _, _ = fmt.Fprint(stderr, usage) }
 	switch args[0] {
 	case "train":
 		return train(args[1:], stderr)
@@ -42,14 +43,12 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return play(args[1:], stdout, stderr)
 	case "reset":
 		return reset(args[1:], stdout, stderr)
-	case "keytest":
-		if len(args) != 1 {
-			break
+	case "keytest", "version":
+		if len(args) > 1 {
+			return argFailure(stderr, "morse "+args[0], usageError{fmt.Errorf("unexpected argument %q", args[1]), printUsage})
 		}
-		return keytest(stderr)
-	case "version":
-		if len(args) != 1 {
-			break
+		if args[0] == "keytest" {
+			return keytest(stderr)
 		}
 		_, _ = fmt.Fprintf(stdout, "morse %s\n", resolveVersion(version, debug.ReadBuildInfo))
 		return 0
@@ -57,8 +56,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		_, _ = fmt.Fprint(stdout, usage)
 		return 0
 	}
-	_, _ = fmt.Fprint(stderr, usage)
-	return 2
+	return argFailure(stderr, "morse", usageError{fmt.Errorf("unknown command %q", args[0]), printUsage})
 }
 
 // resolveVersion falls back to the module version that go install and go

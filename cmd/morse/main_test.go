@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 func buildInfo(mainVersion string) func() (*debug.BuildInfo, bool) {
@@ -91,12 +90,16 @@ func TestSubcommandsReportArgumentErrorsOneWay(t *testing.T) {
 		{[]string{"play"}, "morse play: no text to play\n", "usage: morse play", "no text"},
 		{[]string{"reset", "-nosuch"}, "flag provided but not defined: -nosuch\n", "usage: morse reset", "-nosuch"},
 		{[]string{"reset", "bogus"}, "morse reset: unknown mode \"bogus\"\n", "usage: morse reset", "bogus"},
+		{[]string{"keytest", "extra"}, "morse keytest: unexpected argument \"extra\"\n", "usage: morse [command]", "extra"},
+		{[]string{"version", "extra"}, "morse version: unexpected argument \"extra\"\n", "usage: morse [command]", "extra"},
+		{[]string{"bogus"}, "morse: unknown command \"bogus\"\n", "usage: morse [command]", "bogus"},
 	} {
 		var stdout, stderr bytes.Buffer
-		require.Equal(t, 2, run(tc.args, &stdout, &stderr), tc.args)
+		assert.Equal(t, 2, run(tc.args, &stdout, &stderr), tc.args)
 		out := stderr.String()
 		assert.True(t, strings.HasPrefix(out, tc.first+tc.usage), "%q prints the error and then the usage:\n%s", tc.args, out)
 		assert.Equal(t, 1, strings.Count(out, tc.notRepeated), "%q prints the error once", tc.args)
+		assert.Equal(t, 1, strings.Count(out, tc.usage), "%q prints the usage once", tc.args)
 		assert.Empty(t, stdout.String(), tc.args)
 	}
 }
