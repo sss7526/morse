@@ -545,12 +545,10 @@ under the user config directory, through a temporary file and a rename.
   timing: marks 0.85 to 1.2 dits for a dit and 2.7 to 3.5 for a dah, element
   gaps 0.7 to 1.5 dits, character gaps 2.8 to 4.5 dits, and a 10 percent speed
   drift. Each fixture keys the whole Koch set, and the decoder reads all three
-  from a 20 WPM start with a two-dit character gap. A fourth fixture records
-  K M R S keyed by hand in kitty at about 12 WPM: dits 89 to 134 ms, gaps inside
-  a character 52 to 165 ms. Read as one stream from a 20 WPM start it decodes
-  correctly. Read from 20 WPM as the first character, R decodes as M then E: the
-  first dit reads as a dah, and the 165 ms gap ends the character. Started from
-  the dit estimate that decoding K and M produced, R decodes.
+  from a 20 WPM start with a two-dit character gap. A test keys K and M with
+  100 ms dits, then R with a 135 ms first dit: a decoder started at 20 WPM
+  reads that dit as a dah and the R as G, and one started from the dit
+  estimate K and M left reads R.
 - In a pseudo-terminal that answers the kitty protocol query, the static
   binary decoded 6 of 6 prompts with each of straight key, iambic A, iambic B
   and tap paddle, keyed from timed press and release sequences. In a
