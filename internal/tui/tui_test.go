@@ -136,12 +136,18 @@ func newHarness(t *testing.T, progress *store.File) *harness {
 // start sets c's material on its menu row, presses the row's key, delivers
 // the first prompt or introduction, and returns the drill. It forgets the
 // sidetone calls made on the way.
+// rowKey returns the key that opens k's menu row.
+func rowKey(t *testing.T, k drill.Kind) string {
+	t.Helper()
+	i := slices.IndexFunc(menuItems, func(item menuItem) bool { return item.kind == k })
+	require.GreaterOrEqual(t, i, 0, "no menu row for %s", k)
+	return menuItems[i].key
+}
+
 func (h *harness) start(c drill.Course) *drillScreen {
 	h.t.Helper()
-	i := slices.IndexFunc(menuItems, func(item menuItem) bool { return item.kind == c.Kind })
-	require.GreaterOrEqual(h.t, i, 0, "no menu row for %s", c.Kind)
 	*h.cfg.Settings.Materials.For(c.Kind) = c.Material
-	h.press(menuItems[i].key)
+	h.press(rowKey(h.t, c.Kind))
 	h.advance()
 	d := current[*drillScreen](h)
 	require.Equal(h.t, c.Material, d.material)
@@ -483,6 +489,56 @@ func TestTabReplaysAndIgnoresStaleEnd(t *testing.T) {
 	assert.Negative(t, d.result.Response, "the stale end did not move the expected end")
 }
 
+// listenItems are the Listen materials whose answer is a typed item, with a
+// progress file that opens each and an answer to type.
+var listenItems = []struct {
+	course   drill.Course
+	progress func() *store.File
+	answer   string
+}{
+	{listenGroups, func() *store.File { return seenCourses(2, listenGroups) }, "KM"},
+	{listenWords, seenWords, "MA"},
+}
+
+func TestItemTabReplayKeepsTheAnswer(t *testing.T) {
+	for _, tc := range listenItems {
+		t.Run(tc.course.Key(), func(t *testing.T) {
+			h := newHarness(t, tc.progress())
+			d := h.start(tc.course)
+			h.typeText(tc.answer)
+			h.ended()
+
+			h.press("tab")
+
+			assert.Len(t, h.sound.plays, 2)
+			assert.Equal(t, tc.answer, string(d.typed))
+			h.press("enter")
+			assert.Equal(t, phasePrompt, d.phase, "the replay has not ended")
+			h.ended()
+			h.press("enter")
+			assert.Equal(t, phaseFeedback, d.phase)
+		})
+	}
+}
+
+func TestItemPauseClearsTheAnswerAndResumeReplays(t *testing.T) {
+	for _, tc := range listenItems {
+		t.Run(tc.course.Key(), func(t *testing.T) {
+			h := newHarness(t, tc.progress())
+			d := h.start(tc.course)
+			h.typeText(tc.answer)
+
+			h.press("esc")
+			assert.Equal(t, phasePaused, d.phase)
+			h.press("enter")
+
+			assert.Equal(t, phasePrompt, d.phase)
+			assert.Empty(t, d.typed)
+			assert.Len(t, h.sound.plays, 2, "resuming plays the item again")
+		})
+	}
+}
+
 func TestPauseResumeAndEnd(t *testing.T) {
 	h := newHarness(t, seen(2, drill.Listen))
 	h.start(listenCharacters)
@@ -660,20 +716,6 @@ func TestMenuCyclesAndSavesListenMaterial(t *testing.T) {
 	assert.Len(t, saved, 9)
 }
 
-func TestMenuLocksWordsBelowTheirLevel(t *testing.T) {
-	h := newHarness(t, seen(7, drill.Listen))
-	h.cfg.Settings.Materials.Listen = drill.Words
-	view := h.view()
-	assert.Contains(t, view, "Listen  ‹ Words ›          opens at Listen level 8")
-	assert.Contains(t, view, "locked until characters reach level 8 (now 7)")
-
-	h.press("l")
-
-	current[*menu](h, "the menu stays open")
-	assert.Contains(t, h.view(), "Words open when Listen characters reach level 8.")
-	assert.Nil(t, h.cfg.Progress.Find(listenWords))
-}
-
 func TestMenuLocksWordsWithoutACharacterCourse(t *testing.T) {
 	h := newHarness(t, nil)
 	h.cfg.Settings.Materials.Listen = drill.Words
@@ -682,6 +724,34 @@ func TestMenuLocksWordsWithoutACharacterCourse(t *testing.T) {
 
 	assert.Contains(t, h.view(), "locked until characters reach level 8 (now 2)")
 	assert.Empty(t, h.cfg.Progress.Modes)
+}
+
+func TestMenuLocksMaterialsBelowTheirLevel(t *testing.T) {
+	for _, tc := range []struct {
+		course      drill.Course
+		level       int
+		row, locked string
+		notice      string
+	}{
+		{listenWords, 7, "Listen  ‹ Words ›          opens at Listen level 8", "locked until characters reach level 8 (now 7)", "Words open when Listen characters reach level 8."},
+		{listenCallsigns, 23, "Listen  ‹ Callsigns ›      opens at Listen level 24", "locked until characters reach level 24 (now 23)", "Callsigns open when Listen characters reach level 24."},
+		{listenQCodes, 25, "Listen  ‹ Q-codes ›        opens at Listen level 26", "locked until characters reach level 26 (now 25)", "Q-codes open when Listen characters reach level 26."},
+		{sendWords, 7, "Send      Words            opens at Send level 8", "locked until characters reach level 8 (now 7)", "Words open when Send characters reach level 8."},
+	} {
+		t.Run(tc.course.Key(), func(t *testing.T) {
+			h := newHarness(t, seen(tc.level, tc.course.Kind))
+			*h.cfg.Settings.Materials.For(tc.course.Kind) = tc.course.Material
+			view := h.view()
+			assert.Contains(t, view, tc.row)
+			assert.Contains(t, view, tc.locked)
+
+			h.press(rowKey(t, tc.course.Kind))
+
+			current[*menu](h, "the menu stays open")
+			assert.Contains(t, h.view(), tc.notice)
+			assert.Nil(t, h.cfg.Progress.Find(tc.course))
+		})
+	}
 }
 
 func TestMenuOpensWordsAtTheirLevel(t *testing.T) {

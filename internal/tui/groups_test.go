@@ -187,37 +187,6 @@ func TestGroupsStartAtTheBottomOfTheirCourse(t *testing.T) {
 	assert.Equal(t, 10, progress.Modes["listen"].Course.Level)
 }
 
-func TestGroupsTabReplayKeepsTheAnswer(t *testing.T) {
-	h := newHarness(t, seenCourses(2, listenGroups))
-	d := h.start(listenGroups)
-	h.typeText("KM")
-	h.ended()
-
-	h.press("tab")
-
-	assert.Len(t, h.sound.plays, 2)
-	assert.Equal(t, "KM", string(d.typed))
-	h.press("enter")
-	assert.Equal(t, phasePrompt, d.phase, "the replay has not ended")
-	h.ended()
-	h.press("enter")
-	assert.Equal(t, phaseFeedback, d.phase)
-}
-
-func TestGroupsPauseClearsTheAnswerAndResumeReplays(t *testing.T) {
-	h := newHarness(t, seenCourses(2, listenGroups))
-	d := h.start(listenGroups)
-	h.typeText("KM")
-
-	h.press("esc")
-	assert.Equal(t, phasePaused, d.phase)
-	h.press("enter")
-
-	assert.Equal(t, phasePrompt, d.phase)
-	assert.Empty(t, d.typed)
-	assert.Len(t, h.sound.plays, 2, "resuming plays the group again")
-}
-
 func TestGroupsIntroduceUnseenCharacters(t *testing.T) {
 	h := newHarness(t, nil)
 
@@ -246,15 +215,4 @@ func TestGroupsSessionRunsToResults(t *testing.T) {
 	assert.Contains(t, view, "2 groups, 1 copied without an error")
 	assert.NotContains(t, view, "mean response")
 	assert.Equal(t, 2, r.summary.Items)
-}
-
-func TestGroupsNeedSound(t *testing.T) {
-	h := newHarness(t, nil)
-	h.mute()
-	h.cfg.Settings.Materials.Listen = drill.Groups
-
-	h.press("l")
-
-	current[*menu](h)
-	assert.Contains(t, h.view(), "Listen needs audio")
 }

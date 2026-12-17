@@ -335,15 +335,18 @@ as before.
 - `TestMenuLocksWordsBelowTheirLevel`,
   `TestMenuLocksCallsignsBelowTheirLevel`,
   `TestMenuLocksQCodesBelowTheirLevel` and `TestSendWordsLockBelowLevel8`
-  become one table, `TestMenuLocksMaterialsBelowTheirLevel`.
+  become one table, `TestMenuLocksMaterialsBelowTheirLevel`. Each case
+  checks the menu row, the lock line, the notice and that no record
+  appears. `rowKey(t, k)` returns a skill's menu key, for the table and
+  for `h.start`.
 - The groups and words tests of Tab replay and of pausing become
   `TestItemTabReplayKeepsTheAnswer` and
-  `TestItemPauseClearsTheAnswerAndResumeReplays`, each a table over both
-  materials.
-- `TestGroupsNeedSound` goes, after a read confirms that
-  `TestListenNeedsSound` covers it.
-- `TestCallsignSuffixNeverStartsWithQ` moves into the level-37 loop of
-  `TestCallsignsMatchTheirFormat`.
+  `TestItemPauseClearsTheAnswerAndResumeReplays`, each a table over
+  `listenItems`, the two materials with a typed answer.
+- `TestGroupsNeedSound` goes: the menu refuses Listen without audio before
+  it looks at the material, and `TestListenNeedsSound` covers that.
+- `TestCallsignSuffixNeverStartsWithQ` becomes an assertion in
+  `TestCallsignsMatchTheirFormat`, at every level from 21 to 37.
 
 ### Step 5.5: Keying and decoding helpers
 

@@ -293,16 +293,6 @@ func TestSendWordsWithATapPaddleAndNoReleases(t *testing.T) {
 	assert.True(t, d.item.Full())
 }
 
-func TestSendWordsLockBelowLevel8(t *testing.T) {
-	h := newHarness(t, seen(7, drill.Send))
-	h.cfg.Settings.Materials.Send = drill.Words
-	h.press("s")
-
-	current[*menu](h, "the menu stays open")
-	assert.Contains(t, h.view(), "Words open when Send characters reach level 8.")
-	assert.Nil(t, h.cfg.Progress.Find(sendWords))
-}
-
 func TestSendWordsPauseClearsTheItem(t *testing.T) {
 	h, d := startSendWords(t)
 	h.keyPattern("--", 60*ms)

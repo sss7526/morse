@@ -8,7 +8,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/sss7526/morse/internal/code"
-	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/timing"
 )
@@ -16,20 +15,6 @@ import (
 // callsignAt24 matches a callsign spelled with the first 24 characters of
 // the callsign order.
 const callsignAt24 = `^[KMURESNAPTLWIJZFOYVGQ]{1,2}[59][KMURESNAPTLWIJZFOYVGQ]{1,3}(/[PM])?$`
-
-func TestMenuLocksCallsignsBelowTheirLevel(t *testing.T) {
-	h := newHarness(t, seen(23, drill.Listen))
-	h.cfg.Settings.Materials.Listen = drill.Callsigns
-	view := h.view()
-	assert.Contains(t, view, "Listen  ‹ Callsigns ›      opens at Listen level 24")
-	assert.Contains(t, view, "locked until characters reach level 24 (now 23)")
-
-	h.press("l")
-
-	current[*menu](h, "the menu stays open")
-	assert.Contains(t, h.view(), "Callsigns open when Listen characters reach level 24.")
-	assert.Nil(t, h.cfg.Progress.Find(listenCallsigns))
-}
 
 func TestListenCallsignsRun(t *testing.T) {
 	h := newHarness(t, seenCourses(24, listenCharacters, listenCallsigns))

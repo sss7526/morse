@@ -35,6 +35,7 @@ func TestCallsignsMatchTheirFormat(t *testing.T) {
 			require.NotNil(t, m, "level %d: %q", n, call)
 			prefix, suffix := m[1], m[3]
 			assert.Contains(t, prefixes, prefix, call)
+			assert.NotEqual(t, byte('Q'), suffix[0], "%s: a suffix never starts with Q", call)
 			if len(prefix) == 1 {
 				assert.GreaterOrEqual(t, len(suffix), 2, "%s: a one-letter prefix takes two or three letters", call)
 			}
@@ -73,15 +74,6 @@ func TestCallsignsHoldFavor(t *testing.T) {
 
 		call = Callsigns.Draw(callsignLevel(22), '/', rng)
 		assert.Regexp(t, `/[PM]$`, call, "/")
-	}
-}
-
-func TestCallsignSuffixNeverStartsWithQ(t *testing.T) {
-	rng := seeded()
-	chars := callsignLevel(len(callsignOrder))
-	for i := range 10000 {
-		call := Callsigns.Draw(chars, chars[i%len(chars)], rng)
-		assert.NotEqual(t, byte('Q'), callsignFormat.FindStringSubmatch(call)[3][0], call)
 	}
 }
 

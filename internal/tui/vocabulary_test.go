@@ -53,19 +53,6 @@ func rowColumn(t *testing.T, box []string, label string) int {
 	return 0
 }
 
-func TestMenuLocksQCodesBelowTheirLevel(t *testing.T) {
-	h := newHarness(t, seen(25, drill.Listen))
-	h.cfg.Settings.Materials.Listen = drill.QCodes
-	view := h.view()
-	assert.Contains(t, view, "Listen  ‹ Q-codes ›        opens at Listen level 26")
-	assert.Contains(t, view, "locked until characters reach level 26 (now 25)")
-
-	h.press("l")
-
-	assert.Contains(t, h.view(), "Q-codes open when Listen characters reach level 26.")
-	assert.Nil(t, h.cfg.Progress.Find(listenQCodes))
-}
-
 func TestMenuFitsTheVocabulary(t *testing.T) {
 	h := newHarness(t, seen(26, drill.Listen))
 	h.cfg.Settings.Materials.Listen = drill.Abbreviations
