@@ -1,6 +1,7 @@
 package keyer
 
 import (
+	"encoding/json"
 	"fmt"
 	"math"
 	"strings"
@@ -42,7 +43,7 @@ type Spread struct {
 // of the mean. A gap measured far off, such as two key events that reached
 // the drill together, then moves the class no further than a gap at its
 // edge, while a learner whose gaps keep landing past the edge still moves
-// it there a step at a time.
+// it there a step at a time. Learn moves the dah ratio the same way.
 func (s *Spread) add(x float64) {
 	edge := tail * math.Sqrt(s.Var)
 	x = min(max(x, s.Mean-edge), s.Mean+edge)
@@ -71,9 +72,24 @@ func (s Spread) validate(name string) error {
 // (index 1). Learners differ in each of these, and each learner's values
 // change as they improve, so a rhythm is learned from the learner's keying.
 type Rhythm struct {
-	Dah     float64   `json:"dah"`
+	Dah float64 `json:"dah"`
+	// DahVar is the variance of the natural logarithm of the dah ratios
+	// learned, which sets how far one ratio can move Dah.
+	DahVar  float64   `json:"dah_var"`
 	Inside  [2]Spread `json:"inside"`
 	Between [2]Spread `json:"between"`
+}
+
+// UnmarshalJSON gives a rhythm saved without dah_var the variance a learner
+// starts with.
+func (r *Rhythm) UnmarshalJSON(data []byte) error {
+	type rhythm Rhythm
+	p := rhythm{DahVar: startSpread * startSpread}
+	if err := json.Unmarshal(data, &p); err != nil {
+		return err
+	}
+	*r = Rhythm(p)
+	return nil
 }
 
 // Textbook returns the rhythm a learner starts from: a dah of 3 dits, gaps
@@ -82,7 +98,7 @@ func Textbook() Rhythm {
 	v := startSpread * startSpread
 	inside := Spread{Mean: 0, Var: v}
 	between := Spread{Mean: math.Log(3), Var: v}
-	return Rhythm{Dah: 3, Inside: [2]Spread{inside, inside}, Between: [2]Spread{between, between}}
+	return Rhythm{Dah: 3, DahVar: v, Inside: [2]Spread{inside, inside}, Between: [2]Spread{between, between}}
 }
 
 // Validate rejects a rhythm that Learn cannot produce, so a damaged progress
@@ -90,6 +106,9 @@ func Textbook() Rhythm {
 func (r Rhythm) Validate() error {
 	if !finite(r.Dah) || r.Dah <= 1 {
 		return fmt.Errorf("keyer: rhythm dah %v, want a finite number above 1", r.Dah)
+	}
+	if !finite(r.DahVar) || r.DahVar <= 0 {
+		return fmt.Errorf("keyer: rhythm dah variance %v, want a finite positive number", r.DahVar)
 	}
 	for i, after := range []string{"dit", "dah"} {
 		if err := r.Inside[i].validate("gap inside a character after a " + after); err != nil {
@@ -140,8 +159,9 @@ func (r Rhythm) CharEnd(e Element) float64 {
 
 // Learn moves r toward k when k's elements match target's patterns element
 // for element, labeling each gap inside or between from target, whatever k's
-// reading made of it. It moves Dah toward k's dah ratio when k has dits and
-// dahs. It reports whether it learned.
+// reading made of it. When k has dits and dahs, it moves Dah toward k's dah
+// ratio as Spread.add moves a class, in log terms with DahVar. It reports
+// whether it learned.
 func (r *Rhythm) Learn(k Keyed, target []string) bool {
 	var want strings.Builder
 	var between []bool
@@ -167,7 +187,9 @@ func (r *Rhythm) Learn(k Keyed, target []string) bool {
 	// classified against a dit that changed within it; learning it could
 	// carry Dah to 1, which Validate rejects.
 	if dah, ok := k.Dah(); ok && dah > 1 {
-		r.Dah += LearnRate * (dah - r.Dah)
+		s := Spread{Mean: math.Log(r.Dah), Var: r.DahVar}
+		s.add(math.Log(dah))
+		r.Dah, r.DahVar = math.Exp(s.Mean), s.Var
 	}
 	return true
 }

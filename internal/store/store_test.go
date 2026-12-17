@@ -177,11 +177,13 @@ func TestLoadRejectsANewerOrMissingFormat(t *testing.T) {
 
 func TestLoadRejectsBadFiles(t *testing.T) {
 	for name, content := range map[string]string{
-		"not json":         `{`,
-		"null record":      `{"version": 1, "modes": {"listen": null}}`,
-		"bad level":        `{"version": 1, "modes": {"listen": {"course": {"order": "KMU", "level": 9}}}}`,
-		"bad order":        `{"version": 1, "modes": {"listen": {"course": {"order": "K#", "level": 2}}}}`,
-		"bad rhythm":       `{"version": 1, "modes": {"send": {"course": {"order": "KMU", "level": 2}, "rhythms": {"straight": {"dah": 0}}}}}`,
+		"not json":    `{`,
+		"null record": `{"version": 1, "modes": {"listen": null}}`,
+		"bad level":   `{"version": 1, "modes": {"listen": {"course": {"order": "KMU", "level": 9}}}}`,
+		"bad order":   `{"version": 1, "modes": {"listen": {"course": {"order": "K#", "level": 2}}}}`,
+		"bad rhythm":  `{"version": 1, "modes": {"send": {"course": {"order": "KMU", "level": 2}, "rhythms": {"straight": {"dah": 0}}}}}`,
+		"zero dah variance": `{"version": 1, "modes": {"send": {"course": {"order": "KMU", "level": 2}, "rhythms": {"straight": {"dah": 3, "dah_var": 0,
+			"inside": [{"mean": 0, "var": 0.05}, {"mean": 0, "var": 0.05}], "between": [{"mean": 1.1, "var": 0.09}, {"mean": 1.1, "var": 0.09}]}}}}}`,
 		"unknown mode":     `{"version": 1, "modes": {"copy": {"course": {"order": "KMU", "level": 2}}}}`,
 		"unknown material": `{"version": 1, "modes": {"listen:poetry": {"course": {"order": "KMU", "level": 2}}}}`,
 		"characters key":   `{"version": 1, "modes": {"listen:characters": {"course": {"order": "KMU", "level": 2}}}}`,
@@ -195,6 +197,21 @@ func TestLoadRejectsBadFiles(t *testing.T) {
 			assert.Error(t, err)
 		})
 	}
+}
+
+func TestLoadReadsARhythmWithoutDahVar(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "progress.json")
+	content := `{"version": 1, "modes": {"send": {"course": {"order": "KMU", "level": 2}, "rhythms": {"straight": {"dah": 3.14,
+		"inside": [{"mean": 0, "var": 0.05, "n": 9}, {"mean": 0, "var": 0.05, "n": 7}],
+		"between": [{"mean": 1.1, "var": 0.09, "n": 0}, {"mean": 1.1, "var": 0.09, "n": 0}]}}}}}`
+	require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
+
+	f, err := Load(path)
+
+	require.NoError(t, err)
+	rhythm := f.Modes["send"].Rhythms[keyer.Straight]
+	assert.InDelta(t, 3.14, rhythm.Dah, 0)
+	assert.InDelta(t, keyer.Textbook().DahVar, rhythm.DahVar, 0)
 }
 
 func TestLoadFillsMissingMaps(t *testing.T) {

@@ -877,6 +877,14 @@ release definitions.
 `docs/plans/consolidation.md` holds the plan: six parts, each run by hand
 before the next starts.
 
+### Dah ratio learning
+
+**Goal:** one far-off answer moves the learned dah ratio no further than
+one far-off gap moves a gap class.
+
+`docs/plans/dah-ratio.md` holds the plan: one step, run by hand before
+consolidation part 5.
+
 ### Milestone 11: QSO phrases
 
 **Goal:** Listen and Send offer Phrases: lines of a contact drawn from

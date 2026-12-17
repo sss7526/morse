@@ -1,9 +1,11 @@
 package keyer
 
 import (
+	"encoding/json"
 	"math"
 	"math/rand/v2"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -70,12 +72,16 @@ func TestLearnFromGapsMeasuredTogetherKeepsCharEndInBounds(t *testing.T) {
 
 func TestRhythmValidate(t *testing.T) {
 	tests := map[string]func(*Rhythm){
-		"dah of 1":          func(r *Rhythm) { r.Dah = 1 },
-		"dah not a number":  func(r *Rhythm) { r.Dah = math.NaN() },
-		"zero variance":     func(r *Rhythm) { r.Inside[0].Var = 0 },
-		"infinite mean":     func(r *Rhythm) { r.Between[1].Mean = math.Inf(1) },
-		"negative count":    func(r *Rhythm) { r.Inside[1].N = -1 },
-		"negative variance": func(r *Rhythm) { r.Between[0].Var = -0.1 },
+		"dah of 1":              func(r *Rhythm) { r.Dah = 1 },
+		"dah not a number":      func(r *Rhythm) { r.Dah = math.NaN() },
+		"zero variance":         func(r *Rhythm) { r.Inside[0].Var = 0 },
+		"infinite mean":         func(r *Rhythm) { r.Between[1].Mean = math.Inf(1) },
+		"negative count":        func(r *Rhythm) { r.Inside[1].N = -1 },
+		"negative variance":     func(r *Rhythm) { r.Between[0].Var = -0.1 },
+		"zero dah variance":     func(r *Rhythm) { r.DahVar = 0 },
+		"negative dah variance": func(r *Rhythm) { r.DahVar = -0.1 },
+		"dah variance NaN":      func(r *Rhythm) { r.DahVar = math.NaN() },
+		"infinite dah variance": func(r *Rhythm) { r.DahVar = math.Inf(1) },
 	}
 	for name, fault := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -121,7 +127,65 @@ func TestLearnMovesTheDahRatio(t *testing.T) {
 	}
 	r := Textbook()
 	require.True(t, r.Learn(Read(marks, 60*ms, r), []string{"-."}))
-	assert.InDelta(t, 3+LearnRate*(4-3), r.Dah, 1e-9)
+	d, v := math.Log(4.0/3), startSpread*startSpread
+	assert.InDelta(t, 3*math.Exp(LearnRate*d), r.Dah, 1e-9, "Dah moves a step toward 4 in log terms")
+	assert.InDelta(t, v+LearnRate*(d*d-v), r.DahVar, 1e-12)
+}
+
+// keyedA returns an A whose marks the decoder named, keyed with a dit of
+// dit and a 180 ms dah one 60 ms gap apart.
+func keyedA(dit time.Duration) []Mark {
+	return []Mark{
+		{Element: Dit, Start: t0, Length: dit},
+		{Element: Dah, Start: t0.Add(dit + 60*ms), Length: 180 * ms},
+	}
+}
+
+func TestLearnClipsAFarDahRatio(t *testing.T) {
+	r := Textbook()
+	k := Read(keyedA(50*time.Microsecond), 60*ms, r)
+	dah, ok := k.Dah()
+	require.True(t, ok)
+	require.InDelta(t, 3600, dah, 1e-6, "a dit the clock measured near zero")
+
+	require.True(t, r.Learn(k, []string{".-"}))
+	assert.InDelta(t, 3*math.Exp(LearnRate*tail*startSpread), r.Dah, 1e-9, "the ratio counts as one at the class's edge")
+	v := startSpread * startSpread
+	assert.InDelta(t, v+LearnRate*(tail*tail*v-v), r.DahVar, 1e-12, "the clipped step widens the class")
+
+	for range 6 {
+		require.True(t, r.Learn(Read(keyedA(60*ms), 60*ms, r), []string{".-"}))
+	}
+	assert.InEpsilon(t, 3, r.Dah, 0.05, "six clean answers bring Dah back")
+}
+
+func TestLearnFollowsAFarDahRatio(t *testing.T) {
+	marks := []Mark{
+		{Element: Dah, Start: t0, Length: 480 * ms},
+		{Element: Dit, Start: t0.Add(540 * ms), Length: 60 * ms},
+	}
+	r := Textbook()
+	for range 40 {
+		require.True(t, r.Learn(Read(marks, 60*ms, r), []string{"-."}))
+	}
+	assert.InEpsilon(t, 8, r.Dah, 0.02, "a learner's dahs of 8 dits move Dah past the clip a step at a time")
+}
+
+func TestRhythmJSON(t *testing.T) {
+	data, err := json.Marshal(Textbook())
+	require.NoError(t, err)
+	var back Rhythm
+	require.NoError(t, json.Unmarshal(data, &back))
+	assert.Equal(t, Textbook(), back)
+
+	saved := `{"dah": 3.2, "inside": [{"mean": 0, "var": 0.05, "n": 4}, {"mean": 0, "var": 0.05, "n": 2}],
+		"between": [{"mean": 1.1, "var": 0.09, "n": 0}, {"mean": 1.1, "var": 0.09, "n": 0}]}`
+	var old Rhythm
+	require.NoError(t, json.Unmarshal([]byte(saved), &old))
+	assert.InDelta(t, 3.2, old.Dah, 0)
+	assert.InDelta(t, startSpread*startSpread, old.DahVar, 0, "a rhythm saved without dah_var gets the starting variance")
+	assert.Equal(t, Spread{Mean: 0, Var: 0.05, N: 4}, old.Inside[0])
+	assert.NoError(t, old.Validate())
 }
 
 func TestLearnKeepsTheDahRatioAboveOne(t *testing.T) {

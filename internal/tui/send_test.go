@@ -209,6 +209,44 @@ func TestSendCharactersEndAtTheLearnedGap(t *testing.T) {
 	assert.Equal(t, phaseFeedback, d.phase)
 }
 
+func TestSendCharactersClipAGlitchInTheDahRatio(t *testing.T) {
+	h, d := sendDrill(t, keyer.Straight, true)
+	for range 20 {
+		if p := d.prompt.Symbol.Pattern; strings.Contains(p, ".") && strings.Contains(p, "-") {
+			break
+		}
+		h.keyStraight(d.prompt.Symbol.Pattern)
+		h.advance()
+	}
+	pattern := d.prompt.Symbol.Pattern
+	require.Contains(t, pattern, ".")
+	require.Contains(t, pattern, "-")
+
+	glitch := strings.Index(pattern, ".")
+	for i, e := range pattern {
+		if i > 0 {
+			h.now = h.now.Add(60 * ms)
+		}
+		h.press("space")
+		switch {
+		case i == glitch: // the press and release arrive together
+		case e == '-':
+			h.now = h.now.Add(180 * ms)
+		default:
+			h.now = h.now.Add(60 * ms)
+		}
+		h.release("space")
+	}
+	h.now = h.now.Add(time.Second)
+	h.send(flushMsg{d.token})
+	require.True(t, d.result.Correct)
+
+	rhythm, ok := h.cfg.Progress.Modes["send"].Rhythms[keyer.Straight]
+	require.True(t, ok, "the right answer teaches the rhythm")
+	assert.Greater(t, rhythm.Dah, 3.0)
+	assert.Less(t, rhythm.Dah, 4.0, "one answer moves the dah ratio one clipped step")
+}
+
 func TestSendCharactersLearnTheRhythm(t *testing.T) {
 	h, d := sendDrill(t, keyer.Straight, true)
 	pattern := d.prompt.Symbol.Pattern
