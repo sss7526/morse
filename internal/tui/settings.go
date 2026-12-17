@@ -46,17 +46,7 @@ func (r settingRow) scopes() []drill.Material {
 	if !r.isReset() || len(r.reset) != 1 {
 		return nil
 	}
-	var materials []drill.Material
-	for _, item := range menuItems {
-		if item.present.kind() != r.reset[0] {
-			continue
-		}
-		for _, c := range item.materials {
-			if !slices.Contains(materials, c.material) {
-				materials = append(materials, c.material)
-			}
-		}
-	}
+	materials := Materials(r.reset[0])
 	if len(materials) < 2 {
 		return nil
 	}

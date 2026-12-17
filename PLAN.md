@@ -312,8 +312,9 @@ all, and within a skill by material. The settings screen has a row for each
 skill, confirmed with Y; left and right on a row choose all of the skill's
 courses or one material's. `morse reset [MODE...]` does the same from the
 command line, where a mode is a skill alone or a skill and material such as
-`listen:groups`. It asks before clearing, and takes `-y` to skip the
-question. Resetting send's characters also clears the saved straight key dit
+`listen:groups`. Both take their materials from the menu rows, so the
+command refuses a material its skill never plays, such as `read:words`. It
+asks before clearing, and takes `-y` to skip the question. Resetting send's characters also clears the saved straight key dit
 length. A reset leaves the settings alone.
 
 ## Frontend

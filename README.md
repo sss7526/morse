@@ -426,9 +426,10 @@ morse version              print the version
 `morse play` writes prosigns as `<AR>`. `morse reset` asks before it clears
 anything, and with nothing named it clears every course. A material is
 characters, groups, prosigns, words, callsigns, mycalls, qcodes or
-abbreviations: `morse reset listen:words` clears the words course alone. Flags
-change a setting for one run without saving it: `morse train -h` and
-`morse play -h` list them.
+abbreviations: `morse reset listen:words` clears the words course alone. Read
+and flash hold only characters and groups, and `morse reset` refuses any
+other material for them. Flags change a setting for one run without saving
+it: `morse train -h` and `morse play -h` list them.
 
 ## License
 

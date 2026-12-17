@@ -363,6 +363,13 @@ func TestSettingsResetSendWordsKeepsTheRhythm(t *testing.T) {
 	assert.Equal(t, 100*ms, progress.Modes["send"].StraightDit)
 }
 
+func TestMaterialsFollowTheMenu(t *testing.T) {
+	every := []drill.Material{drill.Characters, drill.Groups, drill.Prosigns, drill.Words, drill.Callsigns, drill.MyCalls, drill.QCodes, drill.Abbreviations}
+	assert.Equal(t, every, Materials(drill.Listen))
+	assert.Equal(t, every, Materials(drill.Send))
+	assert.Equal(t, []drill.Material{drill.Characters, drill.Groups}, Materials(drill.Read), "Read's characters and Flash's groups")
+}
+
 func TestSettingsResetSendProsigns(t *testing.T) {
 	progress := seenCourses(8, sendCharacters, drill.Course{Kind: drill.Send, Material: drill.Prosigns})
 	h, _ := openSettings(t, progress)

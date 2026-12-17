@@ -12,6 +12,7 @@ import (
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/koch"
 	"github.com/sss7526/morse/internal/store"
+	"github.com/sss7526/morse/internal/tui"
 )
 
 // savedProgress writes a progress file with every course and returns its
@@ -188,4 +189,40 @@ func TestResetUsage(t *testing.T) {
 	stderr.Reset()
 	assert.Equal(t, 0, run([]string{"reset", "-h"}, &bytes.Buffer{}, &stderr))
 	assert.Contains(t, stderr.String(), "MODE is listen, read,\nflash, send, or all")
+	assert.Contains(t, stderr.String(), "Read and\nflash hold only characters and groups.")
+}
+
+func TestResetRefusesACourseTheModeNeverPlays(t *testing.T) {
+	for arg, want := range map[string]string{
+		"read:words":     "read has no words course; want read:characters or read:groups",
+		"flash:prosigns": "flash has no prosigns course; want flash:characters or flash:groups",
+		"read:mycalls":   "read has no mycalls course; want read:characters or read:groups",
+	} {
+		path := savedProgress(t)
+		var stdout, stderr bytes.Buffer
+
+		code := run([]string{"reset", "-y", "-progress", path, "listen", arg}, &stdout, &stderr)
+
+		assert.Equal(t, 2, code, arg)
+		assert.Contains(t, stderr.String(), "morse reset: "+want+"\n", arg)
+		assert.Contains(t, stderr.String(), "usage: morse reset", arg)
+		assert.Empty(t, stdout.String(), arg)
+		assert.Len(t, modes(t, path), 7, "%s: nothing reset, not even listen", arg)
+	}
+}
+
+func TestResetTakesEveryCourseTheMenuPlays(t *testing.T) {
+	for _, mode := range []string{"listen", "read", "flash", "send"} {
+		for _, m := range tui.Materials(resetModes[mode]) {
+			_, _, err := resetTargets([]string{mode + ":" + string(m)})
+			assert.NoError(t, err, "%s:%s", mode, m)
+		}
+	}
+}
+
+func TestCourseList(t *testing.T) {
+	assert.Equal(t, "read:characters", courseList("read", []drill.Material{drill.Characters}))
+	assert.Equal(t, "flash:characters or flash:groups", courseList("flash", []drill.Material{drill.Characters, drill.Groups}))
+	assert.Equal(t, "send:characters, send:groups or send:words",
+		courseList("send", []drill.Material{drill.Characters, drill.Groups, drill.Words}))
 }

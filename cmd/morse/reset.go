@@ -13,6 +13,7 @@ import (
 
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/store"
+	"github.com/sss7526/morse/internal/tui"
 )
 
 const resetUsage = `usage: morse reset [flags] [MODE...]
@@ -20,8 +21,9 @@ const resetUsage = `usage: morse reset [flags] [MODE...]
 Clears saved progress after asking for confirmation. MODE is listen, read,
 flash, send, or all; read and flash name the progress the Read and Flash
 drills share. A mode alone clears every material's course in it, and a mode
-and material such as listen:groups or listen:characters clears one. With no
-MODE, reset clears all progress. Settings stay as they are.
+and material such as listen:groups or listen:characters clears one. Read and
+flash hold only characters and groups. With no MODE, reset clears all
+progress. Settings stay as they are.
 
 flags:
 `
@@ -115,6 +117,9 @@ func resetTargets(args []string) ([]drill.Course, string, error) {
 			if err != nil {
 				return nil, "", err
 			}
+			if offered := tui.Materials(k); !slices.Contains(offered, m) {
+				return nil, "", fmt.Errorf("%s has no %s course; want %s", mode, m, courseList(mode, offered))
+			}
 			t.Material = m
 			name += " " + m.Name()
 		}
@@ -128,4 +133,17 @@ func resetTargets(args []string) ([]drill.Course, string, error) {
 		return nil, "all progress", nil
 	}
 	return targets, strings.Join(names, ", ") + " progress", nil
+}
+
+// courseList writes mode's courses of materials as reset takes them, such as
+// "read:characters or read:groups".
+func courseList(mode string, materials []drill.Material) string {
+	keys := make([]string, len(materials))
+	for i, m := range materials {
+		keys[i] = mode + ":" + string(m)
+	}
+	if len(keys) == 1 {
+		return keys[0]
+	}
+	return strings.Join(keys[:len(keys)-1], ", ") + " or " + keys[len(keys)-1]
 }

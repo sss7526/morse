@@ -94,6 +94,23 @@ var menuItems = []menuItem{
 	}},
 }
 
+// Materials returns the materials the menu offers in mode k, in menu order:
+// the only materials whose courses k plays.
+func Materials(k drill.Kind) []drill.Material {
+	var materials []drill.Material
+	for _, item := range menuItems {
+		if item.present.kind() != k {
+			continue
+		}
+		for _, c := range item.materials {
+			if !slices.Contains(materials, c.material) {
+				materials = append(materials, c.material)
+			}
+		}
+	}
+	return materials
+}
+
 // title names a drill: its skill, and its material when that is not
 // characters.
 func title(p presentation, m drill.Material) string {
