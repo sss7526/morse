@@ -10,16 +10,16 @@ material already is.
 
 ## Measurements
 
-- **The progress file today.** Read and Flash both use `drill.Read`, so
-  Flash characters answer into the `read` course and Flash groups into
-  `read:groups`. The Read row offers Characters alone, so only Flash ever
-  plays `read:groups`.
-- **What v0.4.0 does with a `flash` key.** `drill.ParseKind` accepts
-  `listen`, `read` and `send`, and `store.Load` refuses any key that does not
-  parse: `store: PATH: drill: unknown mode "flash", want listen, read or
-  send`.
-- **The settings screen.** It renders 24 lines with three reset rows, the
-  most `TestSettingsFitTheScreen` allows. A fourth reset row makes 25.
+- **Progress files from v0.4.0.** v0.4.0 runs Read and Flash under
+  `drill.Read`: Flash characters answer into the `read` course and Flash
+  groups into `read:groups`. Its Read row offers Characters alone, so only
+  Flash plays `read:groups`.
+- **What v0.4.0 does with a `flash` key.** Its `drill.ParseKind` accepts
+  `listen`, `read` and `send`, and its `store.Load` refuses any key that
+  does not parse: `store: PATH: drill: unknown mode "flash", want listen,
+  read or send`.
+- **The settings screen.** With four reset rows it renders 24 lines, the
+  most `TestSettingsFitTheScreen` allows. A fifth reset row makes 25.
 
 ## Decisions
 
@@ -30,13 +30,15 @@ menu's progress lines, the drill, its intros and the results all follow
 the Flash courses with no other change. Flash groups skip the intros that
 Flash characters gave.
 
-**F2. Read keeps the shared record.** The `read` course holds answers from
-both drills and cannot be split, so it stays with Read. Flash characters
-start at K and M.
+**F2. Read keeps the `read` course.** A v0.4.0 `read` course holds answers
+from both drills, and nothing records which drill gave each one, so it
+stays with Read. Flash characters start at K and M.
 
 **F3. `read:groups` moves to `flash:groups` on load.** Only Flash played
-it. `store.Load` renames the key when the file has no `flash:groups`; a
-file with both keeps both as they are. The next save writes the new key.
+it. `store.Load` checks every key the file holds, so an error names the
+file's own key, and then renames `read:groups` when the file has no
+`flash:groups`; a file with both keeps both as they are. The next save
+writes the new key.
 
 **F4. The format version stays 1.** v0.4.0 and earlier refuse a progress
 file that holds a Flash course, with the message in Measurements. The
@@ -53,7 +55,9 @@ group and the reset rows another.
 `drill.Flash`, and `read` names Read's course alone. `tui.Materials`
 already drives the check, so `read:groups` ends with `read has no groups
 course; want read:characters`. The usage text drops the sentence on shared
-progress.
+progress. A list that names one material and more than one course names
+each course in full, `Reset read progress and flash groups progress.`, since
+`read and flash groups progress` would read as two groups courses.
 
 **F7. The menu footer drops "Read and Flash share progress".**
 
@@ -64,27 +68,32 @@ progress.
    `ParseKind` accepts it; its error reads `want listen, read, flash or
    send`. Tests: `TestParseCourse` round-trips `flash` and `flash:groups`
    and names flash in the error for an unknown mode.
-2. `internal/store`: `Load` moves `read:groups` to `flash:groups` (F3),
-   building both keys with `drill.Course.Key`. Tests:
+2. `internal/store`: `Load` moves `read:groups` to `flash:groups` after
+   its checks (F3), building both keys with `drill.Course.Key`. Tests:
    `TestLoadMovesReadGroupsToFlash` (the record arrives under
-   `flash:groups` with its level and stats, and `read:groups` is gone);
-   `TestLoadKeepsBothGroupCourses` (a file with both loads unchanged).
+   `flash:groups` with its level and stats, `read:groups` is gone, and the
+   next save writes the new key); `TestLoadKeepsBothGroupCourses` (a file
+   with both loads unchanged); `TestLoadNamesTheFilesOwnKey`.
 3. `internal/tui`:
    - `presentation.kind` returns `drill.Flash` for `presentFlash`.
    - `settingRows`: Reset read progress and Reset flash progress in place
      of Reset read and flash progress; Callsigns loses `gap`.
    - The menu footer drops its last clause.
    - Tests: the flash tests run on `flash` and `flash:groups`;
-     `TestFlashKeepsItsOwnCourse` (an answer in Flash moves the `flash`
-     record and leaves `read` alone, and the Flash row shows the Flash
-     course's level); `TestMaterialsFollowTheMenu` gives Read Characters
-     and Flash Characters and Groups; the Reset read progress row has no
-     scope; `TestSettingsFitTheScreen` still holds.
+     `TestFlashKeepsItsOwnCourse` (Flash introduces K and M over a Read
+     course at 5, and an answer in Flash moves the `flash` record and
+     leaves `read` alone); `TestFlashRowShowsItsOwnCourses` (the Flash
+     row's progress line for each material, beside Read's);
+     `TestFlashGroupsKnowFlashCharacters` (Read's answers skip no Flash
+     groups intro, and Flash's do); `TestMaterialsFollowTheMenu` gives Read
+     Characters and Flash Characters and Groups; the Reset read progress row
+     has no scope; `TestSettingsFitTheScreen` still holds.
 4. `cmd/morse`: `resetModes["flash"]` is `drill.Flash`; the reset message
    names `read` and `flash` apart; the usage text drops the shared-progress
    sentence. Tests: `morse reset flash` clears `flash` and `flash:groups`
-   and keeps `read`; `read:groups` is refused; `TestResetUsage` matches the
-   new text.
+   and keeps `read`; reset refuses `read:groups`; `TestResetUsage` matches
+   the new text; `TestResetNamesEachCourseOfAMixedList`;
+   `TestResetAFileWhereFlashGroupsWereRead` (a v0.4.0 file).
 5. Docs: the README's courses, Flash groups, settings and commands passages
    and its downgrade note; PLAN.md's training model, reset paragraph and
    milestone 3 entry.

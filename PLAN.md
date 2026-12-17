@@ -93,9 +93,10 @@ for both waits for Enter. `docs/plans/milestone-10.md` holds the details.
 
 Flash offers Groups as well as Characters. The lamp keys the five characters
 as one timeline, the learner types them as in Listen groups, and Tab flashes
-them again. Flash groups keep the `flash:groups` course. A missed group plays
-nothing and stays up for the group's length, the 0.4 s gap Listen leaves
-before a replay, and the pause after a correct answer.
+them again. Flash groups keep the `flash:groups` course
+(`docs/plans/flash-progress.md`). A missed group plays nothing and stays up
+for the group's length, the 0.4 s gap Listen leaves before a replay, and the
+pause after a correct answer.
 
 Content sources, in build order: Koch characters, five-character groups,
 words and callsigns (milestone 8), the learner's own callsigns (milestone
@@ -500,9 +501,8 @@ audio) by recording the default sink's monitor while the static binary played:
 - The level survives a restart.
 
 **Result:** `morse` with no arguments opens the menu: L listen, R read
-(pattern), F read (flash). Progress saves after every answer to
-`morse/progress.json` under the user config directory, through a temporary
-file and a rename.
+(pattern), F flash. Progress saves after every answer to `morse/progress.json`
+under the user config directory, through a temporary file and a rename.
 
 - The TUI tests drive the app with key presses and timer messages against a
   fake sound player and clock. They cover a session from menu to results,

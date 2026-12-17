@@ -125,6 +125,26 @@ func TestLoadMovesReadGroupsToFlash(t *testing.T) {
 	assert.Equal(t, map[string]*drill.CharStats{"K": {Results: []bool{true}}}, moved.Stats)
 	assert.Equal(t, 3, f.Find(read).Course.Level, "Read keeps its characters")
 	assert.Nil(t, f.Find(drill.Course{Kind: drill.Flash, Material: drill.Characters}), "Flash characters start fresh")
+
+	require.NoError(t, Save(path, f))
+	saved, err := os.ReadFile(path) // #nosec G304 -- the path is the test's own temporary file.
+	require.NoError(t, err)
+	assert.Contains(t, string(saved), `"flash:groups"`)
+	assert.NotContains(t, string(saved), `"read:groups"`)
+}
+
+func TestLoadNamesTheFilesOwnKey(t *testing.T) {
+	for content, want := range map[string]string{
+		`{"version": 1, "modes": {"read:groups": null}}`:                                     `mode "read:groups" has no record`,
+		`{"version": 1, "modes": {"read:groups": {"course": {"order": "KMU", "level": 9}}}}`: `mode "read:groups": koch: invalid progress`,
+	} {
+		path := filepath.Join(t.TempDir(), "progress.json")
+		require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
+
+		_, err := Load(path)
+
+		assert.ErrorContains(t, err, want, content)
+	}
 }
 
 func TestLoadKeepsBothGroupCourses(t *testing.T) {

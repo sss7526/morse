@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -154,6 +155,35 @@ func TestResetProsigns(t *testing.T) {
 	assert.Equal(t, 0, code)
 	assert.Equal(t, "Reset send prosigns progress.\n", stdout.String())
 	assert.ElementsMatch(t, []string{"send", "listen:prosigns"}, modes(t, path))
+}
+
+func TestResetNamesEachCourseOfAMixedList(t *testing.T) {
+	path := savedProgress(t)
+	var stdout bytes.Buffer
+
+	code := run([]string{"reset", "-y", "-progress", path, "read", "flash:groups"}, &stdout, &bytes.Buffer{})
+
+	assert.Equal(t, 0, code)
+	assert.Equal(t, "Reset read progress and flash groups progress.\n", stdout.String())
+	assert.ElementsMatch(t, without("read", "flash:groups"), modes(t, path))
+}
+
+func TestResetAFileWhereFlashGroupsWereRead(t *testing.T) {
+	for arg, left := range map[string][]string{
+		"flash:groups": {"read"},
+		"flash":        {"read"},
+		"read":         {"flash:groups"},
+	} {
+		path := filepath.Join(t.TempDir(), "p.json")
+		content := `{"version": 1, "modes": {"read": {"course": {"order": "KMU", "level": 3}}, "read:groups": {"course": {"order": "KMU", "level": 2}}}}`
+		require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
+		var stdout bytes.Buffer
+
+		code := run([]string{"reset", "-y", "-progress", path, arg}, &stdout, &bytes.Buffer{})
+
+		assert.Equal(t, 0, code, arg)
+		assert.ElementsMatch(t, left, modes(t, path), arg)
+	}
 }
 
 // without returns the courses of savedProgress but those named.

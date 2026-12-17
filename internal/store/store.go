@@ -90,7 +90,6 @@ func Load(path string) (*File, error) {
 	if f.Modes == nil {
 		f.Modes = map[string]*drill.Record{}
 	}
-	moveFlashGroups(f.Modes)
 	for kind, r := range f.Modes {
 		if _, err := drill.ParseCourse(kind); err != nil {
 			return nil, fmt.Errorf("store: %s: %w", path, err)
@@ -105,6 +104,7 @@ func Load(path string) (*File, error) {
 			return nil, fmt.Errorf("store: %s: mode %q: %w", path, kind, err)
 		}
 	}
+	moveFlashGroups(f.Modes)
 	return &f, nil
 }
 

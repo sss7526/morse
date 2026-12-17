@@ -97,6 +97,7 @@ func reset(args []string, stdout, stderr io.Writer) int {
 func resetTargets(args []string) ([]drill.Course, string, error) {
 	var targets []drill.Course
 	var names []string
+	oneMaterial := false
 	for _, a := range args {
 		if a == "all" {
 			return nil, "all progress", nil
@@ -118,6 +119,7 @@ func resetTargets(args []string) ([]drill.Course, string, error) {
 			}
 			t.Material = m
 			name += " " + m.Name()
+			oneMaterial = true
 		}
 		if slices.Contains(targets, t) {
 			continue
@@ -127,6 +129,13 @@ func resetTargets(args []string) ([]drill.Course, string, error) {
 	}
 	if len(targets) == 0 {
 		return nil, "all progress", nil
+	}
+	if oneMaterial && len(names) > 1 {
+		// "read and flash groups progress" would read as two groups courses.
+		for i := range names {
+			names[i] += " progress"
+		}
+		return targets, join(names, "and"), nil
 	}
 	return targets, join(names, "and") + " progress", nil
 }

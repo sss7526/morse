@@ -125,14 +125,14 @@ meaning to the line under the two rows, in place of the blank line, so the
 panel keeps its size. Listen feedback for both materials waits for Enter,
 as for callsigns.
 
-**D14. Flash offers Groups.** Flash and Read share courses, so Flash groups
-keep the `read:groups` course. The lamp keys the group as one timeline, the
-learner types the five characters as in Listen groups, Tab replays, and the
-feedback moves on by itself as Listen groups' does. A miss plays nothing,
-since Flash makes no sound and works without audio, and stays up for as long
-as Listen's replay of the group would sound, then the pause after a correct
-answer. The Reset read and flash progress row gains the All, Characters and
-Groups scopes.
+**D14. Flash offers Groups.** Flash groups keep a course of their own,
+`flash:groups` (see `docs/plans/flash-progress.md`). The lamp keys the group
+as one timeline, the learner types the five characters as in Listen groups,
+Tab replays, and the feedback moves on by itself as Listen groups' does. A
+miss plays nothing, since Flash makes no sound and works without audio, and
+stays up for as long as Listen's replay of the group would sound, then the
+pause after a correct answer. The Reset flash progress row offers the All,
+Characters and Groups scopes.
 
 **D15. QSO phrases move to milestone 11,** planned once milestone 10 has
 shipped.
@@ -417,11 +417,11 @@ on the feedback and waits for Enter; a Send session shows it on the prompt.
 2. A Flash item plays the lamp over the group's timeline, and the panel
    shows the lamp above the typed characters. Tab replays; the feedback is
    Listen groups' panel, held as D14 says.
-3. The Reset read and flash progress row offers All, Characters and Groups,
+3. The Reset flash progress row offers All, Characters and Groups,
    which the reset rows take from the menu rows.
 4. Tests: `TestFlashGroupsRun` (the lamp sits above the cells and its
    ticks cover the five characters; a typed group scores into
-   `read:groups`; the feedback moves on after the pause);
+   `flash:groups`; the feedback moves on after the pause);
    `TestFlashGroupsMissHoldsAsLongAsAReplay`; `TestFlashGroupsPlayNoSound`
    (with audio attached); `TestFlashGroupsReplay` (Tab darkens the lamp,
    makes Enter wait and leaves the first flash's edges stale);
@@ -442,7 +442,7 @@ after its run by hand.
 ### Done when
 
 `make ci` passes, and by hand: Flash groups flash five characters on the
-lamp, take them typed, and keep their own course, which Reset read and flash
+lamp, take them typed, and keep their own course, which Reset flash
 progress clears.
 
 ## Do not

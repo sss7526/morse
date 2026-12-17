@@ -111,20 +111,20 @@ choice.
 
 Each material in Listen, Read, Flash and Send keeps its own course, since
 copying, reading a pattern, reading a lamp and sending are separate skills,
-and copying a stream of groups is harder than copying one character at a
-time. Character and group courses start
-at K and M, the prosigns course at AR and SK (see [Prosigns](#prosigns)), the
-words, callsigns, Q-codes and abbreviations courses start further in (see
-[Words](#words), [Callsigns](#callsigns) and [Q-codes and
-abbreviations](#q-codes-and-abbreviations)), and My calls has no levels (see
-[Your callsigns](#your-callsigns)). Answers in one course never count toward
-another. The progress line under each menu row shows the course of the
-material it plays.
+and copying a stream of groups is harder than copying one character at a time.
+Character and group courses start at K and M, the prosigns course at AR and SK
+(see [Prosigns](#prosigns)), the words, callsigns, Q-codes and abbreviations
+courses start further in (see [Words](#words), [Callsigns](#callsigns) and
+[Q-codes and abbreviations](#q-codes-and-abbreviations)), and My calls has no
+levels (see [Your callsigns](#your-callsigns)). Answers in one course never
+count toward another. The progress line under each menu row shows the course
+of the material it plays.
 
 A drill introduces each new character before asking for it: Listen plays it
 three times, Read and Flash show its pattern, and Send shows the pattern and
 plays it once. A course of any other material skips the introduction of a
-character you have already answered as a single character.
+character you have already answered as a single character in the same
+skill.
 
 During a drill:
 
@@ -407,9 +407,9 @@ in a `morse` folder:
 | macOS | `~/Library/Application Support/morse` |
 | Windows | `%AppData%\morse`, usually `C:\Users\NAME\AppData\Roaming\morse` |
 
-A `progress.json` from v0.4.0 or earlier, where Read and Flash shared their
-courses, opens with Read keeping the characters course and Flash keeping the
-groups course; Flash characters start at K and M. v0.4.0 and earlier cannot
+A `progress.json` from v0.4.0 or earlier opens with its `read` course on
+Read and its `read:groups` course on Flash groups; Flash characters start at
+K and M. v0.4.0 and earlier cannot
 open a `progress.json` that holds a Flash course. v0.3.0 and earlier also
 cannot open one that holds a course of prosigns, Q-codes or abbreviations,
 and refuse a `settings.json` that chooses one of those on a menu row. If you
@@ -431,8 +431,8 @@ anything, and with nothing named it clears every course. A material is
 characters, groups, prosigns, words, callsigns, mycalls, qcodes or
 abbreviations: `morse reset listen:words` clears the words course alone. Read
 holds only characters, and flash only characters and groups; `morse reset`
-refuses any other material for them. Flags change a setting for one run without saving
-it: `morse train -h` and `morse play -h` list them.
+refuses any other material for them. Flags change a setting for one run
+without saving it: `morse train -h` and `morse play -h` list them.
 
 ## License
 

@@ -231,6 +231,42 @@ func TestFlashGroupsSessionRunsToResults(t *testing.T) {
 	assert.Len(t, progress.Modes["flash:groups"].Course.Recent, 10)
 }
 
+// rowProgress returns the progress line under the menu row named name.
+func rowProgress(t *testing.T, h *harness, name string) string {
+	t.Helper()
+	lines := strings.Split(ansi.Strip(h.app.View().Content), "\n")
+	i := lineOf(t, lines, name)
+	require.Less(t, i+1, len(lines))
+	return strings.TrimSpace(lines[i+1])
+}
+
+func TestFlashRowShowsItsOwnCourses(t *testing.T) {
+	progress := seenCourses(5, readCourse)
+	progress.Modes["flash"] = seenCourses(3, flashCharacters).Modes["flash"]
+	progress.Modes["flash:groups"] = seenCourses(4, flashGroupCourse).Modes["flash:groups"]
+	h := newHarness(t, progress)
+
+	assert.Equal(t, "level 5 of 41  K M U R E  (no answers at this level)", rowProgress(t, h, "R  Read"))
+	assert.Equal(t, "level 3 of 41  K M U  (no answers at this level)", rowProgress(t, h, "F  Flash"))
+	h.cfg.Settings.Materials.Flash = drill.Groups
+	assert.Equal(t, "level 4 of 41  K M U R  (no answers at this level)", rowProgress(t, h, "F  Flash"))
+}
+
+func TestFlashGroupsKnowFlashCharacters(t *testing.T) {
+	for name, tc := range map[string]struct {
+		progress *store.File
+		intro    bool
+	}{
+		"Read's answers": {seenCourses(2, readCourse), true},
+		"Flash's":        {seenCourses(2, flashCharacters), false},
+	} {
+		h := flashGroups(t, tc.progress, false)
+		h.advance()
+
+		assert.Equal(t, tc.intro, h.drill().phase == phaseIntro, name)
+	}
+}
+
 func TestMenuCyclesFlashMaterial(t *testing.T) {
 	h := newHarness(t, nil)
 	h.press("down")
@@ -243,7 +279,6 @@ func TestMenuCyclesFlashMaterial(t *testing.T) {
 	assert.Equal(t, drill.Groups, h.cfg.Settings.Materials.Flash)
 	view := ansi.Strip(h.app.View().Content)
 	assert.Contains(t, view, "Flash   ‹ Groups ›         watch a lamp key five characters, type them")
-	assert.Contains(t, view, "level 2 of 41", "the row shows the flash groups course")
 	h.press("right")
 	assert.Equal(t, drill.Characters, h.cfg.Settings.Materials.Flash, "right wraps around")
 }
@@ -294,7 +329,6 @@ func TestSettingsResetReadKeepsFlash(t *testing.T) {
 func TestFlashKeepsItsOwnCourse(t *testing.T) {
 	progress := seenCourses(5, readCourse)
 	h := newHarness(t, progress)
-	assert.Contains(t, h.view(), "level 2 of 41  K M", "the Flash row shows its own course")
 	h.press("f")
 	h.advance()
 	d := h.drill()
