@@ -14,6 +14,8 @@ import (
 
 const rate = 48000
 
+var testTone = Tone{Frequency: 600, Volume: 0.4, Ramp: DefaultRamp}
+
 func newSynth(t *testing.T, tone Tone) *Synth {
 	t.Helper()
 	s, err := NewSynth(rate, tone)
@@ -62,7 +64,7 @@ func TestNewSynthErrors(t *testing.T) {
 		rate int
 		tone Tone
 	}{
-		{0, DefaultTone},
+		{0, testTone},
 		{rate, Tone{Frequency: 0, Volume: 0.5}},
 		{rate, Tone{Frequency: rate / 2, Volume: 0.5}},
 		{rate, Tone{Frequency: math.NaN(), Volume: 0.5}},
@@ -77,7 +79,7 @@ func TestNewSynthErrors(t *testing.T) {
 }
 
 func TestSilentWithNothingScheduled(t *testing.T) {
-	s := newSynth(t, DefaultTone)
+	s := newSynth(t, testTone)
 
 	for _, v := range render(s, rate/10) {
 		require.Zero(t, v)
@@ -85,7 +87,7 @@ func TestSilentWithNothingScheduled(t *testing.T) {
 }
 
 func TestPlaySchedulesMarksOnSamples(t *testing.T) {
-	s := newSynth(t, DefaultTone)
+	s := newSynth(t, testTone)
 
 	s.Play(timeline(t, "K", 20), 0)
 
@@ -95,7 +97,7 @@ func TestPlaySchedulesMarksOnSamples(t *testing.T) {
 }
 
 func TestPlayQueuesAfterScheduledTimeline(t *testing.T) {
-	s := newSynth(t, DefaultTone)
+	s := newSynth(t, testTone)
 	render(s, 1000)
 
 	s.Play(timeline(t, "E", 20), 10*time.Millisecond)
@@ -105,7 +107,7 @@ func TestPlayQueuesAfterScheduledTimeline(t *testing.T) {
 }
 
 func TestMarkEnvelope(t *testing.T) {
-	s := newSynth(t, DefaultTone)
+	s := newSynth(t, testTone)
 	ramp := len(s.gain) - 1
 	require.Equal(t, 240, ramp)
 
@@ -137,7 +139,7 @@ func TestMarkEnvelope(t *testing.T) {
 }
 
 func TestDoneClosesAfterFinalFall(t *testing.T) {
-	s := newSynth(t, DefaultTone)
+	s := newSynth(t, testTone)
 	spans := timeline(t, "PARIS", 20)
 	end := int(s.samples(timing.Total(spans)))
 	ramp := len(s.gain) - 1
@@ -150,7 +152,7 @@ func TestDoneClosesAfterFinalFall(t *testing.T) {
 }
 
 func TestStopFallsWithoutCutting(t *testing.T) {
-	s := newSynth(t, DefaultTone)
+	s := newSynth(t, testTone)
 	done := s.Play(timeline(t, "T", 5), 0)
 	render(s, rate/10)
 
@@ -164,7 +166,7 @@ func TestStopFallsWithoutCutting(t *testing.T) {
 }
 
 func TestLiveKey(t *testing.T) {
-	s := newSynth(t, DefaultTone)
+	s := newSynth(t, testTone)
 	ramp := len(s.gain) - 1
 
 	s.SetKey(true)
@@ -177,7 +179,7 @@ func TestLiveKey(t *testing.T) {
 }
 
 func TestFrequency(t *testing.T) {
-	s := newSynth(t, Tone{Frequency: 700, Volume: 0.5, Ramp: 5 * time.Millisecond})
+	s := newSynth(t, Tone{Frequency: 700, Volume: 0.5, Ramp: DefaultRamp})
 	s.SetKey(true)
 	render(s, rate)
 
@@ -195,7 +197,7 @@ func TestFrequency(t *testing.T) {
 // A hard-keyed tone can jump by the full amplitude between two samples. With
 // ramps, no step exceeds the sine's own slope plus the steepest ramp step.
 func TestNoClicks(t *testing.T) {
-	tone := Tone{Frequency: 600, Volume: 1, Ramp: 5 * time.Millisecond}
+	tone := Tone{Frequency: 600, Volume: 1, Ramp: DefaultRamp}
 	s := newSynth(t, tone)
 	ramp := float64(len(s.gain) - 1)
 	limit := tone.Volume * (2*math.Pi*tone.Frequency/rate + math.Pi/(2*ramp))
@@ -256,7 +258,7 @@ func downRuns(s *Synth, n int) []mark {
 }
 
 func TestKeyerElementsLandOnSamples(t *testing.T) {
-	s := newSynth(t, DefaultTone)
+	s := newSynth(t, testTone)
 	k := &scriptKeyer{s: s, marks: []time.Duration{180 * time.Millisecond, 60 * time.Millisecond}, space: 60 * time.Millisecond}
 	s.SetKeyer(k)
 
@@ -269,7 +271,7 @@ func TestKeyerElementsLandOnSamples(t *testing.T) {
 }
 
 func TestKeyerPollsOncePerRenderWhileIdle(t *testing.T) {
-	s := newSynth(t, DefaultTone)
+	s := newSynth(t, testTone)
 	k := &scriptKeyer{s: s}
 	s.SetKeyer(k)
 	for range 10 {
@@ -280,7 +282,7 @@ func TestKeyerPollsOncePerRenderWhileIdle(t *testing.T) {
 }
 
 func TestKeyerElementEndingMidBlockContinuesInBlock(t *testing.T) {
-	s := newSynth(t, DefaultTone)
+	s := newSynth(t, testTone)
 	k := &scriptKeyer{s: s, marks: []time.Duration{10 * time.Millisecond, 10 * time.Millisecond}, space: 5 * time.Millisecond}
 	s.SetKeyer(k)
 	render(s, 4800)
@@ -288,7 +290,7 @@ func TestKeyerElementEndingMidBlockContinuesInBlock(t *testing.T) {
 }
 
 func TestSetKeyerNilEndsTheMark(t *testing.T) {
-	s := newSynth(t, DefaultTone)
+	s := newSynth(t, testTone)
 	ramp := len(s.gain) - 1
 	k := &scriptKeyer{s: s, marks: []time.Duration{time.Second}, space: 0}
 	s.SetKeyer(k)
@@ -302,7 +304,7 @@ func TestSetKeyerNilEndsTheMark(t *testing.T) {
 }
 
 func TestSetTone(t *testing.T) {
-	s := newSynth(t, DefaultTone)
+	s := newSynth(t, testTone)
 	require.NoError(t, s.SetTone(800, 0.2))
 	s.SetKey(true)
 	out := render(s, rate)

@@ -81,7 +81,7 @@ func train(args []string, stderr io.Writer) int {
 		_, _ = fmt.Fprintln(stderr, "morse:", err)
 		return 2
 	}
-	tone := audio.Tone{Frequency: cfg.settings.Tone, Volume: cfg.settings.Volume, Ramp: audio.DefaultTone.Ramp}
+	tone := audio.Tone{Frequency: cfg.settings.Tone, Volume: cfg.settings.Volume, Ramp: audio.DefaultRamp}
 	synth, err := audio.NewSynth(sampleRate, tone)
 	if err != nil {
 		_, _ = fmt.Fprintln(stderr, "morse:", err)

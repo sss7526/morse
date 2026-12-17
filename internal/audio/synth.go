@@ -22,7 +22,9 @@ type Tone struct {
 	Ramp time.Duration
 }
 
-var DefaultTone = Tone{Frequency: 600, Volume: 0.4, Ramp: 5 * time.Millisecond}
+// DefaultRamp is the ramp morse train always uses and morse play's -ramp
+// flag starts at. The learner's settings hold the frequency and volume.
+const DefaultRamp = 5 * time.Millisecond
 
 // ErrTone reports a sample rate or Tone that NewSynth rejects.
 var ErrTone = errors.New("audio: invalid tone")

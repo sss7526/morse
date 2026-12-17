@@ -15,7 +15,7 @@ func TestTapPaddleSendsAtSetSpeed(t *testing.T) {
 	require.NoError(t, err)
 	paddle, err := keyer.NewPaddle(keyer.Tap, d)
 	require.NoError(t, err)
-	s := newSynth(t, DefaultTone)
+	s := newSynth(t, testTone)
 	s.SetKeyer(paddle)
 
 	render(s, 1000)
@@ -35,7 +35,7 @@ func TestPaddleWithConcurrentRender(t *testing.T) {
 	require.NoError(t, err)
 	paddle, err := keyer.NewPaddle(keyer.IambicB, d)
 	require.NoError(t, err)
-	s := newSynth(t, DefaultTone)
+	s := newSynth(t, testTone)
 	s.SetKeyer(paddle)
 
 	done := make(chan struct{})

@@ -93,7 +93,7 @@ func TestParsePlayUsesSavedSettings(t *testing.T) {
 	assert.Equal(t, timing.Speed{WPM: 15}, cfg.speed)
 	assert.InDelta(t, 700, cfg.tone.Frequency, 0)
 	assert.InDelta(t, 0.1, cfg.tone.Volume, 0)
-	assert.Equal(t, audio.DefaultTone.Ramp, cfg.tone.Ramp)
+	assert.Equal(t, audio.DefaultRamp, cfg.tone.Ramp)
 }
 
 func TestParsePlayErrors(t *testing.T) {
