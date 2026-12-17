@@ -4,9 +4,11 @@ import (
 	"bytes"
 	"os"
 	"runtime/debug"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func buildInfo(mainVersion string) func() (*debug.BuildInfo, bool) {
@@ -73,5 +75,28 @@ func TestRunUsage(t *testing.T) {
 		assert.Equal(t, 2, code, "args %q", args)
 		assert.Empty(t, stdout.String(), "args %q", args)
 		assert.Contains(t, stderr.String(), "usage: morse", "args %q", args)
+	}
+}
+
+func TestSubcommandsReportArgumentErrorsOneWay(t *testing.T) {
+	for _, tc := range []struct {
+		args        []string
+		first       string
+		usage       string
+		notRepeated string
+	}{
+		{[]string{"-nosuch"}, "flag provided but not defined: -nosuch\n", "usage: morse [train]", "-nosuch"},
+		{[]string{"train", "extra"}, "morse: unexpected argument \"extra\"\n", "usage: morse [train]", "extra"},
+		{[]string{"play", "-nosuch", "E"}, "flag provided but not defined: -nosuch\n", "usage: morse play", "-nosuch"},
+		{[]string{"play"}, "morse play: no text to play\n", "usage: morse play", "no text"},
+		{[]string{"reset", "-nosuch"}, "flag provided but not defined: -nosuch\n", "usage: morse reset", "-nosuch"},
+		{[]string{"reset", "bogus"}, "morse reset: unknown mode \"bogus\"\n", "usage: morse reset", "bogus"},
+	} {
+		var stdout, stderr bytes.Buffer
+		require.Equal(t, 2, run(tc.args, &stdout, &stderr), tc.args)
+		out := stderr.String()
+		assert.True(t, strings.HasPrefix(out, tc.first+tc.usage), "%q prints the error and then the usage:\n%s", tc.args, out)
+		assert.Equal(t, 1, strings.Count(out, tc.notRepeated), "%q prints the error once", tc.args)
+		assert.Empty(t, stdout.String(), tc.args)
 	}
 }

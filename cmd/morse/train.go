@@ -1,7 +1,6 @@
 package main
 
 import (
-	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -48,35 +47,28 @@ func parseTrain(args []string, stderr io.Writer) (trainConfig, error) {
 	}
 	sf := addSettingFlags(fs, true)
 	latency := addLatencyFlag(fs)
-	fs.StringVar(&cfg.progress, "progress", "", "progress file (default: morse/progress.json in the user config directory)")
-	if err := fs.Parse(args); err != nil {
+	progress := addProgressFlag(fs)
+	if err := parseFlags(fs, args); err != nil {
 		return cfg, err
 	}
 	cfg.latency = *latency
 	if fs.NArg() > 0 {
-		fs.Usage()
-		return cfg, fmt.Errorf("unexpected argument %q", fs.Arg(0))
+		return cfg, usageError{fmt.Errorf("unexpected argument %q", fs.Arg(0)), fs.Usage}
 	}
 	var err error
 	if cfg.settings, cfg.saved, cfg.settingsPath, err = sf.load(); err != nil {
 		return cfg, err
 	}
-	if cfg.progress == "" {
-		if cfg.progress, err = store.DefaultPath(); err != nil {
-			return cfg, err
-		}
+	if cfg.progress, err = progress(); err != nil {
+		return cfg, err
 	}
 	return cfg, nil
 }
 
 func train(args []string, stderr io.Writer) int {
 	cfg, err := parseTrain(args, stderr)
-	if errors.Is(err, flag.ErrHelp) {
-		return 0
-	}
 	if err != nil {
-		_, _ = fmt.Fprintln(stderr, "morse:", err)
-		return 2
+		return argFailure(stderr, "morse", err)
 	}
 	tone := audio.Tone{Frequency: cfg.settings.Tone, Volume: cfg.settings.Volume, Ramp: audio.DefaultRamp}
 	synth, err := audio.NewSynth(sampleRate, tone)

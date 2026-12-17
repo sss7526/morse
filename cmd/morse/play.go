@@ -33,15 +33,14 @@ func parsePlay(args []string, stderr io.Writer) (playConfig, error) {
 	latency := addLatencyFlag(fs)
 	fs.DurationVar(&cfg.leadIn, "lead-in", 100*time.Millisecond, "silence before the first element, which gives an output device waking from suspend time to start")
 	fs.BoolVar(&cfg.verbose, "v", false, "print the timeline length and the measured output latency")
-	if err := fs.Parse(args); err != nil {
+	if err := parseFlags(fs, args); err != nil {
 		return cfg, err
 	}
 	cfg.latency = *latency
 
 	text := strings.Join(fs.Args(), " ")
 	if strings.TrimSpace(text) == "" {
-		fs.Usage()
-		return cfg, errors.New("no text to play")
+		return cfg, usageError{errors.New("no text to play"), fs.Usage}
 	}
 	settings, _, _, err := sf.load()
 	if err != nil {
@@ -59,12 +58,8 @@ func parsePlay(args []string, stderr io.Writer) (playConfig, error) {
 
 func play(args []string, stdout, stderr io.Writer) int {
 	cfg, err := parsePlay(args, stderr)
-	if errors.Is(err, flag.ErrHelp) {
-		return 0
-	}
 	if err != nil {
-		_, _ = fmt.Fprintln(stderr, "morse play:", err)
-		return 2
+		return argFailure(stderr, "morse play", err)
 	}
 	synth, err := audio.NewSynth(sampleRate, cfg.tone)
 	if err != nil {

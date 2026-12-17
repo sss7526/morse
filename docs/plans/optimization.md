@@ -459,10 +459,15 @@ code before it went into this plan.
 
 ## Part 10: Subcommands
 
-- `cmd/morse/settings.go`: `addProgressFlag` as D9 gives it.
-- `train`, `play`, `reset` and `keytest` report errors as D9 gives it.
-  The subcommand tests pin one flag error, one argument error and their
-  order for each subcommand.
+- `cmd/morse/args.go`, new: `addProgressFlag` as D9 gives it;
+  `parseFlags`, which marks a flag error the flag package printed;
+  `usageError`, an argument error that carries the usage; and
+  `argFailure`, which prints either as D9 gives it and returns the exit
+  code.
+- `train`, `play`, `reset` and `keytest` report errors through them.
+  `TestSubcommandsReportArgumentErrorsOneWay` pins one flag error, one
+  argument error and their order for `train`, `play` and `reset`;
+  `TestKeytestCommand` pins the `morse keytest:` prefix.
 
 ## Part 11: Audio output
 

@@ -122,7 +122,7 @@ func TestKeytestCommand(t *testing.T) {
 	var stderr bytes.Buffer
 	runKeytest = func() error { return errors.New("no terminal") }
 	assert.Equal(t, 1, run([]string{"keytest"}, &bytes.Buffer{}, &stderr))
-	assert.Equal(t, "morse: no terminal\n", stderr.String())
+	assert.Equal(t, "morse keytest: no terminal\n", stderr.String())
 
 	assert.Equal(t, 2, run([]string{"keytest", "extra"}, &bytes.Buffer{}, &bytes.Buffer{}))
 }

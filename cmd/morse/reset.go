@@ -46,36 +46,30 @@ func reset(args []string, stdout, stderr io.Writer) int {
 		flags.PrintDefaults()
 	}
 	yes := flags.Bool("y", false, "reset without asking")
-	path := flags.String("progress", "", "progress file (default: morse/progress.json in the user config directory)")
-	if err := flags.Parse(args); err != nil {
-		if errors.Is(err, flag.ErrHelp) {
-			return 0
-		}
-		return 2
+	progressPath := addProgressFlag(flags)
+	if err := parseFlags(flags, args); err != nil {
+		return argFailure(stderr, "morse reset", err)
 	}
 	targets, what, err := resetTargets(flags.Args())
 	if err != nil {
+		return argFailure(stderr, "morse reset", usageError{err, flags.Usage})
+	}
+	path, err := progressPath()
+	if err != nil {
 		_, _ = fmt.Fprintln(stderr, "morse reset:", err)
-		flags.Usage()
-		return 2
+		return 1
 	}
-	if *path == "" {
-		if *path, err = store.DefaultPath(); err != nil {
-			_, _ = fmt.Fprintln(stderr, "morse reset:", err)
-			return 1
-		}
-	}
-	if _, err := os.Stat(*path); errors.Is(err, fs.ErrNotExist) {
-		_, _ = fmt.Fprintf(stdout, "No progress saved at %s.\n", *path)
+	if _, err := os.Stat(path); errors.Is(err, fs.ErrNotExist) {
+		_, _ = fmt.Fprintf(stdout, "No progress saved at %s.\n", path)
 		return 0
 	}
-	progress, err := store.Load(*path)
+	progress, err := store.Load(path)
 	if err != nil {
 		_, _ = fmt.Fprintln(stderr, "morse reset:", err)
 		return 1
 	}
 	if !*yes {
-		_, _ = fmt.Fprintf(stdout, "Reset %s in %s? [y/N] ", what, *path)
+		_, _ = fmt.Fprintf(stdout, "Reset %s in %s? [y/N] ", what, path)
 		line, _ := bufio.NewReader(stdin).ReadString('\n')
 		if answer := strings.ToLower(strings.TrimSpace(line)); answer != "y" && answer != "yes" {
 			_, _ = fmt.Fprintln(stdout, "Nothing reset.")
@@ -88,7 +82,7 @@ func reset(args []string, stdout, stderr io.Writer) int {
 	for _, t := range targets {
 		progress.Clear(t)
 	}
-	if err := store.Save(*path, progress); err != nil {
+	if err := store.Save(path, progress); err != nil {
 		_, _ = fmt.Fprintln(stderr, "morse reset:", err)
 		return 1
 	}

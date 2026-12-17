@@ -18,7 +18,7 @@ var runKeytest = func() error {
 
 func keytest(stderr io.Writer) int {
 	if err := runKeytest(); err != nil {
-		_, _ = fmt.Fprintln(stderr, "morse:", err)
+		_, _ = fmt.Fprintln(stderr, "morse keytest:", err)
 		return 1
 	}
 	return 0
