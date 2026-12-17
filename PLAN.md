@@ -845,7 +845,7 @@ measurements behind them, and each step with its tests.
   callsign that uses it, and showing the recent accuracy on the menu and
   the results screen.
 
-### Milestone 10: Prosigns, Q-codes and abbreviations
+### Milestone 10: Prosigns, Q-codes and abbreviations ✓
 
 **Goal:** Listen and Send offer Prosigns, Q-codes and Abbreviations, each
 item shown with its meaning and on a course of its own; Flash offers Groups.
@@ -853,9 +853,15 @@ item shown with its meaning and on a course of its own; Flash offers Groups.
 `docs/plans/milestone-10.md` holds the slice plan: its decisions, the
 measurements behind them, the item lists, and each step with its tests.
 
-- 10.1 The Prosigns material in Listen and Send.
-- 10.2 The Q-codes and Abbreviations materials in Listen and Send.
-- 10.3 Groups on the Flash row.
+- 10.1 The Prosigns material in Listen and Send. Done: Listen and Send
+  offer eleven prosigns on a course of their own, open from the start,
+  each shown with its meaning; Listen takes a prosign's letters typed, and
+  Send takes it keyed as one character.
+- 10.2 The Q-codes and Abbreviations materials in Listen and Send. Done:
+  20 Q-codes and 47 abbreviations, each on a course over the characters its
+  list uses and shown with its meaning, open at character levels 26 and 10.
+- 10.3 Groups on the Flash row. Done: the lamp keys five characters, typed
+  as in Listen groups, on the `read:groups` course.
 
 ### After milestone 10
 

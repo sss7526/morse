@@ -1,6 +1,6 @@
 # Milestone 10: Prosigns, Q-codes and abbreviations
 
-Status: slices 10.1, 10.2 and 10.3 built; none has run by hand yet.
+Status: done. Slices 10.1, 10.2 and 10.3 ran by hand and passed.
 
 Milestone 10 teaches the shorthand of a contact. Prosigns, Q-codes and
 abbreviations become three materials on the Listen and Send rows, each shown
