@@ -19,27 +19,27 @@ const (
 )
 
 func TestMaterialOrder(t *testing.T) {
-	assert.Equal(t, letterOrder, Words.Order(koch.LCWO))
-	assert.Equal(t, callsignOrder, Callsigns.Order(koch.LCWO))
-	assert.Equal(t, koch.LCWO, Characters.Order(koch.LCWO))
-	assert.Equal(t, koch.LCWO, Material("").Order(koch.LCWO), "a Course's empty material is Characters")
-	assert.Equal(t, koch.Prosigns, Prosigns.Order(koch.LCWO))
-	assert.Equal(t, koch.Prosigns, Prosigns.Order("KM"), "the prosigns keep their own order")
-	assert.Equal(t, koch.LCWO, Groups.Order(koch.LCWO))
-	assert.Equal(t, koch.LCWO, MyCalls.Order(koch.LCWO), "a session narrows it to the learner's callsigns")
-	assert.Equal(t, qcodeOrder, QCodes.Order(koch.LCWO))
-	assert.Equal(t, abbreviationOrder, Abbreviations.Order(koch.LCWO))
+	assert.Equal(t, letterOrder, Words.order(koch.LCWO))
+	assert.Equal(t, callsignOrder, Callsigns.order(koch.LCWO))
+	assert.Equal(t, koch.LCWO, Characters.order(koch.LCWO))
+	assert.Equal(t, koch.LCWO, Material("").order(koch.LCWO), "a Course's empty material is Characters")
+	assert.Equal(t, koch.Prosigns, Prosigns.order(koch.LCWO))
+	assert.Equal(t, koch.Prosigns, Prosigns.order("KM"), "the prosigns keep their own order")
+	assert.Equal(t, koch.LCWO, Groups.order(koch.LCWO))
+	assert.Equal(t, koch.LCWO, MyCalls.order(koch.LCWO), "a session narrows it to the learner's callsigns")
+	assert.Equal(t, qcodeOrder, QCodes.order(koch.LCWO))
+	assert.Equal(t, abbreviationOrder, Abbreviations.order(koch.LCWO))
 }
 
 func TestMaterialStartLevel(t *testing.T) {
-	assert.Equal(t, 8, Words.StartLevel(koch.LCWO))
-	assert.Equal(t, 21, Callsigns.StartLevel(koch.LCWO), "G and 5")
-	assert.Equal(t, koch.StartLevel, Characters.StartLevel(koch.LCWO))
-	assert.Equal(t, koch.StartLevel, Groups.StartLevel(koch.LCWO))
-	assert.Equal(t, koch.StartLevel, Prosigns.StartLevel(koch.LCWO))
-	assert.Equal(t, 41, MyCalls.StartLevel(koch.LCWO), "every character unlocked")
-	assert.Equal(t, 15, QCodes.StartLevel(koch.LCWO), "Q, the 15th character the Q-codes use")
-	assert.Equal(t, 10, Abbreviations.StartLevel(koch.LCWO))
+	assert.Equal(t, 8, Words.startLevel(koch.LCWO))
+	assert.Equal(t, 21, Callsigns.startLevel(koch.LCWO), "G and 5")
+	assert.Equal(t, koch.StartLevel, Characters.startLevel(koch.LCWO))
+	assert.Equal(t, koch.StartLevel, Groups.startLevel(koch.LCWO))
+	assert.Equal(t, koch.StartLevel, Prosigns.startLevel(koch.LCWO))
+	assert.Equal(t, 41, MyCalls.startLevel(koch.LCWO), "every character unlocked")
+	assert.Equal(t, 15, QCodes.startLevel(koch.LCWO), "Q, the 15th character the Q-codes use")
+	assert.Equal(t, 10, Abbreviations.startLevel(koch.LCWO))
 }
 
 func TestMaterialOpens(t *testing.T) {
@@ -119,7 +119,7 @@ func TestMaterialMeaning(t *testing.T) {
 func TestVocabularySessionDrawsItsItems(t *testing.T) {
 	for _, m := range []Material{QCodes, Abbreviations} {
 		c := Course{Kind: Listen, Material: m}
-		s := NewSession(c, seen(c, m.StartLevel(koch.LCWO)), 20, seeded())
+		s := NewSession(c, seen(c, m.startLevel(koch.LCWO)), 20, seeded())
 		for range 20 {
 			p, ok := s.NextItem()
 			require.True(t, ok, m)

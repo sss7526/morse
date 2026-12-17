@@ -13,9 +13,9 @@ const (
 	StartLevel = 2
 	// Window is how many answers the promotion rule looks back over.
 	Window = 50
-	// PassPercent is the accuracy over a full Window that unlocks the next
+	// passPercent is the accuracy over a full Window that unlocks the next
 	// character.
-	PassPercent = 90
+	passPercent = 90
 )
 
 // ErrProgress reports a Progress that Validate rejects.
@@ -85,12 +85,12 @@ func (p Progress) Accuracy() (correct, total int) {
 }
 
 // Record adds an answer to Recent. Once Recent holds a full Window at
-// PassPercent or better, Record unlocks the next character, clears Recent and
+// passPercent or better, Record unlocks the next character, clears Recent and
 // returns true.
 func (p *Progress) Record(correct bool) bool {
 	p.Recent = running.Append(p.Recent, correct, Window)
 	right, total := p.Accuracy()
-	if total < Window || right*100 < total*PassPercent || p.Complete() {
+	if total < Window || right*100 < total*passPercent || p.Complete() {
 		return false
 	}
 	p.Level++

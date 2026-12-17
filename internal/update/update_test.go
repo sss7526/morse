@@ -102,8 +102,8 @@ func TestNewerCountsAPseudoVersion(t *testing.T) {
 func TestNewerUsesAFreshState(t *testing.T) {
 	for checked, asks := range map[time.Time]bool{
 		now.Add(-time.Hour):              false,
-		now.Add(-Interval + time.Second): false,
-		now.Add(-Interval):               true,
+		now.Add(-interval + time.Second): false,
+		now.Add(-interval):               true,
 		now.Add(24 * time.Hour):          true,
 		now.Add(-30 * 24 * time.Hour):    true,
 	} {
@@ -152,13 +152,14 @@ func TestNewerFailuresGiveNoNotice(t *testing.T) {
 		urls[name] = srv.URL
 	}
 
+	defer func(old time.Duration) { timeout = old }(timeout)
+	timeout = 50 * time.Millisecond
 	for name, url := range urls {
 		c := checker(t, url, "v0.2.0")
-		c.Timeout = 50 * time.Millisecond
 		assert.Empty(t, c.Newer(), name)
 		assert.NoFileExists(t, c.StatePath, name)
 
-		stale := state{Checked: now.Add(-2 * Interval), Latest: "v0.2.5"}
+		stale := state{Checked: now.Add(-2 * interval), Latest: "v0.2.5"}
 		writeState(t, c.StatePath, stale)
 		assert.Equal(t, "v0.2.5", c.Newer(), "%s: the version on file still shows", name)
 		assert.Equal(t, stale, readState(t, c.StatePath), name)

@@ -22,23 +22,18 @@ const LatestURL = "https://api.github.com/repos/sss7526/morse/releases/latest"
 // PageURL is the web page of morse's newest release.
 const PageURL = "https://github.com/sss7526/morse/releases/latest"
 
-// Interval is how long the answer of a successful check lasts.
-const Interval = 24 * time.Hour
+// interval is how long the answer of a successful check lasts.
+const interval = 24 * time.Hour
 
-const (
-	defaultTimeout = 5 * time.Second
-	maxBody        = 1 << 20
-)
+const maxBody = 1 << 20
+
+// timeout bounds the whole request. Tests replace it.
+var timeout = 5 * time.Second
 
 // Checker finds out whether a release newer than Version is out.
 type Checker struct {
 	Version string
 	URL     string
-	// Client nil uses http.DefaultClient, which honors the proxy
-	// environment variables.
-	Client *http.Client
-	// Timeout bounds the whole request; zero means 5 seconds.
-	Timeout time.Duration
 	// StatePath is the file that keeps the last check's answer. With "",
 	// the checker keeps no state, so every call asks.
 	StatePath string
@@ -52,7 +47,7 @@ type state struct {
 
 // Newer returns the latest release's version when it is newer than
 // c.Version, or "". It asks c.URL only when the state holds no check from
-// the last Interval, and records the answer of a successful request. A
+// the last interval, and records the answer of a successful request. A
 // failed request leaves the state alone and answers from it. A Version that
 // is not semver never asks.
 func (c Checker) Newer() string {
@@ -61,7 +56,7 @@ func (c Checker) Newer() string {
 	}
 	st := c.load()
 	now := c.Now()
-	if age := now.Sub(st.Checked); age < 0 || age >= Interval {
+	if age := now.Sub(st.Checked); age < 0 || age >= interval {
 		if latest, err := c.fetch(); err == nil {
 			st = state{Checked: now, Latest: latest}
 			c.save(st)
@@ -74,10 +69,6 @@ func (c Checker) Newer() string {
 }
 
 func (c Checker) fetch() (string, error) {
-	timeout := c.Timeout
-	if timeout == 0 {
-		timeout = defaultTimeout
-	}
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.URL, nil)
@@ -87,11 +78,8 @@ func (c Checker) fetch() (string, error) {
 	req.Header.Set("Accept", "application/vnd.github+json")
 	req.Header.Set("X-GitHub-Api-Version", "2022-11-28")
 	req.Header.Set("User-Agent", "morse/"+c.Version)
-	client := c.Client
-	if client == nil {
-		client = http.DefaultClient
-	}
-	resp, err := client.Do(req)
+	// http.DefaultClient honors the proxy environment variables.
+	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		return "", fmt.Errorf("update: %w", err)
 	}

@@ -43,8 +43,8 @@ const (
 // the longest word in the list.
 const MaxTyped = 16
 
-// Source draws the items of a material made of whole items.
-type Source interface {
+// itemSource draws the items of a material made of whole items.
+type itemSource interface {
 	// Uses reports whether r can appear in an item.
 	Uses(r rune) bool
 	// Start returns the first level of order, which holds only runes Uses
@@ -59,7 +59,7 @@ type materialInfo struct {
 	material Material
 	label    string
 	noun     string
-	source   Source
+	source   itemSource
 	// listenWaits keeps every Listen result on screen until Enter, so the
 	// learner can check a callsign letter by letter or read a meaning.
 	listenWaits bool
@@ -181,12 +181,12 @@ func (m Material) Meaning(item string) string {
 	return ""
 }
 
-// Order returns the characters of base that m's items use, in base's order;
-// Q-codes and Abbreviations order theirs as content.Vocabulary.Order says.
+// order returns the characters of base that m's items use, in base's order;
+// Q-codes and Abbreviations order theirs as content.Vocabulary.order says.
 // Prosigns returns koch.Prosigns whatever base is. Characters, Groups and
 // MyCalls return base: the learner's list sets MyCalls' characters when a
 // session starts (NewCallsSession).
-func (m Material) Order(base string) string {
+func (m Material) order(base string) string {
 	if m == Prosigns {
 		return koch.Prosigns
 	}
@@ -200,9 +200,9 @@ func (m Material) Order(base string) string {
 	return content.Usable(base, src.Uses)
 }
 
-// StartLevel returns the level m's course starts at over base, at least
-// koch.StartLevel. A MyCalls course starts with every character unlocked.
-func (m Material) StartLevel(base string) int {
+// startLevel returns the level m's course starts at over base, at least
+// koch.startLevel. A MyCalls course starts with every character unlocked.
+func (m Material) startLevel(base string) int {
 	if m == MyCalls {
 		return utf8.RuneCountInString(base)
 	}
@@ -210,7 +210,7 @@ func (m Material) StartLevel(base string) int {
 	if src == nil {
 		return koch.StartLevel
 	}
-	return max(koch.StartLevel, src.Start(m.Order(base)))
+	return max(koch.StartLevel, src.Start(m.order(base)))
 }
 
 // Opens returns the level of the skill's character course over base at which
@@ -221,12 +221,12 @@ func (m Material) Opens(base string) int {
 	if m.source() == nil {
 		return 0
 	}
-	order := []rune(m.Order(base))
-	last := order[m.StartLevel(base)-1]
+	order := []rune(m.order(base))
+	last := order[m.startLevel(base)-1]
 	return slices.Index([]rune(base), last) + 1
 }
 
-func (m Material) source() Source {
+func (m Material) source() itemSource {
 	info, _ := m.info()
 	return info.source
 }
@@ -234,7 +234,7 @@ func (m Material) source() Source {
 // NewCourseRecord starts a record for course c over the base order: its
 // material's order (see Order), at the level its material starts at.
 func NewCourseRecord(c Course, base string) *Record {
-	r := NewRecord(c.Material.Order(base))
-	r.Course.Level = c.Material.StartLevel(base)
+	r := NewRecord(c.Material.order(base))
+	r.Course.Level = c.Material.startLevel(base)
 	return r
 }

@@ -53,9 +53,9 @@ type CallList struct {
 	Contacts []string
 }
 
-// OwnShare is the chance that a draw returns the own callsign when the list
+// ownShare is the chance that a draw returns the own callsign when the list
 // also holds contacts.
-const OwnShare = 0.4
+const ownShare = 0.4
 
 // Empty reports whether the list holds no callsign.
 func (l CallList) Empty() bool { return l.Own == "" && len(l.Contacts) == 0 }
@@ -78,7 +78,7 @@ func (l CallList) Uses(r rune) bool {
 func (CallList) Start(order string) int { return utf8.RuneCountInString(order) }
 
 // Draw returns a callsign on the list spelled only with chars: the own
-// callsign with chance OwnShare, and otherwise a contact holding favor, or
+// callsign with chance ownShare, and otherwise a contact holding favor, or
 // any contact when none holds it. With only one of the two spelled with
 // chars, it returns that one; with neither, "".
 func (l CallList) Draw(chars []rune, favor rune, rng *rand.Rand) string {
@@ -96,7 +96,7 @@ func (l CallList) Draw(chars []rune, favor rune, rng *rand.Rand) string {
 	switch {
 	case len(contacts) == 0 && !own:
 		return ""
-	case len(contacts) == 0 || own && rng.Float64() < OwnShare:
+	case len(contacts) == 0 || own && rng.Float64() < ownShare:
 		return l.Own
 	case len(holding) > 0:
 		return holding[rng.IntN(len(holding))]

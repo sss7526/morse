@@ -21,13 +21,13 @@ func (a alignCost) less(b alignCost) bool {
 	return a.edits < b.edits || a.edits == b.edits && a.matches > b.matches
 }
 
-// Align lines typed up with sent by edit distance, with a cost of one for a
+// align lines typed up with sent by edit distance, with a cost of one for a
 // wrong, a missed and an extra character. Among the alignments with the
 // fewest edits it returns one with the most matches, so a character typed
 // out of place counts as missed in one place and extra in the other, and the
 // characters around it still match. Ties go to a wrong character over a
 // missed one, and to a missed one over an extra one.
-func Align(sent, typed []rune) []Pair {
+func align(sent, typed []rune) []Pair {
 	// best[i][j] is the cost of aligning sent[i:] with typed[j:].
 	best := make([][]alignCost, len(sent)+1)
 	for i := range best {

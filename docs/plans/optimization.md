@@ -162,17 +162,22 @@ the PulseAudio and oto outputs. The oto output's `Latency` wraps its
 error as `output: %w`, as every other error in the package reads.
 
 **D11. Exported API has a use outside its package.**
-`Session.Kind` and `update.Checker.Client` go. `Session.Material`,
-`WordList.All` and `Vocabulary.All` go and their tests read the fields.
-`Checker.Timeout` becomes the package variable `timeout`, commented
-`Tests replace it.` as the repository's other test hooks are. These
-become unexported, each only where the build confirms no other package
-uses it: keyer's `Iambic`, `TapPaddle` and `LearnRate`; koch's
-`PassPercent` and `ErrProgress`; content's `OwnShare`, `MinItems` and
-`MinWords`; update's `Interval`; drill's `Align`, `Source`,
-`Session.Done`, `Material.Order` and `Material.StartLevel`; audio's
-`ErrTone`; timing's `ErrSpeed`. Docs that name a renamed identifier name
-it as it reads after the change.
+`Session.Kind` and `update.Checker.Client` go, and the update check
+uses `http.DefaultClient`. `Session.Material` and `Vocabulary.All` go
+and their tests read the fields. `Checker.Timeout` becomes the package
+variable `timeout`, commented `Tests replace it.` as the repository's
+other test hooks are. These become unexported, each only where nothing
+outside its package, tests included, uses it: keyer's `iambic`,
+`tapPaddle` and `learnRate`; koch's `passPercent`; content's
+`ownShare`, `minItems` and `minWords`; update's `interval`; drill's
+`align`, `itemSource` (the `Source` interface; `source` names the
+material's method), `Session.done`, `Material.order` and
+`Material.startLevel`; audio's `errTone`. A test in another package
+uses each of these, so they stay exported: koch's `ErrProgress` (drill's
+tests match it), timing's `ErrSpeed` (play's tests match it) and
+`WordList.All` (drill's tests check drawn words against it). Comments
+and docs that name a renamed identifier name it as it reads after the
+change; finished plans keep the names they were built with.
 
 **D12. A test-support package holds the setup that several test packages
 repeat.** Package `internal/testutil`, imported only by tests, holds:
@@ -484,9 +489,9 @@ code before it went into this plan.
 
 ## Part 12: API
 
-- D11's removals and renames, one package at a time, with `make ci`
-  after each. A name stays exported if the build shows a use outside its
-  package, and M13 records it.
+- D11's removals and renames, made with `gopls rename` so every
+  reference follows, and the comments, PLAN.md and the milestone 11 plan
+  that name them.
 
 ## Part 13: Test support
 

@@ -10,9 +10,9 @@ import (
 	"github.com/sss7526/morse/internal/running"
 )
 
-// LearnRate is the share of the way each learned gap moves its class, so a
+// learnRate is the share of the way each learned gap moves its class, so a
 // class follows roughly the last nine gaps of its kind.
-const LearnRate = 0.2
+const learnRate = 0.2
 
 // StandardCharGap is the gap between characters in correct Morse, in dits.
 const StandardCharGap = 3
@@ -50,8 +50,8 @@ func (s *Spread) add(x float64) {
 	edge := tail * math.Sqrt(s.Var)
 	x = min(max(x, s.Mean-edge), s.Mean+edge)
 	d := x - s.Mean
-	s.Mean = running.Toward(s.Mean, x, LearnRate)
-	s.Var = max(running.Toward(s.Var, d*d, LearnRate), minVar)
+	s.Mean = running.Toward(s.Mean, x, learnRate)
+	s.Var = max(running.Toward(s.Var, d*d, learnRate), minVar)
 	s.N++
 }
 
@@ -196,10 +196,10 @@ func (r *Rhythm) Learn(k Keyed, target []string) bool {
 	return true
 }
 
-// Follow moves a learned dit LearnRate of the way to the dit of an answer
+// Follow moves a learned dit learnRate of the way to the dit of an answer
 // the rhythm learned from.
 func Follow(old, measured time.Duration) time.Duration {
-	return running.Toward(old, measured, LearnRate)
+	return running.Toward(old, measured, learnRate)
 }
 
 func finite(x float64) bool { return !math.IsNaN(x) && !math.IsInf(x, 0) }

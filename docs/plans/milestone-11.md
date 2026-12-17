@@ -74,7 +74,7 @@ width (M2).
 AR, SK, KN and BK. Its order follows the rule of `content.Vocabulary.Order`
 over the base `koch.LCWO + koch.Prosigns`: base order up to the start
 level, then at each level the earliest character left that lets another
-template draw. The course starts at the first level where `MinItems` (10)
+template draw. The course starts at the first level where `minItems` (10)
 templates can draw: level 29. It opens on the menu once the skill's
 character course reaches level 32, where B joins (M1).
 
@@ -82,7 +82,7 @@ character course reaches level 32, where B joins (M1).
 words, so a session of 50 answers runs about 13 phrases (M4). The session
 ends after the phrase that brings its count to the session length, so it
 can run up to five words over. Scoring removes the spaces from the sent
-phrase and the answer and aligns the two with `Align`. A sent word is right when each of its characters matches and
+phrase and the answer and aligns the two with `align`. A sent word is right when each of its characters matches and
 no extra character belongs to it. An extra character belongs to the word
 before it, or to the first word when it comes first. Each sent character's
 result adds to its statistics, as for every item.
@@ -288,8 +288,8 @@ Add the list and its draw to `internal/content`.
      11.2.2.
    - `Label` gives "Phrases" and `Noun` gives "phrase".
    - `Sequence` is true. `Whole` stays false: one phrase is not one answer.
-   - `Order(base)` returns `content.Phrases.Order(base + koch.Prosigns)`.
-   - `StartLevel` returns `content.Phrases.Start` over that order.
+   - `order(base)` returns `content.Phrases.Order(base + koch.Prosigns)`.
+   - `startLevel` returns `content.Phrases.Start` over that order.
    - `Opens` returns the position in `base` of the first lesson's last
      character, as it does for the whole materials.
 2. `internal/drill/item.go`:

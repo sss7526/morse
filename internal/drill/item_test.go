@@ -47,17 +47,17 @@ func TestAlign(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			assert.Equal(t, tt.want, columns(Align([]rune("KMRSU"), []rune(tt.typed))))
+			assert.Equal(t, tt.want, columns(align([]rune("KMRSU"), []rune(tt.typed))))
 		})
 	}
 }
 
 func TestAlignBreaksTies(t *testing.T) {
 	// K wrong and M missed ties with K missed and M wrong.
-	assert.Equal(t, "KE M_", columns(Align([]rune("KM"), []rune("E"))), "a wrong character goes before a missed one")
+	assert.Equal(t, "KE M_", columns(align([]rune("KM"), []rune("E"))), "a wrong character goes before a missed one")
 	// K missed and typed after M ties with M typed before K and M missed.
-	assert.Equal(t, "K_ MM _K", columns(Align([]rune("KM"), []rune("MK"))), "a missed character goes before an extra one")
-	assert.Equal(t, "KM", columns(Align([]rune("K"), []rune("M"))), "one wrong character costs less than a missed and an extra one")
+	assert.Equal(t, "K_ MM _K", columns(align([]rune("KM"), []rune("MK"))), "a missed character goes before an extra one")
+	assert.Equal(t, "KM", columns(align([]rune("K"), []rune("M"))), "one wrong character costs less than a missed and an extra one")
 }
 
 // setGroup replaces the group awaiting an answer.
@@ -222,7 +222,7 @@ func TestGroupSessionRunsTheFewestGroupsThatReachItsLength(t *testing.T) {
 			require.True(t, ok)
 		}
 		assert.Equal(t, tt.groups, groups, "length %d", tt.length)
-		assert.True(t, s.Done())
+		assert.True(t, s.done())
 		assert.Len(t, s.results, tt.groups*GroupLength)
 	}
 }
@@ -293,7 +293,7 @@ func TestWordSessionBelowItsStartLevelPlaysACharacter(t *testing.T) {
 
 func TestCallsignSessionDrawsCallsigns(t *testing.T) {
 	course := Course{Kind: Listen, Material: Callsigns}
-	record := seen(course, Callsigns.StartLevel(koch.LCWO))
+	record := seen(course, Callsigns.startLevel(koch.LCWO))
 	s := NewSession(course, record, 500, seeded())
 	for range 200 {
 		call := nextGroup(t, s).Symbols.Text()

@@ -148,7 +148,7 @@ type Session struct {
 	fullItems int
 
 	// src draws the items of a whole material, or is nil.
-	src Source
+	src itemSource
 	// pending is the callsign a My calls session plays once the
 	// introductions its characters brought have run, and met holds the
 	// characters the session has introduced.
@@ -172,11 +172,6 @@ func NewSession(c Course, record *Record, length int, rng *rand.Rand) *Session {
 	}
 	return s
 }
-
-func (s *Session) Kind() Kind { return s.kind }
-
-// Material returns what the session plays.
-func (s *Session) Material() Material { return s.material }
 
 // Know skips the introduction of every character that other has answers
 // for, now and when the course unlocks it: the learner met those characters
@@ -216,8 +211,8 @@ func (s *Session) count(correct bool) rune {
 // Course returns the course as it stands now.
 func (s *Session) Course() koch.Progress { return s.record.Course }
 
-// Done reports whether the session has its full count of answers.
-func (s *Session) Done() bool { return s.answered >= s.length }
+// done reports whether the session has its full count of answers.
+func (s *Session) done() bool { return s.answered >= s.length }
 
 // Score returns the answers toward the course so far, and how many were
 // right.
@@ -230,7 +225,7 @@ func (s *Session) Length() int { return s.length }
 // unlocked character is drawn with a weight from its stats. Next returns
 // false once the session is done.
 func (s *Session) Next() (Prompt, bool) {
-	if s.Done() {
+	if s.done() {
 		s.current, s.waiting = nil, false
 		return Prompt{}, false
 	}

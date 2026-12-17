@@ -18,12 +18,12 @@ func usedOrder(src interface{ Uses(rune) bool }) string { return Usable(koch.LCW
 
 func TestVocabularyLists(t *testing.T) {
 	item := regexp.MustCompile(`^[A-Z0-9]+$`)
-	assert.Len(t, QCodes.All(), 20)
-	assert.Len(t, Abbreviations.All(), 47)
+	assert.Len(t, QCodes.items, 20)
+	assert.Len(t, Abbreviations.items, 47)
 
 	seen := map[string]bool{}
 	for _, v := range []Vocabulary{QCodes, Abbreviations} {
-		for _, w := range v.All() {
+		for _, w := range v.items {
 			assert.Regexp(t, item, w)
 			assert.False(t, seen[w], "%s repeats", w)
 			seen[w] = true
@@ -37,8 +37,8 @@ func TestVocabularyLists(t *testing.T) {
 			assert.LessOrEqual(t, utf8.RuneCountInString(row), 42, row)
 		}
 	}
-	assert.NotContains(t, Abbreviations.All(), "BK", "the character course teaches BK as a prosign")
-	assert.NotContains(t, Abbreviations.All(), "CL", "the character course teaches CL as a prosign")
+	assert.NotContains(t, Abbreviations.items, "BK", "the character course teaches BK as a prosign")
+	assert.NotContains(t, Abbreviations.items, "CL", "the character course teaches CL as a prosign")
 }
 
 func TestVocabularyStart(t *testing.T) {
@@ -46,11 +46,11 @@ func TestVocabularyStart(t *testing.T) {
 	assert.Equal(t, 15, QCodes.Start(usedOrder(QCodes)), "Q is the 15th character the Q-codes use")
 	assert.Equal(t, "KMURESNAPTLWIFOYVG5QH38B7CDX", usedOrder(Abbreviations))
 	assert.Equal(t, 10, Abbreviations.Start(usedOrder(Abbreviations)))
-	assert.Equal(t, 3, QCodes.Start("QRS"), "with fewer than MinItems at every level, the course starts at its last")
+	assert.Equal(t, 3, QCodes.Start("QRS"), "with fewer than minItems at every level, the course starts at its last")
 
 	letters := parseVocabulary("A a\nB b\nC c\n\nD d\nE e\nF f\nG g\nH h\nI i\nJ j\nK k\nL l\n")
 	assert.Equal(t, 10, letters.Start("ABCDEFGHIJKL"), "level n spells n one-letter items")
-	assert.Len(t, letters.All(), 12, "a blank line holds no item")
+	assert.Len(t, letters.items, 12, "a blank line holds no item")
 	assert.Equal(t, "a", letters.Meaning("A"))
 }
 

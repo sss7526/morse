@@ -2,7 +2,7 @@ package keyer
 
 import "time"
 
-// Iambic is an iambic keyer with element memory. Holding one paddle repeats
+// iambic is an iambic keyer with element memory. Holding one paddle repeats
 // its element; holding both alternates dits and dahs. Every press queues its
 // element until the keyer sends it, so a tap released before the keyer gets
 // to it still sounds, whether it lands during an element, during the space
@@ -11,7 +11,7 @@ import "time"
 // The modes differ when both paddles are squeezed and then released during
 // an element: mode A stops after that element, and mode B sends one more
 // element of the other kind.
-type Iambic struct {
+type iambic struct {
 	sender
 	modeB bool
 
@@ -24,7 +24,7 @@ type Iambic struct {
 	squeeze bool // both paddles were down at some point during the current element
 }
 
-func (k *Iambic) Press(e Element) {
+func (k *iambic) Press(e Element) {
 	k.mu.Lock()
 	defer k.mu.Unlock()
 	i := e.index()
@@ -40,13 +40,13 @@ func (k *Iambic) Press(e Element) {
 	}
 }
 
-func (k *Iambic) Release(e Element) {
+func (k *iambic) Release(e Element) {
 	k.mu.Lock()
 	defer k.mu.Unlock()
 	k.down[e.index()] = false
 }
 
-func (k *Iambic) Next() (time.Duration, time.Duration, bool) {
+func (k *iambic) Next() (time.Duration, time.Duration, bool) {
 	k.mu.Lock()
 	defer k.mu.Unlock()
 	e, ok := k.choose()
@@ -61,11 +61,11 @@ func (k *Iambic) Next() (time.Duration, time.Duration, bool) {
 	return k.emit(e)
 }
 
-func (k *Iambic) wants(e Element) bool {
+func (k *iambic) wants(e Element) bool {
 	return k.down[e.index()] || k.memory[e.index()]
 }
 
-func (k *Iambic) choose() (Element, bool) {
+func (k *iambic) choose() (Element, bool) {
 	if !k.sending {
 		switch {
 		case k.wants(Dit) && k.wants(Dah):
@@ -90,7 +90,7 @@ func (k *Iambic) choose() (Element, bool) {
 	return 0, false
 }
 
-func (k *Iambic) Reset() {
+func (k *iambic) Reset() {
 	k.mu.Lock()
 	defer k.mu.Unlock()
 	k.down = [2]bool{}
@@ -98,19 +98,19 @@ func (k *Iambic) Reset() {
 	k.squeeze = false
 }
 
-// tapQueue caps the elements a TapPaddle holds. A terminal without release
+// tapQueue caps the elements a tapPaddle holds. A terminal without release
 // events repeats a held key, and the cap stops the repeats from queuing
 // seconds of elements.
 const tapQueue = 8
 
-// TapPaddle sends one element per press, in press order, at the set speed.
+// tapPaddle sends one element per press, in press order, at the set speed.
 // It ignores releases, so it works on terminals that report presses only.
-type TapPaddle struct {
+type tapPaddle struct {
 	sender
 	queue []Element
 }
 
-func (t *TapPaddle) Press(e Element) {
+func (t *tapPaddle) Press(e Element) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	if len(t.queue) < tapQueue {
@@ -118,9 +118,9 @@ func (t *TapPaddle) Press(e Element) {
 	}
 }
 
-func (t *TapPaddle) Release(Element) {}
+func (t *tapPaddle) Release(Element) {}
 
-func (t *TapPaddle) Next() (time.Duration, time.Duration, bool) {
+func (t *tapPaddle) Next() (time.Duration, time.Duration, bool) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	if len(t.queue) == 0 {
@@ -131,7 +131,7 @@ func (t *TapPaddle) Next() (time.Duration, time.Duration, bool) {
 	return t.emit(e)
 }
 
-func (t *TapPaddle) Reset() {
+func (t *tapPaddle) Reset() {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	t.queue = nil

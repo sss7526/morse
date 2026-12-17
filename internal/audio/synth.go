@@ -26,8 +26,8 @@ type Tone struct {
 // flag starts at. The learner's settings hold the frequency and volume.
 const DefaultRamp = 5 * time.Millisecond
 
-// ErrTone reports a sample rate or Tone that NewSynth rejects.
-var ErrTone = errors.New("audio: invalid tone")
+// errTone reports a sample rate or Tone that NewSynth rejects.
+var errTone = errors.New("audio: invalid tone")
 
 // mark is a key-down interval in samples, from start up to but not including
 // end.
@@ -72,14 +72,14 @@ type Synth struct {
 
 func NewSynth(sampleRate int, tone Tone) (*Synth, error) {
 	if sampleRate <= 0 {
-		return nil, fmt.Errorf("%w: sample rate %d", ErrTone, sampleRate)
+		return nil, fmt.Errorf("%w: sample rate %d", errTone, sampleRate)
 	}
 	rate := float64(sampleRate)
 	if err := checkTone(rate, tone.Frequency, tone.Volume); err != nil {
 		return nil, err
 	}
 	if tone.Ramp < 0 {
-		return nil, fmt.Errorf("%w: ramp %v", ErrTone, tone.Ramp)
+		return nil, fmt.Errorf("%w: ramp %v", errTone, tone.Ramp)
 	}
 	steps := max(1, int(math.Round(tone.Ramp.Seconds()*rate)))
 	gain := make([]float64, steps+1)
@@ -96,10 +96,10 @@ func NewSynth(sampleRate int, tone Tone) (*Synth, error) {
 
 func checkTone(rate, frequency, volume float64) error {
 	if !(frequency > 0) || frequency >= rate/2 {
-		return fmt.Errorf("%w: frequency %v Hz, want above 0 and below %v", ErrTone, frequency, rate/2)
+		return fmt.Errorf("%w: frequency %v Hz, want above 0 and below %v", errTone, frequency, rate/2)
 	}
 	if !(volume >= 0 && volume <= 1) {
-		return fmt.Errorf("%w: volume %v, want 0 to 1", ErrTone, volume)
+		return fmt.Errorf("%w: volume %v, want 0 to 1", errTone, volume)
 	}
 	return nil
 }

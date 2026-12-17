@@ -669,7 +669,7 @@ mean response time, which group copy does not measure.
 
 **Result:** Groups on the Listen row starts group copy.
 
-- `internal/drill` scores groups with `Align`. Its tests pass for each row of
+- `internal/drill` scores groups with `align`. Its tests pass for each row of
   the scoring table and both tie-breaks. The session tests draw 100 groups at
   level 6 with no character three times in a row, keep a saved response time
   through a group answer, unlock U on the second character of a group with the

@@ -55,7 +55,7 @@ func (g ItemResult) Correct() int {
 // NextItem and AnswerItem.
 func (s *Session) NextItem() (ItemPrompt, bool) {
 	s.item = nil
-	if s.Done() {
+	if s.done() {
 		return ItemPrompt{}, false
 	}
 	if len(s.intros) > 0 {
@@ -91,7 +91,7 @@ func (s *Session) NextItem() (ItemPrompt, bool) {
 // drawItem draws a whole item from src. When the source spells nothing at
 // the course's level, which only a progress file edited below the material's
 // start level can cause, the item is the favored character alone.
-func (s *Session) drawItem(src Source) string {
+func (s *Session) drawItem(src itemSource) string {
 	chars := s.record.Course.Characters()
 	var item string
 	for range 3 {
@@ -141,7 +141,7 @@ func (s *Session) MaxTyped() int {
 
 // AnswerItem scores typed as the answer to the current item. It aligns typed
 // with the item and adds one result per sent character to that character's
-// accuracy, right when Align sets it against the same character. A group
+// accuracy, right when align sets it against the same character. A group
 // counts each of those results toward the course; a whole item counts as one
 // answer, right only when every pair matches. Item answers leave response
 // times alone: a character typed during an item trails its sound by the
@@ -181,7 +181,7 @@ func (s *Session) answerRunes(answer []rune) ItemResult {
 	sent := s.item.Runes()
 
 	whole := s.material.Whole()
-	g := ItemResult{Pairs: Align(sent, answer)}
+	g := ItemResult{Pairs: align(sent, answer)}
 	for _, p := range g.Pairs {
 		if p.Sent == 0 {
 			continue

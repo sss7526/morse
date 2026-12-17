@@ -44,14 +44,14 @@ func TestPromotionNeedsAFullWindow(t *testing.T) {
 
 func TestPromotionAtExactlyPassPercent(t *testing.T) {
 	p := NewProgress(LCWO)
-	wrong := Window * (100 - PassPercent) / 100
+	wrong := Window * (100 - passPercent) / 100
 
 	assert.Equal(t, 1, record(&p, Window-wrong, wrong))
 }
 
 func TestNoPromotionBelowPassPercent(t *testing.T) {
 	p := NewProgress(LCWO)
-	wrong := Window*(100-PassPercent)/100 + 1
+	wrong := Window*(100-passPercent)/100 + 1
 
 	assert.Zero(t, record(&p, Window-wrong, wrong))
 	assert.Equal(t, StartLevel, p.Level)
@@ -64,7 +64,7 @@ func TestWindowSlides(t *testing.T) {
 
 	// Each correct answer pushes out one wrong one; the window passes once
 	// no more than 10% of it is wrong.
-	needed := Window - Window*(100-PassPercent)/100
+	needed := Window - Window*(100-passPercent)/100
 	assert.Zero(t, record(&p, needed-1, 0))
 	assert.True(t, p.Record(true))
 }

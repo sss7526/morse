@@ -195,12 +195,12 @@ func TestSessionEndsAfterLength(t *testing.T) {
 	_, ok := s.Next()
 
 	assert.False(t, ok)
-	assert.True(t, s.Done())
+	assert.True(t, s.done())
 }
 
 func TestSessionMaterial(t *testing.T) {
-	assert.Equal(t, Characters, NewSession(Course{Kind: Listen}, seen(listenCharacters, 2), 5, seeded()).Material())
-	assert.Equal(t, Groups, NewSession(Course{Kind: Listen, Material: Groups}, seen(listenCharacters, 2), 5, seeded()).Material())
+	assert.Equal(t, Characters, NewSession(Course{Kind: Listen}, seen(listenCharacters, 2), 5, seeded()).material)
+	assert.Equal(t, Groups, NewSession(Course{Kind: Listen, Material: Groups}, seen(listenCharacters, 2), 5, seeded()).material)
 }
 
 func TestScoreCountsAnswers(t *testing.T) {

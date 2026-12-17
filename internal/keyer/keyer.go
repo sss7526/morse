@@ -1,7 +1,7 @@
 // Package keyer turns key and paddle presses into Morse elements and decodes
 // keyed timing into characters.
 //
-// A paddle keyer (Iambic or TapPaddle) sends elements at a set speed. The
+// A paddle keyer (iambic or tapPaddle) sends elements at a set speed. The
 // audio synthesizer calls its Next method on the synthesizer's sample clock,
 // so element lengths stay exact whatever the timing of the key events. A
 // straight key has no keyer: the key itself sounds the sidetone, and a
@@ -105,11 +105,11 @@ type Paddle interface {
 func NewPaddle(kind Kind, d timing.Durations) (Paddle, error) {
 	switch kind {
 	case IambicA:
-		return &Iambic{sender: newSender(d)}, nil
+		return &iambic{sender: newSender(d)}, nil
 	case IambicB:
-		return &Iambic{sender: newSender(d), modeB: true}, nil
+		return &iambic{sender: newSender(d), modeB: true}, nil
 	case Tap:
-		return &TapPaddle{sender: newSender(d)}, nil
+		return &tapPaddle{sender: newSender(d)}, nil
 	}
 	return nil, fmt.Errorf("keyer: %s is not a paddle keyer", kind.Label())
 }

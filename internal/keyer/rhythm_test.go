@@ -52,8 +52,8 @@ func TestSpreadNeverNarrowsPastItsFloor(t *testing.T) {
 func TestSpreadClipsAFarGap(t *testing.T) {
 	s := Spread{Mean: 0, Var: 0.09}
 	s.add(math.Log(1e-6 / 0.06))
-	assert.InDelta(t, LearnRate*-0.9, s.Mean, 1e-12, "the gap counts as one at the class's edge")
-	assert.InDelta(t, 0.09+LearnRate*(0.81-0.09), s.Var, 1e-12)
+	assert.InDelta(t, learnRate*-0.9, s.Mean, 1e-12, "the gap counts as one at the class's edge")
+	assert.InDelta(t, 0.09+learnRate*(0.81-0.09), s.Var, 1e-12)
 }
 
 func TestLearnFromGapsMeasuredTogetherKeepsCharEndInBounds(t *testing.T) {
@@ -127,8 +127,8 @@ func TestLearnMovesTheDahRatio(t *testing.T) {
 	r := Textbook()
 	require.True(t, r.Learn(Read(marks, 60*ms, r), []string{"-."}))
 	d, v := math.Log(4.0/3), startSpread*startSpread
-	assert.InDelta(t, 3*math.Exp(LearnRate*d), r.Dah, 1e-9, "Dah moves a step toward 4 in log terms")
-	assert.InDelta(t, v+LearnRate*(d*d-v), r.DahVar, 1e-12)
+	assert.InDelta(t, 3*math.Exp(learnRate*d), r.Dah, 1e-9, "Dah moves a step toward 4 in log terms")
+	assert.InDelta(t, v+learnRate*(d*d-v), r.DahVar, 1e-12)
 }
 
 // keyedA returns an A whose marks the decoder named, keyed with a dit of
@@ -148,9 +148,9 @@ func TestLearnClipsAFarDahRatio(t *testing.T) {
 	require.InDelta(t, 3600, dah, 1e-6, "a dit the clock measured near zero")
 
 	require.True(t, r.Learn(k, []string{".-"}))
-	assert.InDelta(t, 3*math.Exp(LearnRate*tail*startSpread), r.Dah, 1e-9, "the ratio counts as one at the class's edge")
+	assert.InDelta(t, 3*math.Exp(learnRate*tail*startSpread), r.Dah, 1e-9, "the ratio counts as one at the class's edge")
 	v := startSpread * startSpread
-	assert.InDelta(t, v+LearnRate*(tail*tail*v-v), r.DahVar, 1e-12, "the clipped step widens the class")
+	assert.InDelta(t, v+learnRate*(tail*tail*v-v), r.DahVar, 1e-12, "the clipped step widens the class")
 
 	for range 6 {
 		require.True(t, r.Learn(Read(keyedA(60*ms), 60*ms, r), []string{".-"}))

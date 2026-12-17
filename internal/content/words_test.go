@@ -49,7 +49,7 @@ func TestWordsUses(t *testing.T) {
 
 func TestWordsStart(t *testing.T) {
 	assert.Equal(t, 8, Words.Start(letterOrder))
-	assert.Equal(t, 3, Words.Start("KMU"), "no level reaches MinWords")
+	assert.Equal(t, 3, Words.Start("KMU"), "no level reaches minWords")
 }
 
 func TestWordsDrawSpellsOnlyWithChars(t *testing.T) {

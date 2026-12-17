@@ -71,7 +71,7 @@ func TestNewSynthErrors(t *testing.T) {
 		{rate, Tone{Frequency: 600, Volume: 0.5, Ramp: -time.Millisecond}},
 	} {
 		_, err := NewSynth(tc.rate, tc.tone)
-		assert.ErrorIs(t, err, ErrTone, "rate %d tone %+v", tc.rate, tc.tone)
+		assert.ErrorIs(t, err, errTone, "rate %d tone %+v", tc.rate, tc.tone)
 	}
 }
 
@@ -316,7 +316,7 @@ func TestSetTone(t *testing.T) {
 	assert.InDelta(t, 0.2, peak, 1e-3)
 	assert.InDelta(t, 800, crossings, 1)
 
-	require.ErrorIs(t, s.SetTone(0, 0.2), ErrTone)
-	require.ErrorIs(t, s.SetTone(800, 1.5), ErrTone)
+	require.ErrorIs(t, s.SetTone(0, 0.2), errTone)
+	require.ErrorIs(t, s.SetTone(800, 1.5), errTone)
 	assert.InDelta(t, 0.2, s.volume, 0, "a rejected tone changes nothing")
 }

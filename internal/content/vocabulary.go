@@ -7,9 +7,9 @@ import (
 	"strings"
 )
 
-// MinItems is the fewest items a level must spell for a Q-code or
+// minItems is the fewest items a level must spell for a Q-code or
 // abbreviation course to start there.
-const MinItems = 10
+const minItems = 10
 
 var (
 	//go:embed qcodes.txt
@@ -50,9 +50,6 @@ func parseVocabulary(file string) Vocabulary {
 	return v
 }
 
-// All returns the items in list order.
-func (v Vocabulary) All() []string { return slices.Clone(v.items) }
-
 // Meaning returns what item stands for, or "" for an item the list lacks.
 func (v Vocabulary) Meaning(item string) string { return v.meanings[item] }
 
@@ -61,9 +58,9 @@ func (v Vocabulary) Meaning(item string) string { return v.meanings[item] }
 func (v Vocabulary) Uses(r rune) bool { return v.chars[r] }
 
 // Start returns the first level n at which order[:n] spells at least
-// MinItems items, or len(order) when no level does. order holds only runes
+// minItems items, or len(order) when no level does. order holds only runes
 // Uses accepts.
-func (v Vocabulary) Start(order string) int { return start(v.items, order, MinItems) }
+func (v Vocabulary) Start(order string) int { return start(v.items, order, minItems) }
 
 // Order returns the characters of base that the items use. Up to the start
 // level they keep base's order. Each later level takes the earliest
