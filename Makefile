@@ -38,9 +38,10 @@ GO_LICENSES := bin/go-licenses-$(GO_LICENSES_VERSION)
 LICENSE_OS   ?= $(shell go env GOOS)
 LICENSE_ARCH ?= $(shell go env GOARCH)
 
-# coverage-report reads PROFILE, which defaults to what test-coverage writes.
+# coverage-report reads PROFILE, or what test-coverage writes when PROFILE is
+# empty.
 COVERAGE_PROFILE := coverage/project.coverprofile
-PROFILE          ?= $(COVERAGE_PROFILE)
+REPORT_PROFILE    = $(or $(PROFILE),$(COVERAGE_PROFILE))
 
 # go-install-tool installs the package at a version, $(1), as the target,
 # built for the host. lint and licenses run their tools with GOOS set to the
@@ -230,7 +231,7 @@ test-coverage:
 ## coverage-report: print per-package coverage from the most recent profile
 .PHONY: coverage-report
 coverage-report:
-	@PROFILE="$(PROFILE)"; \
+	@PROFILE="$(REPORT_PROFILE)"; \
 	if [ ! -f "$$PROFILE" ]; then \
 		echo "No coverage profile found at $$PROFILE"; \
 		echo "Run 'make test-coverage' first, or set PROFILE= to point at an existing .coverprofile"; \
@@ -267,7 +268,7 @@ coverage-report:
 		} \
 	'
 	@echo ""
-	@go tool cover -func="$(PROFILE)" | grep '^total:'
+	@go tool cover -func="$(REPORT_PROFILE)" | grep '^total:'
 
 ##@ Cleanup
 

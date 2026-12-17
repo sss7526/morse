@@ -32,7 +32,7 @@ type materialChoice struct {
 	about    string
 }
 
-// modeKeys starts each mode's menu row.
+// modeKeys gives each mode's menu row its key.
 var modeKeys = map[drill.Kind]string{drill.Listen: "l", drill.Read: "r", drill.Flash: "f", drill.Send: "s"}
 
 // about describes each menu choice by mode and material.

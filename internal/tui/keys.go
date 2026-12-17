@@ -11,10 +11,11 @@ import (
 	"github.com/sss7526/morse/internal/store"
 )
 
-// Each screen matches keys through its bindings, and its help line lists the
-// enabled bindings that carry help text, in the order the line reads. Where
-// two bindings share an entry, as up and down share "up/down select", the
-// first carries the help.
+// Each screen matches keys through its bindings. Its help line passes
+// helpLine the bindings that carry help text, in the order the line reads,
+// and helpLine draws the enabled ones; a binding without help text would
+// draw as stray spaces. Where two bindings share an entry, as up and down
+// share "up/down select", the first carries the help.
 
 // interruptKey quits from any screen, and from the key test.
 var interruptKey = key.NewBinding(key.WithKeys("ctrl+c"))
@@ -36,7 +37,8 @@ var menuKeys = struct {
 	quit:     key.NewBinding(key.WithKeys("q", "esc"), key.WithHelp("Q", "quit")),
 }
 
-// startKey starts the drill of the menu row whose key it is.
+// startKey returns the binding that starts a menu row's drill, with every
+// row's key.
 func startKey() key.Binding {
 	keys := make([]string, len(menuItems))
 	for i, item := range menuItems {

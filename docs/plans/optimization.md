@@ -138,14 +138,14 @@ becomes `reservedKeys`, since `store` alone reads it. No text changes.
 header does, and takes the word from `english.PluralWord`, as the drill
 header's `noun + "s"` now does too; the word is the same for every noun
 the materials use, which a test checks. `english.Plural` would write
-1000 as `1,000`, and the `-session` flag allows sessions that long. `Config.sound()` returns a silent
-`Sounder` when `Sound` is nil, whose `Play` returns nil as `after`
-expects of no sound, and the guards around playing go. The nil checks
-that decide what a screen offers stay, and so does the drill's check
-that starts a paddle only with sound, since the output clocks the
-paddle. `noteReleases(seen bool, msg tea.Msg) bool` notes from a
-message whether the terminal sends key releases, for the app and the
-keytest model.
+1000 as `1,000`, and the `-session` flag allows sessions that long.
+`Config.sound()` returns a silent `Sounder` when `Sound` is nil, whose
+`Play` returns nil as `after` expects of no sound, and the guards around
+playing go. The nil checks that decide what a screen offers stay, and so
+does the drill's check that starts a paddle only with sound, since the
+output clocks the paddle. `noteReleases(seen bool, msg tea.Msg) bool`
+notes from a message whether the terminal sends key releases, for the
+app and the keytest model.
 
 **D9. Every subcommand registers `-progress` one way and reports errors
 one way.** `addProgressFlag(fs *flag.FlagSet) func() (string, error)`
@@ -218,14 +218,14 @@ keys through `bubbles/key` bindings, made with `key.NewBinding`,
 `key.WithKeys` and `key.WithHelp`, and checked with `key.Matches`. Each
 help line comes from `help.Model.ShortHelpView` over the bindings the
 current phase enables, with `ShortSeparator` set to three spaces and
-plain styles under `dimStyle`, so the lines read as they do now. A
-phase disables the bindings it does not take, so a key and its hint
-appear and disappear together. A binding that shares an entry, as down
-shares "up/down select" with up, or that no help line names, as ctrl+c
-and the menu's Enter, carries no help text. The learner's straight key and paddle
-bindings come from the settings. `bubbles` is already a dependency.
-Hand-written key switches (29 matches across six files) and help strings
-go.
+plain styles under `dimStyle`, so the lines read as they do now. A phase
+disables the bindings it does not take, so a key and its hint appear and
+disappear together. A binding that shares an entry, as down shares
+"up/down select" with up, or that no help line names, as ctrl+c and the
+menu's Enter, carries no help text. The learner's straight key and
+paddle bindings come from the settings. `bubbles` is already a
+dependency. Hand-written key switches (29 matches across six files) and
+help strings go.
 
 **D15. Settings refuse a material the mode does not offer.**
 `Settings.Validate` refuses a material the mode lacks through
@@ -389,9 +389,9 @@ code before it went into this plan.
   `TestSymbolRune`, `TestWordTextRunesAndPatterns` and `TestSpell`,
   which takes over `TestKeyedText`.
 - `drill.ItemPrompt.Symbols`, the session's item and the drill screen's
-  `sent` become `code.Word`. `drill` and `tui` call the new methods; `KeyedText`,
-  `drill.Unreadable`, `symbolText`, `sentPatterns` and the tests'
-  `groupText` and `sentText` go. The keyer tests' `spell` returns
+  `sent` become `code.Word`. `drill` and `tui` call the new methods;
+  `KeyedText`, `drill.Unreadable`, `symbolText`, `sentPatterns` and the
+  tests' `groupText` and `sentText` go. The keyer tests' `spell` returns
   `string(code.Spell(patterns))`.
 - `TestSendWordsMissWaitsForEnter` checks that a missed word teaches the
   rhythm nothing and leaves the saved straight key dit, which no test
@@ -534,7 +534,8 @@ code before it went into this plan.
   comment holds the reason both tools install to `bin/`.
 - `GOTEST` and `GOVULNCHECK` name their `go run` commands as
   `GORELEASER` does, and `COVERAGE_PROFILE` names the profile path
-  `test-coverage` writes, the help text shows and `PROFILE` defaults to.
+  `test-coverage` writes, the help text shows and coverage-report reads
+  when `PROFILE` is empty.
 - PLAN.md's `make lint` row names the source of the list, and its tool
   table and release section leave the versions to the Makefile.
 - Check: `make lint` names the three platforms; an empty `goos` list
@@ -552,10 +553,14 @@ code before it went into this plan.
   gives each mode its row key becomes `modeKeys`.
 - Each screen's `update` matches with `key.Matches`, and its view draws
   its help line with `helpLine`. The drill's `bindings` enables each
-  binding in the phases that take it, and both `key` and `help` read
-  it; `keyHelp` goes. `keyState` holds the keyer keys and matches a
-  press or release with `element`. The settings screen still reads a
-  rebinding's key by name, and the answer entry reads typed characters.
+  binding in the phases that take it; `key`, `itemKey`, `entryKey` and
+  `help` read it, and `keyHelp` goes. `keyState` holds the keyer keys
+  and matches a press or release with `element` in any phase, so
+  `bindings` carries them for the help line. Four places still read a
+  key by name, matching no binding: the settings screen stores a
+  rebinding's key, the answer entry reads typed characters, the menu
+  finds the row of a start key, and `keyState.down` records which keys
+  are held.
 - Tests: `TestHelpLines` and `TestDrillHelpLines` pin each screen's and
   each drill phase's and keyer's help line, written out as they read
   before the switch; `TestEveryKeyOfABindingActs` presses the second

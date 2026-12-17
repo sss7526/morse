@@ -237,7 +237,7 @@ func (d *drillScreen) key(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 // pattern, or after letters as everything typed. Backspace removes the last
 // letter.
 func (d *drillScreen) entryKey(msg tea.KeyPressMsg) (screen, tea.Cmd) {
-	if key.Matches(msg, drillKeys.erase) {
+	if key.Matches(msg, d.bindings().erase) {
 		d.entry = d.entry[:max(0, len(d.entry)-1)]
 		return d, nil
 	}
@@ -631,8 +631,10 @@ func (d *drillScreen) waitsForEnter() bool {
 }
 
 // bindings returns the drill's bindings, each enabled in the phases that take
-// it: Tab replays in Listen and Flash, Backspace edits a sequence or a
-// prosign's letters, and the keyer's keys key in the prompt.
+// it: Tab replays in Listen and Flash, Backspace edits a typed sequence or a
+// prosign's letters, and the keyer's keys key in the prompt. A release goes
+// through keyState.element in any phase, so the keyer keys here serve the
+// help line.
 func (d *drillScreen) bindings() drillKeyMap {
 	k := drillKeys
 	prompt := d.phase == phasePrompt

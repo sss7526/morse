@@ -50,13 +50,14 @@ func (d *drillScreen) nextItem() (screen, tea.Cmd) {
 // itemKey edits and submits the typed answer. Enter and Space submit only
 // once the item has finished playing, so an early press cannot cut it short.
 func (d *drillScreen) itemKey(msg tea.KeyPressMsg) (screen, tea.Cmd) {
+	k := d.bindings()
 	switch {
-	case key.Matches(msg, drillKeys.erase):
+	case key.Matches(msg, k.erase):
 		if n := len(d.typed); n > 0 {
 			d.typed = d.typed[:n-1]
 		}
 		return d, nil
-	case key.Matches(msg, drillKeys.submit):
+	case key.Matches(msg, k.submit):
 		if d.played {
 			return d.submitItem()
 		}
