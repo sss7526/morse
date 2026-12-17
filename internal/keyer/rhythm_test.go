@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/sss7526/morse/internal/testutil"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -58,8 +59,8 @@ func TestSpreadClipsAFarGap(t *testing.T) {
 
 func TestLearnFromGapsMeasuredTogetherKeepsCharEndInBounds(t *testing.T) {
 	marks := []Mark{
-		{Element: Dah, Start: t0, Length: 180 * ms},
-		{Element: Dah, Start: t0.Add(180 * ms), Length: 180 * ms},
+		{Element: Dah, Start: testutil.T0, Length: 180 * ms},
+		{Element: Dah, Start: testutil.T0.Add(180 * ms), Length: 180 * ms},
 	}
 	r := Textbook()
 	for range 20 {
@@ -94,8 +95,8 @@ func TestRhythmValidate(t *testing.T) {
 func TestLearnLabelsGapsFromTheTarget(t *testing.T) {
 	// M keyed with a 2.5 dit gap reads as TT from the textbook rhythm.
 	marks := []Mark{
-		{Start: t0, Length: 180 * ms},
-		{Start: t0.Add(330 * ms), Length: 180 * ms},
+		{Start: testutil.T0, Length: 180 * ms},
+		{Start: testutil.T0.Add(330 * ms), Length: 180 * ms},
 	}
 	r := Textbook()
 	k := Read(marks, 60*ms, r)
@@ -110,9 +111,9 @@ func TestLearnLabelsGapsFromTheTarget(t *testing.T) {
 
 func TestLearnSkipsOtherElements(t *testing.T) {
 	marks := []Mark{
-		{Start: t0, Length: 60 * ms},
-		{Start: t0.Add(120 * ms), Length: 60 * ms},
-		{Start: t0.Add(240 * ms), Length: 60 * ms},
+		{Start: testutil.T0, Length: 60 * ms},
+		{Start: testutil.T0.Add(120 * ms), Length: 60 * ms},
+		{Start: testutil.T0.Add(240 * ms), Length: 60 * ms},
 	}
 	r := Textbook()
 	assert.False(t, r.Learn(Read(marks, 60*ms, r), []string{"-.-"}))
@@ -121,8 +122,8 @@ func TestLearnSkipsOtherElements(t *testing.T) {
 
 func TestLearnMovesTheDahRatio(t *testing.T) {
 	marks := []Mark{
-		{Start: t0, Length: 240 * ms},
-		{Start: t0.Add(300 * ms), Length: 60 * ms},
+		{Start: testutil.T0, Length: 240 * ms},
+		{Start: testutil.T0.Add(300 * ms), Length: 60 * ms},
 	}
 	r := Textbook()
 	require.True(t, r.Learn(Read(marks, 60*ms, r), []string{"-."}))
@@ -135,8 +136,8 @@ func TestLearnMovesTheDahRatio(t *testing.T) {
 // dit and a 180 ms dah one 60 ms gap apart.
 func keyedA(dit time.Duration) []Mark {
 	return []Mark{
-		{Element: Dit, Start: t0, Length: dit},
-		{Element: Dah, Start: t0.Add(dit + 60*ms), Length: 180 * ms},
+		{Element: Dit, Start: testutil.T0, Length: dit},
+		{Element: Dah, Start: testutil.T0.Add(dit + 60*ms), Length: 180 * ms},
 	}
 }
 
@@ -160,8 +161,8 @@ func TestLearnClipsAFarDahRatio(t *testing.T) {
 
 func TestLearnFollowsAFarDahRatio(t *testing.T) {
 	marks := []Mark{
-		{Element: Dah, Start: t0, Length: 480 * ms},
-		{Element: Dit, Start: t0.Add(540 * ms), Length: 60 * ms},
+		{Element: Dah, Start: testutil.T0, Length: 480 * ms},
+		{Element: Dit, Start: testutil.T0.Add(540 * ms), Length: 60 * ms},
 	}
 	r := Textbook()
 	for range 40 {
@@ -189,8 +190,8 @@ func TestRhythmJSON(t *testing.T) {
 
 func TestLearnKeepsTheDahRatioAboveOne(t *testing.T) {
 	marks := []Mark{
-		{Element: Dah, Start: t0, Length: 120 * ms},
-		{Element: Dit, Start: t0.Add(180 * ms), Length: 136 * ms},
+		{Element: Dah, Start: testutil.T0, Length: 120 * ms},
+		{Element: Dit, Start: testutil.T0.Add(180 * ms), Length: 136 * ms},
 	}
 	r := Textbook()
 	for range 30 {
@@ -212,15 +213,15 @@ func TestFollow(t *testing.T) {
 // session keys letters single letters, then words words, from a new learner,
 // and counts the words misread among the first five and the rest.
 func session(g rhythmGen, seed uint64, letters, words int) (early, late int) {
-	rng := newRand(seed, 11)
+	rng := testutil.Rand(seed, 11)
 	l := newLearner()
 	for range letters {
 		c := string(simLetters[rng.IntN(len(simLetters))])
-		l.answer(c, g.key(c, t0, rng))
+		l.answer(c, g.key(c, testutil.T0, rng))
 	}
 	for i := range words {
 		w := simWords[rng.IntN(len(simWords))]
-		if !l.answer(w, g.key(w, t0, rng)) {
+		if !l.answer(w, g.key(w, testutil.T0, rng)) {
 			if i < 5 {
 				early++
 			} else {
@@ -258,7 +259,7 @@ func TestRhythmLearnsEachRhythm(t *testing.T) {
 // does not waits StandardCharGap. It counts the answers misread among the
 // first 50 and the rest.
 func loneChars(g rhythmGen, seed uint64, n int, learn bool) (early, late int) {
-	rng := newRand(seed, 7)
+	rng := testutil.Rand(seed, 7)
 	d := NewDecoder(60*ms, StandardCharGap, true)
 	r := Textbook()
 	if learn {
@@ -269,7 +270,7 @@ func loneChars(g rhythmGen, seed uint64, n int, learn bool) (early, late int) {
 		d.Reset()
 		var got Char
 		ended := false
-		for _, m := range g.key(text, t0, rng) {
+		for _, m := range g.key(text, testutil.T0, rng) {
 			if got, ended = d.Down(m.Start); ended {
 				break
 			}
@@ -326,7 +327,7 @@ func TestRhythmFollowsTheLearner(t *testing.T) {
 	misread, words := 0, 0
 	var means []float64
 	for seed := range uint64(20) {
-		rng := newRand(seed, 5)
+		rng := testutil.Rand(seed, 5)
 		l := newLearner()
 		for i := range 100 {
 			g := beginner
@@ -334,7 +335,7 @@ func TestRhythmFollowsTheLearner(t *testing.T) {
 				g = textbook
 			}
 			w := simWords[rng.IntN(len(simWords))]
-			ok := l.answer(w, g.key(w, t0, rng))
+			ok := l.answer(w, g.key(w, testutil.T0, rng))
 			if i >= 75 {
 				words++
 				if !ok {

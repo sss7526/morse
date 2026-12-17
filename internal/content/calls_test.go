@@ -5,6 +5,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/sss7526/morse/internal/testutil"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -57,7 +58,7 @@ func runesOf(l CallList) []rune {
 
 // draws counts n draws from l by callsign.
 func draws(l CallList, chars []rune, favor rune, n int) map[string]int {
-	rng := seeded()
+	rng := testutil.Rand(1, 2)
 	got := map[string]int{}
 	for range n {
 		got[l.Draw(chars, favor, rng)]++
@@ -92,7 +93,7 @@ func TestCallListEmpty(t *testing.T) {
 	assert.True(t, CallList{}.Empty())
 	assert.False(t, CallList{Own: "W1XYZ"}.Empty())
 	assert.False(t, CallList{Contacts: []string{"K2ABC"}}.Empty())
-	assert.Empty(t, CallList{}.Draw([]rune("KMW1"), 0, seeded()))
+	assert.Empty(t, CallList{}.Draw([]rune("KMW1"), 0, testutil.Rand(1, 2)))
 }
 
 func TestCallListFavorsContactsHoldingFavor(t *testing.T) {
@@ -115,7 +116,7 @@ func TestCallListUsesOnlyChars(t *testing.T) {
 	assert.NotContains(t, got, "W1XYZ")
 	assert.Len(t, got, len(testList.Contacts)-1)
 
-	assert.Empty(t, testList.Draw([]rune("KM"), 0, seeded()))
+	assert.Empty(t, testList.Draw([]rune("KM"), 0, testutil.Rand(1, 2)))
 }
 
 func TestCallListUses(t *testing.T) {

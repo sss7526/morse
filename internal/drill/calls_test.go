@@ -9,6 +9,7 @@ import (
 
 	"github.com/sss7526/morse/internal/content"
 	"github.com/sss7526/morse/internal/koch"
+	"github.com/sss7526/morse/internal/testutil"
 )
 
 var listenCalls = Course{Kind: Listen, Material: MyCalls}
@@ -18,7 +19,7 @@ var listenCalls = Course{Kind: Listen, Material: MyCalls}
 func callsSession(t *testing.T, list content.CallList, known *Record, length int) (*Session, *Record) {
 	t.Helper()
 	record := NewCourseRecord(listenCalls, koch.LCWO)
-	s, err := NewCallsSession(Listen, list, record, koch.LCWO, length, seeded())
+	s, err := NewCallsSession(Listen, list, record, koch.LCWO, length, testutil.Rand(1, 2))
 	require.NoError(t, err)
 	if known != nil {
 		s.Know(known)
@@ -40,7 +41,7 @@ func TestNewCallsSessionSetsTheCourse(t *testing.T) {
 	record := NewCourseRecord(listenCalls, koch.LCWO)
 	record.Course.Recent = []bool{true, false}
 
-	_, err := NewCallsSession(Listen, content.CallList{Own: "W1XYZ", Contacts: []string{"K2ABC"}}, record, koch.LCWO, 50, seeded())
+	_, err := NewCallsSession(Listen, content.CallList{Own: "W1XYZ", Contacts: []string{"K2ABC"}}, record, koch.LCWO, 50, testutil.Rand(1, 2))
 
 	require.NoError(t, err)
 	assert.Equal(t, koch.Progress{Order: "KAWZY2BC1X", Level: 10, Recent: []bool{true, false}}, record.Course)
@@ -51,7 +52,7 @@ func TestNewCallsSessionSetsTheCourse(t *testing.T) {
 func TestNewCallsSessionTakesTwoCharacters(t *testing.T) {
 	record := NewCourseRecord(listenCalls, koch.LCWO)
 
-	_, err := NewCallsSession(Listen, content.CallList{Own: "K1"}, record, koch.LCWO, 50, seeded())
+	_, err := NewCallsSession(Listen, content.CallList{Own: "K1"}, record, koch.LCWO, 50, testutil.Rand(1, 2))
 
 	require.NoError(t, err)
 	assert.Equal(t, koch.Progress{Order: "K1", Level: 2}, record.Course)
@@ -65,7 +66,7 @@ func TestCallsSessionFollowsAnEditedList(t *testing.T) {
 	}
 
 	edited := content.CallList{Own: "W1XYZ", Contacts: []string{"N3DEF"}}
-	s, err := NewCallsSession(Listen, edited, record, koch.LCWO, 50, seeded())
+	s, err := NewCallsSession(Listen, edited, record, koch.LCWO, 50, testutil.Rand(1, 2))
 	require.NoError(t, err)
 
 	assert.Equal(t, "ENWZFY31DX", record.Course.Order)
@@ -108,7 +109,7 @@ func TestCallsSessionGivesNoNewestBonus(t *testing.T) {
 }
 
 func TestNewCallsSessionRefusesAnEmptyList(t *testing.T) {
-	_, err := NewCallsSession(Listen, content.CallList{}, NewCourseRecord(listenCalls, koch.LCWO), koch.LCWO, 50, seeded())
+	_, err := NewCallsSession(Listen, content.CallList{}, NewCourseRecord(listenCalls, koch.LCWO), koch.LCWO, 50, testutil.Rand(1, 2))
 
 	assert.EqualError(t, err, "drill: the callsigns use 0 characters of the course order, want at least 2")
 }
@@ -179,7 +180,7 @@ func TestCallsSessionSkipsCharactersAnEarlierSessionAnswered(t *testing.T) {
 	_, ok := first.AnswerItem(nextCall(t, first))
 	require.True(t, ok)
 
-	second, err := NewCallsSession(Listen, list, record, koch.LCWO, 50, seeded())
+	second, err := NewCallsSession(Listen, list, record, koch.LCWO, 50, testutil.Rand(1, 2))
 	require.NoError(t, err)
 	p := nextGroup(t, second)
 
@@ -234,7 +235,7 @@ func TestCallsSessionNeverUnlocks(t *testing.T) {
 
 func TestSessionNewest(t *testing.T) {
 	calls, _ := callsSession(t, content.CallList{Own: "W1XYZ"}, nil, 50)
-	chars := NewSession(Course{Kind: Listen}, NewRecord(koch.LCWO), 50, seeded())
+	chars := NewSession(Course{Kind: Listen}, NewRecord(koch.LCWO), 50, testutil.Rand(1, 2))
 
 	assert.Zero(t, calls.newest())
 	assert.Equal(t, 'M', chars.newest())

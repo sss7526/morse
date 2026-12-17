@@ -80,13 +80,6 @@ func patterns(text string) []string {
 	return out
 }
 
-// newRand returns a repeatable source. Each caller passes its own stream; a
-// change of stream changes the misread counts docs/plans/dah-ratio.md
-// records.
-func newRand(seed, stream uint64) *rand.Rand {
-	return rand.New(rand.NewPCG(seed, stream)) // #nosec G404 -- tests need a repeatable sequence.
-}
-
 // spell returns the text patterns key, with code.Unreadable for a pattern
 // that keys no character.
 func spell(patterns []string) string { return string(code.Spell(patterns)) }

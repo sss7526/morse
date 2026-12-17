@@ -3,7 +3,6 @@ package tui
 import (
 	"errors"
 	"fmt"
-	"math/rand/v2"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -23,6 +22,7 @@ import (
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/koch"
 	"github.com/sss7526/morse/internal/store"
+	"github.com/sss7526/morse/internal/testutil"
 	"github.com/sss7526/morse/internal/timing"
 )
 
@@ -83,8 +83,6 @@ func lastTick[T tea.Msg](h *harness) (T, time.Time, bool) {
 	return zero, time.Time{}, false
 }
 
-var t0 = time.Date(2026, 12, 14, 12, 0, 0, 0, time.UTC)
-
 var (
 	listenCharacters  = drill.Course{Kind: drill.Listen, Material: drill.Characters}
 	listenGroups      = drill.Course{Kind: drill.Listen, Material: drill.Groups}
@@ -108,7 +106,7 @@ var (
 
 func newHarness(t *testing.T, progress *store.File) *harness {
 	t.Helper()
-	h := &harness{t: t, sound: &fakeSound{}, now: t0}
+	h := &harness{t: t, sound: &fakeSound{}, now: testutil.T0}
 	if progress == nil {
 		progress = &store.File{Version: store.Version, Modes: map[string]*drill.Record{}}
 	}
@@ -120,7 +118,7 @@ func newHarness(t *testing.T, progress *store.File) *harness {
 		Releases: true,
 		Progress: progress,
 		Save:     func(*store.File) error { h.saves++; return nil },
-		Rand:     rand.New(rand.NewPCG(1, 2)), // #nosec G404 -- tests need a repeatable sequence.
+		Rand:     testutil.Rand(1, 2),
 		Now:      func() time.Time { return h.now },
 	}
 	h.app = New(h.cfg)
@@ -197,11 +195,6 @@ func answer(r *drill.Record, unseen ...rune) {
 			r.Stats[string(ch)] = &drill.CharStats{Results: []bool{true}}
 		}
 	}
-}
-
-// fill sets p's window to n right answers.
-func fill(p *koch.Progress, n int) {
-	p.Recent = slices.Repeat([]bool{true}, n)
 }
 
 func (h *harness) send(msg tea.Msg) tea.Cmd {
@@ -598,7 +591,7 @@ func TestFlashLamp(t *testing.T) {
 
 func TestUnlockShowsAndIntroduces(t *testing.T) {
 	progress := seen(2, drill.Listen)
-	fill(&progress.Modes["listen"].Course, koch.Window-1)
+	testutil.Fill(&progress.Modes["listen"].Course, koch.Window-1)
 	h := newHarness(t, progress)
 	h.start(listenCharacters)
 
@@ -614,7 +607,7 @@ func TestUnlockShowsAndIntroduces(t *testing.T) {
 func TestLevelSurvivesRestart(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "progress.json")
 	progress := seen(2, drill.Listen)
-	fill(&progress.Modes["listen"].Course, koch.Window-1)
+	testutil.Fill(&progress.Modes["listen"].Course, koch.Window-1)
 	h := newHarness(t, progress)
 	h.cfg.Save = func(f *store.File) error { return store.Save(path, f) }
 	h.start(listenCharacters)
@@ -913,16 +906,14 @@ func TestMenuShowsCharactersForAMaterialTheRowLacks(t *testing.T) {
 }
 
 func TestBars(t *testing.T) {
-	d, err := timing.Speed{WPM: 20}.Durations()
-	require.NoError(t, err)
+	d := testutil.Durations(t, timing.Speed{WPM: 20})
 	k, _ := code.Character('K')
 
 	assert.Equal(t, "▄▄▄▄▄▄  ▄▄  ▄▄▄▄▄▄", bars(timing.Timeline([]code.Word{{k}}, d), d))
 }
 
 func TestBarsFitThePanel(t *testing.T) {
-	d, err := timing.Speed{WPM: 20}.Durations()
-	require.NoError(t, err)
+	d := testutil.Durations(t, timing.Speed{WPM: 20})
 	cl, _ := code.Prosign("CL")
 	sos, _ := code.Prosign("SOS")
 
@@ -1023,7 +1014,7 @@ func TestProgressLineListsTheNewestCharacters(t *testing.T) {
 
 func TestMenuFitsACompleteCourse(t *testing.T) {
 	progress := seen(41, drill.Listen)
-	fill(&progress.Modes["listen"].Course, koch.Window)
+	testutil.Fill(&progress.Modes["listen"].Course, koch.Window)
 	h := newHarness(t, progress)
 
 	for line := range strings.SplitSeq(h.view(), "\n") {

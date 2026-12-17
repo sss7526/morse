@@ -9,6 +9,7 @@ import (
 
 	"github.com/sss7526/morse/internal/content"
 	"github.com/sss7526/morse/internal/koch"
+	"github.com/sss7526/morse/internal/testutil"
 )
 
 const (
@@ -119,7 +120,7 @@ func TestMaterialMeaning(t *testing.T) {
 func TestVocabularySessionDrawsItsItems(t *testing.T) {
 	for _, m := range []Material{QCodes, Abbreviations} {
 		c := Course{Kind: Listen, Material: m}
-		s := NewSession(c, seen(c, m.startLevel(koch.LCWO)), 20, seeded())
+		s := NewSession(c, seen(c, m.startLevel(koch.LCWO)), 20, testutil.Rand(1, 2))
 		for range 20 {
 			p, ok := s.NextItem()
 			require.True(t, ok, m)

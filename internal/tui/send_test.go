@@ -17,6 +17,7 @@ import (
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/koch"
+	"github.com/sss7526/morse/internal/testutil"
 	"github.com/sss7526/morse/internal/timing"
 )
 
@@ -122,7 +123,7 @@ func panelBox(t *testing.T, view string) []string {
 
 func TestPanelKeepsItsSize(t *testing.T) {
 	progress := prosigns(drill.Send, 10)
-	fill(&progress.Modes["send:prosigns"].Course, koch.Window-1)
+	testutil.Fill(&progress.Modes["send:prosigns"].Course, koch.Window-1)
 	h := newHarness(t, progress)
 	h.cfg.Settings.Materials.Send = drill.Prosigns
 	h.press("s")
@@ -453,8 +454,7 @@ func TestMenuPaddleNeedsSound(t *testing.T) {
 }
 
 func TestStripAlignsRowsOnOneScale(t *testing.T) {
-	d, err := timing.Speed{WPM: 20}.Durations()
-	require.NoError(t, err)
+	d := testutil.Durations(t, timing.Speed{WPM: 20})
 	k, _ := code.Character('K')
 	ideal := timing.Timeline([]code.Word{{k}}, d)
 	keyed := []timing.Span{{Down: true, Duration: 150 * ms}, {Duration: 90 * ms}, {Down: true, Duration: 60 * ms}}
@@ -477,16 +477,15 @@ func TestStripKeepsShortSpans(t *testing.T) {
 }
 
 func TestKeyedTiming(t *testing.T) {
-	t0 := time.Time{}
 	c := keyer.Char{Marks: []keyer.Mark{
-		{Element: keyer.Dah, Start: t0, Length: 180 * ms},
-		{Element: keyer.Dit, Start: t0.Add(240 * ms), Length: 60 * ms},
-		{Element: keyer.Dah, Start: t0.Add(390 * ms), Length: 180 * ms},
+		{Element: keyer.Dah, Start: testutil.T0, Length: 180 * ms},
+		{Element: keyer.Dit, Start: testutil.T0.Add(240 * ms), Length: 60 * ms},
+		{Element: keyer.Dah, Start: testutil.T0.Add(390 * ms), Length: 180 * ms},
 	}}
 	read := func(ch keyer.Char, r keyer.Rhythm) keyer.Keyed { return keyer.Read(ch.Marks, 60*ms, r) }
 	assert.Equal(t, []string{"20 WPM   dah/dit 3.0", "gaps 1.0 1.5 dits"}, keyedTiming(read(c, keyer.Textbook()), c))
 
-	dahs := keyer.Char{Marks: []keyer.Mark{{Element: keyer.Dah, Start: t0, Length: 240 * ms}}}
+	dahs := keyer.Char{Marks: []keyer.Mark{{Element: keyer.Dah, Start: testutil.T0, Length: 240 * ms}}}
 	assert.Equal(t, []string{"15 WPM"}, keyedTiming(read(dahs, keyer.Textbook()), dahs))
 	long := keyer.Textbook()
 	long.Dah = 4

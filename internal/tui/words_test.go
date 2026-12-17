@@ -13,6 +13,7 @@ import (
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/koch"
 	"github.com/sss7526/morse/internal/store"
+	"github.com/sss7526/morse/internal/testutil"
 	"github.com/sss7526/morse/internal/timing"
 )
 
@@ -131,7 +132,7 @@ func TestWordsSessionRunsToResults(t *testing.T) {
 
 func TestWordsUnlockShowsAndIntroducesTheLetter(t *testing.T) {
 	progress := seenWords()
-	fill(&progress.Modes["listen:words"].Course, koch.Window-1)
+	testutil.Fill(&progress.Modes["listen:words"].Course, koch.Window-1)
 	h := newHarness(t, progress)
 	d := h.start(listenWords)
 	h.typeText(d.sent.Text())

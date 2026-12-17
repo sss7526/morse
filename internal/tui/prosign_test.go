@@ -12,6 +12,7 @@ import (
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/koch"
 	"github.com/sss7526/morse/internal/store"
+	"github.com/sss7526/morse/internal/testutil"
 )
 
 var (
@@ -236,7 +237,7 @@ func TestWrongProsignShowsItsName(t *testing.T) {
 
 func TestFeedbackNamesAnUnlockedProsign(t *testing.T) {
 	progress := prosigns(drill.Listen, 2)
-	fill(&progress.Modes["listen:prosigns"].Course, koch.Window-1)
+	testutil.Fill(&progress.Modes["listen:prosigns"].Course, koch.Window-1)
 	h := newHarness(t, progress)
 	d := h.start(listenProsigns)
 

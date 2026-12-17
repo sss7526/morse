@@ -501,10 +501,13 @@ code before it went into this plan.
 
 - `internal/testutil/testutil.go`, new: D12's helpers.
 - The content, drill, keyer, TUI, audio and cmd/morse tests call them;
-  `seeded`, `fill`, `newRand`, `t0` and the `timeline` helpers go.
-- Check: the counts `TestRhythmLearnsEachRhythm` and
-  `TestLoneCharactersReadNoWorseThanTheStandardGap` log match M5 of
-  `dah-ratio.md`.
+  `seeded`, `fill`, `newRand`, `durations20`, `t0` (and
+  `TestKeyedTiming`'s zero time) and the `timeline` helpers go. PLAN.md's
+  layout lists the package.
+- Check: every line the tests log, the counts of
+  `TestRhythmLearnsEachRhythm`,
+  `TestLoneCharactersReadNoWorseThanTheStandardGap` and
+  `TestCallsSessionOwnShare` among them, reads as before.
 
 ## Part 14: Build files
 

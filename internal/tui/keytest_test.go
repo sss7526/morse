@@ -6,6 +6,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
+	"github.com/sss7526/morse/internal/testutil"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -18,7 +19,7 @@ func assertPrints(t *testing.T, line string, cmd tea.Cmd, msgAndArgs ...any) {
 }
 
 func TestKeytestPrintsEvents(t *testing.T) {
-	now := t0
+	now := testutil.T0
 	k := NewKeytest(func() time.Time { return now })
 	view := ansi.Strip(k.View().Content)
 	assert.Contains(t, view, "kitty keyboard protocol: no reply")

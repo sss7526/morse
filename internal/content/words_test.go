@@ -2,18 +2,16 @@ package content
 
 import (
 	"maps"
-	"math/rand/v2"
 	"regexp"
 	"slices"
 	"testing"
 
+	"github.com/sss7526/morse/internal/testutil"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 var letterOrder = usedOrder(Words)
-
-func seeded() *rand.Rand { return rand.New(rand.NewPCG(1, 2)) } // #nosec G404 -- tests need a repeatable sequence.
 
 func level(n int) []rune { return []rune(letterOrder[:n]) }
 
@@ -53,7 +51,7 @@ func TestWordsStart(t *testing.T) {
 }
 
 func TestWordsDrawSpellsOnlyWithChars(t *testing.T) {
-	rng := seeded()
+	rng := testutil.Rand(1, 2)
 	for range 1000 {
 		w := Words.Draw(level(8), 'A', rng)
 		assert.Regexp(t, `^[KMURESNA]+$`, w)
@@ -61,7 +59,7 @@ func TestWordsDrawSpellsOnlyWithChars(t *testing.T) {
 }
 
 func TestWordsDrawHoldsFavor(t *testing.T) {
-	rng := seeded()
+	rng := testutil.Rand(1, 2)
 	seen := map[string]int{}
 	for range 200 {
 		seen[Words.Draw(level(14), 'J', rng)]++
@@ -71,13 +69,13 @@ func TestWordsDrawHoldsFavor(t *testing.T) {
 }
 
 func TestWordsDrawFallsBackWithoutFavor(t *testing.T) {
-	w := Words.Draw(level(8), '.', seeded())
+	w := Words.Draw(level(8), '.', testutil.Rand(1, 2))
 
 	assert.Regexp(t, `^[KMURESNA]+$`, w)
 }
 
 func TestWordsDrawWithNoWord(t *testing.T) {
-	assert.Empty(t, Words.Draw([]rune("KM"), 'K', seeded()))
+	assert.Empty(t, Words.Draw([]rune("KM"), 'K', testutil.Rand(1, 2)))
 }
 
 func TestUsable(t *testing.T) {

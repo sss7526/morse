@@ -7,12 +7,12 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/sss7526/morse/internal/keyer"
+	"github.com/sss7526/morse/internal/testutil"
 	"github.com/sss7526/morse/internal/timing"
 )
 
 func TestTapPaddleSendsAtSetSpeed(t *testing.T) {
-	d, err := timing.Speed{WPM: 20}.Durations()
-	require.NoError(t, err)
+	d := testutil.Durations(t, timing.Speed{WPM: 20})
 	paddle, err := keyer.NewPaddle(keyer.Tap, d)
 	require.NoError(t, err)
 	s := newSynth(t, testTone)
@@ -31,8 +31,7 @@ func TestTapPaddleSendsAtSetSpeed(t *testing.T) {
 }
 
 func TestPaddleWithConcurrentRender(t *testing.T) {
-	d, err := timing.Speed{WPM: 40}.Durations()
-	require.NoError(t, err)
+	d := testutil.Durations(t, timing.Speed{WPM: 40})
 	paddle, err := keyer.NewPaddle(keyer.IambicB, d)
 	require.NoError(t, err)
 	s := newSynth(t, testTone)

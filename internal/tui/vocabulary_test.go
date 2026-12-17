@@ -1,7 +1,6 @@
 package tui
 
 import (
-	"math/rand/v2"
 	"strings"
 	"testing"
 
@@ -13,6 +12,7 @@ import (
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/koch"
 	"github.com/sss7526/morse/internal/store"
+	"github.com/sss7526/morse/internal/testutil"
 )
 
 // vocabularyProgress returns progress with the skill's characters at level
@@ -30,7 +30,7 @@ func startItem(t *testing.T, progress func() *store.File, c drill.Course, want s
 	t.Helper()
 	for seed := range uint64(20) {
 		h := newHarness(t, progress())
-		h.cfg.Rand = rand.New(rand.NewPCG(seed, 2)) // #nosec G404 -- tests need a repeatable sequence.
+		h.cfg.Rand = testutil.Rand(seed, 2)
 		d := h.start(c)
 		require.Equal(t, phasePrompt, d.phase)
 		if want == "" || d.sent.Text() == want {
@@ -152,7 +152,7 @@ func TestListenLongAnswerMovesTheMeaning(t *testing.T) {
 func TestSendLongAnswerMovesTheMeaning(t *testing.T) {
 	progress := func() *store.File {
 		f := vocabularyProgress(sendQCodes)
-		fill(&f.Modes["send:qcodes"].Course, koch.Window-1)
+		testutil.Fill(&f.Modes["send:qcodes"].Course, koch.Window-1)
 		return f
 	}
 	h, d := startItem(t, progress, sendQCodes, "QRM")
@@ -182,7 +182,7 @@ func TestSendItemWithoutMeaning(t *testing.T) {
 func TestVocabularyPanelKeepsItsSize(t *testing.T) {
 	progress := func() *store.File {
 		f := vocabularyProgress(sendQCodes)
-		fill(&f.Modes["send:qcodes"].Course, koch.Window-1)
+		testutil.Fill(&f.Modes["send:qcodes"].Course, koch.Window-1)
 		return f
 	}
 	h, d := startItem(t, progress, sendQCodes, "QRM")

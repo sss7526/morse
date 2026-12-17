@@ -9,13 +9,14 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/sss7526/morse/internal/code"
+	"github.com/sss7526/morse/internal/testutil"
 )
 
 // exact keys text with textbook timing at dit, as straight key marks with no
 // elements.
 func exact(text string, dit time.Duration) []Mark {
 	var marks []Mark
-	at := t0
+	at := testutil.T0
 	for i, r := range text {
 		sym, _ := code.Character(r)
 		if i > 0 {
@@ -141,25 +142,25 @@ func TestDoneWaitsTheLastElementsCharEnd(t *testing.T) {
 
 func TestItemReader(t *testing.T) {
 	var r ItemReader
-	r.Up(t0)
+	r.Up(testutil.T0)
 	assert.Empty(t, r.Marks(), "an Up with no Down adds nothing")
 
-	r.Down(t0)
-	r.Up(t0.Add(60 * ms))
-	r.Down(t0.Add(120 * ms))
-	assert.Equal(t, []Mark{{Start: t0, Length: 60 * ms}}, r.Marks(), "a held mark is left out")
+	r.Down(testutil.T0)
+	r.Up(testutil.T0.Add(60 * ms))
+	r.Down(testutil.T0.Add(120 * ms))
+	assert.Equal(t, []Mark{{Start: testutil.T0, Length: 60 * ms}}, r.Marks(), "a held mark is left out")
 
-	r.Up(t0.Add(300 * ms))
-	r.Add(Mark{Element: Dit, Start: t0.Add(400 * ms), Length: 60 * ms})
+	r.Up(testutil.T0.Add(300 * ms))
+	r.Add(Mark{Element: Dit, Start: testutil.T0.Add(400 * ms), Length: 60 * ms})
 	assert.Equal(t, []Mark{
-		{Start: t0, Length: 60 * ms},
-		{Start: t0.Add(120 * ms), Length: 180 * ms},
-		{Element: Dit, Start: t0.Add(400 * ms), Length: 60 * ms},
+		{Start: testutil.T0, Length: 60 * ms},
+		{Start: testutil.T0.Add(120 * ms), Length: 180 * ms},
+		{Element: Dit, Start: testutil.T0.Add(400 * ms), Length: 60 * ms},
 	}, r.Marks())
 
-	r.Down(t0.Add(500 * ms))
+	r.Down(testutil.T0.Add(500 * ms))
 	r.Reset()
 	assert.Empty(t, r.Marks())
-	r.Up(t0.Add(560 * ms))
+	r.Up(testutil.T0.Add(560 * ms))
 	assert.Empty(t, r.Marks(), "Reset forgets the mark held")
 }

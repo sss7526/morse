@@ -8,6 +8,7 @@ import (
 
 	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/koch"
+	"github.com/sss7526/morse/internal/testutil"
 )
 
 func TestCourseKey(t *testing.T) {
@@ -54,7 +55,7 @@ func TestKnowSkipsIntroductionsTheOtherCourseGave(t *testing.T) {
 	chars := seen(listenCharacters, 3)
 	groups := NewRecord(koch.LCWO)
 	groups.Course.Level = 4
-	s := NewSession(Course{Kind: Listen, Material: Groups}, groups, 50, seeded())
+	s := NewSession(Course{Kind: Listen, Material: Groups}, groups, 50, testutil.Rand(1, 2))
 
 	s.Know(chars)
 
@@ -64,7 +65,7 @@ func TestKnowSkipsIntroductionsTheOtherCourseGave(t *testing.T) {
 }
 
 func TestKnowWithoutAnotherCourseIntroducesEverything(t *testing.T) {
-	s := NewSession(Course{Kind: Listen, Material: Groups}, NewRecord(koch.LCWO), 50, seeded())
+	s := NewSession(Course{Kind: Listen, Material: Groups}, NewRecord(koch.LCWO), 50, testutil.Rand(1, 2))
 
 	s.Know(nil)
 
@@ -83,8 +84,8 @@ func TestKnowSkipsTheIntroductionOfAnUnlockedCharacter(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			record := seen(listenCharacters, 2)
-			fill(&record.Course, koch.Window-1)
-			s := NewSession(Course{Kind: Listen, Material: Groups}, record, 50, seeded())
+			testutil.Fill(&record.Course, koch.Window-1)
+			s := NewSession(Course{Kind: Listen, Material: Groups}, record, 50, testutil.Rand(1, 2))
 			s.Know(seen(listenCharacters, tc.known))
 			sent := nextGroup(t, s).Symbols.Text()
 

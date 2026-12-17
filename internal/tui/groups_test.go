@@ -11,6 +11,7 @@ import (
 	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/koch"
+	"github.com/sss7526/morse/internal/testutil"
 	"github.com/sss7526/morse/internal/timing"
 )
 
@@ -141,7 +142,7 @@ func TestGroupsEmptyAnswerScoresFiveMisses(t *testing.T) {
 
 func TestGroupsUnlockShowsAndIntroducesTheCharacter(t *testing.T) {
 	progress := seenCourses(2, listenGroups)
-	fill(&progress.Modes["listen:groups"].Course, koch.Window-2)
+	testutil.Fill(&progress.Modes["listen:groups"].Course, koch.Window-2)
 	h := newHarness(t, progress)
 	d := h.start(listenGroups)
 	h.typeText(d.sent.Text())

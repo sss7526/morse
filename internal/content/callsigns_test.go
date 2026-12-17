@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/sss7526/morse/internal/testutil"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -30,7 +31,7 @@ func TestCallsignsMatchTheirFormat(t *testing.T) {
 	for _, p := range prefixes {
 		known[p] = true
 	}
-	rng := seeded()
+	rng := testutil.Rand(1, 2)
 	var bad []string
 	for n := 21; n <= len(callsignOrder); n++ {
 		chars := callsignLevel(n)
@@ -55,7 +56,7 @@ func TestCallsignsMatchTheirFormat(t *testing.T) {
 // 0 and X come last in the order, at levels 36 and 37, so at the other
 // levels the favor is one chars do not hold.
 func TestCallsignsUseOnlyChars(t *testing.T) {
-	rng := seeded()
+	rng := testutil.Rand(1, 2)
 	for _, n := range []int{21, 22, 26, 37} {
 		chars := callsignLevel(n)
 		for i := range 1000 {
@@ -69,7 +70,7 @@ func TestCallsignsUseOnlyChars(t *testing.T) {
 }
 
 func TestCallsignsHoldFavor(t *testing.T) {
-	rng := seeded()
+	rng := testutil.Rand(1, 2)
 	for range 500 {
 		call := Callsigns.Draw(callsignLevel(26), '9', rng)
 		assert.Equal(t, "9", callsignFormat.FindStringSubmatch(call)[2], "a digit: %s", call)
@@ -87,7 +88,7 @@ func TestCallsignsHoldFavor(t *testing.T) {
 }
 
 func TestCallsignsPortableOnlyNowAndThen(t *testing.T) {
-	rng := seeded()
+	rng := testutil.Rand(1, 2)
 	portable := 0
 	for range 10000 {
 		if strings.Contains(Callsigns.Draw(callsignLevel(22), 'K', rng), "/") {
@@ -98,7 +99,7 @@ func TestCallsignsPortableOnlyNowAndThen(t *testing.T) {
 }
 
 func TestCallsignsPortableNeedsItsLetter(t *testing.T) {
-	rng := seeded()
+	rng := testutil.Rand(1, 2)
 	chars := slices.DeleteFunc(callsignLevel(22), func(r rune) bool { return r == 'M' })
 	for range 500 {
 		assert.Regexp(t, `/P$`, Callsigns.Draw(chars, '/', rng))
@@ -113,15 +114,15 @@ func TestCallsignsStart(t *testing.T) {
 }
 
 func TestCallsignsWithNoDigit(t *testing.T) {
-	assert.Empty(t, Callsigns.Draw([]rune(letterOrder), 'K', seeded()))
+	assert.Empty(t, Callsigns.Draw([]rune(letterOrder), 'K', testutil.Rand(1, 2)))
 }
 
 func TestCallsignsWithNoPrefix(t *testing.T) {
-	assert.Empty(t, Callsigns.Draw([]rune("QX5"), 'Q', seeded()))
+	assert.Empty(t, Callsigns.Draw([]rune("QX5"), 'Q', testutil.Rand(1, 2)))
 }
 
 func TestCallsignsVary(t *testing.T) {
-	rng := seeded()
+	rng := testutil.Rand(1, 2)
 	prefixesSeen := map[string]bool{}
 	digits := map[string]bool{}
 	lengths := map[int]bool{}

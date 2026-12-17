@@ -14,6 +14,7 @@ import (
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/koch"
+	"github.com/sss7526/morse/internal/testutil"
 )
 
 func startSendWords(t *testing.T) (*harness, *drillScreen) {
@@ -130,7 +131,7 @@ func TestSendWordsMissWaitsForEnter(t *testing.T) {
 
 func TestItemPanelKeepsItsSize(t *testing.T) {
 	progress := seenCourses(8, sendCharacters, sendWords)
-	fill(&progress.Modes["send:words"].Course, koch.Window-1)
+	testutil.Fill(&progress.Modes["send:words"].Course, koch.Window-1)
 	h := newHarness(t, progress)
 	d := h.start(sendWords)
 	h.keyItem("EEEE", 60*ms, 3)
@@ -374,7 +375,7 @@ func TestSendWordsEachItemStartsEmpty(t *testing.T) {
 
 func TestItemTimingLeavesOutWhatTheItemLacks(t *testing.T) {
 	mark := func(start, length int) keyer.Mark {
-		return keyer.Mark{Start: t0.Add(time.Duration(start) * ms), Length: time.Duration(length) * ms}
+		return keyer.Mark{Start: testutil.T0.Add(time.Duration(start) * ms), Length: time.Duration(length) * ms}
 	}
 	read := func(marks ...keyer.Mark) []string {
 		return itemTiming(keyer.Read(marks, 60*ms, keyer.Textbook()))

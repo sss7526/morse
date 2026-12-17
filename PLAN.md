@@ -352,6 +352,7 @@ internal/configfile/   finding, reading and writing the JSON files
 internal/store/        settings and progress files
 internal/update/       update check against GitHub's latest release
 internal/tui/          terminal frontend
+internal/testutil/     test setup several packages' tests share
 internal/cmd/linkcheck binary inspection for make dist and release builds
 ```
 

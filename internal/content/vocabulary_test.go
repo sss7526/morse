@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/sss7526/morse/internal/koch"
+	"github.com/sss7526/morse/internal/testutil"
 )
 
 // usedOrder returns the characters of LCWO that src uses, in its order.
@@ -86,7 +87,7 @@ func TestVocabularyUses(t *testing.T) {
 
 func TestVocabularyDraw(t *testing.T) {
 	chars := []rune(Abbreviations.Order(koch.LCWO)[:10])
-	rng := seeded()
+	rng := testutil.Rand(1, 2)
 	var drawn []string
 	for range 200 {
 		w := Abbreviations.Draw(chars, 'T', rng)

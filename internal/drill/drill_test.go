@@ -1,8 +1,6 @@
 package drill
 
 import (
-	"math/rand/v2"
-	"slices"
 	"testing"
 	"time"
 
@@ -12,11 +10,8 @@ import (
 	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/koch"
+	"github.com/sss7526/morse/internal/testutil"
 )
-
-var t0 = time.Date(2026, 12, 14, 12, 0, 0, 0, time.UTC)
-
-func seeded() *rand.Rand { return rand.New(rand.NewPCG(1, 2)) } // #nosec G404 -- tests need a repeatable sequence.
 
 var (
 	listenCharacters = Course{Kind: Listen, Material: Characters}
@@ -34,11 +29,6 @@ func seen(c Course, level int) *Record {
 	return r
 }
 
-// fill sets p's window to n right answers.
-func fill(p *koch.Progress, n int) {
-	p.Recent = slices.Repeat([]bool{true}, n)
-}
-
 func next(t *testing.T, s *Session) Prompt {
 	t.Helper()
 	p, ok := s.Next()
@@ -47,7 +37,7 @@ func next(t *testing.T, s *Session) Prompt {
 }
 
 func TestIntroducesUnseenCharacters(t *testing.T) {
-	s := NewSession(Course{Kind: Listen}, NewRecord(koch.LCWO), 5, seeded())
+	s := NewSession(Course{Kind: Listen}, NewRecord(koch.LCWO), 5, testutil.Rand(1, 2))
 
 	k := next(t, s)
 	m := next(t, s)
@@ -60,21 +50,21 @@ func TestIntroducesUnseenCharacters(t *testing.T) {
 }
 
 func TestIntroTakesNoAnswer(t *testing.T) {
-	s := NewSession(Course{Kind: Listen}, NewRecord(koch.LCWO), 5, seeded())
+	s := NewSession(Course{Kind: Listen}, NewRecord(koch.LCWO), 5, testutil.Rand(1, 2))
 	next(t, s)
 
-	_, ok := s.Answer("K", t0)
+	_, ok := s.Answer("K", testutil.T0)
 
 	assert.False(t, ok)
 	assert.Empty(t, s.results)
 }
 
 func TestAnswerScoresAndTimes(t *testing.T) {
-	s := NewSession(Course{Kind: Listen}, seen(listenCharacters, 2), 5, seeded())
+	s := NewSession(Course{Kind: Listen}, seen(listenCharacters, 2), 5, testutil.Rand(1, 2))
 	p := next(t, s)
-	s.Expect(t0)
+	s.Expect(testutil.T0)
 
-	res, ok := s.Answer(p.Symbol.Text, t0.Add(400*time.Millisecond))
+	res, ok := s.Answer(p.Symbol.Text, testutil.T0.Add(400*time.Millisecond))
 
 	require.True(t, ok)
 	assert.True(t, res.Correct)
@@ -84,11 +74,11 @@ func TestAnswerScoresAndTimes(t *testing.T) {
 }
 
 func TestEarlyAnswerHasNegativeResponse(t *testing.T) {
-	s := NewSession(Course{Kind: Listen}, seen(listenCharacters, 2), 5, seeded())
+	s := NewSession(Course{Kind: Listen}, seen(listenCharacters, 2), 5, testutil.Rand(1, 2))
 	p := next(t, s)
-	s.Expect(t0.Add(time.Second))
+	s.Expect(testutil.T0.Add(time.Second))
 
-	res, ok := s.Answer(p.Symbol.Text, t0.Add(700*time.Millisecond))
+	res, ok := s.Answer(p.Symbol.Text, testutil.T0.Add(700*time.Millisecond))
 
 	require.True(t, ok)
 	assert.True(t, res.Correct)
@@ -96,14 +86,14 @@ func TestEarlyAnswerHasNegativeResponse(t *testing.T) {
 }
 
 func TestWrongAnswer(t *testing.T) {
-	s := NewSession(Course{Kind: Listen}, seen(listenCharacters, 2), 5, seeded())
+	s := NewSession(Course{Kind: Listen}, seen(listenCharacters, 2), 5, testutil.Rand(1, 2))
 	p := next(t, s)
 	wrong := "K"
 	if p.Symbol.Text == "K" {
 		wrong = "M"
 	}
 
-	res, ok := s.Answer(wrong, t0)
+	res, ok := s.Answer(wrong, testutil.T0)
 
 	require.True(t, ok)
 	assert.False(t, res.Correct)
@@ -112,10 +102,10 @@ func TestWrongAnswer(t *testing.T) {
 }
 
 func TestAnswerFoldsCaseAndAcceptsLockedCharacters(t *testing.T) {
-	s := NewSession(Course{Kind: Listen}, seen(listenCharacters, 2), 5, seeded())
+	s := NewSession(Course{Kind: Listen}, seen(listenCharacters, 2), 5, testutil.Rand(1, 2))
 	p := next(t, s)
 
-	res, ok := s.Answer("q", t0)
+	res, ok := s.Answer("q", testutil.T0)
 
 	require.True(t, ok)
 	assert.Equal(t, "Q", res.Answer.Text)
@@ -123,41 +113,41 @@ func TestAnswerFoldsCaseAndAcceptsLockedCharacters(t *testing.T) {
 }
 
 func TestAnswerIgnoresNonAnswers(t *testing.T) {
-	s := NewSession(Course{Kind: Listen}, seen(listenCharacters, 2), 5, seeded())
-	_, ok := s.Answer("K", t0)
+	s := NewSession(Course{Kind: Listen}, seen(listenCharacters, 2), 5, testutil.Rand(1, 2))
+	_, ok := s.Answer("K", testutil.T0)
 	assert.False(t, ok, "before any prompt")
 
 	p := next(t, s)
 	for _, text := range []string{"", "KM", "#", " "} {
-		_, ok := s.Answer(text, t0)
+		_, ok := s.Answer(text, testutil.T0)
 		assert.False(t, ok, "text %q", text)
 	}
 
-	_, ok = s.Answer(p.Symbol.Text, t0)
+	_, ok = s.Answer(p.Symbol.Text, testutil.T0)
 	require.True(t, ok)
-	_, ok = s.Answer(p.Symbol.Text, t0)
+	_, ok = s.Answer(p.Symbol.Text, testutil.T0)
 	assert.False(t, ok, "second answer to one prompt")
 	assert.Len(t, s.results, 1)
 }
 
 func TestAnswerPattern(t *testing.T) {
-	s := NewSession(Course{Kind: Send}, seen(listenCharacters, 2), 5, seeded())
-	_, ok := s.AnswerPattern("-.-", t0)
+	s := NewSession(Course{Kind: Send}, seen(listenCharacters, 2), 5, testutil.Rand(1, 2))
+	_, ok := s.AnswerPattern("-.-", testutil.T0)
 	assert.False(t, ok, "before any prompt")
 
 	p := next(t, s)
-	s.Expect(t0)
-	res, ok := s.AnswerPattern(p.Symbol.Pattern, t0.Add(300*time.Millisecond))
+	s.Expect(testutil.T0)
+	res, ok := s.AnswerPattern(p.Symbol.Pattern, testutil.T0.Add(300*time.Millisecond))
 	require.True(t, ok)
 	assert.True(t, res.Correct)
 	assert.Equal(t, p.Symbol, res.Answer)
 	assert.Equal(t, 300*time.Millisecond, res.Response)
 
-	_, ok = s.AnswerPattern(p.Symbol.Pattern, t0)
+	_, ok = s.AnswerPattern(p.Symbol.Pattern, testutil.T0)
 	assert.False(t, ok, "second answer to one prompt")
 
 	p = next(t, s)
-	res, ok = s.AnswerPattern(".-.-.-.-", t0)
+	res, ok = s.AnswerPattern(".-.-.-.-", testutil.T0)
 	require.True(t, ok)
 	assert.False(t, res.Correct)
 	assert.Empty(t, res.Answer.Text)
@@ -165,18 +155,18 @@ func TestAnswerPattern(t *testing.T) {
 	assert.Equal(t, []bool{true, false}, s.record.Stats[p.Symbol.Text].Results)
 
 	next(t, s)
-	res, ok = s.AnswerPattern("-...-", t0)
+	res, ok = s.AnswerPattern("-...-", testutil.T0)
 	require.True(t, ok)
 	assert.Equal(t, "=", res.Answer.Text, "a pattern shared with BT decodes to the character")
 }
 
 func TestUnlockQueuesIntroduction(t *testing.T) {
 	r := seen(listenCharacters, 2)
-	fill(&r.Course, koch.Window-1)
-	s := NewSession(Course{Kind: Listen}, r, 5, seeded())
+	testutil.Fill(&r.Course, koch.Window-1)
+	s := NewSession(Course{Kind: Listen}, r, 5, testutil.Rand(1, 2))
 	p := next(t, s)
 
-	res, ok := s.Answer(p.Symbol.Text, t0)
+	res, ok := s.Answer(p.Symbol.Text, testutil.T0)
 
 	require.True(t, ok)
 	assert.Equal(t, 'U', res.Unlocked)
@@ -185,10 +175,10 @@ func TestUnlockQueuesIntroduction(t *testing.T) {
 }
 
 func TestSessionEndsAfterLength(t *testing.T) {
-	s := NewSession(Course{Kind: Read}, seen(listenCharacters, 4), 3, seeded())
+	s := NewSession(Course{Kind: Read}, seen(listenCharacters, 4), 3, testutil.Rand(1, 2))
 	for range 3 {
 		p := next(t, s)
-		_, ok := s.Answer(p.Symbol.Text, t0)
+		_, ok := s.Answer(p.Symbol.Text, testutil.T0)
 		require.True(t, ok)
 	}
 
@@ -199,18 +189,18 @@ func TestSessionEndsAfterLength(t *testing.T) {
 }
 
 func TestSessionMaterial(t *testing.T) {
-	assert.Equal(t, Characters, NewSession(Course{Kind: Listen}, seen(listenCharacters, 2), 5, seeded()).material)
-	assert.Equal(t, Groups, NewSession(Course{Kind: Listen, Material: Groups}, seen(listenCharacters, 2), 5, seeded()).material)
+	assert.Equal(t, Characters, NewSession(Course{Kind: Listen}, seen(listenCharacters, 2), 5, testutil.Rand(1, 2)).material)
+	assert.Equal(t, Groups, NewSession(Course{Kind: Listen, Material: Groups}, seen(listenCharacters, 2), 5, testutil.Rand(1, 2)).material)
 }
 
 func TestScoreCountsAnswers(t *testing.T) {
 	t.Run("characters", func(t *testing.T) {
-		s := NewSession(Course{Kind: Listen}, seen(listenCharacters, 2), 5, seeded())
+		s := NewSession(Course{Kind: Listen}, seen(listenCharacters, 2), 5, testutil.Rand(1, 2))
 		p := next(t, s)
-		_, ok := s.Answer(p.Symbol.Text, t0)
+		_, ok := s.Answer(p.Symbol.Text, testutil.T0)
 		require.True(t, ok)
 		next(t, s)
-		_, ok = s.Answer("Q", t0)
+		_, ok = s.Answer("Q", testutil.T0)
 		require.True(t, ok)
 
 		right, answered := s.Score()
@@ -219,7 +209,7 @@ func TestScoreCountsAnswers(t *testing.T) {
 		assert.Equal(t, 2, answered)
 	})
 	t.Run("groups", func(t *testing.T) {
-		s := NewSession(Course{Kind: Listen, Material: Groups}, seen(listenCharacters, 2), 50, seeded())
+		s := NewSession(Course{Kind: Listen, Material: Groups}, seen(listenCharacters, 2), 50, testutil.Rand(1, 2))
 		_, ok := s.AnswerItem(nextGroup(t, s).Symbols.Text())
 		require.True(t, ok)
 
@@ -232,10 +222,10 @@ func TestScoreCountsAnswers(t *testing.T) {
 
 func TestSummaryUnlockedComesFromTheSession(t *testing.T) {
 	r := seen(listenCharacters, 2)
-	fill(&r.Course, koch.Window-1)
-	s := NewSession(Course{Kind: Listen}, r, 5, seeded())
+	testutil.Fill(&r.Course, koch.Window-1)
+	s := NewSession(Course{Kind: Listen}, r, 5, testutil.Rand(1, 2))
 	p := next(t, s)
-	_, ok := s.Answer(p.Symbol.Text, t0)
+	_, ok := s.Answer(p.Symbol.Text, testutil.T0)
 	require.True(t, ok)
 
 	assert.Equal(t, []rune{'U'}, s.Summary().Unlocked)
@@ -295,7 +285,7 @@ func TestWeightsBlockThirdRepeat(t *testing.T) {
 func TestPickFavorsWeakCharacters(t *testing.T) {
 	r := seen(listenCharacters, 3)
 	r.Stats["M"] = &CharStats{Results: []bool{false, false, false, false}}
-	s := NewSession(Course{Kind: Listen}, r, 1, seeded())
+	s := NewSession(Course{Kind: Listen}, r, 1, testutil.Rand(1, 2))
 
 	counts := map[rune]int{}
 	for range 3000 {
@@ -309,19 +299,19 @@ func TestPickFavorsWeakCharacters(t *testing.T) {
 }
 
 func TestSummary(t *testing.T) {
-	s := NewSession(Course{Kind: Listen}, seen(listenCharacters, 3), 4, seeded())
+	s := NewSession(Course{Kind: Listen}, seen(listenCharacters, 3), 4, testutil.Rand(1, 2))
 	answers := []struct {
 		correct  bool
 		response time.Duration
 	}{{true, 300 * time.Millisecond}, {true, -100 * time.Millisecond}, {false, 0}, {true, 600 * time.Millisecond}}
 	for _, a := range answers {
 		p := next(t, s)
-		s.Expect(t0)
+		s.Expect(testutil.T0)
 		text := p.Symbol.Text
 		if !a.correct {
 			text = "Q"
 		}
-		_, ok := s.Answer(text, t0.Add(a.response))
+		_, ok := s.Answer(text, testutil.T0.Add(a.response))
 		require.True(t, ok)
 	}
 
@@ -398,7 +388,7 @@ func ask(s *Session, sym code.Symbol) {
 }
 
 func prosignSession(level int) *Session {
-	return NewSession(listenProsigns, seen(listenProsigns, level), 5, seeded())
+	return NewSession(listenProsigns, seen(listenProsigns, level), 5, testutil.Rand(1, 2))
 }
 
 func TestAnswerProsign(t *testing.T) {
@@ -406,7 +396,7 @@ func TestAnswerProsign(t *testing.T) {
 	for text, correct := range map[string]bool{"+": true, string(code.AR): true, "K": false} {
 		s := prosignSession(2)
 		ask(s, ar)
-		res, ok := s.Answer(text, t0)
+		res, ok := s.Answer(text, testutil.T0)
 		require.True(t, ok, text)
 		assert.Equal(t, correct, res.Correct, text)
 		assert.Equal(t, ar, res.Prompt, text)
@@ -422,7 +412,7 @@ func TestAnswerName(t *testing.T) {
 	} {
 		s := prosignSession(2)
 		ask(s, ar)
-		res, ok := s.AnswerName(letters, t0)
+		res, ok := s.AnswerName(letters, testutil.T0)
 		require.True(t, ok, letters)
 		assert.Equal(t, want, res.Answer, letters)
 		assert.Equal(t, want == ar, res.Correct, letters)
@@ -430,12 +420,12 @@ func TestAnswerName(t *testing.T) {
 	for _, letters := range []string{"", "A~", "<AR>"} {
 		s := prosignSession(2)
 		ask(s, ar)
-		_, ok := s.AnswerName(letters, t0)
+		_, ok := s.AnswerName(letters, testutil.T0)
 		assert.False(t, ok, letters)
 		assert.True(t, s.waiting, "a refused answer leaves the prompt waiting: %q", letters)
 	}
 	s := prosignSession(2)
-	_, ok := s.AnswerName("AR", t0)
+	_, ok := s.AnswerName("AR", testutil.T0)
 	assert.False(t, ok, "before any prompt")
 }
 
@@ -443,7 +433,7 @@ func TestAnswerNameCountsAMiss(t *testing.T) {
 	s := prosignSession(2)
 	ask(s, code.Symbol{Text: string(code.AR), Pattern: ".-.-."})
 
-	_, ok := s.AnswerName("AX", t0)
+	_, ok := s.AnswerName("AX", testutil.T0)
 
 	require.True(t, ok)
 	assert.Equal(t, []bool{true, false}, s.record.Stats[string(code.AR)].Results)
@@ -454,11 +444,11 @@ func TestAnswerBT(t *testing.T) {
 	s := prosignSession(4)
 	bt := code.Symbol{Text: string(code.BT), Pattern: "-...-"}
 	ask(s, bt)
-	res, ok := s.AnswerName("BT", t0)
+	res, ok := s.AnswerName("BT", testutil.T0)
 	require.True(t, ok)
 	assert.True(t, res.Correct)
 	ask(s, bt)
-	res, ok = s.Answer("=", t0)
+	res, ok = s.Answer("=", testutil.T0)
 	require.True(t, ok)
 	assert.True(t, res.Correct, "= sends BT's pattern")
 }
@@ -467,37 +457,37 @@ func TestAnswerPatternProsign(t *testing.T) {
 	sk := code.Symbol{Text: string(code.SK), Pattern: "...-.-"}
 	ar := code.Symbol{Text: string(code.AR), Pattern: ".-.-."}
 
-	s := NewSession(Course{Kind: Send, Material: Prosigns}, seen(listenProsigns, 2), 5, seeded())
+	s := NewSession(Course{Kind: Send, Material: Prosigns}, seen(listenProsigns, 2), 5, testutil.Rand(1, 2))
 	ask(s, sk)
-	res, ok := s.AnswerPattern("...-.-", t0)
+	res, ok := s.AnswerPattern("...-.-", testutil.T0)
 	require.True(t, ok)
 	assert.True(t, res.Correct)
 	assert.Equal(t, sk, res.Answer)
 
 	ask(s, sk)
-	res, ok = s.AnswerPattern(".-.-.", t0)
+	res, ok = s.AnswerPattern(".-.-.", testutil.T0)
 	require.True(t, ok)
 	assert.False(t, res.Correct)
 	assert.Equal(t, ar, res.Answer, "the course holds AR, so its pattern reads as AR")
 
 	ask(s, sk)
-	res, ok = s.AnswerPattern("-...-", t0)
+	res, ok = s.AnswerPattern("-...-", testutil.T0)
 	require.True(t, ok)
 	assert.Equal(t, string(code.BT), res.Answer.Text, "BT is locked at level 2, and its pattern still reads as BT")
 
 	ask(s, sk)
-	res, ok = s.AnswerPattern("...", t0)
+	res, ok = s.AnswerPattern("...", testutil.T0)
 	require.True(t, ok)
 	assert.False(t, res.Correct)
 	assert.Equal(t, "S", res.Answer.Text, "S's pattern alone reads as S")
 
-	s = NewSession(Course{Kind: Send}, seen(listenCharacters, 41), 5, seeded())
+	s = NewSession(Course{Kind: Send}, seen(listenCharacters, 41), 5, testutil.Rand(1, 2))
 	ask(s, symbol('K'))
-	res, ok = s.AnswerPattern(".-.-.", t0)
+	res, ok = s.AnswerPattern(".-.-.", testutil.T0)
 	require.True(t, ok)
 	assert.Equal(t, "+", res.Answer.Text, "the character course holds no prosign, so the pattern reads as the character")
 	ask(s, symbol('K'))
-	res, ok = s.AnswerPattern("...-.-", t0)
+	res, ok = s.AnswerPattern("...-.-", testutil.T0)
 	require.True(t, ok)
 	assert.Empty(t, res.Answer.Text, "a prosign with no twin reads as no character")
 	assert.Equal(t, "...-.-", res.Answer.Pattern)
@@ -505,11 +495,11 @@ func TestAnswerPatternProsign(t *testing.T) {
 
 func TestSessionUnlocksAProsign(t *testing.T) {
 	r := seen(listenProsigns, 2)
-	fill(&r.Course, koch.Window-1)
-	s := NewSession(listenProsigns, r, 5, seeded())
+	testutil.Fill(&r.Course, koch.Window-1)
+	s := NewSession(listenProsigns, r, 5, testutil.Rand(1, 2))
 	p := next(t, s)
 
-	res, ok := s.Answer(p.Symbol.Text, t0)
+	res, ok := s.Answer(p.Symbol.Text, testutil.T0)
 
 	require.True(t, ok)
 	assert.Equal(t, code.KN, res.Unlocked)
