@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/sss7526/morse/internal/testutil"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -152,8 +153,7 @@ func TestNewerFailuresGiveNoNotice(t *testing.T) {
 		urls[name] = srv.URL
 	}
 
-	defer func(old time.Duration) { timeout = old }(timeout)
-	timeout = 50 * time.Millisecond
+	testutil.Swap(t, &timeout, 50*time.Millisecond)
 	for name, url := range urls {
 		c := checker(t, url, "v0.2.0")
 		assert.Empty(t, c.Newer(), name)

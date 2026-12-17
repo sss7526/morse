@@ -182,7 +182,7 @@ func (m Material) Meaning(item string) string {
 }
 
 // order returns the characters of base that m's items use, in base's order;
-// Q-codes and Abbreviations order theirs as content.Vocabulary.order says.
+// Q-codes and Abbreviations order theirs as content.Vocabulary.Order says.
 // Prosigns returns koch.Prosigns whatever base is. Characters, Groups and
 // MyCalls return base: the learner's list sets MyCalls' characters when a
 // session starts (NewCallsSession).
@@ -201,7 +201,7 @@ func (m Material) order(base string) string {
 }
 
 // startLevel returns the level m's course starts at over base, at least
-// koch.startLevel. A MyCalls course starts with every character unlocked.
+// koch.StartLevel. A MyCalls course starts with every character unlocked.
 func (m Material) startLevel(base string) int {
 	if m == MyCalls {
 		return utf8.RuneCountInString(base)
@@ -232,7 +232,7 @@ func (m Material) source() itemSource {
 }
 
 // NewCourseRecord starts a record for course c over the base order: its
-// material's order (see Order), at the level its material starts at.
+// material's order (see order), at the level its material starts at.
 func NewCourseRecord(c Course, base string) *Record {
 	r := NewRecord(c.Material.order(base))
 	r.Course.Level = c.Material.startLevel(base)

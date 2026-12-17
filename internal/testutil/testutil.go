@@ -1,6 +1,6 @@
 // Package testutil holds test setup that several packages' tests share.
-// Only tests import it. The koch and timing tests keep their own copies,
-// since testutil imports both packages.
+// Only tests import it. It imports code, koch, running and timing, so a test
+// inside one of those packages cannot import it; a package_test file can.
 package testutil
 
 import (
@@ -28,6 +28,14 @@ func Rand(seed, stream uint64) *rand.Rand {
 // Fill sets p's window to n right answers.
 func Fill(p *koch.Progress, n int) {
 	p.Recent = slices.Repeat([]bool{true}, n)
+}
+
+// Swap sets *v to value for the rest of the test.
+func Swap[T any](t *testing.T, v *T, value T) {
+	t.Helper()
+	previous := *v
+	t.Cleanup(func() { *v = previous })
+	*v = value
 }
 
 // Durations returns the lengths for s, failing t when s is invalid.

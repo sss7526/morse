@@ -279,7 +279,7 @@ func TestSendWordsWithATapPaddleAndNoReleases(t *testing.T) {
 	h := newHarness(t, seenCourses(8, sendCharacters, sendWords))
 	h.useKeyer(keyer.Tap)
 	d := h.start(sendWords)
-	require.False(t, h.cfg.Releases)
+	require.False(t, h.cfg.releases)
 	for i, sym := range d.sent {
 		if i > 0 {
 			h.now = h.now.Add(2 * d.durations.Dit)
@@ -393,7 +393,7 @@ func TestSendWordsTapPaddleHeldPastTheCheck(t *testing.T) {
 	h.cfg.Settings.Keyer = keyer.Tap
 	d := h.start(sendWords)
 	require.Equal(t, keyer.Tap, d.keys.kind)
-	require.True(t, h.cfg.Releases)
+	require.True(t, h.cfg.releases)
 	var last string
 	for i, sym := range d.sent {
 		if i > 0 {

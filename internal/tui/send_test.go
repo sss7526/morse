@@ -334,7 +334,7 @@ func (h *harness) runPaddle(p keyer.Paddle) string {
 
 func TestSendTapPaddle(t *testing.T) {
 	h := newHarness(t, seen(2, drill.Send))
-	h.cfg.Releases = false
+	h.cfg.releases = false
 	d := h.start(sendCharacters)
 	require.Equal(t, keyer.Tap, d.keys.kind, "no releases: the drill falls back to the tap paddle")
 	require.NotNil(t, h.sound.keyer)
@@ -418,7 +418,7 @@ func TestSendIntroShowsAndPlaysTheCode(t *testing.T) {
 
 func TestMenuShowsKeyer(t *testing.T) {
 	h := newHarness(t, nil)
-	h.cfg.Releases = false
+	h.cfg.releases = false
 	view := h.view()
 	lines := strings.Split(view, "\n")
 	send := slices.IndexFunc(lines, func(l string) bool { return strings.Contains(l, "S  Send") })
@@ -429,7 +429,7 @@ func TestMenuShowsKeyer(t *testing.T) {
 	assert.Contains(t, view, "Straight key and iambic need key release events,")
 
 	h.send(tea.KeyboardEnhancementsMsg{Flags: 3})
-	assert.True(t, h.cfg.Releases)
+	assert.True(t, h.cfg.releases)
 	view = h.view()
 	assert.Contains(t, view, "straight key on Space")
 	assert.NotContains(t, view, "need key release events")
@@ -437,11 +437,11 @@ func TestMenuShowsKeyer(t *testing.T) {
 
 func TestReleaseEventMarksReleasesSupported(t *testing.T) {
 	h := newHarness(t, nil)
-	h.cfg.Releases = false
+	h.cfg.releases = false
 	h.send(tea.KeyboardEnhancementsMsg{Flags: 1})
-	assert.False(t, h.cfg.Releases, "disambiguation alone reports no releases")
+	assert.False(t, h.cfg.releases, "disambiguation alone reports no releases")
 	h.release("x")
-	assert.True(t, h.cfg.Releases)
+	assert.True(t, h.cfg.releases)
 }
 
 func TestMenuPaddleNeedsSound(t *testing.T) {

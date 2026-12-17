@@ -282,7 +282,7 @@ func TestSettingsSteps(t *testing.T) {
 
 func TestSettingsKeyerOffersEveryKind(t *testing.T) {
 	h, saves := openSettings(t, nil)
-	h.cfg.Releases = false
+	h.cfg.releases = false
 	h.selectRow("Keyer")
 	h.press("right")
 	assert.Equal(t, keyer.IambicA, h.cfg.Settings.Keyer, "the choice saves for terminals that send releases")

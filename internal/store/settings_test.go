@@ -82,9 +82,9 @@ func TestValidateReturnsABindingError(t *testing.T) {
 		change func(*Settings)
 		want   BindingError
 	}{
-		"empty":    {func(s *Settings) { s.StraightKey = "" }, BindingError{Flag: "straight-key"}},
-		"reserved": {func(s *Settings) { s.DitKey = "tab" }, BindingError{Flag: "dit-key", Key: "tab", Reserved: true}},
-		"clash":    {func(s *Settings) { s.DahKey = s.DitKey }, BindingError{Flag: "dah-key", Key: DefaultSettings().DitKey}},
+		"empty":    {func(s *Settings) { s.StraightKey = "" }, BindingError{flag: "straight-key"}},
+		"reserved": {func(s *Settings) { s.DitKey = "tab" }, BindingError{flag: "dit-key", key: "tab", Reserved: true}},
+		"clash":    {func(s *Settings) { s.DahKey = s.DitKey }, BindingError{flag: "dah-key", key: DefaultSettings().DitKey}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			s := DefaultSettings()
@@ -98,9 +98,9 @@ func TestValidateReturnsABindingError(t *testing.T) {
 }
 
 func TestBindingErrorText(t *testing.T) {
-	require.EqualError(t, &BindingError{Flag: "straight-key"}, "-straight-key is empty")
-	require.EqualError(t, &BindingError{Flag: "dit-key", Key: "tab", Reserved: true}, `-dit-key "tab": the drills use tab`)
-	require.EqualError(t, &BindingError{Flag: "dah-key", Key: "x"}, `-dit-key and -dah-key are both "x"`)
+	require.EqualError(t, &BindingError{flag: "straight-key"}, "-straight-key is empty")
+	require.EqualError(t, &BindingError{flag: "dit-key", key: "tab", Reserved: true}, `-dit-key "tab": the drills use tab`)
+	require.EqualError(t, &BindingError{flag: "dah-key", key: "x"}, `-dit-key and -dah-key are both "x"`)
 }
 
 func TestValidateRefusesAMaterialTheModeLacks(t *testing.T) {

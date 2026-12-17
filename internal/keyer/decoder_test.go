@@ -10,7 +10,6 @@ import (
 
 	"github.com/sss7526/morse/internal/koch"
 	"github.com/sss7526/morse/internal/testutil"
-	"github.com/sss7526/morse/internal/timing"
 )
 
 // streamGap is the silence, in dits, that ends a character in a stream of
@@ -47,7 +46,7 @@ func keyEvents(marks []Mark) []paddleEvent {
 	return out
 }
 
-func text(chars []Char) string { return spell(Keyed{Chars: chars}.Patterns()) }
+func text(chars []Char) string { return spell(Keyed{chars: chars}.Patterns()) }
 
 // courseText is the whole Koch course in groups of six.
 const courseText = "KMURES NAPTLW I.JZ=F OY,VG5 /Q92H3 8B?47 C1D60X"
@@ -264,7 +263,7 @@ func TestCharGaps(t *testing.T) {
 func TestDecoderReadsPaddleOutput(t *testing.T) {
 	// An iambic B squeeze keys C; a fixed decoder at the keyer's speed reads
 	// the marks the keyer sent.
-	d20 := testutil.Durations(t, timing.Speed{WPM: 20})
+	d20 := testutil.Durations(t, speed20)
 	events := []paddleEvent{press(0, Dah), press(10*ms, Dit), release(400*ms, Dah), release(400*ms, Dit)}
 	sent := run(newPaddle(t, IambicB), d20, events, 2*time.Second)
 

@@ -50,7 +50,7 @@ type gap struct {
 
 // Keyed is an item read into characters.
 type Keyed struct {
-	Chars []Char
+	chars []Char
 	// Dit is the item's own dit: the geometric mean of its dits, or of its
 	// dahs over the rhythm's dah ratio when it has no dit.
 	Dit  time.Duration
@@ -97,11 +97,11 @@ func Read(marks []Mark, dit time.Duration, r Rhythm) Keyed {
 		k.gaps = append(k.gaps, g)
 		k.ends = append(k.ends, end)
 		if end {
-			k.Chars = append(k.Chars, newChar(marks[start:i], k.Dit))
+			k.chars = append(k.chars, newChar(marks[start:i], k.Dit))
 			start = i
 		}
 	}
-	k.Chars = append(k.Chars, newChar(marks[start:], k.Dit))
+	k.chars = append(k.chars, newChar(marks[start:], k.Dit))
 	return k
 }
 
@@ -197,8 +197,8 @@ func geoMean(values []float64, keep func(int) bool) (float64, bool) {
 func positive(seconds float64) float64 { return max(seconds, 1e-6) }
 
 func (k Keyed) Patterns() []string {
-	out := make([]string, len(k.Chars))
-	for i, c := range k.Chars {
+	out := make([]string, len(k.chars))
+	for i, c := range k.chars {
 		out[i] = c.Pattern
 	}
 	return out
@@ -209,7 +209,7 @@ func (k Keyed) Patterns() []string {
 func (k Keyed) Dah() (float64, bool) {
 	var lengths []float64
 	var elements []Element
-	for _, c := range k.Chars {
+	for _, c := range k.chars {
 		for _, m := range c.Marks {
 			lengths = append(lengths, positive(m.Length.Seconds()))
 			elements = append(elements, m.Element)
@@ -250,10 +250,10 @@ func (k Keyed) gapMean(ends bool) (float64, bool) {
 // end of its last mark plus the rhythm's CharEnd for that mark's element, in
 // the item's dits. It returns false for an item with no mark.
 func (k Keyed) Done(r Rhythm) (time.Time, bool) {
-	if len(k.Chars) == 0 {
+	if len(k.chars) == 0 {
 		return time.Time{}, false
 	}
-	marks := k.Chars[len(k.Chars)-1].Marks
+	marks := k.chars[len(k.chars)-1].Marks
 	last := marks[len(marks)-1]
 	wait := time.Duration(r.CharEnd(last.Element) * float64(k.Dit))
 	return last.Start.Add(last.Length + wait), true

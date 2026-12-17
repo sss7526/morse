@@ -30,7 +30,7 @@ type Durations struct {
 	Dah        time.Duration
 	ElementGap time.Duration
 	CharGap    time.Duration
-	WordGap    time.Duration
+	wordGap    time.Duration
 }
 
 // Mark returns the length of a dah when dah is true, and of a dit otherwise.
@@ -67,7 +67,7 @@ func (s Speed) Durations() (Durations, error) {
 		Dah:        seconds(3 * dit),
 		ElementGap: seconds(dit),
 		CharGap:    seconds(3 * ta / 19),
-		WordGap:    seconds(7 * ta / 19),
+		wordGap:    seconds(7 * ta / 19),
 	}, nil
 }
 
@@ -107,7 +107,7 @@ func Timeline(words []code.Word, d Durations) []Span {
 				case si > 0:
 					gap(d.CharGap)
 				case wi > 0:
-					gap(d.WordGap)
+					gap(d.wordGap)
 				}
 				spans = append(spans, Span{Down: true, Duration: d.Mark(el == '-')})
 			}

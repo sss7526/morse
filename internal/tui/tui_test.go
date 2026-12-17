@@ -115,7 +115,7 @@ func newHarness(t *testing.T, progress *store.File) *harness {
 		Latency:  20 * time.Millisecond,
 		Settings: store.DefaultSettings(),
 		Saved:    store.DefaultSettings(),
-		Releases: true,
+		releases: true,
 		Progress: progress,
 		Save:     func(*store.File) error { h.saves++; return nil },
 		Rand:     testutil.Rand(1, 2),
@@ -123,11 +123,10 @@ func newHarness(t *testing.T, progress *store.File) *harness {
 	}
 	h.app = New(h.cfg)
 	real := tick
-	tick = func(after time.Duration, msg tea.Msg) tea.Cmd {
+	testutil.Swap(t, &tick, func(after time.Duration, msg tea.Msg) tea.Cmd {
 		h.ticks = append(h.ticks, scheduled{h.now.Add(after), msg})
 		return real(after, msg)
-	}
-	t.Cleanup(func() { tick = real })
+	})
 	return h
 }
 
@@ -162,7 +161,7 @@ func (h *harness) mute() {
 // useKeyer sets the keyer, with key releases unless it is the tap paddle.
 func (h *harness) useKeyer(k keyer.Kind) {
 	h.cfg.Settings.Keyer = k
-	h.cfg.Releases = k != keyer.Tap
+	h.cfg.releases = k != keyer.Tap
 }
 
 // seen returns progress whose modes have stats for their unlocked characters,
@@ -1005,7 +1004,8 @@ func TestProgressLineListsTheNewestCharacters(t *testing.T) {
 	} {
 		assert.Equal(t, want, progressLine(koch.Progress{Order: koch.LCWO, Level: level}), level)
 	}
-	full := koch.Progress{Order: koch.LCWO, Level: 41, Recent: slices.Repeat([]bool{true}, koch.Window)}
+	full := koch.Progress{Order: koch.LCWO, Level: 41}
+	testutil.Fill(&full, koch.Window)
 	assert.Equal(t, "level 41 of 41  … B ? 4 7 C 1 D 6 0 X  (last 50: 100%, course complete)", progressLine(full))
 	assert.Equal(t, "level 2 of 11  AR SK  (no answers at this level)", progressLine(koch.Progress{Order: koch.Prosigns, Level: 2}))
 	assert.Equal(t, "level 11 of 11  … AS SN CL HH CT SOS  (course complete)", progressLine(koch.Progress{Order: koch.Prosigns, Level: 11}),
@@ -1051,7 +1051,7 @@ func TestAppShowsANewerRelease(t *testing.T) {
 	assert.Equal(t, 1, calls)
 	require.Contains(t, msgs, releaseMsg("v9.0.0"))
 	h.send(releaseMsg("v9.0.0"))
-	assert.Equal(t, "v9.0.0", h.cfg.NewerVersion)
+	assert.Equal(t, "v9.0.0", h.cfg.newerVersion)
 	view := h.view()
 	assert.Contains(t, view, "morse v9.0.0 is out: https://github.com/sss7526/morse/releases/latest")
 	for line := range strings.SplitSeq(view, "\n") {

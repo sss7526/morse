@@ -141,7 +141,7 @@ func (d *drillScreen) keyDown(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 	if !ok {
 		return d, nil
 	}
-	if d.cfg.Releases {
+	if d.cfg.releases {
 		if ks.down[name] {
 			return d, nil
 		}

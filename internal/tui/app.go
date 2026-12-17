@@ -50,9 +50,9 @@ type Config struct {
 	// a flag given for one run stays out of the file.
 	Saved        store.Settings
 	SaveSettings func(store.Settings) error
-	// Releases reports whether the terminal sends key release events. The
+	// releases reports whether the terminal sends key release events. The
 	// app sets it when the terminal confirms them or a release arrives.
-	Releases bool
+	releases bool
 	Progress *store.File
 	Save     func(*store.File) error
 	Rand     *rand.Rand
@@ -62,8 +62,8 @@ type Config struct {
 	// command at start, and only while Settings.UpdateCheck is on. Nil
 	// skips the check.
 	NewerRelease func() string
-	// NewerVersion is the version NewerRelease returned.
-	NewerVersion string
+	// newerVersion is the version NewerRelease returned.
+	newerVersion string
 }
 
 // noteReleases returns true once msg or an earlier message, its result in
@@ -91,7 +91,7 @@ func (c *Config) sound() Sounder {
 // keyer returns the keyer the send drill uses: the chosen one, or the tap
 // paddle when the chosen one needs releases the terminal does not send.
 func (c *Config) keyer() keyer.Kind {
-	if k := c.Settings.Keyer; !k.NeedsReleases() || c.Releases {
+	if k := c.Settings.Keyer; !k.NeedsReleases() || c.releases {
 		return k
 	}
 	return keyer.Tap
@@ -135,13 +135,13 @@ func (a App) checkRelease() tea.Cmd {
 }
 
 func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	a.cfg.Releases = noteReleases(a.cfg.Releases, msg)
+	a.cfg.releases = noteReleases(a.cfg.releases, msg)
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		a.width, a.height = msg.Width, msg.Height
 		return a, nil
 	case releaseMsg:
-		a.cfg.NewerVersion = string(msg)
+		a.cfg.newerVersion = string(msg)
 		return a, nil
 	case tea.KeyPressMsg:
 		if msg.String() == "ctrl+c" {

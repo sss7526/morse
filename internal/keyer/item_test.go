@@ -121,7 +121,7 @@ func TestReadItemOfDahsAloneTakesItsDitFromTheRhythm(t *testing.T) {
 
 func TestReadNoMarks(t *testing.T) {
 	k := Read(nil, 60*ms, Textbook())
-	assert.Empty(t, k.Chars)
+	assert.Empty(t, k.chars)
 	assert.Equal(t, 60*ms, k.Dit)
 	_, ok := k.Done(Textbook())
 	assert.False(t, ok)

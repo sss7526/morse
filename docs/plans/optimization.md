@@ -18,7 +18,7 @@ Part 1 found them; each later part gives one area one home and one way.
 | 8 | progress resets and key binding rules | a reset from settings and from `morse reset`; rebinding a key to a used one |
 | 9 | TUI repeats | the results screen; a session with no sound |
 | 10 | flags and errors in `cmd/morse` | bad flags and arguments to each subcommand |
-| 11 | audio output byte math | `morse play CQ` |
+| 11 | audio output byte math | `morse play -v CQ` |
 | 12 | dead, test-only and over-exported API | none |
 | 13 | a test-support package | none |
 | 14 | the build files | `make ci` |
@@ -157,8 +157,8 @@ flag package uses. The prefix is `morse:` for `train`, which a bare
 other subcommand, `keytest` and `version` included; those two take no
 arguments and print the top-level usage after the error.
 
-**D10. The audio outputs share their byte math.** `output.go` holds
-`bytesPerSample` and `queued(bytes int64, rate int) time.Duration`, for
+**D10. The audio outputs share their byte math.** `queue.go`, built for
+linux, darwin and windows, holds `bytesPerSample` and `queued(bytes int64, rate int) time.Duration`, for
 the PulseAudio and oto outputs. The oto output's `Latency` wraps its
 error as `output: %w`, as every other error in the package reads.
 
@@ -173,7 +173,10 @@ outside its package, tests included, uses it: keyer's `iambic`,
 `ownShare`, `minItems` and `minWords`; update's `interval`; drill's
 `align`, `itemSource` (the `Source` interface; `source` names the
 material's method), `Session.done`, `Material.order` and
-`Material.startLevel`; audio's `errTone`. A test in another package
+`Material.startLevel`; audio's `errTone`; keyer's `Keyed.chars`;
+store's `BindingError.flag` and `.key`; timing's `Durations.wordGap`;
+the TUI's `Config.releases` and `Config.newerVersion`, which the app
+sets as it runs. A test in another package
 uses each of these, so they stay exported: koch's `ErrProgress` (drill's
 tests match it), timing's `ErrSpeed` (play's tests match it) and
 `WordList.All` (drill's tests check drawn words against it). Comments
@@ -190,12 +193,18 @@ repeat.** Package `internal/testutil`, imported only by tests, holds:
   its callers passing their seeds and streams.
 - `T0`, the fixed time the drill, keyer and TUI tests share.
 - `Fill(p *koch.Progress, n int)`.
+- `Swap[T any](t *testing.T, v *T, value T)`, which sets a variable for
+  the rest of the test: the morse command's `swap` moves here, and the
+  TUI's tick hook and the update check's `timeout` use it.
 - `Durations(t *testing.T, s timing.Speed) timing.Durations` and
   `Timeline(t *testing.T, text string, s timing.Speed) []timing.Span`,
   each failing the test on an error.
 
-The koch and timing tests keep their own copies, since `testutil` imports
-both packages.
+`testutil` imports code, koch, running and timing, so a test inside one
+of those packages cannot import it; timing's tests keep their own
+`durations` helper. `TestSwapRestoresTheValueAfterTheTest` checks the
+restore; the other helpers run in other packages' tests, so
+`make test-coverage` leaves `testutil` out of the profile.
 
 **D13. GoReleaser's platform list feeds lint, and one macro installs the
 tools.** `LINT_GOOS` reads the `goos` list from `.goreleaser.yaml`, and
@@ -295,8 +304,8 @@ offered Read characters alone and saved Flash's choice under `flash`.
   has no caller, and nothing sets `Checker.Client`. Only tests call
   `Session.Material`, `WordList.All` and `Vocabulary.All`, and only tests
   set `Checker.Timeout`. The names D11 unexports have no use outside
-  their package; `ErrTone`, `ErrSpeed` and `ErrProgress` are checked
-  only by their own package's tests.
+  their package, tests included. Another package's tests match
+  `ErrProgress` and `ErrSpeed`.
 - **M14. Build files.** `LINT_GOOS` (`Makefile:28`) repeats the `goos`
   list of `.goreleaser.yaml:18`. golangci-lint installs into `bin/` and
   then moves the binary (`Makefile:117`); go-licenses installs through a
@@ -485,10 +494,12 @@ code before it went into this plan.
 
 ## Part 11: Audio output
 
-- `internal/audio/output/output.go`: `bytesPerSample` and `queued`, with
-  `TestQueued`, the package's first test file. Both outputs call them;
-  the oto `Latency` wraps its error. The call sites need a device, so
-  `make lint`'s builds for each platform and `morse play -v` by hand
+- `internal/audio/output/queue.go`: `bytesPerSample` and `queued`, with
+  `TestQueued` in `queue_test.go`, the package's first test file. Both
+  carry the build constraint of the platforms with an output, so no
+  platform compiles them unused. Both outputs call them; the oto
+  `Latency` wraps its error. The call sites need a device, so
+  `make lint`'s builds for each platform and `morse play -v CQ` by hand
   check them.
 
 ## Part 12: API
@@ -501,9 +512,9 @@ code before it went into this plan.
 
 - `internal/testutil/testutil.go`, new: D12's helpers.
 - The content, drill, keyer, TUI, audio and cmd/morse tests call them;
-  `seeded`, `fill`, `newRand`, `durations20`, `t0` (and
+  `seeded`, `fill`, `newRand`, `durations20`, `swap`, `t0` (and
   `TestKeyedTiming`'s zero time) and the `timeline` helpers go. PLAN.md's
-  layout lists the package.
+  layout lists the package, and `make test-coverage` leaves it out.
 - Check: every line the tests log, the counts of
   `TestRhythmLearnsEachRhythm`,
   `TestLoneCharactersReadNoWorseThanTheStandardGap` and
@@ -512,8 +523,14 @@ code before it went into this plan.
 ## Part 14: Build files
 
 - `Makefile`: `LINT_GOOS` and `go-install-tool` as D13 gives them.
-- Check: `make lint` names the three platforms, and with `bin/` removed
-  `make ci` installs both tools.
+  `LINT_GOOS` reads the one-line `goos: [...]` list with `sed`, so a
+  list written another way comes out empty and stops `make lint`. The
+  macro renames the binary out of its temporary directory and removes
+  the then-empty directory with `rmdir`. PLAN.md's `make lint` row names
+  the source of the list.
+- Check: `make lint` names the three platforms; an empty `goos` list
+  stops it with `lint: .goreleaser.yaml has no goos list`; and in a
+  clone without `bin/`, `make ci` installs both tools.
 
 ## Part 15: Key bindings
 
@@ -548,7 +565,8 @@ On copies of the settings and progress files, after the part named:
   screens offer what they offered before.
 - 10: a bad flag prints its error once, and a bad argument prints the
   error and then the usage, for each subcommand.
-- 11: `morse play CQ` sounds as before.
+- 11: `morse play -v CQ` sounds as before and prints the output's
+  latency.
 - 15: every screen's help line reads as before, and every key does what
   it did, in each drill phase and on each keyer.
 

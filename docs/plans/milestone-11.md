@@ -335,7 +335,7 @@ Add the list and its draw to `internal/content`.
    - `TestAnswerPhraseCountsEachWord`: `Score` grows by the phrase's word
      count. A phrase that completes the window unlocks the next character.
      A session of 50 at 48 answers takes one more phrase and then reports
-     `Done`.
+     `done`.
    - `TestAnswerKeyedPhrase`: `-.--.` reads as KN in the phrase course and
      as `(` in the words course.
    - `TestKnowSeveralRecords`.

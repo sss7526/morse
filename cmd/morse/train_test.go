@@ -17,6 +17,7 @@ import (
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/store"
+	"github.com/sss7526/morse/internal/testutil"
 	"github.com/sss7526/morse/internal/tui"
 )
 
@@ -24,7 +25,7 @@ import (
 func fakeProgram(t *testing.T) **tui.Config {
 	t.Helper()
 	var got *tui.Config
-	swap(t, &runProgram, func(cfg *tui.Config) error {
+	testutil.Swap(t, &runProgram, func(cfg *tui.Config) error {
 		got = cfg
 		return nil
 	})
@@ -115,7 +116,7 @@ func TestParseTrainErrors(t *testing.T) {
 
 func TestKeytestCommand(t *testing.T) {
 	calls := 0
-	swap(t, &runKeytest, func() error { calls++; return nil })
+	testutil.Swap(t, &runKeytest, func() error { calls++; return nil })
 	assert.Equal(t, 0, run([]string{"keytest"}, &bytes.Buffer{}, &bytes.Buffer{}))
 	assert.Equal(t, 1, calls)
 
@@ -151,9 +152,9 @@ func TestTrainChecksForUpdates(t *testing.T) {
 		_, _ = w.Write([]byte(`{"tag_name":"v0.3.0"}`))
 	}))
 	defer srv.Close()
-	swap(t, &latestURL, srv.URL)
-	swap(t, &version, "v0.1.0")
-	swap(t, &updateState, func() (string, error) { return state, nil })
+	testutil.Swap(t, &latestURL, srv.URL)
+	testutil.Swap(t, &version, "v0.1.0")
+	testutil.Swap(t, &updateState, func() (string, error) { return state, nil })
 
 	code := run([]string{"-progress", filepath.Join(t.TempDir(), "p.json")}, &bytes.Buffer{}, &bytes.Buffer{})
 
@@ -193,7 +194,7 @@ func TestTrainSavesSettingsToTheSettingsFile(t *testing.T) {
 }
 
 func TestTrainWithoutAudio(t *testing.T) {
-	swap(t, &openOutput, func(output.Render, output.Options) (output.Stream, error) {
+	testutil.Swap(t, &openOutput, func(output.Render, output.Options) (output.Stream, error) {
 		return nil, errors.New("no server")
 	})
 	got := fakeProgram(t)

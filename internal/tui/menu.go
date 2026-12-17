@@ -244,8 +244,8 @@ func (m *menu) view() string {
 	if m.notice != "" {
 		rows = append(rows, badStyle.Render(m.notice))
 	}
-	if m.cfg.Settings.UpdateCheck && m.cfg.NewerVersion != "" {
-		rows = append(rows, goodStyle.Render(fmt.Sprintf("morse %s is out: %s", m.cfg.NewerVersion, update.PageURL)))
+	if m.cfg.Settings.UpdateCheck && m.cfg.newerVersion != "" {
+		rows = append(rows, goodStyle.Render(fmt.Sprintf("morse %s is out: %s", m.cfg.newerVersion, update.PageURL)))
 	}
 	rows = append(rows, "", dimStyle.Render("L R F S start   up/down select   left/right material   O settings   Q quit"))
 	return lipgloss.JoinVertical(lipgloss.Left, rows...)
@@ -257,7 +257,7 @@ func keyerLines(cfg *Config) []string {
 	s := cfg.Settings
 	kind := cfg.keyer()
 	lines := []string{dimStyle.Render("keyer: ") + kind.Label() + dimStyle.Render(" on "+keyNames(s, kind))}
-	if !cfg.Releases {
+	if !cfg.releases {
 		lines = append(lines, dimStyle.Render("Straight key and iambic need key release events,"),
 			dimStyle.Render("and this terminal has sent none."))
 	}

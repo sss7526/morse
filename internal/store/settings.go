@@ -109,23 +109,23 @@ func (s Settings) Pause() time.Duration {
 // key, one on a key the drills use (Reserved), or the dah paddle on the dit
 // paddle's key.
 type BindingError struct {
-	// Flag names the binding's flag without its dash, as in "dit-key".
-	Flag     string
-	Key      string
+	// flag names the binding's flag without its dash, as in "dit-key".
+	flag     string
+	key      string
 	Reserved bool
 }
 
 // Clash reports whether e refuses the dah paddle on the dit paddle's key.
-func (e *BindingError) Clash() bool { return e.Key != "" && !e.Reserved }
+func (e *BindingError) Clash() bool { return e.key != "" && !e.Reserved }
 
 func (e *BindingError) Error() string {
 	switch {
-	case e.Key == "":
-		return fmt.Sprintf("-%s is empty", e.Flag)
+	case e.key == "":
+		return fmt.Sprintf("-%s is empty", e.flag)
 	case e.Reserved:
-		return fmt.Sprintf("-%s %q: the drills use %s", e.Flag, e.Key, e.Key)
+		return fmt.Sprintf("-%s %q: the drills use %s", e.flag, e.key, e.key)
 	}
-	return fmt.Sprintf("-dit-key and -dah-key are both %q", e.Key)
+	return fmt.Sprintf("-dit-key and -dah-key are both %q", e.key)
 }
 
 // reservedKeys control the drills, so no binding may use them.
@@ -155,11 +155,11 @@ func (s Settings) Validate() error {
 	}
 	for _, b := range []struct{ flag, name string }{{"straight-key", s.StraightKey}, {"dit-key", s.DitKey}, {"dah-key", s.DahKey}} {
 		if b.name == "" || reservedKeys[b.name] {
-			return &BindingError{Flag: b.flag, Key: b.name, Reserved: b.name != ""}
+			return &BindingError{flag: b.flag, key: b.name, Reserved: b.name != ""}
 		}
 	}
 	if s.DitKey == s.DahKey {
-		return &BindingError{Flag: "dah-key", Key: s.DahKey}
+		return &BindingError{flag: "dah-key", key: s.DahKey}
 	}
 	for _, k := range drill.Kinds {
 		m := *s.Materials.For(k)

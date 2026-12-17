@@ -16,6 +16,7 @@ import (
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/koch"
 	"github.com/sss7526/morse/internal/store"
+	"github.com/sss7526/morse/internal/testutil"
 )
 
 // savedProgress writes a progress file with every course and returns its
@@ -36,15 +37,7 @@ func savedProgress(t *testing.T) string {
 
 func withStdin(t *testing.T, input string) {
 	t.Helper()
-	swap(t, &stdin, io.Reader(strings.NewReader(input)))
-}
-
-// swap sets *v to value for the rest of the test.
-func swap[T any](t *testing.T, v *T, value T) {
-	t.Helper()
-	previous := *v
-	t.Cleanup(func() { *v = previous })
-	*v = value
+	testutil.Swap(t, &stdin, io.Reader(strings.NewReader(input)))
 }
 
 // saveProgress writes the progress file that edit makes of an empty one and

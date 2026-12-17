@@ -24,13 +24,3 @@ type Stream interface {
 
 // Render fills out with the next len(out) mono samples in the range -1 to 1.
 type Render func(out []float32)
-
-// bytesPerSample is the size of one mono float32 sample, the format both
-// outputs play.
-const bytesPerSample = 4
-
-// queued returns how long bytes of that audio play for at rate samples per
-// second.
-func queued(bytes int64, rate int) time.Duration {
-	return time.Duration(bytes) * time.Second / time.Duration(bytesPerSample*rate)
-}
