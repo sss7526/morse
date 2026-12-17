@@ -97,10 +97,12 @@ Source: `content/2018/en/en_50k.txt` from Hermit Dave's FrequencyWords at
 commit `525f9b560de45753a5ea01069454e72e9aa541c6`, a frequency list built
 from OpenSubtitles, licensed CC BY-SA 4.0 for its content. From the first
 2,000 entries, the list keeps those of two or more lowercase letters that the
-`wamerican` 2020.12.07-2 dictionary lists in lowercase (which drops names
-and contraction fragments such as `didn` and `aren`) and that the exclusion
-list in step 8.1.1 does not name, uppercased, in frequency order: 1,770
-words. The words file carries CC BY-SA 4.0 and a notice; the code stays MIT.
+`wamerican` 2020.12.07-2 dictionary lists in lowercase (which drops names and
+contraction fragments such as `didn` and `aren`), less 82 words chosen by
+hand (filler words and interjections, fragments of contractions, subtitle
+sound tags, swear words and given names), uppercased, in frequency order:
+1,770 words. The words file carries CC BY-SA 4.0 and a notice; the code stays
+MIT.
 
 **D13. Callsigns are generated in real formats.** A callsign is a prefix from
 a table of real ITU amateur prefixes, a digit, and one to three letters, with
@@ -177,7 +179,7 @@ the command or file that gives it.
 
 - The source file at the pinned commit is 50,000 lines, sha256
   `5351ff405b1126ef555791dd4d9798a48e3e9a501a9fc481a9da957752cfb458`.
-- The pipeline in step 8.1.1 gives 1,770 words, sha256
+- `words.txt` holds 1,770 words, sha256
   `8b470988fb09898ead87e533d58a3d8045230ed31723127246fec2a047db9e67`. The
   longest is CONGRATULATIONS (15 letters). By length: 25 of two letters, 151
   of three, 404 of four, 409 of five, 303 of six, 248 of seven, and 230 of
@@ -326,34 +328,19 @@ of its own.
 
 Add `internal/content/` with the list, its notice and the code that reads it.
 
-1. Write `internal/content/exclude.txt` for the curation only (it stays out of
-   the build). Its content:
-
-   ```
-   # filler, interjections and spoken contractions
-   ah aw aye eh em gonna gosh gotta ha ho huh kinda la ma mm nope oh ow re uh ugh um wanna whoa wow yeah yep yo
-   # fragments of contractions
-   don haven
-   # subtitle sound tags
-   applause beeping bleep cheering chuckles gasps groaning groans grunting grunts indistinct laughs laughter narrator screaming screams shouting sighs yelling
-   # swearing
-   ass asshole bastard bitch bloody bullshit crap damn dick fuck fucked fucking goddamn hell shit
-   # given names
-   billy bob bobby ed harry jimmy john lee maria martin matt max mike nick peter smith tom tony
-   ```
-
-2. Generate `internal/content/words.txt` from the repository root, on a
-   machine with `wamerican` 2020.12.07-2 installed:
+1. Generate the candidates on a machine with `wamerican` 2020.12.07-2
+   installed:
 
    ```
    curl -sL https://raw.githubusercontent.com/hermitdave/FrequencyWords/525f9b560de45753a5ea01069454e72e9aa541c6/content/2018/en/en_50k.txt \
     | head -n 2000 | cut -d' ' -f1 \
     | grep -E '^[a-z]{2,}$' \
     | grep -x -F -f <(grep -E '^[a-z]+$' /usr/share/dict/american-english) \
-    | grep -v -x -F -f <(grep -v '^#' internal/content/exclude.txt | tr ' ' '\n' | grep .) \
-    | tr a-z A-Z > internal/content/words.txt
+    | tr a-z A-Z
    ```
 
+2. Remove the 82 words D12 describes by hand and write the rest, in order,
+   to `internal/content/words.txt`. The repository keeps no list of them.
    Check its sha256 against the Measured section before committing.
 
 3. Write `internal/content/NOTICE`:
@@ -365,9 +352,10 @@ Add `internal/content/` with the list, its notice and the code that reads it.
    https://creativecommons.org/licenses/by-sa/4.0/.
 
    Changes: from the first 2,000 entries, kept those of two or more lowercase
-   letters that appear in lowercase in the wamerican 2020.12.07-2 dictionary
-   and are not listed in internal/content/exclude.txt in the morse repository;
-   converted them to uppercase. words.txt is licensed under CC BY-SA 4.0.
+   letters that appear in lowercase in the wamerican 2020.12.07-2 dictionary;
+   removed 82 words chosen by hand: filler words and interjections, fragments
+   of contractions, subtitle sound tags, swear words and given names; converted
+   the rest to uppercase. words.txt is licensed under CC BY-SA 4.0.
    ```
 
 4. Write `internal/content/words.go`:
@@ -1246,7 +1234,7 @@ courses raised to 24, with each callsign's result up until Enter.
 - End an item on silence unless it reads as the item shown.
 - Share a rhythm between keyers.
 - Show a slot per character while a word or callsign is typed.
-- Fetch the word list at build or run time, or embed `exclude.txt`.
+- Fetch the word list at build or run time.
 - Use a database of real callsigns.
 - Change the progress file's format version: the new course keys load in
   the current format.

@@ -4,6 +4,7 @@ Hermit Dave, https://github.com/hermitdave/FrequencyWords, at commit
 https://creativecommons.org/licenses/by-sa/4.0/.
 
 Changes: from the first 2,000 entries, kept those of two or more lowercase
-letters that appear in lowercase in the wamerican 2020.12.07-2 dictionary
-and are not listed in internal/content/exclude.txt in the morse repository;
-converted them to uppercase. words.txt is licensed under CC BY-SA 4.0.
+letters that appear in lowercase in the wamerican 2020.12.07-2 dictionary;
+removed 82 words chosen by hand: filler words and interjections, fragments
+of contractions, subtitle sound tags, swear words and given names; converted
+the rest to uppercase. words.txt is licensed under CC BY-SA 4.0.
