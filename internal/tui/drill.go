@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
@@ -73,8 +74,8 @@ type drillScreen struct {
 	keys     *keyState // send drill only
 	shown    time.Time // when feedback that waits for Enter appeared
 
-	// A typed prosign answer: < and the letters typed after it, and when <
-	// was pressed. entry is "" while none is open.
+	// A Listen prosign answer: the letters of a name typed so far, and when
+	// the first was pressed.
 	entry   string
 	entryAt time.Time
 
@@ -228,58 +229,58 @@ func (d *drillScreen) key(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 	if d.material.Sequence() {
 		return d.itemKey(msg)
 	}
-	if d.entry != "" {
+	if d.material == drill.Prosigns {
 		return d.entryKey(msg)
-	}
-	switch text := answerText(msg); {
-	case text == "":
-		return d, nil
-	case text == "<" && d.unlocked(hasMeaning):
-		d.entry, d.entryAt = "<", d.cfg.Now()
-		return d, nil
-	default:
-		return d.answer(text, d.cfg.Now())
-	}
-}
-
-// unlocked reports whether the course has unlocked a character that match
-// accepts.
-func (d *drillScreen) unlocked(match func(code.Symbol) bool) bool {
-	return slices.ContainsFunc(d.session.Course().Characters(), func(r rune) bool {
-		sym, _ := code.Character(r)
-		return match(sym)
-	})
-}
-
-// entryKey takes a key while a prosign answer is open. A letter that
-// continues a prosign's name joins it, and the answer goes in once the
-// letters spell a whole name; no name begins another. Backspace removes the
-// last key, < included.
-func (d *drillScreen) entryKey(msg tea.KeyPressMsg) (screen, tea.Cmd) {
-	if msg.String() == "backspace" {
-		d.entry = d.entry[:len(d.entry)-1]
-		return d, nil
 	}
 	text := answerText(msg)
 	if text == "" {
 		return d, nil
 	}
-	letters := d.entry[1:] + strings.ToUpper(text)
-	for _, name := range code.ProsignNames() {
-		if name == letters {
-			d.entry = ""
-			return d.answer("<"+name+">", d.entryAt)
-		}
-		if strings.HasPrefix(name, letters) {
-			d.entry = "<" + letters
-		}
-	}
-	return d, nil
+	return d.answer(text, d.cfg.Now())
 }
 
-// answer scores text, answered at at, and shows the feedback.
+// entryKey takes a key of a Listen prosign answer. A letter that continues a
+// prosign's name joins the letters typed so far, and the answer goes in once
+// they spell a whole name; no name begins another. Any other key with a
+// Morse pattern ends the answer: alone as that character, scored by its
+// pattern, or after letters as everything typed. Backspace removes the last
+// letter.
+func (d *drillScreen) entryKey(msg tea.KeyPressMsg) (screen, tea.Cmd) {
+	if msg.String() == "backspace" {
+		d.entry = d.entry[:max(0, len(d.entry)-1)]
+		return d, nil
+	}
+	text := answerText(msg)
+	if utf8.RuneCountInString(text) != 1 {
+		return d, nil
+	}
+	if _, ok := code.Character([]rune(text)[0]); !ok {
+		return d, nil
+	}
+	if d.entry == "" {
+		d.entryAt = d.cfg.Now()
+	}
+	letters := d.entry + strings.ToUpper(text)
+	d.entry = ""
+	switch {
+	case slices.ContainsFunc(code.ProsignNames(), func(name string) bool {
+		return name != letters && strings.HasPrefix(name, letters)
+	}):
+		d.entry = letters
+		return d, nil
+	case utf8.RuneCountInString(letters) == 1:
+		return d.answer(letters, d.entryAt)
+	}
+	return d.scored(d.session.AnswerName(letters, d.entryAt))
+}
+
+// answer scores text, one character answered at at, and shows the feedback.
 func (d *drillScreen) answer(text string, at time.Time) (screen, tea.Cmd) {
-	res, ok := d.session.Answer(text, at)
+	return d.scored(d.session.Answer(text, at))
+}
+
+// scored shows the feedback for res when ok reports an answer.
+func (d *drillScreen) scored(res drill.Result, ok bool) (screen, tea.Cmd) {
 	if !ok {
 		return d, nil
 	}
@@ -390,7 +391,7 @@ func (d *drillScreen) feedback(res drill.Result) tea.Cmd {
 }
 
 // compare plays what a wrong answer gets: the prompt again in Send, and the
-// prompt then the answer in Listen. It returns a channel closed when the
+// prompt then the answer, when it has a pattern, in Listen. It returns a channel closed when the
 // sound ends (in Listen, the prompt's own after a right answer), or nil when
 // nothing plays.
 func (d *drillScreen) compare(res drill.Result) <-chan struct{} {
@@ -398,7 +399,10 @@ func (d *drillScreen) compare(res drill.Result) <-chan struct{} {
 	case d.present == presentListen && res.Correct:
 		return d.sounding
 	case d.present == presentListen:
-		d.cfg.Sound.Play(d.spans, compareGap)
+		replay := d.cfg.Sound.Play(d.spans, compareGap)
+		if res.Answer.Pattern == "" {
+			return replay
+		}
 		answer := timing.Timeline([]code.Word{{res.Answer}}, d.durations)
 		return d.cfg.Sound.Play(answer, compareGap)
 	case d.present == presentSend && !res.Correct && d.cfg.Sound != nil:
@@ -516,7 +520,7 @@ func (d *drillScreen) panel() string {
 	if d.present == presentSend {
 		hint := "key the character shown"
 		if prosign(d.prompt.Symbol) {
-			hint = "key the prosign shown"
+			hint = "key it as one character"
 		}
 		return symbolLine(d.prompt.Symbol, keyStyle) + "\n\n" + dimStyle.Render(hint)
 	}
@@ -524,6 +528,9 @@ func (d *drillScreen) panel() string {
 	switch d.present {
 	case presentListen:
 		shown, hint = "?", "press the character you hear"
+		if d.material == drill.Prosigns {
+			hint = "type the prosign you hear"
+		}
 	case presentFlash:
 		shown = lamp(d.lit)
 	default:
@@ -541,8 +548,8 @@ func (d *drillScreen) panel() string {
 // prosign reports whether sym is a prosign that shows by name.
 func prosign(sym code.Symbol) bool { return sym.Label() != sym.Text }
 
-// hasMeaning reports whether sym is a prosign or =, which a typed prosign
-// answer can name.
+// hasMeaning reports whether sym is a prosign or =, whose meaning shows with
+// it.
 func hasMeaning(sym code.Symbol) bool { return code.Meaning(sym.Text) != "" }
 
 // symbolLine shows a symbol's label in style, with its meaning beside it
@@ -573,7 +580,11 @@ func (d *drillScreen) feedbackPanel() string {
 	}
 	lines := []string{symbolLine(res.Prompt, badStyle)}
 	if d.present == presentListen {
-		return strings.Join(append(lines, "", dimStyle.Render("you pressed "+res.Answer.Label())), "\n")
+		pressed := "you pressed "
+		if d.material == drill.Prosigns {
+			pressed = "you typed "
+		}
+		return strings.Join(append(lines, "", dimStyle.Render(pressed+res.Answer.Label())), "\n")
 	}
 	answer := timing.Timeline([]code.Word{{res.Answer}}, d.durations)
 	rows := strip([][]timing.Span{d.spans, answer}, d.durations.Dit, panelInner)
@@ -610,15 +621,15 @@ func (d *drillScreen) grid(course koch.Progress) string {
 
 // waitsForEnter reports whether the feedback on screen stays up until Enter:
 // a Send item's does; in Listen, a callsign's, generated or from the
-// learner's list, a Q-code's and an abbreviation's; and a character's with a
-// meaning, a prosign or =, in every skill.
+// learner's list, a Q-code's and an abbreviation's; and in every skill, a
+// prosign's and ='s, whose meanings show.
 func (d *drillScreen) waitsForEnter() bool {
 	if d.phase != phaseFeedback {
 		return false
 	}
 	sendItem := d.keys != nil && d.keys.reader != nil
 	listenItem := slices.Contains([]drill.Material{drill.Callsigns, drill.MyCalls, drill.QCodes, drill.Abbreviations}, d.material)
-	meaning := d.material == drill.Characters && d.result != nil && hasMeaning(d.result.Prompt)
+	meaning := !d.material.Sequence() && d.result != nil && hasMeaning(d.result.Prompt)
 	return sendItem || d.present == presentListen && listenItem || meaning
 }
 
@@ -642,16 +653,11 @@ func (d *drillScreen) help() string {
 		case d.present == presentSend:
 			return d.keyHelp() + "   Esc pause"
 		case d.entry != "":
-			return "Backspace delete   Esc pause"
+			return "Backspace delete   Tab replay   Esc pause"
+		case d.present == presentPattern:
+			return "Esc pause"
 		}
-		help := "Tab replay   Esc pause"
-		if d.present == presentPattern {
-			help = "Esc pause"
-		}
-		if d.unlocked(prosign) {
-			help = "< prosign   " + help
-		}
-		return help
+		return "Tab replay   Esc pause"
 	default:
 		return "Esc pause"
 	}

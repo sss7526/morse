@@ -12,8 +12,8 @@ import (
 )
 
 // Symbol is one character or prosign and its pattern. Text holds the
-// character: a prosign's is its rune (see AR), or = for BT. Label gives the
-// text to show.
+// character, a prosign's rune for a prosign (see AR). Label gives the text to
+// show.
 type Symbol struct {
 	Text    string
 	Pattern string
@@ -55,6 +55,7 @@ const (
 	AR rune = 0xE000 + iota
 	AS
 	BK
+	BT
 	CL
 	CT
 	HH
@@ -72,12 +73,12 @@ type prosign struct {
 }
 
 // prosigns is in alphabetical order. AR, AS, BT and KN share their patterns
-// with +, &, = and (. BT is the character =.
+// with +, &, = and (.
 var prosigns = []prosign{
 	{"AR", AR, ".-.-.", "end of message"},
 	{"AS", AS, ".-...", "wait"},
 	{"BK", BK, "-...-.-", "break, back to you"},
-	{"BT", '=', "-...-", "new section"},
+	{"BT", BT, "-...-", "new section"},
 	{"CL", CL, "-.-..-..", "closing down"},
 	{"CT", CT, "-.-.-", "start of message (also KA)"},
 	{"HH", HH, "........", "error, sending again"},
@@ -165,36 +166,36 @@ func ProsignNames() []string {
 	return out
 }
 
-// Label returns the text that shows a symbol's Text: a prosign's name in
-// angle brackets for its rune, such as <AR>, and text itself otherwise.
+// Label returns the text that shows a symbol's Text: a prosign's letters for
+// its rune, such as AR, and text itself otherwise.
 func Label(text string) string {
-	if r, ok := prosignRune(text); ok {
-		return "<" + prosignByChar[r].name + ">"
+	if p, ok := prosignOf(text); ok {
+		return p.name
 	}
 	return text
 }
 
 // Meaning returns what a prosign stands for, given its symbol's Text, or ""
-// for any other text. The meaning of =, which shows as itself, starts with
-// BT's name.
+// for any other text but =, the character that sends BT, whose meaning
+// starts with BT's name.
 func Meaning(text string) string {
-	if r, ok := prosignRune(text); ok {
-		return prosignByChar[r].meaning
+	if p, ok := prosignOf(text); ok {
+		return p.meaning
 	}
-	if bt := prosignByChar['=']; text == "=" {
+	if bt := prosignByChar[BT]; text == "=" {
 		return bt.name + ", " + bt.meaning
 	}
 	return ""
 }
 
-// prosignRune returns the rune text holds when it is a single prosign rune.
-func prosignRune(text string) (rune, bool) {
+// prosignOf returns the prosign whose rune is all of text.
+func prosignOf(text string) (prosign, bool) {
 	r, size := utf8.DecodeRuneInString(text)
-	if size == 0 || size != len(text) || r == '=' {
-		return 0, false
+	if size == 0 || size != len(text) {
+		return prosign{}, false
 	}
-	_, ok := prosignByChar[r]
-	return r, ok
+	p, ok := prosignByChar[r]
+	return p, ok
 }
 
 // Characters returns every character symbol: letters, then digits, then

@@ -260,7 +260,7 @@ func TestSettingsResetNeedsConfirmation(t *testing.T) {
 	assert.Contains(t, h.view(), "All progress reset.")
 
 	h.press("esc")
-	assert.Contains(t, h.view(), "level 2 of 51")
+	assert.Contains(t, h.view(), "level 2 of 41")
 }
 
 func TestSettingsResetOneListenMaterial(t *testing.T) {
@@ -282,6 +282,8 @@ func TestSettingsResetOneListenMaterial(t *testing.T) {
 	h.press("left")
 	assert.Contains(t, h.view(), "‹ Words ›")
 	h.press("left")
+	assert.Contains(t, h.view(), "‹ Prosigns ›")
+	h.press("left")
 	assert.Contains(t, h.view(), "‹ Groups ›")
 	h.press("enter")
 	assert.Contains(t, h.view(), "Reset listen groups progress? Y resets")
@@ -291,6 +293,8 @@ func TestSettingsResetOneListenMaterial(t *testing.T) {
 	assert.Contains(t, h.view(), "Listen groups progress reset.")
 	assert.Equal(t, 1, h.saves)
 
+	h.press("right")
+	assert.Contains(t, h.view(), "‹ Prosigns ›")
 	h.press("right")
 	assert.Contains(t, h.view(), "‹ Words ›")
 	h.press("right")

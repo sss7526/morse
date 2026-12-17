@@ -5,7 +5,6 @@ import (
 	"strings"
 	"testing"
 	"time"
-	"unicode/utf8"
 
 	"github.com/charmbracelet/x/ansi"
 	"github.com/stretchr/testify/assert"
@@ -14,6 +13,7 @@ import (
 	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
+	"github.com/sss7526/morse/internal/koch"
 	"github.com/sss7526/morse/internal/store"
 )
 
@@ -26,13 +26,40 @@ var (
 // character unlocked, and answered unless listed in unseen.
 func progressOver(c drill.Course, order string, unseen ...rune) *store.File {
 	r := drill.NewRecord(order)
-	r.Course.Level = utf8.RuneCountInString(order)
+	r.Course.Level = len([]rune(order))
 	for _, ch := range order {
 		if !slices.Contains(unseen, ch) {
 			r.Stats[string(ch)] = &drill.CharStats{Results: []bool{true}}
 		}
 	}
 	return &store.File{Version: store.Version, Modes: map[string]*drill.Record{c.Key(): r}}
+}
+
+// prosigns returns progress whose prosigns course in kind is at level, with
+// every prosign there answered unless listed in unseen.
+func prosigns(kind drill.Kind, level int, unseen ...rune) *store.File {
+	c := drill.Course{Kind: kind, Material: drill.Prosigns}
+	r := drill.NewCourseRecord(c, koch.LCWO)
+	r.Course.Level = level
+	for _, ch := range r.Course.Characters() {
+		if !slices.Contains(unseen, ch) {
+			r.Stats[string(ch)] = &drill.CharStats{Results: []bool{true}}
+		}
+	}
+	return &store.File{Version: store.Version, Modes: map[string]*drill.Record{c.Key(): r}}
+}
+
+// startProsigns starts the prosigns drill on row key, l or s, over progress,
+// with the straight key.
+func startProsigns(t *testing.T, progress *store.File, key string) (*harness, *drillScreen) {
+	t.Helper()
+	h := newHarness(t, progress)
+	h.cfg.Settings.Materials.Listen = drill.Prosigns
+	h.cfg.Settings.Materials.Send = drill.Prosigns
+	h.cfg.Settings.Keyer = keyer.Straight
+	d := h.start(key)
+	require.Equal(t, drill.Prosigns, d.material)
+	return h, d
 }
 
 // start begins the drill on row key and shows its first prompt or
@@ -44,15 +71,10 @@ func (h *harness) start(key string) *drillScreen {
 	return h.drill()
 }
 
-// typeAnswer types the right answer to sym: a prosign as < and its letters.
+// typeAnswer types the right answer to sym: a prosign as its letters.
 func (h *harness) typeAnswer(sym code.Symbol) {
 	h.t.Helper()
-	if !prosign(sym) {
-		h.press(sym.Text)
-		return
-	}
-	h.press("<")
-	for _, r := range strings.Trim(sym.Label(), "<>") {
+	for _, r := range sym.Label() {
 		h.press(string(r))
 	}
 }
@@ -78,135 +100,112 @@ func (h *harness) promptFor(text string) *drillScreen {
 	return nil
 }
 
+// panelText returns the panel's lines without the border or padding.
+func panelText(t *testing.T, view string) []string {
+	t.Helper()
+	var inner []string
+	for _, line := range panelBox(t, view) {
+		inner = append(inner, strings.TrimSpace(strings.Trim(line, "│")))
+	}
+	return inner
+}
+
 func TestListenTypesAProsign(t *testing.T) {
-	h := newHarness(t, progressOver(drill.Course{Kind: drill.Listen, Material: drill.Characters}, ar+sk))
-	h.start("l")
+	h, _ := startProsigns(t, prosigns(drill.Listen, 2), "l")
 	d := h.promptFor(ar)
-	assert.Contains(t, h.view(), "< prosign   Tab replay   Esc pause")
+	view := ansi.Strip(h.view())
+	assert.Contains(t, view, "type the prosign you hear")
+	assert.Contains(t, view, "Tab replay   Esc pause")
+	assert.NotContains(t, view, "end of message", "the prompt holds the meaning back")
 	h.send(endedMsg{d.token})
 
 	h.now = h.now.Add(400 * time.Millisecond)
-	h.press("<")
-	assert.Contains(t, h.view(), "Backspace delete   Esc pause")
-	h.now = h.now.Add(time.Second)
 	h.press("a")
 	assert.Equal(t, phasePrompt, d.phase)
-	var inner []string
-	for _, line := range panelBox(t, h.view()) {
-		inner = append(inner, strings.TrimSpace(strings.Trim(line, "│")))
-	}
-	assert.Contains(t, inner, "<A", "the panel shows the letters so far")
+	assert.Contains(t, panelText(t, h.view()), "A", "the panel shows the letters so far")
+	assert.Contains(t, h.view(), "Backspace delete   Tab replay   Esc pause")
+	h.now = h.now.Add(time.Second)
 	h.press("r")
 
 	require.Equal(t, phaseFeedback, d.phase)
 	assert.True(t, d.result.Correct)
-	assert.Equal(t, 400*time.Millisecond, d.result.Response, "the time runs to the < press")
+	assert.Equal(t, 400*time.Millisecond, d.result.Response, "the time runs to the first letter")
+	assert.Contains(t, ansi.Strip(h.view()), "AR  end of message")
 }
 
-func TestListenTypesBTForEquals(t *testing.T) {
-	h := newHarness(t, progressOver(drill.Course{Kind: drill.Listen, Material: drill.Characters}, "=K"))
-	h.start("l")
-	d := h.promptFor("=")
-	assert.NotContains(t, h.view(), "< prosign", "no prosign shows by name in this course")
+func TestProsignEntryEndsOnAStrayKey(t *testing.T) {
+	for _, tt := range []struct {
+		keys    string
+		answer  string
+		correct bool
+		plays   int
+	}{
+		{"x", "X", false, 2},
+		{"sq", "SQ", false, 1},
+		{"as", "AS", false, 2},
+		{"+", "+", true, 0},
+	} {
+		h, _ := startProsigns(t, prosigns(drill.Listen, 2), "l")
+		d := h.promptFor(ar)
+		h.sound.plays = nil
 
-	h.press("<")
-	h.press("B")
-	h.press("T")
+		for _, r := range tt.keys {
+			h.press(string(r))
+		}
 
-	require.Equal(t, phaseFeedback, d.phase)
-	assert.True(t, d.result.Correct)
+		require.Equal(t, phaseFeedback, d.phase, tt.keys)
+		assert.Equal(t, tt.answer, d.result.Answer.Label(), tt.keys)
+		assert.Equal(t, tt.correct, d.result.Correct, tt.keys)
+		assert.Len(t, h.sound.plays, tt.plays, "%s: the prompt again, then the answer when it has a pattern", tt.keys)
+		if !tt.correct {
+			assert.Contains(t, ansi.Strip(h.view()), "you typed "+tt.answer, tt.keys)
+		}
+	}
 }
 
-func TestProsignEntryIgnoresStrayLetters(t *testing.T) {
-	h := newHarness(t, progressOver(drill.Course{Kind: drill.Listen, Material: drill.Characters}, ar+sk))
-	d := h.start("l")
-	h.press("<")
-	h.press("X")
-	h.press("5")
-	h.press("N")
-	assert.Equal(t, "<", d.entry, "KN and SN hold N, but no name begins with it")
-	h.press("S")
-	h.press("Q")
-	assert.Equal(t, "<S", d.entry, "SK, SN and SOS begin with S, and none with SQ")
+func TestProsignEntryIgnoresKeysWithoutMorse(t *testing.T) {
+	h, d := startProsigns(t, prosigns(drill.Listen, 2), "l")
+	for _, key := range []string{"#", "space", "enter", "s", "~"} {
+		h.press(key)
+	}
 	assert.Equal(t, phasePrompt, d.phase)
+	assert.Equal(t, "S", d.entry)
 }
 
 func TestProsignEntryBackspace(t *testing.T) {
-	h := newHarness(t, progressOver(drill.Course{Kind: drill.Listen, Material: drill.Characters}, ar+sk))
-	d := h.start("l")
-	h.press("<")
-	h.press("S")
+	h, d := startProsigns(t, prosigns(drill.Listen, 2), "l")
 	h.press("backspace")
-	assert.Equal(t, "<", d.entry)
-
+	assert.Empty(t, d.entry, "Backspace with nothing typed does nothing")
+	h.press("s")
+	h.press("o")
 	h.press("backspace")
+	assert.Equal(t, "S", d.entry)
+	h.press("backspace")
+	assert.Empty(t, d.entry)
+	assert.Contains(t, h.view(), "type the prosign you hear")
 
-	assert.Empty(t, d.entry, "Backspace after < closes the entry")
-	assert.Contains(t, h.view(), "press the character you hear")
-	assert.Equal(t, phasePrompt, d.phase)
+	h.press("s")
+	h.press("k")
+
+	require.Equal(t, phaseFeedback, d.phase)
+	assert.Equal(t, sk, d.result.Answer.Text)
 }
 
-func TestTabClosesTheProsignEntry(t *testing.T) {
-	h := newHarness(t, progressOver(drill.Course{Kind: drill.Listen, Material: drill.Characters}, ar+sk))
-	d := h.start("l")
-	h.press("<")
-	h.press("S")
+func TestTabClearsTheProsignEntry(t *testing.T) {
+	h, d := startProsigns(t, prosigns(drill.Listen, 2), "l")
+	h.press("s")
+	plays := len(h.sound.plays)
 
 	h.press("tab")
 
 	assert.Empty(t, d.entry, "the replay starts the answer again")
-	assert.Contains(t, h.view(), "press the character you hear")
-}
-
-func TestLessThanBeforeAnyProsign(t *testing.T) {
-	h := newHarness(t, seen(16, drill.Listen))
-	d := h.start("l")
-
-	h.press("<")
-
-	assert.Empty(t, d.entry, "no prosign or = is unlocked below level 17")
-	assert.Equal(t, phasePrompt, d.phase)
-	h.press(d.prompt.Symbol.Text)
-	assert.Equal(t, phaseFeedback, d.phase)
-}
-
-func TestWrongProsignShowsItsName(t *testing.T) {
-	h := newHarness(t, progressOver(drill.Course{Kind: drill.Listen, Material: drill.Characters}, ar+sk))
-	h.start("l")
-	d := h.promptFor(ar)
-	h.typeAnswer(code.Symbol{Text: sk})
-	require.Equal(t, phaseFeedback, d.phase)
-	assert.Contains(t, ansi.Strip(h.view()), "you pressed <SK>")
-
-	h = newHarness(t, progressOver(drill.Course{Kind: drill.Send, Material: drill.Characters}, ar+sk))
-	h.cfg.Settings.Keyer = keyer.Straight
-	d = h.start("s")
-	wrong := ".-.-."
-	if d.prompt.Symbol.Text == ar {
-		wrong = "...-.-"
-	}
-	h.keyStraight(wrong)
-	require.Equal(t, phaseFeedback, d.phase)
-	assert.Contains(t, ansi.Strip(h.view()), "you sent "+code.Label(map[string]string{".-.-.": ar, "...-.-": sk}[wrong]))
-}
-
-func TestFeedbackNamesAnUnlockedProsign(t *testing.T) {
-	progress := seen(41, drill.Listen)
-	progress.Modes["listen"].Course.Recent = slices.Repeat([]bool{true}, 49)
-	h := newHarness(t, progress)
-	d := h.start("l")
-
-	h.typeAnswer(d.prompt.Symbol)
-
-	require.Equal(t, code.AR, d.result.Unlocked)
-	assert.Contains(t, ansi.Strip(h.view()), "Unlocked <AR>")
+	assert.Len(t, h.sound.plays, plays+1)
+	assert.Contains(t, h.view(), "type the prosign you hear")
 }
 
 func TestPauseDropsTheProsignEntry(t *testing.T) {
-	h := newHarness(t, progressOver(drill.Course{Kind: drill.Listen, Material: drill.Characters}, ar+sk))
-	d := h.start("l")
-	h.press("<")
-	h.press("S")
+	h, d := startProsigns(t, prosigns(drill.Listen, 2), "l")
+	h.press("s")
 
 	h.press("esc")
 	h.press("enter")
@@ -215,86 +214,106 @@ func TestPauseDropsTheProsignEntry(t *testing.T) {
 	assert.Equal(t, phasePrompt, d.phase)
 }
 
-func TestPunctuationTwinScoresRight(t *testing.T) {
-	h := newHarness(t, progressOver(drill.Course{Kind: drill.Listen, Material: drill.Characters}, ar+sk))
-	h.start("l")
+func TestCharactersIgnoreLessThan(t *testing.T) {
+	h := newHarness(t, seen(41, drill.Listen))
+	d := h.start("l")
+
+	h.press("<")
+
+	assert.Equal(t, phasePrompt, d.phase, "< has no Morse code")
+	assert.Empty(t, d.entry)
+	assert.NotContains(t, h.view(), "prosign")
+}
+
+func TestWrongProsignShowsItsName(t *testing.T) {
+	h, _ := startProsigns(t, prosigns(drill.Listen, 2), "l")
 	d := h.promptFor(ar)
-
-	h.press("+")
-
+	h.typeAnswer(code.Symbol{Text: sk, Pattern: "...-.-"})
 	require.Equal(t, phaseFeedback, d.phase)
-	assert.True(t, d.result.Correct)
-	assert.Contains(t, ansi.Strip(h.view()), "<AR>  end of message")
+	assert.Contains(t, ansi.Strip(h.view()), "you typed SK")
+
+	h, d = startProsigns(t, prosigns(drill.Send, 2), "s")
+	wrong, name := ".-.-.", "AR"
+	if d.prompt.Symbol.Text == ar {
+		wrong, name = "...-.-", "SK"
+	}
+	h.keyStraight(wrong)
+	require.Equal(t, phaseFeedback, d.phase)
+	assert.Contains(t, ansi.Strip(h.view()), "you sent "+name)
+}
+
+func TestFeedbackNamesAnUnlockedProsign(t *testing.T) {
+	progress := prosigns(drill.Listen, 2)
+	progress.Modes["listen:prosigns"].Course.Recent = slices.Repeat([]bool{true}, koch.Window-1)
+	h, d := startProsigns(t, progress, "l")
+
+	h.typeAnswer(d.prompt.Symbol)
+
+	require.Equal(t, code.KN, d.result.Unlocked)
+	assert.Contains(t, ansi.Strip(h.view()), "Unlocked KN")
 }
 
 func TestProsignIntroShowsTheMeaning(t *testing.T) {
-	for _, row := range []string{"l", "r"} {
-		kind := drill.Listen
-		if row == "r" {
-			kind = drill.Read
-		}
-		h := newHarness(t, progressOver(drill.Course{Kind: kind, Material: drill.Characters}, sk+ar, code.AR))
-		d := h.start(row)
+	for _, key := range []string{"l", "s"} {
+		kind := map[string]drill.Kind{"l": drill.Listen, "s": drill.Send}[key]
+		h, d := startProsigns(t, prosigns(kind, 2, code.AR), key)
 
-		require.Equal(t, phaseIntro, d.phase, row)
+		require.Equal(t, phaseIntro, d.phase, key)
 		view := ansi.Strip(h.view())
-		assert.Contains(t, view, "New prosign", row)
-		assert.Contains(t, view, "<AR>  end of message", row)
-		assert.Equal(t, row == "r", strings.Contains(view, "▄"), "Read shows the pattern: %s", row)
+		assert.Contains(t, view, "New prosign", key)
+		assert.Contains(t, view, "AR  end of message", key)
+		assert.Equal(t, key == "s", strings.Contains(view, "▄"), "Send shows the pattern: %s", key)
 	}
 }
 
-func TestReadProsignPromptHidesTheMeaning(t *testing.T) {
-	h := newHarness(t, progressOver(drill.Course{Kind: drill.Read, Material: drill.Characters}, ar+sk))
-	d := h.start("r")
-	require.Equal(t, phasePrompt, d.phase)
-
-	view := ansi.Strip(h.view())
-	assert.NotContains(t, view, "end of message")
-	assert.NotContains(t, view, "end of contact")
-	assert.Contains(t, view, "< prosign   Esc pause")
-}
-
 func TestSendKeysAProsign(t *testing.T) {
-	h := newHarness(t, progressOver(drill.Course{Kind: drill.Send, Material: drill.Characters}, sk+ar))
-	h.cfg.Settings.Keyer = keyer.Straight
-	d := h.start("s")
+	h, d := startProsigns(t, prosigns(drill.Send, 2), "s")
 	require.Equal(t, phasePrompt, d.phase)
+	meaning := d.prompt.Symbol.Label() + "  " + code.Meaning(d.prompt.Symbol.Text)
 	view := ansi.Strip(h.view())
-	assert.Contains(t, view, d.prompt.Symbol.Label()+"  "+code.Meaning(d.prompt.Symbol.Text))
-	assert.Contains(t, view, "key the prosign shown")
+	assert.Contains(t, view, meaning)
+	assert.Contains(t, view, "key it as one character")
 
 	h.keyStraight(d.prompt.Symbol.Pattern)
 
 	require.Equal(t, phaseFeedback, d.phase)
 	assert.True(t, d.result.Correct)
-	assert.Contains(t, ansi.Strip(h.view()), d.prompt.Symbol.Label()+"  "+code.Meaning(d.prompt.Symbol.Text))
+	assert.Contains(t, ansi.Strip(h.view()), meaning)
+
+	h.now = h.now.Add(enterGuard)
+	h.press("enter")
+	require.Equal(t, phasePrompt, d.phase)
+	first := map[string]string{ar: ".-", sk: "..."}[d.prompt.Symbol.Text]
+
+	h.keyStraight(first)
+
+	require.Equal(t, phaseFeedback, d.phase)
+	assert.False(t, d.result.Correct, "a gap after the first letter ends the answer there")
+	assert.Equal(t, map[string]string{".-": "A", "...": "S"}[first], d.result.Answer.Text)
 }
 
 func TestProsignFeedbackWaitsForEnter(t *testing.T) {
-	for _, row := range []string{"l", "r", "f", "s"} {
-		kind := map[string]drill.Kind{"l": drill.Listen, "r": drill.Read, "f": drill.Read, "s": drill.Send}[row]
-		h := newHarness(t, progressOver(drill.Course{Kind: kind, Material: drill.Characters}, ar+sk))
-		h.cfg.Settings.Keyer = keyer.Straight
-		d := h.start(row)
-		require.Equal(t, phasePrompt, d.phase, row)
+	for _, key := range []string{"l", "s"} {
+		kind := map[string]drill.Kind{"l": drill.Listen, "s": drill.Send}[key]
+		h, d := startProsigns(t, prosigns(kind, 2), key)
+		require.Equal(t, phasePrompt, d.phase, key)
 		h.ticks = nil
 
-		if row == "s" {
+		if key == "s" {
 			h.keyStraight(d.prompt.Symbol.Pattern)
 		} else {
 			h.typeAnswer(d.prompt.Symbol)
 		}
 
-		require.Equal(t, phaseFeedback, d.phase, row)
+		require.Equal(t, phaseFeedback, d.phase, key)
 		_, _, scheduled := lastTick[nextMsg](h)
-		assert.False(t, scheduled, "nothing moves the drill on: %s", row)
-		assert.Contains(t, h.view(), "Enter next   Esc pause", row)
+		assert.False(t, scheduled, "nothing moves the drill on: %s", key)
+		assert.Contains(t, h.view(), "Enter next   Esc pause", key)
 		h.press("enter")
-		assert.Equal(t, phaseFeedback, d.phase, "Enter at once is a held key: %s", row)
+		assert.Equal(t, phaseFeedback, d.phase, "Enter at once is a held key: %s", key)
 		h.now = h.now.Add(enterGuard)
 		h.press("enter")
-		assert.NotEqual(t, phaseFeedback, d.phase, row)
+		assert.NotEqual(t, phaseFeedback, d.phase, key)
 	}
 }
 
@@ -366,7 +385,7 @@ func (h *harness) wrongPattern(pattern string) string {
 }
 
 func TestLetterFeedbackMovesOn(t *testing.T) {
-	h := newHarness(t, progressOver(drill.Course{Kind: drill.Listen, Material: drill.Characters}, "K"+ar))
+	h := newHarness(t, progressOver(drill.Course{Kind: drill.Listen, Material: drill.Characters}, "KM"))
 	h.start("l")
 	d := h.promptFor("K")
 

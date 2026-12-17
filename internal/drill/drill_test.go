@@ -20,7 +20,7 @@ func seeded() *rand.Rand { return rand.New(rand.NewPCG(1, 2)) } // #nosec G404 -
 // seenRecord returns a record at level whose characters all have stats, so
 // sessions skip the introductions.
 func seenRecord(level int) *Record {
-	r := NewRecord(Characters.Order(koch.LCWO))
+	r := NewRecord(koch.LCWO)
 	r.Course.Level = level
 	for _, c := range r.Course.Characters() {
 		r.Stats[string(c)] = &CharStats{Results: []bool{true}}
@@ -390,92 +390,130 @@ func ask(s *Session, sym code.Symbol) {
 	s.current, s.waiting = &Prompt{Symbol: sym}, true
 }
 
+// prosignRecord returns a prosigns course record at level whose prosigns
+// all have stats.
+func prosignRecord(level int) *Record {
+	r := NewRecord(koch.Prosigns)
+	r.Course.Level = level
+	for _, c := range r.Course.Characters() {
+		r.Stats[string(c)] = &CharStats{Results: []bool{true}}
+	}
+	return r
+}
+
+func prosignSession(level int) *Session {
+	return NewSession(Course{Kind: Listen, Material: Prosigns}, prosignRecord(level), 5, seeded())
+}
+
 func TestAnswerProsign(t *testing.T) {
 	ar := code.Symbol{Text: string(code.AR), Pattern: ".-.-."}
-	for text, correct := range map[string]bool{"<AR>": true, "<ar>": true, "+": true, string(code.AR): true, "<SK>": false} {
-		s := NewSession(Course{Kind: Listen}, seenRecord(42), 5, seeded())
+	for text, correct := range map[string]bool{"+": true, string(code.AR): true, "K": false} {
+		s := prosignSession(2)
 		ask(s, ar)
 		res, ok := s.Answer(text, t0)
 		require.True(t, ok, text)
 		assert.Equal(t, correct, res.Correct, text)
 		assert.Equal(t, ar, res.Prompt, text)
 	}
-	for _, text := range []string{"<XX>", "<AR", "<", "<>", "AR"} {
-		s := NewSession(Course{Kind: Listen}, seenRecord(42), 5, seeded())
-		ask(s, ar)
-		_, ok := s.Answer(text, t0)
-		assert.False(t, ok, text)
-		assert.True(t, s.waiting, "a refused answer leaves the prompt waiting: %s", text)
-	}
 }
 
-func TestAnswerBTIsEquals(t *testing.T) {
-	s := NewSession(Course{Kind: Listen}, seenRecord(17), 5, seeded())
-	ask(s, symbol('='))
-	res, ok := s.Answer("<BT>", t0)
+func TestAnswerName(t *testing.T) {
+	ar := code.Symbol{Text: string(code.AR), Pattern: ".-.-."}
+	sk := code.Symbol{Text: string(code.SK), Pattern: "...-.-"}
+	for letters, want := range map[string]code.Symbol{
+		"AR": ar, "ar": ar, "SK": sk,
+		"AX": {Text: "AX"}, "a": {Text: "A"}, "S+": {Text: "S+"},
+	} {
+		s := prosignSession(2)
+		ask(s, ar)
+		res, ok := s.AnswerName(letters, t0)
+		require.True(t, ok, letters)
+		assert.Equal(t, want, res.Answer, letters)
+		assert.Equal(t, want == ar, res.Correct, letters)
+	}
+	for _, letters := range []string{"", "A~", "<AR>"} {
+		s := prosignSession(2)
+		ask(s, ar)
+		_, ok := s.AnswerName(letters, t0)
+		assert.False(t, ok, letters)
+		assert.True(t, s.waiting, "a refused answer leaves the prompt waiting: %q", letters)
+	}
+	s := prosignSession(2)
+	_, ok := s.AnswerName("AR", t0)
+	assert.False(t, ok, "before any prompt")
+}
+
+func TestAnswerNameCountsAMiss(t *testing.T) {
+	s := prosignSession(2)
+	ask(s, code.Symbol{Text: string(code.AR), Pattern: ".-.-."})
+
+	_, ok := s.AnswerName("AX", t0)
+
+	require.True(t, ok)
+	assert.Equal(t, []bool{true, false}, s.record.Stats[string(code.AR)].Results)
+	assert.Equal(t, []bool{false}, s.record.Course.Recent)
+}
+
+func TestAnswerBT(t *testing.T) {
+	s := prosignSession(4)
+	bt := code.Symbol{Text: string(code.BT), Pattern: "-...-"}
+	ask(s, bt)
+	res, ok := s.AnswerName("BT", t0)
 	require.True(t, ok)
 	assert.True(t, res.Correct)
+	ask(s, bt)
+	res, ok = s.Answer("=", t0)
+	require.True(t, ok)
+	assert.True(t, res.Correct, "= sends BT's pattern")
 }
 
 func TestAnswerPatternProsign(t *testing.T) {
 	sk := code.Symbol{Text: string(code.SK), Pattern: "...-.-"}
 	ar := code.Symbol{Text: string(code.AR), Pattern: ".-.-."}
 
-	s := NewSession(Course{Kind: Send}, seenRecord(49), 5, seeded())
+	s := NewSession(Course{Kind: Send, Material: Prosigns}, prosignRecord(2), 5, seeded())
 	ask(s, sk)
 	res, ok := s.AnswerPattern("...-.-", t0)
 	require.True(t, ok)
 	assert.True(t, res.Correct)
 	assert.Equal(t, sk, res.Answer)
 
-	ask(s, symbol('K'))
+	ask(s, sk)
 	res, ok = s.AnswerPattern(".-.-.", t0)
 	require.True(t, ok)
 	assert.False(t, res.Correct)
-	assert.Equal(t, ar, res.Answer, "AR is unlocked, so its pattern reads as AR")
+	assert.Equal(t, ar, res.Answer, "the course holds AR, so its pattern reads as AR")
 
-	s = NewSession(Course{Kind: Send}, seenRecord(10), 5, seeded())
+	ask(s, sk)
+	res, ok = s.AnswerPattern("...", t0)
+	require.True(t, ok)
+	assert.False(t, res.Correct)
+	assert.Equal(t, "S", res.Answer.Text, "a gap after the S ends the answer there")
+
+	s = NewSession(Course{Kind: Send}, seenRecord(41), 5, seeded())
 	ask(s, symbol('K'))
 	res, ok = s.AnswerPattern(".-.-.", t0)
 	require.True(t, ok)
-	assert.Equal(t, "+", res.Answer.Text, "AR is locked at level 10, so the pattern reads as the character")
+	assert.Equal(t, "+", res.Answer.Text, "the character course holds no prosign, so the pattern reads as the character")
 	ask(s, symbol('K'))
 	res, ok = s.AnswerPattern("...-.-", t0)
 	require.True(t, ok)
-	assert.Empty(t, res.Answer.Text, "a locked prosign with no twin reads as no character")
+	assert.Empty(t, res.Answer.Text, "a prosign with no twin reads as no character")
 	assert.Equal(t, "...-.-", res.Answer.Pattern)
 }
 
 func TestSessionUnlocksAProsign(t *testing.T) {
-	r := seenRecord(41)
+	r := prosignRecord(2)
 	for range koch.Window - 1 {
 		r.Course.Record(true)
 	}
-	s := NewSession(Course{Kind: Listen}, r, 5, seeded())
+	s := NewSession(Course{Kind: Listen, Material: Prosigns}, r, 5, seeded())
 	p := next(t, s)
 
 	res, ok := s.Answer(p.Symbol.Text, t0)
 
 	require.True(t, ok)
-	assert.Equal(t, code.AR, res.Unlocked)
-	assert.Equal(t, Prompt{Symbol: code.Symbol{Text: string(code.AR), Pattern: ".-.-."}, Intro: true}, next(t, s))
-	assert.Equal(t, 42, s.Course().Level)
-}
-
-func TestRecordExtend(t *testing.T) {
-	full := koch.LCWO + koch.Prosigns
-	r := NewRecord(koch.LCWO)
-	r.Course.Level = 41
-	r.Course.Recent = []bool{true, false}
-	r.Stats["K"] = &CharStats{Results: []bool{true}}
-
-	assert.True(t, r.Extend(full))
-	assert.Equal(t, koch.Progress{Order: full, Level: 41, Recent: []bool{true, false}}, r.Course)
-	assert.Contains(t, r.Stats, "K")
-	require.NoError(t, r.Validate())
-
-	for _, order := range []string{full, koch.LCWO, "KMX", "MK" + koch.LCWO[2:] + koch.Prosigns} {
-		assert.False(t, r.Extend(order), "%q", order)
-		assert.Equal(t, full, r.Course.Order)
-	}
+	assert.Equal(t, code.KN, res.Unlocked)
+	assert.Equal(t, Prompt{Symbol: code.Symbol{Text: string(code.KN), Pattern: "-.--."}, Intro: true}, next(t, s))
+	assert.Equal(t, 3, s.Course().Level)
 }

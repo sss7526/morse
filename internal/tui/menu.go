@@ -70,6 +70,7 @@ var menuItems = []menuItem{
 	{"l", presentListen, "Listen", []materialChoice{
 		{drill.Characters, "hear a character, press its key"},
 		{drill.Groups, "hear groups of five characters, type them"},
+		{drill.Prosigns, "hear a prosign, type its letters"},
 		{drill.Words, "hear a word, type it"},
 		{drill.Callsigns, "hear a callsign, type it"},
 		{drill.MyCalls, "hear your callsigns, type them"},
@@ -84,6 +85,7 @@ var menuItems = []menuItem{
 	{"s", presentSend, "Send", []materialChoice{
 		{drill.Characters, "see a character, key it"},
 		{drill.Groups, "see five characters, key them"},
+		{drill.Prosigns, "see a prosign, key it as one character"},
 		{drill.Words, "see a word, key it"},
 		{drill.Callsigns, "see a callsign, key it"},
 		{drill.MyCalls, "see your callsigns, key them"},

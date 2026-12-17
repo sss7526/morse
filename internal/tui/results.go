@@ -93,41 +93,33 @@ func responseFrom(p presentation) string {
 }
 
 // charRows is the most characters a column of the results holds, so a
-// session over all 51 fits a 24-line terminal, unlocks included; a failed
+// session over all 41 fits a 24-line terminal, unlocks included; a failed
 // save adds a line.
 const charRows = 14
 
-const columnGap = 4
-
 // charColumns lays out a row for each character, top to bottom in columns
-// of at most charRows. One column takes 20-cell bars. More columns take the
-// widest bars up to 10 cells that keep the rows within 80 columns, and at
-// least 4.
+// of at most charRows, with 20-cell bars in one column and 10-cell bars in
+// more, so three columns fit 80 columns. Labels pad to the widest in their
+// column.
 func charColumns(chars []drill.CharSummary) string {
 	columns := (len(chars) + charRows - 1) / charRows
-	split := slices.Collect(slices.Chunk(chars, (len(chars)+columns-1)/columns))
-	labelWidths := make([]int, len(split))
-	fixed := columnGap * (len(split) - 1)
-	for i, column := range split {
-		counts := 0
-		for _, c := range column {
-			labelWidths[i] = max(labelWidths[i], len(code.Label(c.Text)))
-			counts = max(counts, len(fmt.Sprintf("%d/%d", c.Correct, c.Answers)))
-		}
-		fixed += labelWidths[i] + len("    ") + counts
-	}
+	perColumn := (len(chars) + columns - 1) / columns
 	bar := 20
-	if len(split) > 1 {
-		bar = max(4, min(10, (80-fixed)/len(split)))
+	if columns > 1 {
+		bar = 10
 	}
 	var blocks []string
-	for i, column := range split {
+	for column := range slices.Chunk(chars, perColumn) {
+		labelWidth := 0
+		for _, c := range column {
+			labelWidth = max(labelWidth, len(code.Label(c.Text)))
+		}
 		lines := make([]string, len(column))
-		for j, c := range column {
-			lines[j] = charRow(c, labelWidths[i], bar)
+		for i, c := range column {
+			lines[i] = charRow(c, labelWidth, bar)
 		}
 		if len(blocks) > 0 {
-			blocks = append(blocks, strings.Repeat(" ", columnGap))
+			blocks = append(blocks, "    ")
 		}
 		blocks = append(blocks, lipgloss.JoinVertical(lipgloss.Left, lines...))
 	}

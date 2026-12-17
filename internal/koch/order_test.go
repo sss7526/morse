@@ -22,14 +22,14 @@ func TestLCWOOrder(t *testing.T) {
 	}
 }
 
-func TestProsignsFollowLCWO(t *testing.T) {
+func TestProsignsOrder(t *testing.T) {
 	var labels []string
 	for _, r := range Prosigns {
 		labels = append(labels, code.Label(string(r)))
 	}
-	assert.Equal(t, []string{"<AR>", "<SK>", "<KN>", "<BK>", "<AS>", "<CL>", "<HH>", "<CT>", "<SN>", "<SOS>"}, labels)
+	assert.Equal(t, []string{"AR", "SK", "KN", "BT", "BK", "AS", "SN", "CL", "HH", "CT", "SOS"}, labels)
 
-	p := Progress{Order: LCWO + Prosigns, Level: 51}
+	p := Progress{Order: Prosigns, Level: 11}
 	require.NoError(t, p.Validate())
 	assert.True(t, p.Complete())
 	assert.Equal(t, code.SOS, p.Newest())

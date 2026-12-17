@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/koch"
@@ -23,11 +24,12 @@ func TestLoadMissingFile(t *testing.T) {
 }
 
 var (
-	listen       = drill.Course{Kind: drill.Listen, Material: drill.Characters}
-	listenGroups = drill.Course{Kind: drill.Listen, Material: drill.Groups}
-	listenWords  = drill.Course{Kind: drill.Listen, Material: drill.Words}
-	read         = drill.Course{Kind: drill.Read, Material: drill.Characters}
-	send         = drill.Course{Kind: drill.Send, Material: drill.Characters}
+	listen         = drill.Course{Kind: drill.Listen, Material: drill.Characters}
+	listenGroups   = drill.Course{Kind: drill.Listen, Material: drill.Groups}
+	listenWords    = drill.Course{Kind: drill.Listen, Material: drill.Words}
+	listenProsigns = drill.Course{Kind: drill.Listen, Material: drill.Prosigns}
+	read           = drill.Course{Kind: drill.Read, Material: drill.Characters}
+	send           = drill.Course{Kind: drill.Send, Material: drill.Characters}
 )
 
 func TestSaveAndLoadRoundTrip(t *testing.T) {
@@ -40,6 +42,9 @@ func TestSaveAndLoadRoundTrip(t *testing.T) {
 	r.Stats["K"] = &drill.CharStats{Results: []bool{true, true}, Response: 420 * time.Millisecond}
 	f.Record(listenGroups, koch.LCWO).Course.Level = 3
 	f.Record(listenWords, koch.LCWO).Course.Recent = []bool{true}
+	prosigns := f.Record(listenProsigns, koch.LCWO)
+	prosigns.Course.Level = 4
+	prosigns.Stats[string(code.SK)] = &drill.CharStats{Results: []bool{false}}
 	f.Record(send, koch.LCWO).StraightDit = 98 * time.Millisecond
 	rhythm := keyer.Textbook()
 	rhythm.Between[1] = keyer.Spread{Mean: 1.9, Var: 0.04, N: 12}
@@ -53,6 +58,8 @@ func TestSaveAndLoadRoundTrip(t *testing.T) {
 	assert.Same(t, loaded.Modes["listen"], loaded.Record(listen, koch.LCWO))
 	assert.Equal(t, 3, loaded.Modes["listen:groups"].Course.Level)
 	assert.Equal(t, 8, loaded.Modes["listen:words"].Course.Level)
+	assert.Equal(t, koch.Prosigns, loaded.Modes["listen:prosigns"].Course.Order)
+	assert.Contains(t, loaded.Modes["listen:prosigns"].Stats, string(code.SK))
 	entries, err := os.ReadDir(filepath.Dir(path))
 	require.NoError(t, err)
 	assert.Len(t, entries, 1, "no temporary files left behind")
@@ -104,7 +111,7 @@ func TestLoadReadsAFileWithoutMaterials(t *testing.T) {
 func TestLoadRejectsBadFiles(t *testing.T) {
 	for name, content := range map[string]string{
 		"not json":         `{`,
-		"no version":       `{"modes": {}}`,
+		"wrong version":    `{"version": 2, "modes": {}}`,
 		"null record":      `{"version": 1, "modes": {"listen": null}}`,
 		"bad level":        `{"version": 1, "modes": {"listen": {"course": {"order": "KMU", "level": 9}}}}`,
 		"bad order":        `{"version": 1, "modes": {"listen": {"course": {"order": "K#", "level": 2}}}}`,
@@ -122,40 +129,6 @@ func TestLoadRejectsBadFiles(t *testing.T) {
 			assert.Error(t, err)
 		})
 	}
-}
-
-func TestLoadExtendsTheCharacterOrder(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "progress.json")
-	content := `{"version": 1, "modes": {
-		"listen": {"course": {"order": "` + koch.LCWO + `", "level": 41, "recent": [true, false]}, "stats": {"X": {"results": [true]}}},
-		"listen:groups": {"course": {"order": "` + koch.LCWO + `", "level": 41}}}}`
-	require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
-
-	f, err := Load(path)
-
-	require.NoError(t, err)
-	assert.Equal(t, Version, f.Version)
-	chars := f.Find(listen)
-	assert.Equal(t, koch.Progress{Order: koch.LCWO + koch.Prosigns, Level: 41, Recent: []bool{true, false}}, chars.Course)
-	assert.Equal(t, []bool{true}, chars.Stats["X"].Results)
-	assert.Equal(t, koch.LCWO, f.Find(listenGroups).Course.Order)
-
-	require.NoError(t, Save(path, f))
-	saved, err := os.ReadFile(path) // #nosec G304 -- a path under the test's own temporary directory.
-	require.NoError(t, err)
-	assert.Contains(t, string(saved), `"version": 2`)
-	reloaded, err := Load(path)
-	require.NoError(t, err)
-	assert.Equal(t, f, reloaded)
-}
-
-func TestLoadRejectsANewerFormat(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "progress.json")
-	require.NoError(t, os.WriteFile(path, []byte(`{"version": 3, "modes": {}}`), 0o600))
-
-	_, err := Load(path)
-
-	require.ErrorContains(t, err, "format version 3, want 1 to 2")
 }
 
 func TestLoadFillsMissingMaps(t *testing.T) {

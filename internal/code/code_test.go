@@ -76,18 +76,17 @@ func TestProsigns(t *testing.T) {
 		sym, ok := Prosign(name)
 		require.True(t, ok, "missing <%s>", name)
 		assert.Equal(t, pattern, sym.Pattern, "<%s>", name)
-		if name != "BT" {
-			assert.Equal(t, "<"+name+">", sym.Label())
-		}
+		assert.Equal(t, name, sym.Label())
 	}
 	assert.Len(t, Prosigns(), len(want))
 }
 
 func TestProsignRunes(t *testing.T) {
 	assert.Equal(t, rune(0xE000), AR)
-	assert.Equal(t, rune(0xE009), SOS)
+	assert.Equal(t, rune(0xE003), BT)
+	assert.Equal(t, rune(0xE00A), SOS)
 	runes := map[string]rune{
-		"AR": AR, "AS": AS, "BK": BK, "CL": CL, "CT": CT,
+		"AR": AR, "AS": AS, "BK": BK, "BT": BT, "CL": CL, "CT": CT,
 		"HH": HH, "KN": KN, "SK": SK, "SN": SN, "SOS": SOS,
 	}
 	for name, r := range runes {
@@ -108,24 +107,35 @@ func TestProsignNames(t *testing.T) {
 	}
 }
 
-func TestProsignBTIsEquals(t *testing.T) {
+func TestProsignNamesArePrefixFree(t *testing.T) {
+	for _, a := range ProsignNames() {
+		for _, b := range ProsignNames() {
+			if a != b {
+				assert.False(t, strings.HasPrefix(b, a), "%s begins %s", a, b)
+			}
+		}
+	}
+}
+
+func TestBTSendsAsEquals(t *testing.T) {
 	bt, ok := Prosign("BT")
 	require.True(t, ok)
 	equals, ok := Character('=')
 	require.True(t, ok)
-	assert.Equal(t, equals, bt)
+	assert.Equal(t, equals.Pattern, bt.Pattern)
+	assert.NotEqual(t, equals.Text, bt.Text, "BT has a rune of its own")
 }
 
 func TestLabel(t *testing.T) {
 	for text, want := range map[string]string{
-		string(AR): "<AR>", string(SOS): "<SOS>", "K": "K", "=": "=", "+": "+",
-		"": "", string(AR) + "K": string(AR) + "K", string(rune(0xE00A)): string(rune(0xE00A)),
+		string(AR): "AR", string(BT): "BT", string(SOS): "SOS", "K": "K", "=": "=", "+": "+",
+		"": "", string(AR) + "K": string(AR) + "K", string(rune(0xE00B)): string(rune(0xE00B)),
 	} {
 		assert.Equal(t, want, Label(text), "%q", text)
 	}
 	sk, ok := Prosign("SK")
 	require.True(t, ok)
-	assert.Equal(t, "<SK>", sk.Label())
+	assert.Equal(t, "SK", sk.Label())
 }
 
 func TestMeaning(t *testing.T) {
@@ -134,6 +144,7 @@ func TestMeaning(t *testing.T) {
 	}
 	assert.Equal(t, "end of message", Meaning(string(AR)))
 	assert.Equal(t, "distress call", Meaning(string(SOS)))
+	assert.Equal(t, "new section", Meaning(string(BT)))
 	assert.Equal(t, "BT, new section", Meaning("="))
 	for _, text := range []string{"K", "+", "&", "(", "", string(AR) + string(AR)} {
 		assert.Empty(t, Meaning(text), "%q", text)
@@ -165,7 +176,7 @@ func TestPatternCollisions(t *testing.T) {
 			shared[sym.Label()] = char
 		}
 	}
-	assert.Equal(t, map[string]string{"<AR>": "+", "<AS>": "&", "=": "=", "<KN>": "("}, shared)
+	assert.Equal(t, map[string]string{"AR": "+", "AS": "&", "BT": "=", "KN": "("}, shared)
 }
 
 func TestDecodeInvertsCharacters(t *testing.T) {
@@ -226,8 +237,8 @@ func TestEncode(t *testing.T) {
 			"  CQ \t DE\nK1  ",
 			[][]string{{"C -.-.", "Q --.-"}, {"D -..", "E ."}, {"K -.-", "1 .----"}},
 		},
-		{"prosign alone", "<ar>", [][]string{{"<AR> .-.-."}}},
-		{"prosign inside a word", "73<SK>", [][]string{{"7 --...", "3 ...--", "<SK> ...-.-"}}},
+		{"prosign alone", "<ar>", [][]string{{"AR .-.-."}}},
+		{"prosign inside a word", "73<SK>", [][]string{{"7 --...", "3 ...--", "SK ...-.-"}}},
 		{"punctuation", "5NN?", [][]string{{"5 .....", "N -.", "N -.", "? ..--.."}}},
 	}
 	for _, tt := range tests {

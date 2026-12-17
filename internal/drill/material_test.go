@@ -22,8 +22,10 @@ const (
 func TestMaterialOrder(t *testing.T) {
 	assert.Equal(t, letterOrder, Words.Order(koch.LCWO))
 	assert.Equal(t, callsignOrder, Callsigns.Order(koch.LCWO))
-	assert.Equal(t, koch.LCWO+koch.Prosigns, Characters.Order(koch.LCWO))
-	assert.Equal(t, koch.LCWO+koch.Prosigns, Material("").Order(koch.LCWO), "a Course's empty material is Characters")
+	assert.Equal(t, koch.LCWO, Characters.Order(koch.LCWO))
+	assert.Equal(t, koch.LCWO, Material("").Order(koch.LCWO), "a Course's empty material is Characters")
+	assert.Equal(t, koch.Prosigns, Prosigns.Order(koch.LCWO))
+	assert.Equal(t, koch.Prosigns, Prosigns.Order("KM"), "the prosigns keep their own order")
 	assert.Equal(t, koch.LCWO, Groups.Order(koch.LCWO))
 	assert.Equal(t, koch.LCWO, MyCalls.Order(koch.LCWO), "a session narrows it to the learner's callsigns")
 	assert.Equal(t, qcodeOrder, QCodes.Order(koch.LCWO))
@@ -35,6 +37,7 @@ func TestMaterialStartLevel(t *testing.T) {
 	assert.Equal(t, 21, Callsigns.StartLevel(koch.LCWO), "G and 5")
 	assert.Equal(t, koch.StartLevel, Characters.StartLevel(koch.LCWO))
 	assert.Equal(t, koch.StartLevel, Groups.StartLevel(koch.LCWO))
+	assert.Equal(t, koch.StartLevel, Prosigns.StartLevel(koch.LCWO))
 	assert.Equal(t, 41, MyCalls.StartLevel(koch.LCWO), "every character unlocked")
 	assert.Equal(t, 15, QCodes.StartLevel(koch.LCWO), "Q, the 15th character the Q-codes use")
 	assert.Equal(t, 10, Abbreviations.StartLevel(koch.LCWO))
@@ -46,6 +49,7 @@ func TestMaterialOpens(t *testing.T) {
 	assert.Equal(t, 24, Callsigns.Opens(koch.LCWO), "5 is the 24th character of the base order")
 	assert.Zero(t, Characters.Opens(koch.LCWO))
 	assert.Zero(t, Groups.Opens(koch.LCWO))
+	assert.Zero(t, Prosigns.Opens(koch.LCWO), "open from the start")
 	assert.Zero(t, MyCalls.Opens(koch.LCWO))
 	assert.Equal(t, 26, QCodes.Opens(koch.LCWO), "Q is the 26th character of the base order")
 	assert.Equal(t, 10, Abbreviations.Opens(koch.LCWO), "T is the tenth")
@@ -58,6 +62,7 @@ func TestMaterialShape(t *testing.T) {
 	}{
 		Characters:    {label: "Characters"},
 		Groups:        {sequence: true, label: "Groups"},
+		Prosigns:      {label: "Prosigns"},
 		Words:         {sequence: true, whole: true, noun: "word", label: "Words"},
 		Callsigns:     {sequence: true, whole: true, noun: "callsign", label: "Callsigns"},
 		MyCalls:       {sequence: true, whole: true, noun: "callsign", label: "My calls"},
@@ -76,6 +81,7 @@ func TestNewCourseRecord(t *testing.T) {
 	callsigns := NewCourseRecord(Course{Kind: Send, Material: Callsigns}, koch.LCWO)
 	chars := NewCourseRecord(Course{Kind: Listen}, koch.LCWO)
 	calls := NewCourseRecord(Course{Kind: Listen, Material: MyCalls}, koch.LCWO)
+	prosigns := NewCourseRecord(Course{Kind: Send, Material: Prosigns}, koch.LCWO)
 	qcodes := NewCourseRecord(Course{Kind: Listen, Material: QCodes}, koch.LCWO)
 	abbreviations := NewCourseRecord(Course{Kind: Send, Material: Abbreviations}, koch.LCWO)
 
@@ -83,9 +89,10 @@ func TestNewCourseRecord(t *testing.T) {
 	require.NoError(t, words.Validate())
 	assert.Equal(t, koch.Progress{Order: callsignOrder, Level: 21}, callsigns.Course)
 	require.NoError(t, callsigns.Validate())
-	assert.Equal(t, NewRecord(koch.LCWO+koch.Prosigns), chars)
-	assert.Equal(t, 51, utf8.RuneCountInString(chars.Course.Order))
-	require.NoError(t, chars.Validate())
+	assert.Equal(t, NewRecord(koch.LCWO), chars)
+	assert.Equal(t, koch.Progress{Order: koch.Prosigns, Level: 2}, prosigns.Course)
+	assert.Equal(t, 11, utf8.RuneCountInString(prosigns.Course.Order))
+	require.NoError(t, prosigns.Validate())
 	assert.Equal(t, koch.Progress{Order: koch.LCWO, Level: 41}, calls.Course)
 	require.NoError(t, calls.Validate())
 	assert.Equal(t, koch.Progress{Order: qcodeOrder, Level: 15}, qcodes.Course)
@@ -98,6 +105,7 @@ func TestMaterialName(t *testing.T) {
 	assert.Equal(t, "Q-codes", QCodes.Name())
 	assert.Equal(t, "my calls", MyCalls.Name())
 	assert.Equal(t, "abbreviations", Abbreviations.Name())
+	assert.Equal(t, "prosigns", Prosigns.Name())
 }
 
 func TestMaterialMeaning(t *testing.T) {
@@ -135,15 +143,15 @@ func TestVocabularySessionDrawsItsItems(t *testing.T) {
 }
 
 func TestParseMaterial(t *testing.T) {
-	for _, name := range []string{"characters", "groups", "words", "callsigns", "mycalls", "qcodes", "abbreviations"} {
+	for _, name := range []string{"characters", "groups", "prosigns", "words", "callsigns", "mycalls", "qcodes", "abbreviations"} {
 		m, err := ParseMaterial(name)
 		require.NoError(t, err, name)
 		assert.Equal(t, Material(name), m)
 	}
 
-	_, err := ParseMaterial("prosigns")
+	_, err := ParseMaterial("phrases")
 
-	assert.EqualError(t, err, `drill: unknown material "prosigns", want characters, groups, words, callsigns, mycalls, qcodes or abbreviations`)
+	assert.EqualError(t, err, `drill: unknown material "phrases", want characters, groups, prosigns, words, callsigns, mycalls, qcodes or abbreviations`)
 }
 
 func TestMaxCallsignFitsTheAnswer(t *testing.T) {

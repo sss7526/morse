@@ -199,7 +199,7 @@ func (h *harness) other(text string) string {
 
 func TestMenuStartsListenDrill(t *testing.T) {
 	h := newHarness(t, nil)
-	assert.Contains(t, h.app.View().Content, "level 2 of 51")
+	assert.Contains(t, h.app.View().Content, "level 2 of 41")
 
 	cmd := h.press("l")
 
@@ -248,7 +248,7 @@ func TestPausedIntroPlaysAgain(t *testing.T) {
 }
 
 func TestDrillGridWraps(t *testing.T) {
-	h := newHarness(t, seen(51, drill.Listen))
+	h := newHarness(t, seen(41, drill.Listen))
 	h.press("l")
 	h.advance()
 
@@ -261,30 +261,26 @@ func TestDrillGridWraps(t *testing.T) {
 	}
 
 	assert.Contains(t, rows, "K  M  U  R  E  S  N  A  P  T  L  W  I  .  J  Z  =  F  O  Y  ,  V  G  5  /  Q")
-	assert.Contains(t, rows, "9  2  H  3  8  B  ?  4  7  C  1  D  6  0  X  <AR>  <SK>  <KN>  <BK>  <AS>")
-	assert.Contains(t, rows, "<CL>  <HH>  <CT>  <SN>  <SOS>")
+	assert.Contains(t, rows, "9  2  H  3  8  B  ?  4  7  C  1  D  6  0  X")
 }
 
 func TestGridLightsTheAnswerByPattern(t *testing.T) {
-	h := newHarness(t, seen(42, drill.Listen))
-	h.press("l")
-	h.advance()
-	d := h.drill()
+	_, d := startProsigns(t, prosigns(drill.Listen, 2), "l")
 	plus, _ := code.Character('+')
 	d.phase, d.result = phaseFeedback, &drill.Result{Answer: plus}
 
-	assert.Contains(t, d.grid(d.session.Course()), litCellStyle.Render("<AR>"), "+ sends AR's pattern")
+	assert.Contains(t, d.grid(d.session.Course()), litCellStyle.Render("AR"), "+ sends AR's pattern")
 }
 
 func TestReadWrongAnswerDrawsOneScale(t *testing.T) {
-	h := newHarness(t, seen(51, drill.Read))
+	h := newHarness(t, seen(41, drill.Read))
 	h.press("r")
 	h.advance()
 	d := h.drill()
-	sos, _ := code.Prosign("SOS")
-	s, _ := code.Character('S')
-	d.spans = timing.Timeline([]code.Word{{sos}}, d.durations)
-	d.phase, d.result = phaseFeedback, &drill.Result{Prompt: sos, Answer: s}
+	zero, _ := code.Character('0')
+	e, _ := code.Character('E')
+	d.spans = timing.Timeline([]code.Word{{zero}}, d.durations)
+	d.phase, d.result = phaseFeedback, &drill.Result{Prompt: zero, Answer: e}
 
 	var drawn []string
 	for line := range strings.SplitSeq(ansi.Strip(d.feedbackPanel()), "\n") {
@@ -293,9 +289,9 @@ func TestReadWrongAnswerDrawsOneScale(t *testing.T) {
 		}
 	}
 	require.Len(t, drawn, 2)
-	assert.Equal(t, panelInner, utf8.RuneCountInString(drawn[0]))
-	assert.Equal(t, panelInner, utf8.RuneCountInString(drawn[1]), "the answer pads to the prompt's width")
-	assert.Less(t, utf8.RuneCountInString(strings.TrimSpace(drawn[1])), 10, "S draws on SOS's narrower scale")
+	assert.Equal(t, 38, utf8.RuneCountInString(drawn[0]), "0 takes 19 dits at two cells a dit")
+	assert.Equal(t, 38, utf8.RuneCountInString(drawn[1]), "the answer pads to the prompt's width")
+	assert.Equal(t, "▄▄", strings.TrimSpace(drawn[1]), "E draws on the same scale")
 }
 
 func TestListenCorrectAnswer(t *testing.T) {
@@ -477,7 +473,7 @@ func TestLevelSurvivesRestart(t *testing.T) {
 	require.NoError(t, err)
 	restarted := newHarness(t, loaded)
 
-	assert.Contains(t, restarted.app.View().Content, "level 3 of 51  K M U")
+	assert.Contains(t, restarted.app.View().Content, "level 3 of 41  K M U")
 }
 
 func TestListenNeedsSound(t *testing.T) {
@@ -529,6 +525,11 @@ func TestMenuCyclesAndSavesListenMaterial(t *testing.T) {
 	assert.Contains(t, view, "Read      Characters       see a character's pattern")
 
 	h.press("right")
+	assert.Equal(t, drill.Prosigns, h.cfg.Settings.Materials.Listen)
+	view = ansi.Strip(h.app.View().Content)
+	assert.Contains(t, view, "Listen  ‹ Prosigns ›       hear a prosign, type its letters")
+	assert.Contains(t, view, "level 2 of 11  AR SK  (no answers at this level)", "open from the start")
+	h.press("right")
 	assert.Equal(t, drill.Words, h.cfg.Settings.Materials.Listen)
 	h.press("right")
 	assert.Equal(t, drill.Callsigns, h.cfg.Settings.Materials.Listen)
@@ -542,15 +543,14 @@ func TestMenuCyclesAndSavesListenMaterial(t *testing.T) {
 	assert.Equal(t, drill.Characters, h.cfg.Settings.Materials.Listen, "right wraps around")
 	h.press("left")
 	assert.Equal(t, drill.Abbreviations, h.cfg.Settings.Materials.Listen)
-	assert.Len(t, saved, 8)
+	assert.Len(t, saved, 9)
 }
 
 var listenWords = drill.Course{Kind: drill.Listen, Material: drill.Words}
 
 func TestMenuLocksWordsBelowTheirLevel(t *testing.T) {
 	h := newHarness(t, seen(7, drill.Listen))
-	h.press("right")
-	h.press("right")
+	h.cfg.Settings.Materials.Listen = drill.Words
 	view := ansi.Strip(h.app.View().Content)
 	assert.Contains(t, view, "Listen  ‹ Words ›          opens at Listen level 8")
 	assert.Contains(t, view, "locked until characters reach level 8 (now 7)")
@@ -627,12 +627,12 @@ func TestMenuProgressFollowsTheMaterial(t *testing.T) {
 	progress := seen(10, drill.Listen)
 	progress.Record(listenGroups, koch.LCWO).Course.Level = 3
 	h := newHarness(t, progress)
-	assert.Contains(t, h.app.View().Content, "level 10 of 51")
+	assert.Contains(t, h.app.View().Content, "level 10 of 41")
 
 	h.press("right")
 
 	assert.Contains(t, h.app.View().Content, "level 3 of 41")
-	assert.NotContains(t, h.app.View().Content, "level 10 of 51")
+	assert.NotContains(t, h.app.View().Content, "level 10 of 41")
 }
 
 func TestMenuDoesNotCreateACourse(t *testing.T) {
@@ -676,7 +676,7 @@ func TestBarsFitThePanel(t *testing.T) {
 // order, each with fewer right than the one before.
 func everyCharacter() []drill.CharSummary {
 	var chars []drill.CharSummary
-	for i, r := range []rune(drill.Characters.Order(koch.LCWO)) {
+	for i, r := range koch.LCWO {
 		chars = append(chars, drill.CharSummary{Text: string(r), Answers: 50, Correct: 50 - i})
 	}
 	return chars
@@ -684,8 +684,8 @@ func everyCharacter() []drill.CharSummary {
 
 func TestResultsFitEveryCharacter(t *testing.T) {
 	h := newHarness(t, nil)
-	sum := drill.Summary{Answers: 500, Correct: 480, Chars: everyCharacter(), Unlocked: []rune{code.SN, code.SOS}}
-	sum.Course = koch.Progress{Order: drill.Characters.Order(koch.LCWO), Level: 51}
+	sum := drill.Summary{Answers: 500, Correct: 480, Chars: everyCharacter(), Unlocked: []rune("0X")}
+	sum.Course = koch.Progress{Order: koch.LCWO, Level: 41}
 
 	lines := strings.Split(ansi.Strip(newResults(h.cfg, sum, presentListen, drill.Characters, "").view()), "\n")
 
@@ -695,40 +695,28 @@ func TestResultsFitEveryCharacter(t *testing.T) {
 		assert.LessOrEqual(t, lipgloss.Width(line), 80, line)
 		rows = append(rows, strings.TrimSpace(line))
 	}
-	assert.Contains(t, rows, "K  ██████  50/50    .  ████░░  37/50    9  ██░░░░  24/50    0      █░░░░░  11/50", "four columns, 6-cell bars")
-	assert.Contains(t, rows, "W  ████░░  39/50    /  ███░░░  26/50    D  █░░░░░  13/50    <SOS>  ░░░░░░  0/50")
-	assert.Contains(t, rows, "I  ████░░  38/50    Q  ███░░░  25/50    6  █░░░░░  12/50", "columns of 13, 13, 13 and 12")
-	assert.Contains(t, rows, "Unlocked <SN> <SOS>")
+	assert.Contains(t, rows, "K  ██████████  50/50    J  ███████░░░  36/50    H  ████░░░░░░  22/50")
+	assert.Contains(t, rows, ".  ███████░░░  37/50    2  ████░░░░░░  23/50", "three columns of 14, 14 and 13")
+	assert.Contains(t, rows, "Unlocked 0 X")
 }
 
-func TestResultsBeforeTheProsigns(t *testing.T) {
+func TestResultsPadProsigns(t *testing.T) {
 	h := newHarness(t, nil)
-	sum := drill.Summary{Answers: 500, Correct: 480, Chars: everyCharacter()[:42]}
-	sum.Course = koch.Progress{Order: drill.Characters.Order(koch.LCWO), Level: 42}
+	var chars []drill.CharSummary
+	for i, r := range []rune(koch.Prosigns) {
+		chars = append(chars, drill.CharSummary{Text: string(r), Answers: 50, Correct: 50 - i})
+	}
+	sum := drill.Summary{Answers: 550, Correct: 495, Chars: chars, Unlocked: []rune{code.SOS}}
+	sum.Course = koch.Progress{Order: koch.Prosigns, Level: 11}
 
 	var rows []string
-	for line := range strings.SplitSeq(ansi.Strip(newResults(h.cfg, sum, presentListen, drill.Characters, "").view()), "\n") {
-		assert.LessOrEqual(t, lipgloss.Width(line), 80, line)
+	for line := range strings.SplitSeq(ansi.Strip(newResults(h.cfg, sum, presentListen, drill.Prosigns, "").view()), "\n") {
 		rows = append(rows, strings.TrimSpace(line))
 	}
-	assert.Contains(t, rows, "K  ██████████  50/50    J  ███████░░░  36/50    H     ████░░░░░░  22/50", "three columns keep 10-cell bars, and <AR> pads its column")
-	assert.Contains(t, rows, ".  ███████░░░  37/50    2  ████░░░░░░  23/50    <AR>  █░░░░░░░░░  9/50")
-}
-
-func TestResultsBarsStopAtFourCells(t *testing.T) {
-	h := newHarness(t, nil)
-	chars := everyCharacter()
-	for i := range chars {
-		chars[i].Answers, chars[i].Correct = 1000, 1000
-	}
-	sum := drill.Summary{Answers: 51000, Correct: 51000, Chars: chars}
-	sum.Course = koch.Progress{Order: drill.Characters.Order(koch.LCWO), Level: 51}
-
-	var rows []string
-	for line := range strings.SplitSeq(ansi.Strip(newResults(h.cfg, sum, presentListen, drill.Characters, "").view()), "\n") {
-		rows = append(rows, strings.TrimSpace(line))
-	}
-	assert.Contains(t, rows, "K  ████  1000/1000    .  ████  1000/1000    9  ████  1000/1000    0      ████  1000/1000")
+	assert.Contains(t, rows, "AR   ████████████████████  50/50", "labels pad to SOS's width")
+	assert.Contains(t, rows, "SOS  ████████████████░░░░  40/50")
+	assert.Contains(t, rows, "Unlocked SOS")
+	assert.Contains(t, rows, "level 11 of 11  … AS SN CL HH CT SOS  (course complete)")
 }
 
 func TestResultsBalanceTheColumns(t *testing.T) {
@@ -760,25 +748,23 @@ func TestResultsOneColumnKeepsLongBars(t *testing.T) {
 }
 
 func TestProgressLineListsTheNewestCharacters(t *testing.T) {
-	order := drill.Characters.Order(koch.LCWO)
 	for level, want := range map[int]string{
-		2:  "level 2 of 51  K M  (no answers at this level)",
-		10: "level 10 of 51  K M U R E S N A P T  (no answers at this level)",
-		11: "level 11 of 51  … M U R E S N A P T L  (no answers at this level)",
-		41: "level 41 of 51  … B ? 4 7 C 1 D 6 0 X  (no answers at this level)",
-		42: "level 42 of 51  … 7 C 1 D 6 0 X <AR>  (no answers at this level)",
-		51: "level 51 of 51  … <CT> <SN> <SOS>  (course complete)",
+		2:  "level 2 of 41  K M  (no answers at this level)",
+		10: "level 10 of 41  K M U R E S N A P T  (no answers at this level)",
+		11: "level 11 of 41  … M U R E S N A P T L  (no answers at this level)",
+		41: "level 41 of 41  … B ? 4 7 C 1 D 6 0 X  (course complete)",
 	} {
-		assert.Equal(t, want, progressLine(koch.Progress{Order: order, Level: level}), level)
+		assert.Equal(t, want, progressLine(koch.Progress{Order: koch.LCWO, Level: level}), level)
 	}
-	full := koch.Progress{Order: order, Level: 51, Recent: slices.Repeat([]bool{true}, koch.Window)}
-	assert.Equal(t, "level 51 of 51  … <CT> <SN> <SOS>  (last 50: 100%, course complete)", progressLine(full))
-	groups := koch.Progress{Order: koch.LCWO, Level: 41}
-	assert.Equal(t, "level 41 of 41  … B ? 4 7 C 1 D 6 0 X  (course complete)", progressLine(groups))
+	full := koch.Progress{Order: koch.LCWO, Level: 41, Recent: slices.Repeat([]bool{true}, koch.Window)}
+	assert.Equal(t, "level 41 of 41  … B ? 4 7 C 1 D 6 0 X  (last 50: 100%, course complete)", progressLine(full))
+	assert.Equal(t, "level 2 of 11  AR SK  (no answers at this level)", progressLine(koch.Progress{Order: koch.Prosigns, Level: 2}))
+	assert.Equal(t, "level 11 of 11  … AS SN CL HH CT SOS  (course complete)", progressLine(koch.Progress{Order: koch.Prosigns, Level: 11}),
+		"six prosigns fit the 19 columns")
 }
 
 func TestMenuFitsACompleteCourse(t *testing.T) {
-	progress := seen(51, drill.Listen)
+	progress := seen(41, drill.Listen)
 	progress.Modes["listen"].Course.Recent = slices.Repeat([]bool{true}, koch.Window)
 	h := newHarness(t, progress)
 

@@ -19,6 +19,9 @@ const (
 	Characters Material = "characters"
 	// Groups presents GroupLength characters at a time.
 	Groups Material = "groups"
+	// Prosigns presents one prosign at a time, from a course of its own
+	// (koch.Prosigns) that is open from the start.
+	Prosigns Material = "prosigns"
 	// Words presents one word from the embedded list at a time.
 	Words Material = "words"
 	// Callsigns presents one generated callsign at a time.
@@ -54,10 +57,10 @@ type Source interface {
 // ParseMaterial returns the material named name.
 func ParseMaterial(name string) (Material, error) {
 	switch m := Material(name); m {
-	case Characters, Groups, Words, Callsigns, MyCalls, QCodes, Abbreviations:
+	case Characters, Groups, Prosigns, Words, Callsigns, MyCalls, QCodes, Abbreviations:
 		return m, nil
 	}
-	return "", fmt.Errorf("drill: unknown material %q, want characters, groups, words, callsigns, mycalls, qcodes or abbreviations", name)
+	return "", fmt.Errorf("drill: unknown material %q, want characters, groups, prosigns, words, callsigns, mycalls, qcodes or abbreviations", name)
 }
 
 // Label returns the material's display name.
@@ -88,7 +91,7 @@ func (m Material) Sequence() bool { return m == Groups || m.Whole() }
 func (m Material) Whole() bool { return m == MyCalls || m.source() != nil }
 
 // Noun names one item of a whole material, such as "word". It returns "" for
-// Characters and Groups.
+// Characters, Groups and Prosigns.
 func (m Material) Noun() string {
 	switch m {
 	case Words:
@@ -114,13 +117,12 @@ func (m Material) Meaning(item string) string {
 
 // Order returns the characters of base that m's items use, in base's order;
 // Q-codes and Abbreviations order theirs as content.Vocabulary.Order says.
-// Characters, which a Course also takes for the empty material, adds
-// koch.Prosigns after base. Groups returns base, and so does MyCalls: the
-// learner's list sets its characters when a session starts
-// (NewCallsSession).
+// Prosigns returns koch.Prosigns whatever base is. Characters, Groups and
+// MyCalls return base: the learner's list sets MyCalls' characters when a
+// session starts (NewCallsSession).
 func (m Material) Order(base string) string {
-	if m == Characters || m == "" {
-		return base + koch.Prosigns
+	if m == Prosigns {
+		return koch.Prosigns
 	}
 	src := m.source()
 	if src == nil {

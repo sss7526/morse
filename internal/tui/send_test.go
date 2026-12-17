@@ -142,9 +142,10 @@ func panelBox(t *testing.T, view string) []string {
 }
 
 func TestPanelKeepsItsSize(t *testing.T) {
-	progress := seen(50, drill.Send)
-	progress.Modes["send"].Course.Recent = slices.Repeat([]bool{true}, koch.Window-1)
+	progress := prosigns(drill.Send, 10)
+	progress.Modes["send:prosigns"].Course.Recent = slices.Repeat([]bool{true}, koch.Window-1)
 	h := newHarness(t, progress)
+	h.cfg.Settings.Materials.Send = drill.Prosigns
 	h.cfg.Settings.Keyer = keyer.Straight
 	h.cfg.Releases = true
 	h.press("s")
@@ -164,7 +165,7 @@ func TestPanelKeepsItsSize(t *testing.T) {
 	}
 	assert.Contains(t, strings.Join(box, "\n"), "you sent ...---..., no character", "SOS is still locked")
 	assert.Contains(t, strings.Join(box, "\n"), "gaps 1.0 1.0 1.0 1.0 1.0 1.0 1.0 1.0 dits")
-	assert.Contains(t, strings.Join(box, "\n"), "Unlocked <SOS>")
+	assert.Contains(t, strings.Join(box, "\n"), "Unlocked SOS")
 }
 
 func TestSendCharactersWaitTheStandardGap(t *testing.T) {
