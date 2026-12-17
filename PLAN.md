@@ -22,13 +22,19 @@ and Send, and groups for Send, and milestone 9 the learner's own callsigns.
 
 ## Training model
 
-Three modes share one content source:
+Four modes share one content source:
 
 | mode | prompt | answer |
 |---|---|---|
 | listen | the program plays a character | the learner presses its key |
 | read | the program shows the character's code | the learner presses its key |
+| flash | the program blinks the character's code as light | the learner presses its key |
 | send | the program shows a character | the learner keys it in Morse |
+
+Each mode keeps its own courses: reading a pattern on the screen and
+recognizing a lamp's flashes are separate skills, as copying and sending
+are. `docs/plans/flash-progress.md` holds the decisions that part Flash's
+courses from Read's.
 
 Group copy (milestone 5) plays five-character groups by ear.
 
@@ -85,12 +91,11 @@ that no item at the level holds comes alone. Each item carries its meaning,
 which the Send prompt and the feedback in both skills show; Listen feedback
 for both waits for Enter. `docs/plans/milestone-10.md` holds the details.
 
-Flash offers Groups as well as Characters. The lamp keys the five
-characters as one timeline, the learner types them as in Listen groups, and
-Tab flashes them again. Read and Flash share courses, so Flash groups keep
-the `read:groups` course, which the Read row has no material to play. A
-missed group plays nothing and stays up for the group's length, the 0.4 s
-gap Listen leaves before a replay, and the pause after a correct answer.
+Flash offers Groups as well as Characters. The lamp keys the five characters
+as one timeline, the learner types them as in Listen groups, and Tab flashes
+them again. Flash groups keep the `flash:groups` course. A missed group plays
+nothing and stays up for the group's length, the 0.4 s gap Listen leaves
+before a replay, and the pause after a correct answer.
 
 Content sources, in build order: Koch characters, five-character groups,
 words and callsigns (milestone 8), the learner's own callsigns (milestone
@@ -307,8 +312,8 @@ a tag on a clean tree; elsewhere Go's pseudo-version stamp names it, which
 sorts after the tag before it. `docs/plans/update-check.md` holds the
 decisions.
 
-Progress resets by skill: listen, read (which Read and Flash share), send, or
-all, and within a skill by material. The settings screen has a row for each
+Progress resets by skill: listen, read, flash, send, or all, and within a
+skill by material. The settings screen has a row for each
 skill, confirmed with Y; left and right on a row choose all of the skill's
 courses or one material's. `morse reset [MODE...]` does the same from the
 command line, where a mode is a skill alone or a skill and material such as
@@ -495,9 +500,9 @@ audio) by recording the default sink's monitor while the static binary played:
 - The level survives a restart.
 
 **Result:** `morse` with no arguments opens the menu: L listen, R read
-(pattern), F read (flash). Read and flash share one course. Progress saves
-after every answer to `morse/progress.json` under the user config directory,
-through a temporary file and a rename.
+(pattern), F read (flash). Progress saves after every answer to
+`morse/progress.json` under the user config directory, through a temporary
+file and a rename.
 
 - The TUI tests drive the app with key presses and timer messages against a
   fake sound player and clock. They cover a session from menu to results,
@@ -862,7 +867,7 @@ measurements behind them, the item lists, and each step with its tests.
   20 Q-codes and 47 abbreviations, each on a course over the characters its
   list uses and shown with its meaning, open at character levels 26 and 10.
 - 10.3 Groups on the Flash row. Done: the lamp keys five characters, typed
-  as in Listen groups, on the `read:groups` course.
+  as in Listen groups, on a course of their own.
 
 ### After milestone 10
 

@@ -13,8 +13,8 @@ The Koch method plays every character at full speed from the first lesson, so
 you learn each one as a single sound at the speed you will hear on the air.
 You start with two characters, K and M. When you answer 90% of your last 50
 correctly, the next character joins, in the same order LCWO.net uses.
-Characters you miss or answer slowly come up more often. Listening, reading
-and sending each keep their own progress, and every other material keeps its
+Characters you miss or answer slowly come up more often. Listen, Read, Flash
+and Send each keep their own progress, and every other material keeps its
 own apart from single characters.
 
 ## Install
@@ -109,16 +109,17 @@ Characters, one at a time, Groups of five, Prosigns, Words, Callsigns, My calls
 offers Characters or Groups, and Read offers Characters. morse remembers your
 choice.
 
-Each material in Listen, Read and Send keeps its own course, since copying,
-reading and sending are separate skills, and copying a stream of groups is
-harder than copying one character at a time. Character and group courses start
+Each material in Listen, Read, Flash and Send keeps its own course, since
+copying, reading a pattern, reading a lamp and sending are separate skills,
+and copying a stream of groups is harder than copying one character at a
+time. Character and group courses start
 at K and M, the prosigns course at AR and SK (see [Prosigns](#prosigns)), the
 words, callsigns, Q-codes and abbreviations courses start further in (see
 [Words](#words), [Callsigns](#callsigns) and [Q-codes and
 abbreviations](#q-codes-and-abbreviations)), and My calls has no levels (see
 [Your callsigns](#your-callsigns)). Answers in one course never count toward
 another. The progress line under each menu row shows the course of the
-material it plays. Flash shares Read's courses.
+material it plays.
 
 A drill introduces each new character before asking for it: Listen plays it
 three times, Read and Flash show its pattern, and Send shows the pattern and
@@ -205,8 +206,8 @@ Choose Groups on the Flash row to watch the lamp key five characters in one
 stream, with the character gaps your Farnsworth setting gives. Type them as
 in Listen; Tab flashes the group again. A group with a mistake stays on
 screen for as long as it took to flash, plus 0.4 s and your pause after a
-correct answer. Flash groups keep a course of their own, which the Reset read
-and flash progress row and `morse reset flash:groups` clear.
+correct answer. Flash groups keep a course of their own, which the Reset
+flash progress row and `morse reset flash:groups` clear.
 
 ### Words
 
@@ -395,8 +396,7 @@ of the settings screen resets progress after you confirm: a skill's courses,
 or all of them. On the Reset listen and Reset send progress rows, left and
 right choose every course of the skill or only its characters, groups,
 prosigns, words, callsigns, My calls, Q-codes or abbreviations. On the Reset
-read and flash progress row they choose every course, the characters or the
-groups.
+flash progress row they choose every course, the characters or the groups.
 
 Your settings and progress are two files, `settings.json` and `progress.json`,
 in a `morse` folder:
@@ -407,10 +407,13 @@ in a `morse` folder:
 | macOS | `~/Library/Application Support/morse` |
 | Windows | `%AppData%\morse`, usually `C:\Users\NAME\AppData\Roaming\morse` |
 
-v0.3.0 and earlier cannot open a `progress.json` that holds a course of
-prosigns, Q-codes or abbreviations, and refuse a `settings.json` that chooses
-one of those on a menu row. If you upgrade from one of them and might go back,
-copy both files first.
+A `progress.json` from v0.4.0 or earlier, where Read and Flash shared their
+courses, opens with Read keeping the characters course and Flash keeping the
+groups course; Flash characters start at K and M. v0.4.0 and earlier cannot
+open a `progress.json` that holds a Flash course. v0.3.0 and earlier also
+cannot open one that holds a course of prosigns, Q-codes or abbreviations,
+and refuse a `settings.json` that chooses one of those on a menu row. If you
+upgrade from one of them and might go back, copy both files first.
 
 ## Commands
 
@@ -427,8 +430,8 @@ morse version              print the version
 anything, and with nothing named it clears every course. A material is
 characters, groups, prosigns, words, callsigns, mycalls, qcodes or
 abbreviations: `morse reset listen:words` clears the words course alone. Read
-and flash hold only characters and groups, and `morse reset` refuses any
-other material for them. Flags change a setting for one run without saving
+holds only characters, and flash only characters and groups; `morse reset`
+refuses any other material for them. Flags change a setting for one run without saving
 it: `morse train -h` and `morse play -h` list them.
 
 ## License
