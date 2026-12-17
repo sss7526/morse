@@ -245,13 +245,6 @@ func TestResetTakesEveryCourseTheMenuPlays(t *testing.T) {
 	}
 }
 
-func TestJoin(t *testing.T) {
-	assert.Empty(t, join(nil, "and"))
-	assert.Equal(t, "read", join([]string{"read"}, "and"))
-	assert.Equal(t, "read and flash", join([]string{"read", "flash"}, "and"))
-	assert.Equal(t, "listen, read or flash", join([]string{"listen", "read", "flash"}, "or"))
-}
-
 func TestCourseList(t *testing.T) {
 	assert.Equal(t, "read:characters", courseList("read", []drill.Material{drill.Characters}))
 	assert.Equal(t, "flash:characters or flash:groups", courseList("flash", []drill.Material{drill.Characters, drill.Groups}))

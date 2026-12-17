@@ -11,6 +11,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/dustin/go-humanize/english"
+
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/store"
 	"github.com/sss7526/morse/internal/tui"
@@ -135,9 +137,9 @@ func resetTargets(args []string) ([]drill.Course, string, error) {
 		for i := range names {
 			names[i] += " progress"
 		}
-		return targets, join(names, "and"), nil
+		return targets, english.WordSeries(names, "and"), nil
 	}
-	return targets, join(names, "and") + " progress", nil
+	return targets, english.WordSeries(names, "and") + " progress", nil
 }
 
 // courseList writes mode's courses of materials as reset takes them, such as
@@ -147,14 +149,5 @@ func courseList(mode string, materials []drill.Material) string {
 	for i, m := range materials {
 		keys[i] = mode + ":" + string(m)
 	}
-	return join(keys, "or")
-}
-
-// join writes items as a list in prose, with conjunction before the last:
-// "a, b and c".
-func join(items []string, conjunction string) string {
-	if len(items) < 2 {
-		return strings.Join(items, "")
-	}
-	return strings.Join(items[:len(items)-1], ", ") + " " + conjunction + " " + items[len(items)-1]
+	return english.WordSeries(keys, "or")
 }

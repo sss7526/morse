@@ -167,13 +167,6 @@ func TestMaterialTableNamesEachMaterialOnce(t *testing.T) {
 	assert.Equal(t, want, got)
 }
 
-func TestEither(t *testing.T) {
-	assert.Empty(t, either(nil))
-	assert.Equal(t, "a", either([]string{"a"}))
-	assert.Equal(t, "a or b", either([]string{"a", "b"}))
-	assert.Equal(t, "a, b or c", either([]string{"a", "b", "c"}))
-}
-
 func TestMaxCallsignFitsTheAnswer(t *testing.T) {
 	assert.LessOrEqual(t, content.MaxCallsign, MaxTyped)
 }

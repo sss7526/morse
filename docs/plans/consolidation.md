@@ -31,7 +31,8 @@ on `main` that builds and passes `make ci`.
 **D1. A table holds each material's facts.** Its row gives the material,
 its label, its noun and its source. `ParseMaterial`, `Label`, `Name`,
 `Noun` and `source` read the table, and the parse error lists the
-materials from it.
+materials from it. Lists in prose, such as "a, b or c", come from
+`english.WordSeries` in `github.com/dustin/go-humanize`.
 
 **D2. `drill.Kind` is the only mode type.** The TUI's `presentation` type
 goes. `drill.Kinds` lists the modes in menu order, `drill.ParseKind` reads
@@ -125,8 +126,7 @@ func (m Material) info() (materialInfo, bool)
 - `ParseMaterial` returns the material whose row it finds. Its error
   lists the names in table order, as today:
   `want characters, groups, prosigns, words, callsigns, mycalls, qcodes or
-  abbreviations`. An unexported `either(names []string) string` joins
-  them.
+  abbreviations`. `english.WordSeries(names, "or")` joins them.
 - `Label`, `Noun` and `source` return the row's fields. An unknown
   material's label is its name.
 - `Name` keeps its rule: the label in lower case, except Q-codes.
@@ -134,6 +134,11 @@ func (m Material) info() (materialInfo, bool)
 Tests: the existing material tests pass unchanged. Add
 `TestMaterialTableNamesEachMaterialOnce`: every constant appears once,
 and `ParseMaterial` returns each row's material from its name.
+
+### Step 1.2: One list joiner
+
+`cmd/morse/reset.go`: `english.WordSeries` replaces `join`, and
+`TestJoin` goes. The reset tests that check the messages pin the output.
 
 ### Check by hand
 
@@ -145,7 +150,7 @@ None: the menu, the results and `morse reset` read as before.
 
 - `internal/drill/course.go`: `var Kinds = []Kind{Listen, Read, Flash,
   Send}`. `ParseKind` returns the kind it finds there, and its error lists
-  them through `either`: `want listen, read, flash or send`.
+  them through `english.WordSeries`: `want listen, read, flash or send`.
 - `internal/store/settings.go`:
   `func (m *Materials) For(k drill.Kind) *drill.Material`. `Validate`
   checks the material of each kind in `drill.Kinds`.

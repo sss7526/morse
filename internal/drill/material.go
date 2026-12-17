@@ -7,6 +7,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/dustin/go-humanize/english"
+
 	"github.com/sss7526/morse/internal/content"
 	"github.com/sss7526/morse/internal/koch"
 )
@@ -91,15 +93,7 @@ func ParseMaterial(name string) (Material, error) {
 	for i, r := range materials {
 		names[i] = string(r.material)
 	}
-	return "", fmt.Errorf("drill: unknown material %q, want %s", name, either(names))
-}
-
-// either joins names as a choice: "a, b or c".
-func either(names []string) string {
-	if len(names) < 2 {
-		return strings.Join(names, "")
-	}
-	return strings.Join(names[:len(names)-1], ", ") + " or " + names[len(names)-1]
+	return "", fmt.Errorf("drill: unknown material %q, want %s", name, english.WordSeries(names, "or"))
 }
 
 // Label returns the material's display name, or m itself for a material the
