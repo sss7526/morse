@@ -16,38 +16,6 @@ import (
 	"github.com/sss7526/morse/internal/timing"
 )
 
-var (
-	readCourse       = drill.Course{Kind: drill.Read, Material: drill.Characters}
-	flashCharacters  = drill.Course{Kind: drill.Flash, Material: drill.Characters}
-	flashGroupCourse = drill.Course{Kind: drill.Flash, Material: drill.Groups}
-)
-
-// flashGroups chooses Groups on the Flash row over progress, with audio or
-// without, and starts the session.
-func flashGroups(t *testing.T, progress *store.File, sound bool) *harness {
-	t.Helper()
-	h := newHarness(t, progress)
-	if !sound {
-		h.cfg.Sound = nil
-		h.cfg.SoundError = assert.AnError
-	}
-	h.cfg.Settings.Materials.Flash = drill.Groups
-	h.press("f")
-	return h
-}
-
-// startFlashGroups starts Flash groups at level 4 with no audio and shows
-// the first group.
-func startFlashGroups(t *testing.T) (*harness, *drillScreen) {
-	t.Helper()
-	h := flashGroups(t, seenCourses(4, flashCharacters, flashGroupCourse), false)
-	h.advance()
-	d := h.drill()
-	require.Equal(t, drill.Groups, d.material)
-	require.Equal(t, phasePrompt, d.phase)
-	return h, d
-}
-
 // lineOf returns the index of the first line of box holding text.
 func lineOf(t *testing.T, box []string, text string) int {
 	t.Helper()
@@ -72,7 +40,9 @@ func lampEdges(h *harness, from int) []scheduled {
 }
 
 func TestFlashGroupsRun(t *testing.T) {
-	h, d := startFlashGroups(t)
+	h := newHarness(t, seenCourses(4, flashCharacters, flashGroups))
+	h.mute()
+	d := h.start(flashGroups)
 	group := sentText(d)
 	require.Len(t, group, drill.GroupLength)
 	spans := timing.Timeline([]code.Word{d.sent}, d.durations)
@@ -120,7 +90,9 @@ func TestFlashGroupsRun(t *testing.T) {
 }
 
 func TestFlashGroupsMissHoldsAsLongAsAReplay(t *testing.T) {
-	h, d := startFlashGroups(t)
+	h := newHarness(t, seenCourses(4, flashCharacters, flashGroups))
+	h.mute()
+	d := h.start(flashGroups)
 	spans := timing.Timeline([]code.Word{d.sent}, d.durations)
 	require.NotEqual(t, "KKKKK", sentText(d))
 	h.typeText("KKKKK")
@@ -136,7 +108,9 @@ func TestFlashGroupsMissHoldsAsLongAsAReplay(t *testing.T) {
 }
 
 func TestFlashGroupsReplay(t *testing.T) {
-	h, d := startFlashGroups(t)
+	h := newHarness(t, seenCourses(4, flashCharacters, flashGroups))
+	h.mute()
+	d := h.start(flashGroups)
 	h.typeText("KM")
 	h.ended()
 	h.send(lampMsg{d.token, true})
@@ -160,9 +134,8 @@ func TestFlashGroupsReplay(t *testing.T) {
 }
 
 func TestFlashGroupsPlayNoSound(t *testing.T) {
-	h := flashGroups(t, seenCourses(4, flashCharacters, flashGroupCourse), true)
-	h.advance()
-	d := h.drill()
+	h := newHarness(t, seenCourses(4, flashCharacters, flashGroups))
+	d := h.start(flashGroups)
 	require.NotEqual(t, "KKKKK", sentText(d))
 	h.typeText("KKKKK")
 	h.ended()
@@ -174,10 +147,10 @@ func TestFlashGroupsPlayNoSound(t *testing.T) {
 }
 
 func TestFlashGroupsIntroduceUnseenCharacters(t *testing.T) {
-	h := flashGroups(t, nil, false)
-	h.advance()
+	h := newHarness(t, nil)
+	h.mute()
 
-	d := h.drill()
+	d := h.start(flashGroups)
 	assert.Equal(t, phaseIntro, d.phase)
 	assert.Equal(t, "K", d.prompt.Symbol.Text)
 	assert.Contains(t, ansi.Strip(h.app.View().Content), "New character")
@@ -187,7 +160,9 @@ func TestFlashGroupsIntroduceUnseenCharacters(t *testing.T) {
 }
 
 func TestFlashGroupsPauseClearsTheAnswerAndResumeFlashes(t *testing.T) {
-	h, d := startFlashGroups(t)
+	h := newHarness(t, seenCourses(4, flashCharacters, flashGroups))
+	h.mute()
+	d := h.start(flashGroups)
 	h.typeText("KM")
 	h.send(lampMsg{d.token, true})
 
@@ -204,23 +179,17 @@ func TestFlashGroupsPauseClearsTheAnswerAndResumeFlashes(t *testing.T) {
 }
 
 func TestFlashGroupsSessionRunsToResults(t *testing.T) {
-	progress := seenCourses(2, flashCharacters, flashGroupCourse)
+	progress := seenCourses(2, flashCharacters, flashGroups)
 	h := newHarness(t, progress)
-	h.cfg.Sound = nil
+	h.mute()
 	h.cfg.Settings.Session = 10
-	h.cfg.Settings.Materials.Flash = drill.Groups
-	h.press("f")
-	for i := range 2 {
-		h.advance()
-		d := h.drill()
-		if i == 0 {
-			h.typeText(sentText(d))
-		}
+	d := h.start(flashGroups)
+	h.typeText(sentText(d))
+	for range 2 {
 		h.ended()
 		h.press("enter")
+		h.advance()
 	}
-
-	h.advance()
 
 	r, ok := h.app.current.(*results)
 	require.True(t, ok)
@@ -241,9 +210,9 @@ func rowProgress(t *testing.T, h *harness, name string) string {
 }
 
 func TestFlashRowShowsItsOwnCourses(t *testing.T) {
-	progress := seenCourses(5, readCourse)
+	progress := seenCourses(5, readCharacters)
 	progress.Modes["flash"] = seenCourses(3, flashCharacters).Modes["flash"]
-	progress.Modes["flash:groups"] = seenCourses(4, flashGroupCourse).Modes["flash:groups"]
+	progress.Modes["flash:groups"] = seenCourses(4, flashGroups).Modes["flash:groups"]
 	h := newHarness(t, progress)
 
 	assert.Equal(t, "level 5 of 41  K M U R E  (no answers at this level)", rowProgress(t, h, "R  Read"))
@@ -257,13 +226,13 @@ func TestFlashGroupsKnowFlashCharacters(t *testing.T) {
 		progress *store.File
 		intro    bool
 	}{
-		"Read's answers": {seenCourses(2, readCourse), true},
+		"Read's answers": {seenCourses(2, readCharacters), true},
 		"Flash's":        {seenCourses(2, flashCharacters), false},
 	} {
-		h := flashGroups(t, tc.progress, false)
-		h.advance()
+		h := newHarness(t, tc.progress)
+		h.mute()
 
-		assert.Equal(t, tc.intro, h.drill().phase == phaseIntro, name)
+		assert.Equal(t, tc.intro, h.start(flashGroups).phase == phaseIntro, name)
 	}
 }
 
@@ -285,7 +254,7 @@ func TestMenuCyclesFlashMaterial(t *testing.T) {
 }
 
 func TestSettingsResetFlashGroups(t *testing.T) {
-	progress := seenCourses(4, flashCharacters, flashGroupCourse)
+	progress := seenCourses(4, flashCharacters, flashGroups)
 	h, _ := openSettings(t, progress)
 	h.selectRow("Reset flash progress")
 	h.press("left")
@@ -298,7 +267,7 @@ func TestSettingsResetFlashGroups(t *testing.T) {
 }
 
 func TestSettingsResetFlashScopes(t *testing.T) {
-	progress := seenCourses(4, flashCharacters, flashGroupCourse)
+	progress := seenCourses(4, flashCharacters, flashGroups)
 	h, _ := openSettings(t, progress)
 	h.selectRow("Reset flash progress")
 	h.press("right")
@@ -314,7 +283,7 @@ func TestSettingsResetFlashScopes(t *testing.T) {
 }
 
 func TestSettingsResetReadKeepsFlash(t *testing.T) {
-	progress := seenCourses(4, readCourse, flashCharacters, flashGroupCourse)
+	progress := seenCourses(4, readCharacters, flashCharacters, flashGroups)
 	h, _ := openSettings(t, progress)
 	h.selectRow("Reset read progress")
 	h.press("right")
@@ -328,11 +297,9 @@ func TestSettingsResetReadKeepsFlash(t *testing.T) {
 }
 
 func TestFlashKeepsItsOwnCourse(t *testing.T) {
-	progress := seenCourses(5, readCourse)
+	progress := seenCourses(5, readCharacters)
 	h := newHarness(t, progress)
-	h.press("f")
-	h.advance()
-	d := h.drill()
+	d := h.start(flashCharacters)
 	var intros string
 	for d.phase == phaseIntro {
 		intros += d.prompt.Symbol.Text

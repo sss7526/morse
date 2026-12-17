@@ -12,29 +12,8 @@ import (
 	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/koch"
-	"github.com/sss7526/morse/internal/store"
 	"github.com/sss7526/morse/internal/timing"
 )
-
-// startListenGroups chooses groups on the Listen row and starts it.
-func (h *harness) startListenGroups() {
-	h.t.Helper()
-	h.press("right")
-	h.press("l")
-}
-
-// startGroups opens group copy on progress and plays the first group.
-func startGroups(t *testing.T, progress *store.File) (*harness, *drillScreen) {
-	t.Helper()
-	h := newHarness(t, progress)
-	h.startListenGroups()
-	h.advance()
-	d := h.drill()
-	require.Equal(t, drill.Listen, d.kind)
-	require.Equal(t, drill.Groups, d.material)
-	require.Equal(t, phasePrompt, d.phase)
-	return h, d
-}
 
 // ended delivers the end of the group's playback.
 func (h *harness) ended() {
@@ -52,7 +31,8 @@ func (h *harness) typeText(text string) {
 func sentText(d *drillScreen) string { return symbolText(d.sent) }
 
 func TestGroupsPlaysAGroupAsOneWord(t *testing.T) {
-	h, d := startGroups(t, seenCourses(4, listenGroups))
+	h := newHarness(t, seenCourses(4, listenGroups))
+	d := h.start(listenGroups)
 
 	require.Len(t, d.sent, drill.GroupLength)
 	require.Len(t, h.sound.plays, 1)
@@ -65,9 +45,7 @@ func TestGroupsSpaceCharactersAtTheFarnsworthGap(t *testing.T) {
 	progress := seenCourses(4, listenGroups)
 	h := newHarness(t, progress)
 	h.cfg.Settings.WPM, h.cfg.Settings.FWPM = 20, 10
-	h.startListenGroups()
-	h.advance()
-	d := h.drill()
+	d := h.start(listenGroups)
 
 	require.Greater(t, d.durations.CharGap, 3*d.durations.Dit)
 	gaps := 0
@@ -80,7 +58,8 @@ func TestGroupsSpaceCharactersAtTheFarnsworthGap(t *testing.T) {
 }
 
 func TestGroupsIgnoreTextOfSeveralCharacters(t *testing.T) {
-	h, d := startGroups(t, seenCourses(2, listenGroups))
+	h := newHarness(t, seenCourses(2, listenGroups))
+	d := h.start(listenGroups)
 
 	h.send(tea.KeyPressMsg{Code: 'a', Text: "ab"})
 
@@ -88,7 +67,8 @@ func TestGroupsIgnoreTextOfSeveralCharacters(t *testing.T) {
 }
 
 func TestGroupsTypeDuringPlaybackAndSubmitAfter(t *testing.T) {
-	h, d := startGroups(t, seenCourses(2, listenGroups))
+	h := newHarness(t, seenCourses(2, listenGroups))
+	d := h.start(listenGroups)
 	sent := sentText(d)
 
 	h.typeText(strings.ToLower(sent))
@@ -110,7 +90,8 @@ func TestGroupsTypeDuringPlaybackAndSubmitAfter(t *testing.T) {
 }
 
 func TestGroupsBackspaceAndLengthLimit(t *testing.T) {
-	h, d := startGroups(t, seenCourses(2, listenGroups))
+	h := newHarness(t, seenCourses(2, listenGroups))
+	d := h.start(listenGroups)
 
 	h.typeText("KMKMKMK")
 	assert.Equal(t, "KMKMK", string(d.typed), "the answer stops at the group's length")
@@ -128,7 +109,8 @@ func TestGroupsBackspaceAndLengthLimit(t *testing.T) {
 }
 
 func TestGroupsMissReplaysTheGroup(t *testing.T) {
-	h, d := startGroups(t, seenCourses(2, listenGroups))
+	h := newHarness(t, seenCourses(2, listenGroups))
+	d := h.start(listenGroups)
 	sent := sentText(d)
 
 	h.typeText(sent[:2] + sent[3:])
@@ -148,7 +130,8 @@ func TestGroupsMissReplaysTheGroup(t *testing.T) {
 }
 
 func TestGroupsEmptyAnswerScoresFiveMisses(t *testing.T) {
-	h, d := startGroups(t, seenCourses(2, listenGroups))
+	h := newHarness(t, seenCourses(2, listenGroups))
+	d := h.start(listenGroups)
 	h.ended()
 
 	h.press("enter")
@@ -163,7 +146,8 @@ func TestGroupsUnlockShowsAndIntroducesTheCharacter(t *testing.T) {
 	for range koch.Window - 2 {
 		progress.Modes["listen:groups"].Course.Record(true)
 	}
-	h, d := startGroups(t, progress)
+	h := newHarness(t, progress)
+	d := h.start(listenGroups)
 	h.typeText(sentText(d))
 	h.ended()
 
@@ -178,9 +162,10 @@ func TestGroupsUnlockShowsAndIntroducesTheCharacter(t *testing.T) {
 
 func TestGroupsLeaveTheCharacterCourseAlone(t *testing.T) {
 	progress := seenCourses(2, listenGroups)
-	chars := progress.Record(drill.Course{Kind: drill.Listen, Material: drill.Characters}, koch.LCWO)
+	chars := progress.Record(listenCharacters, koch.LCWO)
 	chars.Course.Level = 10
-	h, d := startGroups(t, progress)
+	h := newHarness(t, progress)
+	d := h.start(listenGroups)
 	h.typeText(sentText(d))
 	h.ended()
 
@@ -195,11 +180,8 @@ func TestGroupsLeaveTheCharacterCourseAlone(t *testing.T) {
 func TestGroupsStartAtTheBottomOfTheirCourse(t *testing.T) {
 	progress := seen(10, drill.Listen)
 	h := newHarness(t, progress)
-	h.startListenGroups()
 
-	h.advance()
-
-	d := h.drill()
+	d := h.start(listenGroups)
 	assert.Equal(t, koch.StartLevel, d.session.Course().Level)
 	assert.NotEqual(t, phaseIntro, d.phase, "the character course introduced K and M")
 	for _, s := range d.sent {
@@ -209,7 +191,8 @@ func TestGroupsStartAtTheBottomOfTheirCourse(t *testing.T) {
 }
 
 func TestGroupsTabReplayKeepsTheAnswer(t *testing.T) {
-	h, d := startGroups(t, seenCourses(2, listenGroups))
+	h := newHarness(t, seenCourses(2, listenGroups))
+	d := h.start(listenGroups)
 	h.typeText("KM")
 	h.ended()
 
@@ -225,7 +208,8 @@ func TestGroupsTabReplayKeepsTheAnswer(t *testing.T) {
 }
 
 func TestGroupsPauseClearsTheAnswerAndResumeReplays(t *testing.T) {
-	h, d := startGroups(t, seenCourses(2, listenGroups))
+	h := newHarness(t, seenCourses(2, listenGroups))
+	d := h.start(listenGroups)
 	h.typeText("KM")
 
 	h.press("esc")
@@ -239,11 +223,8 @@ func TestGroupsPauseClearsTheAnswerAndResumeReplays(t *testing.T) {
 
 func TestGroupsIntroduceUnseenCharacters(t *testing.T) {
 	h := newHarness(t, nil)
-	h.startListenGroups()
 
-	h.advance()
-
-	d := h.drill()
+	d := h.start(listenGroups)
 	assert.Equal(t, phaseIntro, d.phase)
 	assert.Equal(t, "K", d.prompt.Symbol.Text)
 	assert.Len(t, h.sound.plays, introRepeats)
@@ -253,18 +234,13 @@ func TestGroupsIntroduceUnseenCharacters(t *testing.T) {
 func TestGroupsSessionRunsToResults(t *testing.T) {
 	h := newHarness(t, seenCourses(2, listenGroups))
 	h.cfg.Settings.Session = 10
-	h.startListenGroups()
-	for i := range 2 {
-		h.advance()
-		d := h.drill()
-		if i == 0 {
-			h.typeText(sentText(d))
-		}
+	d := h.start(listenGroups)
+	h.typeText(sentText(d))
+	for range 2 {
 		h.ended()
 		h.press("enter")
+		h.advance()
 	}
-
-	h.advance()
 
 	r, ok := h.app.current.(*results)
 	require.True(t, ok)
@@ -278,10 +254,10 @@ func TestGroupsSessionRunsToResults(t *testing.T) {
 
 func TestGroupsNeedSound(t *testing.T) {
 	h := newHarness(t, nil)
-	h.cfg.Sound = nil
-	h.cfg.SoundError = assert.AnError
+	h.mute()
+	h.cfg.Settings.Materials.Listen = drill.Groups
 
-	h.startListenGroups()
+	h.press("l")
 
 	_, ok := h.app.current.(*menu)
 	assert.True(t, ok)

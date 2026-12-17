@@ -12,7 +12,6 @@ import (
 
 	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/drill"
-	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/koch"
 	"github.com/sss7526/morse/internal/store"
 )
@@ -47,28 +46,6 @@ func prosigns(kind drill.Kind, level int, unseen ...rune) *store.File {
 		}
 	}
 	return &store.File{Version: store.Version, Modes: map[string]*drill.Record{c.Key(): r}}
-}
-
-// startProsigns starts the prosigns drill on row key, l or s, over progress,
-// with the straight key.
-func startProsigns(t *testing.T, progress *store.File, key string) (*harness, *drillScreen) {
-	t.Helper()
-	h := newHarness(t, progress)
-	h.cfg.Settings.Materials.Listen = drill.Prosigns
-	h.cfg.Settings.Materials.Send = drill.Prosigns
-	h.cfg.Settings.Keyer = keyer.Straight
-	d := h.start(key)
-	require.Equal(t, drill.Prosigns, d.material)
-	return h, d
-}
-
-// start begins the drill on row key and shows its first prompt or
-// introduction.
-func (h *harness) start(key string) *drillScreen {
-	h.t.Helper()
-	h.press(key)
-	h.advance()
-	return h.drill()
 }
 
 // typeAnswer types the right answer to sym: a prosign as its letters.
@@ -111,7 +88,8 @@ func panelText(t *testing.T, view string) []string {
 }
 
 func TestListenTypesAProsign(t *testing.T) {
-	h, _ := startProsigns(t, prosigns(drill.Listen, 2), "l")
+	h := newHarness(t, prosigns(drill.Listen, 2))
+	h.start(listenProsigns)
 	d := h.promptFor(ar)
 	view := ansi.Strip(h.view())
 	assert.Contains(t, view, "type the prosign you hear")
@@ -146,7 +124,8 @@ func TestProsignEntryEndsOnAStrayKey(t *testing.T) {
 		{"as", "AS", false, 2},
 		{"+", "+", true, 0},
 	} {
-		h, _ := startProsigns(t, prosigns(drill.Listen, 2), "l")
+		h := newHarness(t, prosigns(drill.Listen, 2))
+		h.start(listenProsigns)
 		d := h.promptFor(ar)
 		h.sound.plays = nil
 
@@ -165,7 +144,8 @@ func TestProsignEntryEndsOnAStrayKey(t *testing.T) {
 }
 
 func TestProsignEntryIgnoresKeysWithoutMorse(t *testing.T) {
-	h, d := startProsigns(t, prosigns(drill.Listen, 2), "l")
+	h := newHarness(t, prosigns(drill.Listen, 2))
+	d := h.start(listenProsigns)
 	for _, key := range []string{"#", "space", "enter", "s", "~"} {
 		h.press(key)
 	}
@@ -174,7 +154,8 @@ func TestProsignEntryIgnoresKeysWithoutMorse(t *testing.T) {
 }
 
 func TestProsignEntryBackspace(t *testing.T) {
-	h, d := startProsigns(t, prosigns(drill.Listen, 2), "l")
+	h := newHarness(t, prosigns(drill.Listen, 2))
+	d := h.start(listenProsigns)
 	h.press("backspace")
 	assert.Empty(t, d.entry, "Backspace with nothing typed does nothing")
 	h.press("s")
@@ -193,7 +174,8 @@ func TestProsignEntryBackspace(t *testing.T) {
 }
 
 func TestTabClearsTheProsignEntry(t *testing.T) {
-	h, d := startProsigns(t, prosigns(drill.Listen, 2), "l")
+	h := newHarness(t, prosigns(drill.Listen, 2))
+	d := h.start(listenProsigns)
 	h.press("s")
 	plays := len(h.sound.plays)
 
@@ -205,7 +187,8 @@ func TestTabClearsTheProsignEntry(t *testing.T) {
 }
 
 func TestPauseDropsTheProsignEntry(t *testing.T) {
-	h, d := startProsigns(t, prosigns(drill.Listen, 2), "l")
+	h := newHarness(t, prosigns(drill.Listen, 2))
+	d := h.start(listenProsigns)
 	h.press("s")
 
 	h.press("esc")
@@ -217,7 +200,7 @@ func TestPauseDropsTheProsignEntry(t *testing.T) {
 
 func TestCharactersIgnoreLessThan(t *testing.T) {
 	h := newHarness(t, seen(41, drill.Listen))
-	d := h.start("l")
+	d := h.start(listenCharacters)
 
 	h.press("<")
 	assert.Equal(t, phasePrompt, d.phase, "< has no Morse code")
@@ -242,13 +225,15 @@ func TestMenuOffersProsignsOnSend(t *testing.T) {
 }
 
 func TestWrongProsignShowsItsName(t *testing.T) {
-	h, _ := startProsigns(t, prosigns(drill.Listen, 2), "l")
+	h := newHarness(t, prosigns(drill.Listen, 2))
+	h.start(listenProsigns)
 	d := h.promptFor(ar)
 	h.typeAnswer(code.Symbol{Text: sk, Pattern: "...-.-"})
 	require.Equal(t, phaseFeedback, d.phase)
 	assert.Contains(t, ansi.Strip(h.view()), "you typed SK")
 
-	h, d = startProsigns(t, prosigns(drill.Send, 2), "s")
+	h = newHarness(t, prosigns(drill.Send, 2))
+	d = h.start(sendProsigns)
 	wrong, name := ".-.-.", "AR"
 	if d.prompt.Symbol.Text == ar {
 		wrong, name = "...-.-", "SK"
@@ -261,7 +246,8 @@ func TestWrongProsignShowsItsName(t *testing.T) {
 func TestFeedbackNamesAnUnlockedProsign(t *testing.T) {
 	progress := prosigns(drill.Listen, 2)
 	progress.Modes["listen:prosigns"].Course.Recent = slices.Repeat([]bool{true}, koch.Window-1)
-	h, d := startProsigns(t, progress, "l")
+	h := newHarness(t, progress)
+	d := h.start(listenProsigns)
 
 	h.typeAnswer(d.prompt.Symbol)
 
@@ -270,20 +256,21 @@ func TestFeedbackNamesAnUnlockedProsign(t *testing.T) {
 }
 
 func TestProsignIntroShowsTheMeaning(t *testing.T) {
-	for _, key := range []string{"l", "s"} {
-		kind := map[string]drill.Kind{"l": drill.Listen, "s": drill.Send}[key]
-		h, d := startProsigns(t, prosigns(kind, 2, code.AR), key)
+	for _, c := range []drill.Course{listenProsigns, sendProsigns} {
+		h := newHarness(t, prosigns(c.Kind, 2, code.AR))
+		d := h.start(c)
 
-		require.Equal(t, phaseIntro, d.phase, key)
+		require.Equal(t, phaseIntro, d.phase, c.Kind)
 		view := ansi.Strip(h.view())
-		assert.Contains(t, view, "New prosign", key)
-		assert.Contains(t, view, "AR  end of message", key)
-		assert.Equal(t, key == "s", strings.Contains(view, "▄"), "Send shows the pattern: %s", key)
+		assert.Contains(t, view, "New prosign", c.Kind)
+		assert.Contains(t, view, "AR  end of message", c.Kind)
+		assert.Equal(t, c.Kind == drill.Send, strings.Contains(view, "▄"), "Send shows the pattern: %s", c.Kind)
 	}
 }
 
 func TestSendKeysAProsign(t *testing.T) {
-	h, d := startProsigns(t, prosigns(drill.Send, 2), "s")
+	h := newHarness(t, prosigns(drill.Send, 2))
+	d := h.start(sendProsigns)
 	require.Equal(t, phasePrompt, d.phase)
 	meaning := d.prompt.Symbol.Label() + "  " + code.Meaning(d.prompt.Symbol.Text)
 	view := ansi.Strip(h.view())
@@ -309,13 +296,14 @@ func TestSendKeysAProsign(t *testing.T) {
 }
 
 func TestProsignFeedbackWaitsForEnter(t *testing.T) {
-	for _, key := range []string{"l", "s"} {
-		kind := map[string]drill.Kind{"l": drill.Listen, "s": drill.Send}[key]
-		h, d := startProsigns(t, prosigns(kind, 2), key)
+	for _, c := range []drill.Course{listenProsigns, sendProsigns} {
+		h := newHarness(t, prosigns(c.Kind, 2))
+		d := h.start(c)
+		key := c.Kind
 		require.Equal(t, phasePrompt, d.phase, key)
 		h.ticks = nil
 
-		if key == "s" {
+		if key == drill.Send {
 			h.keyStraight(d.prompt.Symbol.Pattern)
 		} else {
 			h.typeAnswer(d.prompt.Symbol)
@@ -334,8 +322,8 @@ func TestProsignFeedbackWaitsForEnter(t *testing.T) {
 }
 
 func TestEqualsIsBT(t *testing.T) {
-	h := newHarness(t, progressOver(drill.Course{Kind: drill.Listen, Material: drill.Characters}, "K=", '='))
-	d := h.start("l")
+	h := newHarness(t, progressOver(listenCharacters, "K=", '='))
+	d := h.start(listenCharacters)
 	require.Equal(t, phaseIntro, d.phase)
 	view := ansi.Strip(h.view())
 	assert.Contains(t, view, "New character")
@@ -351,14 +339,13 @@ func TestEqualsIsBT(t *testing.T) {
 }
 
 func TestEqualsWaitsInEverySkill(t *testing.T) {
-	for _, key := range []string{"r", "f", "s"} {
-		kind := map[string]drill.Kind{"r": drill.Read, "f": drill.Flash, "s": drill.Send}[key]
-		h := newHarness(t, progressOver(drill.Course{Kind: kind, Material: drill.Characters}, "K="))
-		h.cfg.Settings.Keyer = keyer.Straight
-		h.start(key)
+	for _, c := range []drill.Course{readCharacters, flashCharacters, sendCharacters} {
+		h := newHarness(t, progressOver(c, "K="))
+		h.start(c)
 		d := h.promptFor("=")
+		key := c.Kind
 
-		if key == "s" {
+		if key == drill.Send {
 			h.keyStraight("-...-")
 		} else {
 			h.press("=")
@@ -372,7 +359,8 @@ func TestEqualsWaitsInEverySkill(t *testing.T) {
 }
 
 func TestWrongProsignWaitsForEnter(t *testing.T) {
-	h, _ := startProsigns(t, prosigns(drill.Listen, 2), "l")
+	h := newHarness(t, prosigns(drill.Listen, 2))
+	h.start(listenProsigns)
 	d := h.promptFor(ar)
 	h.ticks = nil
 
@@ -387,7 +375,7 @@ func TestWrongProsignWaitsForEnter(t *testing.T) {
 
 func TestFeedbackHolds(t *testing.T) {
 	h := newHarness(t, seen(2, drill.Read))
-	d := h.start("r")
+	d := h.start(readCharacters)
 	h.typeAnswer(d.prompt.Symbol)
 	_, due, ok := lastTick[nextMsg](h)
 	require.True(t, ok)
@@ -399,7 +387,8 @@ func TestFeedbackHolds(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, h.now.Add(wrongHold), due, "a wrong one holds for the correction")
 
-	h, d = sendDrill(t, keyer.Straight, true)
+	h = newHarness(t, seen(2, drill.Send))
+	d = h.start(sendCharacters)
 	h.keyStraight(d.prompt.Symbol.Pattern)
 	_, due, ok = lastTick[nextMsg](h)
 	require.True(t, ok)
@@ -411,15 +400,16 @@ func TestFeedbackHolds(t *testing.T) {
 	_, _, ok = lastTick[nextMsg](h)
 	assert.False(t, ok, "a wrong Send answer waits for the code to play again")
 
-	h, d = sendDrill(t, keyer.Straight, true)
-	h.cfg.Sound = nil
+	h = newHarness(t, seen(2, drill.Send))
+	d = h.start(sendCharacters)
+	h.mute()
 	h.keyStraight(h.wrongPattern(d.prompt.Symbol.Pattern))
 	_, due, ok = lastTick[nextMsg](h)
 	require.True(t, ok)
 	assert.Equal(t, h.now.Add(wrongHold), due, "without sound a wrong Send answer holds for the correction")
 
 	h = newHarness(t, seen(2, drill.Listen))
-	d = h.start("l")
+	d = h.start(listenCharacters)
 	h.ticks = nil
 	h.typeAnswer(d.prompt.Symbol)
 	_, _, ok = lastTick[nextMsg](h)
@@ -436,8 +426,8 @@ func (h *harness) wrongPattern(pattern string) string {
 }
 
 func TestLetterFeedbackMovesOn(t *testing.T) {
-	h := newHarness(t, progressOver(drill.Course{Kind: drill.Listen, Material: drill.Characters}, "KM"))
-	h.start("l")
+	h := newHarness(t, progressOver(listenCharacters, "KM"))
+	h.start(listenCharacters)
 	d := h.promptFor("K")
 
 	h.press("K")

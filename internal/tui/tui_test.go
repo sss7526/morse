@@ -19,6 +19,7 @@ import (
 	"github.com/sss7526/morse/internal/audio"
 	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/drill"
+	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/koch"
 	"github.com/sss7526/morse/internal/store"
 	"github.com/sss7526/morse/internal/timing"
@@ -83,6 +84,27 @@ func lastTick[T tea.Msg](h *harness) (T, time.Time, bool) {
 
 var t0 = time.Date(2026, 12, 14, 12, 0, 0, 0, time.UTC)
 
+var (
+	listenCharacters  = drill.Course{Kind: drill.Listen, Material: drill.Characters}
+	listenGroups      = drill.Course{Kind: drill.Listen, Material: drill.Groups}
+	listenProsigns    = drill.Course{Kind: drill.Listen, Material: drill.Prosigns}
+	listenWords       = drill.Course{Kind: drill.Listen, Material: drill.Words}
+	listenCallsigns   = drill.Course{Kind: drill.Listen, Material: drill.Callsigns}
+	listenMyCalls     = drill.Course{Kind: drill.Listen, Material: drill.MyCalls}
+	listenQCodes      = drill.Course{Kind: drill.Listen, Material: drill.QCodes}
+	readCharacters    = drill.Course{Kind: drill.Read, Material: drill.Characters}
+	flashCharacters   = drill.Course{Kind: drill.Flash, Material: drill.Characters}
+	flashGroups       = drill.Course{Kind: drill.Flash, Material: drill.Groups}
+	sendCharacters    = drill.Course{Kind: drill.Send, Material: drill.Characters}
+	sendGroups        = drill.Course{Kind: drill.Send, Material: drill.Groups}
+	sendProsigns      = drill.Course{Kind: drill.Send, Material: drill.Prosigns}
+	sendWords         = drill.Course{Kind: drill.Send, Material: drill.Words}
+	sendCallsigns     = drill.Course{Kind: drill.Send, Material: drill.Callsigns}
+	sendMyCalls       = drill.Course{Kind: drill.Send, Material: drill.MyCalls}
+	sendQCodes        = drill.Course{Kind: drill.Send, Material: drill.QCodes}
+	sendAbbreviations = drill.Course{Kind: drill.Send, Material: drill.Abbreviations}
+)
+
 func newHarness(t *testing.T, progress *store.File) *harness {
 	t.Helper()
 	h := &harness{t: t, sound: &fakeSound{}, now: t0}
@@ -110,6 +132,34 @@ func newHarness(t *testing.T, progress *store.File) *harness {
 	return h
 }
 
+// start sets c's material on its menu row, presses the row's key, delivers
+// the first prompt or introduction, and returns the drill. It forgets the
+// sidetone calls made on the way.
+func (h *harness) start(c drill.Course) *drillScreen {
+	h.t.Helper()
+	i := slices.IndexFunc(menuItems, func(item menuItem) bool { return item.kind == c.Kind })
+	require.GreaterOrEqual(h.t, i, 0, "no menu row for %s", c.Kind)
+	*h.cfg.Settings.Materials.For(c.Kind) = c.Material
+	h.press(menuItems[i].key)
+	h.advance()
+	d := h.drill()
+	require.Equal(h.t, c.Material, d.material)
+	h.sound.keys = nil
+	return d
+}
+
+// mute takes the audio away, as on a machine with no output device.
+func (h *harness) mute() {
+	h.cfg.Sound = nil
+	h.cfg.SoundError = assert.AnError
+}
+
+// useKeyer sets the keyer, with key releases unless it is the tap paddle.
+func (h *harness) useKeyer(k keyer.Kind) {
+	h.cfg.Settings.Keyer = k
+	h.cfg.Releases = k != keyer.Tap
+}
+
 // seen returns progress whose modes have stats for their unlocked characters,
 // so drills skip the introductions.
 func seen(level int, kinds ...drill.Kind) *store.File {
@@ -119,8 +169,6 @@ func seen(level int, kinds ...drill.Kind) *store.File {
 	}
 	return seenCourses(level, courses...)
 }
-
-var listenGroups = drill.Course{Kind: drill.Listen, Material: drill.Groups}
 
 // seenCourses returns progress with each course at level and an answer for
 // each of its characters.
@@ -213,10 +261,7 @@ func TestMenuStartsListenDrill(t *testing.T) {
 
 func TestListenIntroducesThenDrills(t *testing.T) {
 	h := newHarness(t, nil)
-	h.press("l")
-
-	h.advance()
-	d := h.drill()
+	d := h.start(listenCharacters)
 	assert.Equal(t, phaseIntro, d.phase)
 	assert.Equal(t, "K", d.prompt.Symbol.Text)
 	assert.Len(t, h.sound.plays, introRepeats)
@@ -232,9 +277,7 @@ func TestListenIntroducesThenDrills(t *testing.T) {
 
 func TestPausedIntroPlaysAgain(t *testing.T) {
 	h := newHarness(t, nil)
-	h.press("l")
-	h.advance()
-	d := h.drill()
+	d := h.start(listenCharacters)
 	require.Equal(t, phaseIntro, d.phase)
 	h.press("esc")
 	require.Equal(t, phasePaused, d.phase)
@@ -250,8 +293,7 @@ func TestPausedIntroPlaysAgain(t *testing.T) {
 
 func TestDrillGridWraps(t *testing.T) {
 	h := newHarness(t, seen(41, drill.Listen))
-	h.press("l")
-	h.advance()
+	h.start(listenCharacters)
 
 	lines := strings.Split(ansi.Strip(h.app.View().Content), "\n")
 	assert.LessOrEqual(t, len(lines), 24)
@@ -266,7 +308,8 @@ func TestDrillGridWraps(t *testing.T) {
 }
 
 func TestGridLightsTheAnswerByPattern(t *testing.T) {
-	_, d := startProsigns(t, prosigns(drill.Listen, 2), "l")
+	h := newHarness(t, prosigns(drill.Listen, 2))
+	d := h.start(listenProsigns)
 	plus, _ := code.Character('+')
 	d.phase, d.result = phaseFeedback, &drill.Result{Answer: plus}
 
@@ -275,9 +318,7 @@ func TestGridLightsTheAnswerByPattern(t *testing.T) {
 
 func TestReadWrongAnswerDrawsOneScale(t *testing.T) {
 	h := newHarness(t, seen(41, drill.Read))
-	h.press("r")
-	h.advance()
-	d := h.drill()
+	d := h.start(readCharacters)
 	zero, _ := code.Character('0')
 	e, _ := code.Character('E')
 	d.spans = timing.Timeline([]code.Word{{zero}}, d.durations)
@@ -297,9 +338,7 @@ func TestReadWrongAnswerDrawsOneScale(t *testing.T) {
 
 func TestReadTabKeepsTheResponseClock(t *testing.T) {
 	h := newHarness(t, seen(2, drill.Read))
-	h.press("r")
-	h.advance()
-	d := h.drill()
+	d := h.start(readCharacters)
 	h.now = h.now.Add(3 * time.Second)
 	h.press("tab")
 	h.now = h.now.Add(200 * time.Millisecond)
@@ -339,9 +378,7 @@ func TestCorrectFeedbackDrawsThePatternOutsideListen(t *testing.T) {
 
 func TestListenCorrectAnswer(t *testing.T) {
 	h := newHarness(t, seen(2, drill.Listen))
-	h.press("l")
-	h.advance()
-	d := h.drill()
+	d := h.start(listenCharacters)
 	length := timing.Total(d.spans)
 	h.now = h.now.Add(length + 20*time.Millisecond + 300*time.Millisecond)
 
@@ -359,9 +396,7 @@ func TestListenCorrectAnswer(t *testing.T) {
 func TestDrillReportsAFailedProgressSave(t *testing.T) {
 	h := newHarness(t, seen(2, drill.Listen))
 	h.cfg.Save = func(*store.File) error { return errors.New("disk full") }
-	h.press("l")
-	h.advance()
-	d := h.drill()
+	d := h.start(listenCharacters)
 
 	h.press(d.prompt.Symbol.Text)
 
@@ -371,9 +406,7 @@ func TestDrillReportsAFailedProgressSave(t *testing.T) {
 
 func TestListenAnswerDuringPlaybackScores(t *testing.T) {
 	h := newHarness(t, seen(2, drill.Listen))
-	h.press("l")
-	h.advance()
-	d := h.drill()
+	d := h.start(listenCharacters)
 	h.now = h.now.Add(50 * time.Millisecond)
 
 	h.press(d.prompt.Symbol.Text)
@@ -386,9 +419,7 @@ func TestListenAnswerDuringPlaybackScores(t *testing.T) {
 
 func TestListenWrongAnswerReplaysBoth(t *testing.T) {
 	h := newHarness(t, seen(2, drill.Listen))
-	h.press("l")
-	h.advance()
-	d := h.drill()
+	d := h.start(listenCharacters)
 	wrong := h.other(d.prompt.Symbol.Text)
 
 	h.press(wrong)
@@ -404,8 +435,7 @@ func TestListenWrongAnswerReplaysBoth(t *testing.T) {
 
 func TestControlKeysAreNotAnswers(t *testing.T) {
 	h := newHarness(t, seen(2, drill.Listen))
-	h.press("l")
-	h.advance()
+	h.start(listenCharacters)
 
 	h.send(tea.KeyPressMsg{Code: 'k', Text: "k", Mod: tea.ModAlt})
 	h.press("#")
@@ -417,9 +447,7 @@ func TestControlKeysAreNotAnswers(t *testing.T) {
 
 func TestTabReplaysAndIgnoresStaleEnd(t *testing.T) {
 	h := newHarness(t, seen(2, drill.Listen))
-	h.press("l")
-	h.advance()
-	d := h.drill()
+	d := h.start(listenCharacters)
 	stale := d.token
 
 	h.press("tab")
@@ -436,8 +464,7 @@ func TestTabReplaysAndIgnoresStaleEnd(t *testing.T) {
 
 func TestPauseResumeAndEnd(t *testing.T) {
 	h := newHarness(t, seen(2, drill.Listen))
-	h.press("l")
-	h.advance()
+	h.start(listenCharacters)
 
 	h.press("esc")
 	d := h.drill()
@@ -464,15 +491,12 @@ func TestPauseResumeAndEnd(t *testing.T) {
 func TestSessionRunsToResults(t *testing.T) {
 	h := newHarness(t, seen(3, drill.Read))
 	h.cfg.Settings.Session = 3
-	h.press("r")
+	d := h.start(readCharacters)
 	for range 3 {
-		h.advance()
-		d := h.drill()
 		assert.Contains(t, h.app.View().Content, bars(d.spans, d.durations))
 		h.press(d.prompt.Symbol.Text)
+		h.advance()
 	}
-
-	h.advance()
 
 	r, ok := h.app.current.(*results)
 	require.True(t, ok)
@@ -483,9 +507,7 @@ func TestSessionRunsToResults(t *testing.T) {
 
 func TestFlashLamp(t *testing.T) {
 	h := newHarness(t, seen(2, drill.Flash))
-	h.press("f")
-	h.advance()
-	d := h.drill()
+	d := h.start(flashCharacters)
 
 	h.send(lampMsg{d.token, true})
 	assert.True(t, d.lit)
@@ -501,8 +523,7 @@ func TestUnlockShowsAndIntroduces(t *testing.T) {
 		progress.Modes["listen"].Course.Record(true)
 	}
 	h := newHarness(t, progress)
-	h.press("l")
-	h.advance()
+	h.start(listenCharacters)
 
 	h.press(h.drill().prompt.Symbol.Text)
 
@@ -521,8 +542,7 @@ func TestLevelSurvivesRestart(t *testing.T) {
 	}
 	h := newHarness(t, progress)
 	h.cfg.Save = func(f *store.File) error { return store.Save(path, f) }
-	h.press("l")
-	h.advance()
+	h.start(listenCharacters)
 	h.press(h.drill().prompt.Symbol.Text)
 
 	loaded, err := store.Load(path)
@@ -534,8 +554,7 @@ func TestLevelSurvivesRestart(t *testing.T) {
 
 func TestListenNeedsSound(t *testing.T) {
 	h := newHarness(t, nil)
-	h.cfg.Sound = nil
-	h.cfg.SoundError = assert.AnError
+	h.mute()
 
 	h.press("l")
 
@@ -546,8 +565,7 @@ func TestListenNeedsSound(t *testing.T) {
 
 func TestCtrlCQuitsFromDrill(t *testing.T) {
 	h := newHarness(t, seen(2, drill.Listen))
-	h.press("l")
-	h.advance()
+	h.start(listenCharacters)
 
 	cmd := h.press("ctrl+c")
 
@@ -628,8 +646,6 @@ func TestMenuCyclesAndSavesListenMaterial(t *testing.T) {
 	assert.Equal(t, drill.Abbreviations, h.cfg.Settings.Materials.Listen)
 	assert.Len(t, saved, 9)
 }
-
-var listenWords = drill.Course{Kind: drill.Listen, Material: drill.Words}
 
 func TestMenuLocksWordsBelowTheirLevel(t *testing.T) {
 	h := newHarness(t, seen(7, drill.Listen))

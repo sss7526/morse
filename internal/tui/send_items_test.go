@@ -15,35 +15,12 @@ import (
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/koch"
-	"github.com/sss7526/morse/internal/store"
 )
-
-var (
-	sendCharacters = drill.Course{Kind: drill.Send, Material: drill.Characters}
-	sendGroups     = drill.Course{Kind: drill.Send, Material: drill.Groups}
-	sendWords      = drill.Course{Kind: drill.Send, Material: drill.Words}
-)
-
-// startSend chooses material on the Send row with keyer kind, starts it on
-// progress, and shows the first item.
-func startSend(t *testing.T, progress *store.File, material drill.Material, kind keyer.Kind) (*harness, *drillScreen) {
-	t.Helper()
-	h := newHarness(t, progress)
-	h.cfg.Settings.Keyer = kind
-	h.cfg.Settings.Materials.Send = material
-	h.cfg.Releases = kind != keyer.Tap
-	h.press("s")
-	h.advance()
-	d := h.drill()
-	require.Equal(t, material, d.material)
-	require.Equal(t, phasePrompt, d.phase)
-	h.sound.keys = nil
-	return h, d
-}
 
 func startSendWords(t *testing.T) (*harness, *drillScreen) {
 	t.Helper()
-	return startSend(t, seenCourses(8, sendCharacters, sendWords), drill.Words, keyer.Straight)
+	h := newHarness(t, seenCourses(8, sendCharacters, sendWords))
+	return h, h.start(sendWords)
 }
 
 // keyItem keys text on the straight key with exact timing at dit, between
@@ -150,7 +127,8 @@ func TestSendWordsMissWaitsForEnter(t *testing.T) {
 func TestItemPanelKeepsItsSize(t *testing.T) {
 	progress := seenCourses(8, sendCharacters, sendWords)
 	progress.Modes["send:words"].Course.Recent = slices.Repeat([]bool{true}, koch.Window-1)
-	h, d := startSend(t, progress, drill.Words, keyer.Straight)
+	h := newHarness(t, progress)
+	d := h.start(sendWords)
 	h.keyItem("EEEE", 60*ms, 3)
 	h.endItem()
 	h.press("enter")
@@ -220,7 +198,8 @@ func TestSendWordsReadTheLearnedRhythm(t *testing.T) {
 		rhythm.Between[i] = keyer.Spread{Mean: 2, Var: 0.04, N: 20}
 	}
 	progress.Modes["send"].Rhythms = map[keyer.Kind]keyer.Rhythm{keyer.Straight: rhythm}
-	h, d := startSend(t, progress, drill.Words, keyer.Straight)
+	h := newHarness(t, progress)
+	d := h.start(sendWords)
 
 	// Gaps of 2.5 dits inside letters would end characters on the textbook
 	// rhythm; this learner's rhythm keeps them inside.
@@ -249,7 +228,8 @@ func TestSendWordsReadTheLearnedRhythm(t *testing.T) {
 }
 
 func TestSendGroupsCountEachCharacter(t *testing.T) {
-	h, d := startSend(t, seenCourses(2, sendCharacters, sendGroups), drill.Groups, keyer.Straight)
+	h := newHarness(t, seenCourses(2, sendCharacters, sendGroups))
+	d := h.start(sendGroups)
 	assert.Contains(t, ansi.Strip(h.app.View().Content), "key the group shown")
 	h.keyItem(sentText(d), 60*ms, 3)
 	h.endItem()
@@ -261,7 +241,9 @@ func TestSendGroupsCountEachCharacter(t *testing.T) {
 }
 
 func TestSendWordsWithAPaddle(t *testing.T) {
-	h, d := startSend(t, seenCourses(8, sendCharacters, sendWords), drill.Words, keyer.IambicB)
+	h := newHarness(t, seenCourses(8, sendCharacters, sendWords))
+	h.useKeyer(keyer.IambicB)
+	d := h.start(sendWords)
 	require.NotNil(t, d.keys.paddle)
 	assert.Contains(t, ansi.Strip(h.app.View().Content), "[ dit   ] dah   Enter done")
 	for i, sym := range d.sent {
@@ -289,7 +271,9 @@ func TestSendWordsWithAPaddle(t *testing.T) {
 }
 
 func TestSendWordsWithATapPaddleAndNoReleases(t *testing.T) {
-	h, d := startSend(t, seenCourses(8, sendCharacters, sendWords), drill.Words, keyer.Tap)
+	h := newHarness(t, seenCourses(8, sendCharacters, sendWords))
+	h.useKeyer(keyer.Tap)
+	d := h.start(sendWords)
 	require.False(t, h.cfg.Releases)
 	for i, sym := range d.sent {
 		if i > 0 {
@@ -333,10 +317,7 @@ func TestSendWordsSessionRunsToResults(t *testing.T) {
 	h := newHarness(t, seenCourses(8, sendCharacters, sendWords))
 	h.cfg.Settings.Keyer = keyer.Straight
 	h.cfg.Settings.Session = 2
-	h.cfg.Settings.Materials.Send = drill.Words
-	h.press("s")
-	h.advance()
-	d := h.drill()
+	d := h.start(sendWords)
 	h.keyItem(sentText(d), 60*ms, 3)
 	h.endItem()
 	require.Equal(t, phaseFeedback, d.phase)
@@ -419,10 +400,7 @@ func TestItemTimingLeavesOutWhatTheItemLacks(t *testing.T) {
 func TestSendWordsTapPaddleHeldPastTheCheck(t *testing.T) {
 	h := newHarness(t, seenCourses(8, sendCharacters, sendWords))
 	h.cfg.Settings.Keyer = keyer.Tap
-	h.cfg.Settings.Materials.Send = drill.Words
-	h.press("s")
-	h.advance()
-	d := h.drill()
+	d := h.start(sendWords)
 	require.Equal(t, keyer.Tap, d.keys.kind)
 	require.True(t, h.cfg.Releases)
 	var last string
@@ -593,12 +571,9 @@ func TestSendGroupsEnterLeavesTheIntroAlone(t *testing.T) {
 
 func TestSendWordsWithoutSound(t *testing.T) {
 	h := newHarness(t, seenCourses(8, sendCharacters, sendWords))
-	h.cfg.Sound = nil
+	h.mute()
 	h.cfg.Settings.Keyer = keyer.Straight
-	h.cfg.Settings.Materials.Send = drill.Words
-	h.press("s")
-	h.advance()
-	d := h.drill()
+	d := h.start(sendWords)
 	require.Equal(t, phasePrompt, d.phase)
 	h.keyItem("EEEE", 60*ms, 3)
 

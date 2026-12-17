@@ -342,8 +342,8 @@ func TestSettingsResetNeedsConfirmation(t *testing.T) {
 
 func TestSettingsResetOneListenMaterial(t *testing.T) {
 	progress := seenCourses(4, listenGroups)
-	progress.Record(drill.Course{Kind: drill.Listen, Material: drill.Characters}, koch.LCWO)
-	progress.Record(drill.Course{Kind: drill.Read, Material: drill.Characters}, koch.LCWO)
+	progress.Record(listenCharacters, koch.LCWO)
+	progress.Record(readCharacters, koch.LCWO)
 	h, _ := openSettings(t, progress)
 	h.selectRow("Reset listen progress")
 	assert.Contains(t, h.view(), "Reset listen progress  ‹ All ›")
@@ -417,7 +417,7 @@ func TestSettingsResetNamesQCodes(t *testing.T) {
 
 func TestSettingsResetListenWords(t *testing.T) {
 	progress := seenCourses(8, listenGroups, listenWords)
-	progress.Record(drill.Course{Kind: drill.Listen, Material: drill.Characters}, koch.LCWO)
+	progress.Record(listenCharacters, koch.LCWO)
 	h, _ := openSettings(t, progress)
 	h.selectRow("Reset listen progress")
 
@@ -460,7 +460,7 @@ func TestMaterialsFollowTheMenu(t *testing.T) {
 }
 
 func TestSettingsResetSendProsigns(t *testing.T) {
-	progress := seenCourses(8, sendCharacters, drill.Course{Kind: drill.Send, Material: drill.Prosigns})
+	progress := seenCourses(8, sendCharacters, sendProsigns)
 	h, _ := openSettings(t, progress)
 	h.selectRow("Reset send progress")
 
@@ -477,7 +477,7 @@ func TestSettingsResetSendProsigns(t *testing.T) {
 }
 
 func TestSettingsResetRowScopeStartsAtAll(t *testing.T) {
-	progress := seenCourses(4, flashGroupCourse)
+	progress := seenCourses(4, flashGroups)
 	progress.Record(flashCharacters, koch.LCWO)
 	h, _ := openSettings(t, progress)
 	h.selectRow("Reset all progress")

@@ -252,8 +252,6 @@ func TestCallsEditorSaveError(t *testing.T) {
 	assert.Equal(t, "W1XYZ", h.cfg.Settings.Callsign, "the callsign takes effect for this run")
 }
 
-var listenMyCalls = drill.Course{Kind: drill.Listen, Material: drill.MyCalls}
-
 func TestMenuMyCallsWithoutCallsigns(t *testing.T) {
 	h := newHarness(t, nil)
 	h.cfg.Settings.Materials.Listen = drill.MyCalls
@@ -285,10 +283,7 @@ func TestMenuMyCallsProgress(t *testing.T) {
 func TestListenMyCallsRun(t *testing.T) {
 	h := newHarness(t, nil)
 	h.cfg.Settings.Callsign = "W1XYZ"
-	h.cfg.Settings.Materials.Listen = drill.MyCalls
-	h.press("l")
-	h.advance()
-	d := h.drill()
+	d := h.start(listenMyCalls)
 	var intros string
 	for d.phase == phaseIntro {
 		intros += d.prompt.Symbol.Text
@@ -317,11 +312,8 @@ func TestListenMyCallsRun(t *testing.T) {
 func TestListenMyCallsIntroducesMidSession(t *testing.T) {
 	h := newHarness(t, nil)
 	h.cfg.Settings.Callsign, h.cfg.Settings.Contacts = "W1XYZ", []string{"K2ABC"}
-	h.cfg.Settings.Materials.Listen = drill.MyCalls
 	h.cfg.Settings.Session = 12
-	h.press("l")
-	h.advance()
-	d := h.drill()
+	d := h.start(listenMyCalls)
 
 	var intros string
 	calls := map[string]bool{}
@@ -351,10 +343,7 @@ func TestListenMyCallsIntroducesMidSession(t *testing.T) {
 func TestSendMyCallsRun(t *testing.T) {
 	h := newHarness(t, seenCourses(41, sendCharacters))
 	h.cfg.Settings.Callsign = "W1XYZ"
-	h.cfg.Settings.Materials.Send = drill.MyCalls
-	h.press("s")
-	h.advance()
-	d := h.drill()
+	d := h.start(sendMyCalls)
 	require.Equal(t, phasePrompt, d.phase, "the send characters course met every character")
 	require.Equal(t, "W1XYZ", sentText(d))
 	assert.Contains(t, ansi.Strip(h.app.View().Content), "key the callsign shown")
@@ -373,11 +362,8 @@ func TestSendMyCallsRun(t *testing.T) {
 func TestMyCallsResults(t *testing.T) {
 	h := newHarness(t, seenCourses(41, listenCharacters))
 	h.cfg.Settings.Callsign = "W1XYZ"
-	h.cfg.Settings.Materials.Listen = drill.MyCalls
 	h.cfg.Settings.Session = 1
-	h.press("l")
-	h.advance()
-	d := h.drill()
+	d := h.start(listenMyCalls)
 	require.Equal(t, phasePrompt, d.phase)
 	h.typeText("W1XYZ")
 	h.ended()

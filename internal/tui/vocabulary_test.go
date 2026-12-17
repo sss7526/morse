@@ -12,15 +12,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/sss7526/morse/internal/drill"
-	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/koch"
 	"github.com/sss7526/morse/internal/store"
-)
-
-var (
-	listenQCodes      = drill.Course{Kind: drill.Listen, Material: drill.QCodes}
-	sendQCodes        = drill.Course{Kind: drill.Send, Material: drill.QCodes}
-	sendAbbreviations = drill.Course{Kind: drill.Send, Material: drill.Abbreviations}
 )
 
 // vocabularyProgress returns progress with the skill's characters at level
@@ -35,24 +28,16 @@ func vocabularyProgress(c drill.Course) *store.File {
 	return f
 }
 
-// startItem starts c's material from the menu key on progress, trying
-// seeds until the first item is want, or any item when want is "".
-func startItem(t *testing.T, progress func() *store.File, c drill.Course, key, want string) (*harness, *drillScreen) {
+// startItem starts c on progress, trying seeds until the first item is
+// want, or any item when want is "".
+func startItem(t *testing.T, progress func() *store.File, c drill.Course, want string) (*harness, *drillScreen) {
 	t.Helper()
 	for seed := range uint64(20) {
 		h := newHarness(t, progress())
 		h.cfg.Rand = rand.New(rand.NewPCG(seed, 2)) // #nosec G404 -- tests need a repeatable sequence.
-		h.cfg.Settings.Materials.Listen = c.Material
-		h.cfg.Settings.Materials.Send = c.Material
-		h.cfg.Settings.Keyer = keyer.Straight
-		h.cfg.Releases = true
-		h.press(key)
-		h.advance()
-		d := h.drill()
-		require.Equal(t, c.Material, d.material)
+		d := h.start(c)
 		require.Equal(t, phasePrompt, d.phase)
 		if want == "" || sentText(d) == want {
-			h.sound.keys = nil
 			return h, d
 		}
 	}
@@ -102,7 +87,7 @@ func TestMenuFitsTheVocabulary(t *testing.T) {
 func TestListenVocabularyRun(t *testing.T) {
 	for _, m := range []drill.Material{drill.QCodes, drill.Abbreviations} {
 		c := drill.Course{Kind: drill.Listen, Material: m}
-		h, d := startItem(t, func() *store.File { return vocabularyProgress(c) }, c, "l", "")
+		h, d := startItem(t, func() *store.File { return vocabularyProgress(c) }, c, "")
 		item := sentText(d)
 		meaning := m.Meaning(item)
 		require.NotEmpty(t, meaning, item)
@@ -130,7 +115,7 @@ func TestListenVocabularyRun(t *testing.T) {
 
 func TestSendAbbreviationsRun(t *testing.T) {
 	progress := func() *store.File { return vocabularyProgress(sendAbbreviations) }
-	h, d := startItem(t, progress, sendAbbreviations, "s", "")
+	h, d := startItem(t, progress, sendAbbreviations, "")
 	item := sentText(d)
 	meaning := drill.Abbreviations.Meaning(item)
 	require.NotEmpty(t, meaning, item)
@@ -171,7 +156,7 @@ func meaningUnder(t *testing.T, box []string, answer, meaning string) {
 }
 
 func TestListenLongAnswerMovesTheMeaning(t *testing.T) {
-	h, d := startItem(t, func() *store.File { return vocabularyProgress(listenQCodes) }, listenQCodes, "l", "QRM")
+	h, d := startItem(t, func() *store.File { return vocabularyProgress(listenQCodes) }, listenQCodes, "QRM")
 	h.typeText("TTARM")
 	h.ended()
 	h.press("enter")
@@ -187,7 +172,7 @@ func TestSendLongAnswerMovesTheMeaning(t *testing.T) {
 		f.Modes["send:qcodes"].Course.Recent = slices.Repeat([]bool{true}, koch.Window-1)
 		return f
 	}
-	h, d := startItem(t, progress, sendQCodes, "s", "QRM")
+	h, d := startItem(t, progress, sendQCodes, "QRM")
 	h.keyItem("TTNRM", 60*ms, 3)
 	h.endItem()
 	h.press("enter")
@@ -217,7 +202,7 @@ func TestVocabularyPanelKeepsItsSize(t *testing.T) {
 		f.Modes["send:qcodes"].Course.Recent = slices.Repeat([]bool{true}, koch.Window-1)
 		return f
 	}
-	h, d := startItem(t, progress, sendQCodes, "s", "QRM")
+	h, d := startItem(t, progress, sendQCodes, "QRM")
 	h.keyItem("QTN", 60*ms, 3)
 	h.endItem()
 	h.press("enter")

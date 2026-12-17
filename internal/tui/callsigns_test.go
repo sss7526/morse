@@ -13,11 +13,6 @@ import (
 	"github.com/sss7526/morse/internal/timing"
 )
 
-var (
-	listenCallsigns = drill.Course{Kind: drill.Listen, Material: drill.Callsigns}
-	sendCallsigns   = drill.Course{Kind: drill.Send, Material: drill.Callsigns}
-)
-
 // callsignAt24 matches a callsign spelled with the first 24 characters of
 // the callsign order.
 const callsignAt24 = `^[KMURESNAPTLWIJZFOYVGQ]{1,2}[59][KMURESNAPTLWIJZFOYVGQ]{1,3}(/[PM])?$`
@@ -37,22 +32,9 @@ func TestMenuLocksCallsignsBelowTheirLevel(t *testing.T) {
 	assert.Nil(t, h.cfg.Progress.Find(listenCallsigns))
 }
 
-// startListenCallsigns chooses Callsigns on the Listen row at level 24 and
-// plays the first callsign.
-func startListenCallsigns(t *testing.T) (*harness, *drillScreen) {
-	t.Helper()
-	h := newHarness(t, seenCourses(24, listenCharacters, listenCallsigns))
-	h.cfg.Settings.Materials.Listen = drill.Callsigns
-	h.press("l")
-	h.advance()
-	d := h.drill()
-	require.Equal(t, drill.Callsigns, d.material)
-	require.Equal(t, phasePrompt, d.phase)
-	return h, d
-}
-
 func TestListenCallsignsRun(t *testing.T) {
-	h, d := startListenCallsigns(t)
+	h := newHarness(t, seenCourses(24, listenCharacters, listenCallsigns))
+	d := h.start(listenCallsigns)
 	progress := h.cfg.Progress
 	call := sentText(d)
 	assert.Regexp(t, callsignAt24, call)
@@ -78,7 +60,8 @@ func TestListenCallsignsRun(t *testing.T) {
 }
 
 func TestSendCallsignsRun(t *testing.T) {
-	h, d := startSend(t, seenCourses(24, sendCharacters, sendCallsigns), drill.Callsigns, keyer.Straight)
+	h := newHarness(t, seenCourses(24, sendCharacters, sendCallsigns))
+	d := h.start(sendCallsigns)
 	call := sentText(d)
 	assert.Regexp(t, callsignAt24, call)
 	view := ansi.Strip(h.app.View().Content)
@@ -99,7 +82,8 @@ func TestSendCallsignsRun(t *testing.T) {
 }
 
 func TestListenCallsignsFeedbackWaitsForEnter(t *testing.T) {
-	h, d := startListenCallsigns(t)
+	h := newHarness(t, seenCourses(24, listenCharacters, listenCallsigns))
+	d := h.start(listenCallsigns)
 	h.typeText(sentText(d))
 	h.ended()
 
@@ -119,7 +103,8 @@ func TestListenCallsignsFeedbackWaitsForEnter(t *testing.T) {
 }
 
 func TestListenCallsignsMissWaitsForEnter(t *testing.T) {
-	h, d := startListenCallsigns(t)
+	h := newHarness(t, seenCourses(24, listenCharacters, listenCallsigns))
+	d := h.start(listenCallsigns)
 	h.typeText("EE")
 	h.ended()
 
@@ -136,11 +121,8 @@ func TestListenCallsignsMissWaitsForEnter(t *testing.T) {
 
 func TestListenCallsignsSessionRunsToResults(t *testing.T) {
 	h := newHarness(t, seenCourses(24, listenCharacters, listenCallsigns))
-	h.cfg.Settings.Materials.Listen = drill.Callsigns
 	h.cfg.Settings.Session = 2
-	h.press("l")
-	h.advance()
-	d := h.drill()
+	d := h.start(listenCallsigns)
 	h.typeText(sentText(d))
 	h.ended()
 	h.press("enter")
@@ -164,7 +146,8 @@ func TestListenCallsignsSessionRunsToResults(t *testing.T) {
 }
 
 func TestListenWordsMoveOnWithoutEnter(t *testing.T) {
-	h, d := startWords(t, seenWords())
+	h := newHarness(t, seenWords())
+	d := h.start(listenWords)
 	h.typeText(sentText(d))
 	h.ended()
 

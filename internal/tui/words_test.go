@@ -16,28 +16,13 @@ import (
 	"github.com/sss7526/morse/internal/timing"
 )
 
-var listenCharacters = drill.Course{Kind: drill.Listen, Material: drill.Characters}
-
 // seenWords returns progress with the Listen character and words courses at
 // level 8, every unlocked character answered in both.
 func seenWords() *store.File { return seenCourses(8, listenCharacters, listenWords) }
 
-// startWords chooses Words on the Listen row, starts it on progress, and
-// plays the first word.
-func startWords(t *testing.T, progress *store.File) (*harness, *drillScreen) {
-	t.Helper()
-	h := newHarness(t, progress)
-	h.cfg.Settings.Materials.Listen = drill.Words
-	h.press("l")
-	h.advance()
-	d := h.drill()
-	require.Equal(t, drill.Words, d.material)
-	require.Equal(t, phasePrompt, d.phase)
-	return h, d
-}
-
 func TestWordsPlayAWordAsOneWord(t *testing.T) {
-	h, d := startWords(t, seenWords())
+	h := newHarness(t, seenWords())
+	d := h.start(listenWords)
 
 	assert.Regexp(t, `^[KMURESNA]+$`, sentText(d))
 	assert.Contains(t, content.Words.All(), sentText(d))
@@ -50,7 +35,8 @@ func TestWordsPlayAWordAsOneWord(t *testing.T) {
 }
 
 func TestWordsTypingShowsNoLength(t *testing.T) {
-	h, d := startWords(t, seenWords())
+	h := newHarness(t, seenWords())
+	d := h.start(listenWords)
 
 	h.typeText("ma")
 
@@ -62,7 +48,8 @@ func TestWordsTypingShowsNoLength(t *testing.T) {
 
 func TestWordsRightCopyCountsOneAnswer(t *testing.T) {
 	progress := seenWords()
-	h, d := startWords(t, progress)
+	h := newHarness(t, progress)
+	d := h.start(listenWords)
 	h.typeText(sentText(d))
 	h.ended()
 
@@ -78,7 +65,8 @@ func TestWordsRightCopyCountsOneAnswer(t *testing.T) {
 }
 
 func TestWordsMissReplaysTheWord(t *testing.T) {
-	h, d := startWords(t, seenWords())
+	h := newHarness(t, seenWords())
+	d := h.start(listenWords)
 	sent := sentText(d)
 	h.typeText(sent[:len(sent)-1])
 	h.ended()
@@ -94,7 +82,8 @@ func TestWordsMissReplaysTheWord(t *testing.T) {
 }
 
 func TestWordsAnswerStopsAtMaxTyped(t *testing.T) {
-	h, d := startWords(t, seenWords())
+	h := newHarness(t, seenWords())
+	d := h.start(listenWords)
 
 	h.typeText(strings.Repeat("M", drill.MaxTyped+4))
 
@@ -104,7 +93,8 @@ func TestWordsAnswerStopsAtMaxTyped(t *testing.T) {
 func TestWordsSkipIntroductionsTheCharacterCourseGave(t *testing.T) {
 	progress := seen(10, drill.Listen)
 
-	_, d := startWords(t, progress)
+	h := newHarness(t, progress)
+	d := h.start(listenWords)
 
 	assert.Equal(t, koch.Progress{Order: "KMURESNAPTLWIJZFOYVGQHBCDX", Level: 8}, d.session.Course())
 	assert.Regexp(t, `^[KMURESNA]+$`, sentText(d))
@@ -149,7 +139,8 @@ func TestWordsUnlockShowsAndIntroducesTheLetter(t *testing.T) {
 	for range koch.Window - 1 {
 		progress.Modes["listen:words"].Course.Record(true)
 	}
-	h, d := startWords(t, progress)
+	h := newHarness(t, progress)
+	d := h.start(listenWords)
 	h.typeText(sentText(d))
 	h.ended()
 
@@ -163,7 +154,8 @@ func TestWordsUnlockShowsAndIntroducesTheLetter(t *testing.T) {
 }
 
 func TestWordsTabReplayKeepsTheAnswer(t *testing.T) {
-	h, d := startWords(t, seenWords())
+	h := newHarness(t, seenWords())
+	d := h.start(listenWords)
 	h.typeText("MA")
 	h.ended()
 
@@ -179,7 +171,8 @@ func TestWordsTabReplayKeepsTheAnswer(t *testing.T) {
 }
 
 func TestWordsPauseClearsTheAnswerAndResumeReplays(t *testing.T) {
-	h, d := startWords(t, seenWords())
+	h := newHarness(t, seenWords())
+	d := h.start(listenWords)
 	h.typeText("MA")
 
 	h.press("esc")

@@ -277,16 +277,23 @@ as before.
 - `internal/tui/tui_test.go`:
   - `func (h *harness) start(c drill.Course) *drillScreen` sets the
     course's material on its row, presses the row's key, advances, and
-    returns the drill.
+    returns the drill. It forgets the sidetone calls the start made, as
+    the Send helpers did.
   - `func (h *harness) useKeyer(k keyer.Kind)` sets the keyer, with
     releases unless k is the tap paddle.
+  - `func (h *harness) mute()` takes the audio away, in place of the
+    eight assignments of `Sound` and `SoundError`.
 - `startWords`, `startListenCallsigns`, `flashGroups`,
   `startFlashGroups`, `startGroups`, `startListenGroups`,
   `startProsigns`, `startSend`, `sendDrill` and `h.start(key)` go.
-  `startItem` keeps its seed loop around `h.start`. The tests that write
-  `newHarness`, a press and `advance` inline call `h.start`.
-- The course variables (`listenCharacters`, `listenGroups` and the rest)
-  move to `tui_test.go`, and the inline copies use them.
+  `startItem` keeps its seed loop around `h.start` and loses its key.
+  `startSendWords` keeps its fixture and calls `h.start`. The tests that
+  write `newHarness`, a press and `advance` inline call `h.start`, except
+  those that check the menu's own choice of material or a state on the
+  way in: Get ready, a locked row, a refusal.
+- The course variables (`listenCharacters`, `listenGroups` and the rest,
+  with `readCourse` renamed `readCharacters` and `flashGroupCourse`
+  `flashGroups`) move to `tui_test.go`, and the inline copies use them.
 
 ### Step 5.2: One way to read the screen
 
