@@ -14,7 +14,6 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/dustin/go-humanize/english"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -651,6 +650,14 @@ func TestCtrlCQuitsFromDrill(t *testing.T) {
 	assert.Equal(t, tea.Quit(), cmd())
 }
 
+func TestMenuShowsTheSessionLength(t *testing.T) {
+	h := newHarness(t, nil)
+	h.cfg.Settings.Session = 1
+	assert.Contains(t, h.view(), "1 answer per session")
+	h.cfg.Settings.Session = 1000
+	assert.Contains(t, h.view(), "1000 answers per session", "the -session flag allows more than the settings screen's 500")
+}
+
 func TestNoteReleases(t *testing.T) {
 	press, release := tea.KeyPressMsg{Code: 'a', Text: "a"}, tea.KeyReleaseMsg{Code: 'a', Text: "a"}
 	assert.False(t, noteReleases(false, press))
@@ -684,9 +691,10 @@ func TestPluralsMatchEveryNoun(t *testing.T) {
 		}
 	}
 	for _, n := range nouns {
-		assert.Equal(t, "2 "+n+"s", english.Plural(2, n, ""), n)
-		assert.Equal(t, "1 "+n, english.Plural(1, n, ""), n)
+		assert.Equal(t, "1 "+n, count(1, n))
+		assert.Equal(t, "2 "+n+"s", count(2, n))
 	}
+	assert.Equal(t, "1200 answers", count(1200, "answer"), "the number stays plain, as the drill header writes it")
 }
 
 func TestEveryMenuRowHasADescription(t *testing.T) {

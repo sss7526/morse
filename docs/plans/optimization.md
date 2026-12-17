@@ -134,9 +134,11 @@ changed settings and words its sentence from that error. `ReservedKeys`
 becomes `reservedKeys`, since `store` alone reads it. No text changes.
 
 **D8. The TUI repeats nothing go-humanize or a shared value does.**
-`english.Plural` replaces `plural`, and `english.PluralWord` the drill
-header's `noun + "s"`; both give the same text for every noun the
-materials use, which a test checks. `Config.sound()` returns a silent
+`plural` becomes `count`, which writes the number plain, as the drill
+header does, and takes the word from `english.PluralWord`, as the drill
+header's `noun + "s"` now does too; the word is the same for every noun
+the materials use, which a test checks. `english.Plural` would write
+1000 as `1,000`, and the `-session` flag allows sessions that long. `Config.sound()` returns a silent
 `Sounder` when `Sound` is nil, whose `Play` returns nil as `after`
 expects of no sound, and the guards around playing go. The nil checks
 that decide what a screen offers stay, and so does the drill's check
@@ -451,9 +453,10 @@ code before it went into this plan.
 
 ## Part 9: TUI repeats
 
-- `english.Plural` and `PluralWord` replace `plural` and `noun + "s"`;
-  `TestPluralsMatchEveryNoun` checks each material's noun, and
-  `TestMenuShowsTheSessionLength` the menu's count, which no test read.
+- `count` and `english.PluralWord` replace `plural` and `noun + "s"`;
+  `TestPluralsMatchEveryNoun` checks each material's noun and a count
+  of 1200, and `TestMenuShowsTheSessionLength` the menu's count at 1
+  and 1000.
 - `Config.sound` and the silent `Sounder`; the play guards go.
   `TestSilentSoundPlaysNothing`, and the screens' no-sound tests stay.
 - `noteReleases` for the app and the keytest model, with

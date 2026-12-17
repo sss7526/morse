@@ -618,11 +618,3 @@ func TestFarnsworthShowsOnlyWhenItStretchesTheGaps(t *testing.T) {
 		}
 	}
 }
-
-func TestMenuShowsTheSessionLength(t *testing.T) {
-	h := newHarness(t, nil)
-	h.cfg.Settings.Session = 1
-	assert.Contains(t, h.view(), "1 answer per session")
-	h.cfg.Settings.Session = 100
-	assert.Contains(t, h.view(), "100 answers per session")
-}

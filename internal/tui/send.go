@@ -333,8 +333,6 @@ func (d *drillScreen) closeKeys() {
 	d.cfg.sound().SetKey(false)
 	if ks.paddle != nil {
 		d.cfg.sound().SetKeyer(nil)
-	}
-	if ks.paddle != nil {
 		ks.paddle.Close()
 	}
 }

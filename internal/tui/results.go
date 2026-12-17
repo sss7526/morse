@@ -45,13 +45,13 @@ func (r *results) view() string {
 	rows := []string{
 		titleStyle.Render(title(s.Kind, r.material) + " session"),
 		"",
-		fmt.Sprintf("%s, %d correct (%s)", english.Plural(s.Answers, "answer", ""), s.Correct, drill.Percent(s.Correct, s.Answers)),
+		fmt.Sprintf("%s, %d correct (%s)", count(s.Answers, "answer"), s.Correct, drill.Percent(s.Correct, s.Answers)),
 	}
 	switch {
 	case r.material.Whole():
-		rows[2] = fmt.Sprintf("%s, %d %s right (%s)", english.Plural(s.Answers, r.material.Noun(), ""), s.Correct, answered(s.Kind), drill.Percent(s.Correct, s.Answers))
+		rows[2] = fmt.Sprintf("%s, %d %s right (%s)", count(s.Answers, r.material.Noun()), s.Correct, answered(s.Kind), drill.Percent(s.Correct, s.Answers))
 	case s.Items > 0:
-		rows = append(rows, fmt.Sprintf("%s, %d %s without an error", english.Plural(s.Items, "group", ""), s.FullItems, answered(s.Kind)))
+		rows = append(rows, fmt.Sprintf("%s, %d %s without an error", count(s.Items, "group"), s.FullItems, answered(s.Kind)))
 	case s.Correct > 0:
 		rows = append(rows, fmt.Sprintf("mean response %.2f s %s", s.MeanResponse.Seconds(), responseFrom(s.Kind)))
 	}
@@ -68,6 +68,12 @@ func (r *results) view() string {
 	}
 	rows = append(rows, "", dimStyle.Render("Enter menu   Q quit"))
 	return lipgloss.JoinVertical(lipgloss.Left, rows...)
+}
+
+// count writes n and noun, as in "1 answer" or "1200 answers". The number
+// stays plain, as the drill header writes it.
+func count(n int, noun string) string {
+	return fmt.Sprintf("%d %s", n, english.PluralWord(n, noun, ""))
 }
 
 // responseFrom says where a drill's response time starts.
