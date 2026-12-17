@@ -129,7 +129,7 @@ skill.
 During a drill:
 
 - Esc pauses. Enter or Space resumes, and Esc again ends the session.
-- Tab replays the prompt in Listen, Read and Flash.
+- Tab replays the prompt in Listen and Flash.
 - A wrong answer shows the right character. Listen then plays the right code
   and the code of the key you pressed, so you hear both.
 

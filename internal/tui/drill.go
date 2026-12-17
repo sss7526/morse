@@ -215,7 +215,7 @@ func (d *drillScreen) key(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 	case "esc":
 		return d.pause(), nil
 	case "tab":
-		if d.present != presentSend {
+		if d.present == presentListen || d.present == presentFlash {
 			d.entry = ""
 			return d, d.presentPrompt()
 		}

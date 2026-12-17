@@ -294,6 +294,21 @@ func TestReadWrongAnswerDrawsOneScale(t *testing.T) {
 	assert.Equal(t, "▄▄", strings.TrimSpace(drawn[1]), "E draws on the same scale")
 }
 
+func TestReadTabKeepsTheResponseClock(t *testing.T) {
+	h := newHarness(t, seen(2, drill.Read))
+	h.press("r")
+	h.advance()
+	d := h.drill()
+	h.now = h.now.Add(3 * time.Second)
+	h.press("tab")
+	h.now = h.now.Add(200 * time.Millisecond)
+
+	h.press(d.prompt.Symbol.Text)
+
+	require.NotNil(t, d.result)
+	assert.Equal(t, 3200*time.Millisecond, d.result.Response)
+}
+
 func TestListenCorrectAnswer(t *testing.T) {
 	h := newHarness(t, seen(2, drill.Listen))
 	h.press("l")
