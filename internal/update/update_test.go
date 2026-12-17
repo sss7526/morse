@@ -169,10 +169,25 @@ func TestNewerWithoutState(t *testing.T) {
 	srv, requests := release(t, http.StatusOK, tagged("v0.3.0"))
 	c := checker(t, srv.URL, "v0.2.0")
 	c.StatePath = ""
+	t.Chdir(t.TempDir())
 
 	assert.Equal(t, "v0.3.0", c.Newer())
 	assert.Equal(t, "v0.3.0", c.Newer())
 	assert.Equal(t, int32(2), requests.Load())
+	entries, err := os.ReadDir(".")
+	require.NoError(t, err)
+	assert.Empty(t, entries, "no state file and no temporary file")
+}
+
+func TestNewerWritesTheStateIndented(t *testing.T) {
+	srv, _ := release(t, http.StatusOK, tagged("v0.3.0"))
+	c := checker(t, srv.URL, "v0.2.0")
+
+	c.Newer()
+
+	data, err := os.ReadFile(c.StatePath)
+	require.NoError(t, err)
+	assert.Equal(t, "{\n  \"checked\": \""+now.Format(time.RFC3339)+"\",\n  \"latest\": \"v0.3.0\"\n}\n", string(data))
 }
 
 func TestNewerIgnoresACorruptState(t *testing.T) {

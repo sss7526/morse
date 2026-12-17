@@ -3,14 +3,10 @@
 package store
 
 import (
-	"encoding/json"
-	"errors"
 	"fmt"
-	"io/fs"
-	"os"
-	"path/filepath"
 	"slices"
 
+	"github.com/sss7526/morse/internal/configfile"
 	"github.com/sss7526/morse/internal/drill"
 )
 
@@ -64,28 +60,25 @@ func (f *File) ResetCourse(c drill.Course) {
 
 // DefaultPath returns morse/progress.json under os.UserConfigDir.
 func DefaultPath() (string, error) {
-	dir, err := os.UserConfigDir()
+	path, err := configfile.Path("progress.json")
 	if err != nil {
 		return "", fmt.Errorf("store: %w", err)
 	}
-	return filepath.Join(dir, "morse", "progress.json"), nil
+	return path, nil
 }
 
 // Load reads the file at path. A missing file loads as empty progress.
 func Load(path string) (*File, error) {
-	data, err := os.ReadFile(path) // #nosec G304 -- the path is the user's own progress file.
-	if errors.Is(err, fs.ErrNotExist) {
-		return &File{Version: Version, Modes: map[string]*drill.Record{}}, nil
-	}
+	var f File
+	found, err := configfile.Read(path, &f)
 	if err != nil {
 		return nil, fmt.Errorf("store: %w", err)
 	}
-	var f File
-	if err := json.Unmarshal(data, &f); err != nil {
-		return nil, fmt.Errorf("store: %s: %w", path, err)
+	if !found {
+		return &File{Version: Version, Modes: map[string]*drill.Record{}}, nil
 	}
-	if f.Version != Version {
-		return nil, fmt.Errorf("store: %s: format version %d, want %d", path, f.Version, Version)
+	if err := checkVersion(path, f.Version, Version); err != nil {
+		return nil, err
 	}
 	if f.Modes == nil {
 		f.Modes = map[string]*drill.Record{}
@@ -121,39 +114,23 @@ func moveFlashGroups(modes map[string]*drill.Record) {
 	delete(modes, from)
 }
 
-// Save writes f to path through a temporary file in the same directory and a
-// rename, so a crash mid-write leaves the previous file intact.
+// Save writes f to path through configfile.Write, so a crash mid-write
+// leaves the previous file intact.
 func Save(path string, f *File) error {
-	return writeJSON(path, f)
+	if err := configfile.Write(path, f); err != nil {
+		return fmt.Errorf("store: %w", err)
+	}
+	return nil
 }
 
-func writeJSON(path string, v any) error {
-	data, err := json.MarshalIndent(v, "", "  ")
-	if err != nil {
-		return fmt.Errorf("store: %w", err)
+// checkVersion refuses a file at path whose format version got is not
+// want, naming a missing version field as such.
+func checkVersion(path string, got, want int) error {
+	if got == 0 {
+		return fmt.Errorf("store: %s: no version field", path)
 	}
-	dir := filepath.Dir(path)
-	if err := os.MkdirAll(dir, 0o700); err != nil {
-		return fmt.Errorf("store: %w", err)
-	}
-	tmp, err := os.CreateTemp(dir, "."+filepath.Base(path)+"-*")
-	if err != nil {
-		return fmt.Errorf("store: %w", err)
-	}
-	defer func() { _ = os.Remove(tmp.Name()) }()
-	if _, err := tmp.Write(append(data, '\n')); err != nil {
-		_ = tmp.Close()
-		return fmt.Errorf("store: %w", err)
-	}
-	if err := tmp.Sync(); err != nil {
-		_ = tmp.Close()
-		return fmt.Errorf("store: %w", err)
-	}
-	if err := tmp.Close(); err != nil {
-		return fmt.Errorf("store: %w", err)
-	}
-	if err := os.Rename(tmp.Name(), path); err != nil {
-		return fmt.Errorf("store: %w", err)
+	if got != want {
+		return fmt.Errorf("store: %s: format version %d, want %d", path, got, want)
 	}
 	return nil
 }

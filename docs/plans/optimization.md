@@ -105,7 +105,8 @@ of its own list.
 
 **D6. One package reads and writes the config files.** Package
 `internal/configfile` holds `Path(name string) (string, error)`, which
-returns `morse/<name>` under `os.UserConfigDir`;
+returns `morse/<name>` under `os.UserConfigDir`, and `CachePath`, the
+same under `os.UserCacheDir`, where `update.json` stays;
 `Read(path string, v any) (found bool, err error)`; and
 `Write(path string, v any) error`, which writes indented JSON through a
 temporary file and a rename, as `store.writeJSON` does now. `store` and
@@ -113,7 +114,9 @@ temporary file and a rename, as `store.writeJSON` does now. `store` and
 checks both files' versions and reports a version of 0 as
 `no version field`. Visible changes: a progress file with no version
 reports `no version field` in place of `format version 0, want 1`, and
-`update.json` is written indented and atomically.
+`update.json` is written indented and atomically. A checker with no
+state path writes nothing; `configfile.Write` with an empty path would
+make a temporary file in the working directory before its rename fails.
 
 **D7. Resets and binding rules each have one home.**
 `func (f *File) Clear(c drill.Course)` clears c's course, or every course
@@ -405,14 +408,20 @@ code before it went into this plan.
 
 ## Part 7: Config files
 
-- `internal/configfile/configfile.go`, new: `Path`, `Read` and `Write` as
-  D6 gives them, with `TestPath`, `TestReadMissing`, `TestReadBadJSON`,
-  `TestWriteRoundTrip` and `TestWriteLeavesNoTemporaryFile`.
+- `internal/configfile/configfile.go`, new: `Path`, `CachePath`, `Read`
+  and `Write` as D6 gives them, with `TestPath`, `TestReadMissing`,
+  `TestReadBadJSON`, `TestReadFillsOnlyTheFieldsTheFileHolds`,
+  `TestWriteRoundTrip`, `TestWriteLeavesNoTemporaryFile`,
+  `TestWriteRefusesAValueJSONCannotHold` and
+  `TestWriteThatFailsToRenameLeavesNoTemporaryFile`.
 - `store`: `DefaultPath`, `DefaultSettingsPath`, `Load`, `LoadSettings`,
   `Save` and `SaveSettings` call them; `writeJSON` goes;
   `checkVersion` as D6 gives it. The missing-version case of
   `TestLoadRejectsANewerOrMissingFormat` expects `no version field`.
-- `update`: `DefaultStatePath`, `load` and `save` call them.
+- `update`: `DefaultStatePath`, `load` and `save` call them, and `save`
+  skips an empty state path. `TestNewerWithoutState` checks that the
+  working directory stays empty; `TestNewerWritesTheStateIndented` pins
+  the file. PLAN.md's layout and storage section name the package.
 
 ## Part 8: Resets and bindings
 

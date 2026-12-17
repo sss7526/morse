@@ -171,7 +171,7 @@ func TestLoadKeepsBothGroupCourses(t *testing.T) {
 func TestLoadRejectsANewerOrMissingFormat(t *testing.T) {
 	for content, want := range map[string]string{
 		`{"version": 2, "modes": {}}`: "format version 2, want 1",
-		`{"modes": {}}`:               "format version 0, want 1",
+		`{"modes": {}}`:               "no version field",
 	} {
 		path := writeFile(t, content)
 

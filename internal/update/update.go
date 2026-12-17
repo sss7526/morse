@@ -8,11 +8,11 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"os"
-	"path/filepath"
 	"time"
 
 	"golang.org/x/mod/semver"
+
+	"github.com/sss7526/morse/internal/configfile"
 )
 
 // LatestURL is GitHub's API address for morse's newest release that is
@@ -40,7 +40,7 @@ type Checker struct {
 	// Timeout bounds the whole request; zero means 5 seconds.
 	Timeout time.Duration
 	// StatePath is the file that keeps the last check's answer. With "",
-	// reading and writing it fail, so every call asks.
+	// the checker keeps no state, so every call asks.
 	StatePath string
 	Now       func() time.Time
 }
@@ -115,31 +115,26 @@ func (c Checker) fetch() (string, error) {
 // check.
 func (c Checker) load() state {
 	var st state
-	data, err := os.ReadFile(c.StatePath)
-	if err != nil || json.Unmarshal(data, &st) != nil {
+	if _, err := configfile.Read(c.StatePath, &st); err != nil {
 		return state{}
 	}
 	return st
 }
 
-// save writes the state. A write that fails or tears costs one more request
-// at the next start.
+// save writes the state. A write that fails costs one more request at the
+// next start.
 func (c Checker) save(st state) {
-	data, err := json.Marshal(st)
-	if err != nil {
+	if c.StatePath == "" {
 		return
 	}
-	if err := os.MkdirAll(filepath.Dir(c.StatePath), 0o700); err != nil {
-		return
-	}
-	_ = os.WriteFile(c.StatePath, data, 0o600)
+	_ = configfile.Write(c.StatePath, st)
 }
 
 // DefaultStatePath returns morse/update.json in the user cache directory.
 func DefaultStatePath() (string, error) {
-	dir, err := os.UserCacheDir()
+	path, err := configfile.CachePath("update.json")
 	if err != nil {
 		return "", fmt.Errorf("update: %w", err)
 	}
-	return filepath.Join(dir, "morse", "update.json"), nil
+	return path, nil
 }

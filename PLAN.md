@@ -282,8 +282,9 @@ no sound server.
 
 `internal/store` keeps two JSON files in `morse/` under the user config
 directory that `os.UserConfigDir` returns: `settings.json` and
-`progress.json`. Each carries a format version,
-and writes go to a temporary file renamed over the old one.
+`progress.json`. Each carries a format version. `internal/configfile`
+finds, reads and writes them and the update check's `update.json`; its
+writes go to a temporary file renamed over the old one.
 
 `settings.json` holds character and Farnsworth speed, tone frequency and
 volume, answers per session, the pause after a correct answer, the keyer, the
@@ -347,6 +348,7 @@ internal/content/      word, Q-code and abbreviation lists; callsign generator, 
 internal/keyer/        straight key decoder, iambic and tap keyers
 internal/audio/        synthesizer
 internal/audio/output/ platform output: pulse on Linux, oto on Windows and macOS
+internal/configfile/   finding, reading and writing the JSON files
 internal/store/        settings and progress files
 internal/update/       update check against GitHub's latest release
 internal/tui/          terminal frontend

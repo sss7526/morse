@@ -1,0 +1,124 @@
+package configfile
+
+import (
+	"encoding/json"
+	"errors"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func TestPath(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	t.Setenv("XDG_CACHE_HOME", t.TempDir())
+	config, err := os.UserConfigDir()
+	require.NoError(t, err)
+	cache, err := os.UserCacheDir()
+	require.NoError(t, err)
+
+	got, err := Path("settings.json")
+	require.NoError(t, err)
+	assert.Equal(t, filepath.Join(config, "morse", "settings.json"), got)
+
+	got, err = CachePath("update.json")
+	require.NoError(t, err)
+	assert.Equal(t, filepath.Join(cache, "morse", "update.json"), got)
+
+	failed := errors.New("no home")
+	_, err = under(func() (string, error) { return "", failed }, "settings.json")
+	assert.ErrorIs(t, err, failed)
+}
+
+type sample struct {
+	Name  string `json:"name"`
+	Count int    `json:"count"`
+}
+
+func TestReadMissing(t *testing.T) {
+	v := sample{Name: "kept"}
+	found, err := Read(filepath.Join(t.TempDir(), "none.json"), &v)
+	require.NoError(t, err)
+	assert.False(t, found)
+	assert.Equal(t, sample{Name: "kept"}, v, "a missing file leaves the value")
+}
+
+func TestReadBadJSON(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "bad.json")
+	require.NoError(t, os.WriteFile(path, []byte("{"), 0o600))
+	var v sample
+	found, err := Read(path, &v)
+	assert.True(t, found)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), path)
+}
+
+func TestReadFillsOnlyTheFieldsTheFileHolds(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "part.json")
+	require.NoError(t, os.WriteFile(path, []byte(`{"count": 3}`), 0o600))
+	v := sample{Name: "kept"}
+	found, err := Read(path, &v)
+	require.NoError(t, err)
+	assert.True(t, found)
+	assert.Equal(t, sample{Name: "kept", Count: 3}, v)
+}
+
+func TestWriteRoundTrip(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "new", "file.json")
+	require.NoError(t, Write(path, sample{Name: "a", Count: 2}))
+
+	data, err := os.ReadFile(path) // #nosec G304 -- the path is the test's own temporary file.
+	require.NoError(t, err)
+	indented, err := json.MarshalIndent(sample{Name: "a", Count: 2}, "", "  ")
+	require.NoError(t, err)
+	assert.Equal(t, string(indented)+"\n", string(data), "two-space indents and a closing newline")
+	info, err := os.Stat(filepath.Dir(path))
+	require.NoError(t, err)
+	assert.Equal(t, os.FileMode(0o700), info.Mode().Perm(), "Write makes the directory for the user alone")
+
+	var v sample
+	found, err := Read(path, &v)
+	require.NoError(t, err)
+	assert.True(t, found)
+	assert.Equal(t, sample{Name: "a", Count: 2}, v)
+}
+
+func TestWriteLeavesNoTemporaryFile(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "file.json")
+	require.NoError(t, Write(path, sample{Name: "a"}))
+	require.NoError(t, Write(path, sample{Name: "b"}))
+
+	entries, err := os.ReadDir(dir)
+	require.NoError(t, err)
+	require.Len(t, entries, 1)
+	assert.Equal(t, "file.json", entries[0].Name())
+}
+
+func TestWriteRefusesAValueJSONCannotHold(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "file.json")
+	require.NoError(t, Write(path, sample{Name: "a"}))
+
+	require.Error(t, Write(path, map[string]any{"f": func() {}}))
+
+	var v sample
+	_, err := Read(path, &v)
+	require.NoError(t, err)
+	assert.Equal(t, sample{Name: "a"}, v, "a failed write leaves the previous file")
+}
+
+func TestWriteThatFailsToRenameLeavesNoTemporaryFile(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "file.json")
+	require.NoError(t, os.MkdirAll(filepath.Join(path, "inside"), 0o700))
+
+	require.Error(t, Write(path, sample{Name: "a"}), "a directory stands at path")
+
+	entries, err := os.ReadDir(dir)
+	require.NoError(t, err)
+	require.Len(t, entries, 1)
+	assert.Equal(t, "file.json", entries[0].Name())
+}

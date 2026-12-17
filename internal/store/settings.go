@@ -1,14 +1,10 @@
 package store
 
 import (
-	"encoding/json"
-	"errors"
 	"fmt"
-	"io/fs"
-	"os"
-	"path/filepath"
 	"time"
 
+	"github.com/sss7526/morse/internal/configfile"
 	"github.com/sss7526/morse/internal/content"
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
@@ -203,33 +199,27 @@ func canonical(name, call string) error {
 
 // DefaultSettingsPath returns morse/settings.json under os.UserConfigDir.
 func DefaultSettingsPath() (string, error) {
-	dir, err := os.UserConfigDir()
+	path, err := configfile.Path("settings.json")
 	if err != nil {
 		return "", fmt.Errorf("store: %w", err)
 	}
-	return filepath.Join(dir, "morse", "settings.json"), nil
+	return path, nil
 }
 
 // LoadSettings reads the settings file at path. A missing file loads as the
 // defaults, and so does each setting the file leaves out.
 func LoadSettings(path string) (Settings, error) {
 	s := DefaultSettings()
-	data, err := os.ReadFile(path) // #nosec G304 -- the path is the user's own settings file.
-	if errors.Is(err, fs.ErrNotExist) {
-		return s, nil
-	}
+	s.Version = 0
+	found, err := configfile.Read(path, &s)
 	if err != nil {
 		return s, fmt.Errorf("store: %w", err)
 	}
-	s.Version = 0
-	if err := json.Unmarshal(data, &s); err != nil {
-		return s, fmt.Errorf("store: %s: %w", path, err)
+	if !found {
+		return DefaultSettings(), nil
 	}
-	if s.Version == 0 {
-		return s, fmt.Errorf("store: %s: no version field", path)
-	}
-	if s.Version != SettingsVersion {
-		return s, fmt.Errorf("store: %s: format version %d, want %d", path, s.Version, SettingsVersion)
+	if err := checkVersion(path, s.Version, SettingsVersion); err != nil {
+		return s, err
 	}
 	if err := s.Validate(); err != nil {
 		return s, fmt.Errorf("store: %s: %w", path, err)
@@ -239,5 +229,8 @@ func LoadSettings(path string) (Settings, error) {
 
 // SaveSettings writes s to path the way Save writes progress.
 func SaveSettings(path string, s Settings) error {
-	return writeJSON(path, s)
+	if err := configfile.Write(path, s); err != nil {
+		return fmt.Errorf("store: %w", err)
+	}
+	return nil
 }

@@ -1,0 +1,75 @@
+// Package configfile finds, reads and writes the JSON files the trainer
+// keeps between runs.
+package configfile
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+)
+
+// Path returns morse/name under os.UserConfigDir.
+func Path(name string) (string, error) { return under(os.UserConfigDir, name) }
+
+// CachePath returns morse/name under os.UserCacheDir.
+func CachePath(name string) (string, error) { return under(os.UserCacheDir, name) }
+
+func under(dir func() (string, error), name string) (string, error) {
+	d, err := dir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(d, "morse", name), nil
+}
+
+// Read decodes the JSON file at path into v and reports whether the file
+// exists. A missing file leaves v as it was and returns no error. An error
+// from decoding names the path.
+func Read(path string, v any) (found bool, err error) {
+	data, err := os.ReadFile(path) // #nosec G304 -- the path is the user's own file.
+	if errors.Is(err, fs.ErrNotExist) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	if err := json.Unmarshal(data, v); err != nil {
+		return true, fmt.Errorf("%s: %w", path, err)
+	}
+	return true, nil
+}
+
+// Write writes v to path as indented JSON through a temporary file in the
+// same directory and a rename, so a crash mid-write leaves the previous
+// file intact. It makes the directory, readable by the user alone, when it
+// is missing.
+func Write(path string, v any) error {
+	data, err := json.MarshalIndent(v, "", "  ")
+	if err != nil {
+		return err
+	}
+	dir := filepath.Dir(path)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return err
+	}
+	tmp, err := os.CreateTemp(dir, "."+filepath.Base(path)+"-*")
+	if err != nil {
+		return err
+	}
+	defer func() { _ = os.Remove(tmp.Name()) }()
+	if _, err := tmp.Write(append(data, '\n')); err != nil {
+		_ = tmp.Close()
+		return err
+	}
+	if err := tmp.Sync(); err != nil {
+		_ = tmp.Close()
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	return os.Rename(tmp.Name(), path)
+}
