@@ -79,6 +79,13 @@ func (d *drillScreen) submitItem() (screen, tea.Cmd) {
 	if !ok {
 		return d, nil
 	}
+	return d, d.showItem(g)
+}
+
+// showItem shows a scored item and plays a missed one again when there is
+// sound. The feedback stays up for a set hold in Flash, until Enter when
+// waitsForEnter says so, and otherwise until the sound and the pause end.
+func (d *drillScreen) showItem(g drill.ItemResult) tea.Cmd {
 	d.item = &g
 	d.phase = phaseFeedback
 	d.save()
@@ -90,17 +97,17 @@ func (d *drillScreen) submitItem() (screen, tea.Cmd) {
 		if !g.Full() {
 			hold += compareGap + timing.Total(d.spans)
 		}
-		return d, tick(hold, nextMsg{d.token})
+		return tick(hold, nextMsg{d.token})
 	}
 	done := d.sounding
-	if !g.Full() {
+	if !g.Full() && d.cfg.Sound != nil {
 		done = d.cfg.Sound.Play(d.spans, compareGap)
 	}
 	if d.waitsForEnter() {
 		d.shown = d.cfg.Now()
-		return d, nil
+		return nil
 	}
-	return d, after(done, d.cfg.Latency+d.cfg.Settings.Pause(), nextMsg{d.token})
+	return after(done, d.cfg.Latency+d.cfg.Settings.Pause(), nextMsg{d.token})
 }
 
 // typingPanel shows the answer typed so far. A group shows a gap mark for

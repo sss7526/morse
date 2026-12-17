@@ -278,15 +278,7 @@ func (d *drillScreen) submitKeyed(k keyer.Keyed) (screen, tea.Cmd) {
 	if d.cfg.Sound != nil {
 		d.cfg.Sound.SetKey(false)
 	}
-	d.item = &g
-	d.phase = phaseFeedback
-	d.shown = d.cfg.Now()
-	d.save()
-	d.token++
-	if !g.Full() && d.cfg.Sound != nil {
-		d.cfg.Sound.Play(d.spans, compareGap)
-	}
-	return d, nil
+	return d, d.showItem(g)
 }
 
 func sentRunes(sent []code.Symbol) []rune {
@@ -339,10 +331,7 @@ func (d *drillScreen) keyed(c keyer.Char) (screen, tea.Cmd) {
 	} else {
 		ks.record.StraightDit = ks.decoder.Dit()
 	}
-	d.result = &res
-	d.phase = phaseFeedback
-	d.save()
-	return d, d.feedback(res)
+	return d.scored(res, true)
 }
 
 // resetKeys clears the keying state for a new prompt or a pause.
