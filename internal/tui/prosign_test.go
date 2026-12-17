@@ -352,7 +352,7 @@ func TestEqualsIsBT(t *testing.T) {
 
 func TestEqualsWaitsInEverySkill(t *testing.T) {
 	for _, key := range []string{"r", "f", "s"} {
-		kind := map[string]drill.Kind{"r": drill.Read, "f": drill.Read, "s": drill.Send}[key]
+		kind := map[string]drill.Kind{"r": drill.Read, "f": drill.Flash, "s": drill.Send}[key]
 		h := newHarness(t, progressOver(drill.Course{Kind: kind, Material: drill.Characters}, "K="))
 		h.cfg.Settings.Keyer = keyer.Straight
 		h.start(key)

@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -22,10 +23,11 @@ func savedProgress(t *testing.T) string {
 	path := filepath.Join(t.TempDir(), "p.json")
 	f, err := store.Load(path)
 	require.NoError(t, err)
-	for _, k := range []drill.Kind{drill.Listen, drill.Read, drill.Send} {
+	for _, k := range []drill.Kind{drill.Listen, drill.Read, drill.Flash, drill.Send} {
 		f.Record(drill.Course{Kind: k, Material: drill.Characters}, koch.LCWO).Course.Level = 5
 	}
 	f.Record(drill.Course{Kind: drill.Listen, Material: drill.Groups}, koch.LCWO).Course.Level = 3
+	f.Record(drill.Course{Kind: drill.Flash, Material: drill.Groups}, koch.LCWO).Course.Level = 4
 	f.Record(drill.Course{Kind: drill.Listen, Material: drill.Words}, koch.LCWO).Course.Level = 9
 	f.Record(drill.Course{Kind: drill.Listen, Material: drill.Callsigns}, koch.LCWO)
 	f.Record(drill.Course{Kind: drill.Listen, Material: drill.MyCalls}, koch.LCWO).Course = koch.Progress{Order: "KMW1", Level: 4}
@@ -60,7 +62,7 @@ func TestResetOneModeAfterConfirmation(t *testing.T) {
 
 	assert.Equal(t, 0, code)
 	assert.Equal(t, "Reset send progress in "+path+"? [y/N] Reset send progress.\n", stdout.String())
-	assert.ElementsMatch(t, []string{"listen", "listen:groups", "listen:words", "listen:callsigns", "listen:mycalls", "read"}, modes(t, path))
+	assert.ElementsMatch(t, without("send"), modes(t, path))
 }
 
 func TestResetDeclined(t *testing.T) {
@@ -71,7 +73,7 @@ func TestResetDeclined(t *testing.T) {
 		code := run([]string{"reset", "-progress", path}, &stdout, &bytes.Buffer{})
 		assert.Equal(t, 1, code, "answer %q", answer)
 		assert.Contains(t, stdout.String(), "Reset all progress in "+path+"? [y/N] Nothing reset.")
-		assert.Len(t, modes(t, path), 7)
+		assert.ElementsMatch(t, without(), modes(t, path), "answer %q", answer)
 	}
 }
 
@@ -101,12 +103,16 @@ func TestResetOneMaterial(t *testing.T) {
 		what string
 		left []string
 	}{
-		"listen:groups":     {"listen groups", []string{"listen", "listen:words", "listen:callsigns", "listen:mycalls", "read", "send"}},
-		"listen:words":      {"listen words", []string{"listen", "listen:groups", "listen:callsigns", "listen:mycalls", "read", "send"}},
-		"listen:callsigns":  {"listen callsigns", []string{"listen", "listen:groups", "listen:words", "listen:mycalls", "read", "send"}},
-		"listen:mycalls":    {"listen my calls", []string{"listen", "listen:groups", "listen:words", "listen:callsigns", "read", "send"}},
-		"listen:characters": {"listen characters", []string{"listen:groups", "listen:words", "listen:callsigns", "listen:mycalls", "read", "send"}},
-		"flash:characters":  {"read and flash characters", []string{"listen", "listen:groups", "listen:words", "listen:callsigns", "listen:mycalls", "send"}},
+		"listen:groups":     {"listen groups", without("listen:groups")},
+		"listen:words":      {"listen words", without("listen:words")},
+		"listen:callsigns":  {"listen callsigns", without("listen:callsigns")},
+		"listen:mycalls":    {"listen my calls", without("listen:mycalls")},
+		"listen:characters": {"listen characters", without("listen")},
+		"read:characters":   {"read characters", without("read")},
+		"flash:characters":  {"flash characters", without("flash")},
+		"flash:groups":      {"flash groups", without("flash:groups")},
+		"read":              {"read", without("read")},
+		"flash":             {"flash", without("flash", "flash:groups")},
 	} {
 		path := savedProgress(t)
 		var stdout bytes.Buffer
@@ -150,22 +156,10 @@ func TestResetProsigns(t *testing.T) {
 	assert.ElementsMatch(t, []string{"send", "listen:prosigns"}, modes(t, path))
 }
 
-func TestResetFlashGroups(t *testing.T) {
-	for _, arg := range []string{"flash:groups", "read:groups"} {
-		path := filepath.Join(t.TempDir(), "p.json")
-		f, err := store.Load(path)
-		require.NoError(t, err)
-		f.Record(drill.Course{Kind: drill.Read, Material: drill.Characters}, koch.LCWO)
-		f.Record(drill.Course{Kind: drill.Read, Material: drill.Groups}, koch.LCWO)
-		require.NoError(t, store.Save(path, f))
-
-		var stdout bytes.Buffer
-		code := run([]string{"reset", "-y", "-progress", path, arg}, &stdout, &bytes.Buffer{})
-
-		assert.Equal(t, 0, code, arg)
-		assert.Equal(t, "Reset read and flash groups progress.\n", stdout.String(), arg)
-		assert.Equal(t, []string{"read"}, modes(t, path), arg)
-	}
+// without returns the courses of savedProgress but those named.
+func without(keys ...string) []string {
+	all := []string{"listen", "listen:groups", "listen:words", "listen:callsigns", "listen:mycalls", "read", "flash", "flash:groups", "send"}
+	return slices.DeleteFunc(all, func(k string) bool { return slices.Contains(keys, k) })
 }
 
 func TestResetWithNoFile(t *testing.T) {
@@ -189,14 +183,15 @@ func TestResetUsage(t *testing.T) {
 	stderr.Reset()
 	assert.Equal(t, 0, run([]string{"reset", "-h"}, &bytes.Buffer{}, &stderr))
 	assert.Contains(t, stderr.String(), "MODE is listen, read,\nflash, send, or all")
-	assert.Contains(t, stderr.String(), "Read and\nflash hold only characters and groups.")
+	assert.Contains(t, stderr.String(), "Read holds only characters, and flash only characters and groups.")
 }
 
 func TestResetRefusesACourseTheModeNeverPlays(t *testing.T) {
 	for arg, want := range map[string]string{
-		"read:words":     "read has no words course; want read:characters or read:groups",
+		"read:words":     "read has no words course; want read:characters",
+		"read:groups":    "read has no groups course; want read:characters",
 		"flash:prosigns": "flash has no prosigns course; want flash:characters or flash:groups",
-		"read:mycalls":   "read has no mycalls course; want read:characters or read:groups",
+		"flash:mycalls":  "flash has no mycalls course; want flash:characters or flash:groups",
 	} {
 		path := savedProgress(t)
 		var stdout, stderr bytes.Buffer
@@ -207,7 +202,7 @@ func TestResetRefusesACourseTheModeNeverPlays(t *testing.T) {
 		assert.Contains(t, stderr.String(), "morse reset: "+want+"\n", arg)
 		assert.Contains(t, stderr.String(), "usage: morse reset", arg)
 		assert.Empty(t, stdout.String(), arg)
-		assert.Len(t, modes(t, path), 7, "%s: nothing reset, not even listen", arg)
+		assert.ElementsMatch(t, without(), modes(t, path), "%s: nothing reset, not even listen", arg)
 	}
 }
 
@@ -218,6 +213,13 @@ func TestResetTakesEveryCourseTheMenuPlays(t *testing.T) {
 			assert.NoError(t, err, "%s:%s", mode, m)
 		}
 	}
+}
+
+func TestJoin(t *testing.T) {
+	assert.Empty(t, join(nil, "and"))
+	assert.Equal(t, "read", join([]string{"read"}, "and"))
+	assert.Equal(t, "read and flash", join([]string{"read", "flash"}, "and"))
+	assert.Equal(t, "listen, read or flash", join([]string{"listen", "read", "flash"}, "or"))
 }
 
 func TestCourseList(t *testing.T) {

@@ -426,7 +426,7 @@ func TestSessionRunsToResults(t *testing.T) {
 }
 
 func TestFlashLamp(t *testing.T) {
-	h := newHarness(t, seen(2, drill.Read))
+	h := newHarness(t, seen(2, drill.Flash))
 	h.press("f")
 	h.advance()
 	d := h.drill()

@@ -90,6 +90,7 @@ func Load(path string) (*File, error) {
 	if f.Modes == nil {
 		f.Modes = map[string]*drill.Record{}
 	}
+	moveFlashGroups(f.Modes)
 	for kind, r := range f.Modes {
 		if _, err := drill.ParseCourse(kind); err != nil {
 			return nil, fmt.Errorf("store: %s: %w", path, err)
@@ -105,6 +106,19 @@ func Load(path string) (*File, error) {
 		}
 	}
 	return &f, nil
+}
+
+// moveFlashGroups moves the read:groups course, which only the Flash row
+// plays, to flash:groups, unless modes already holds a flash:groups course.
+func moveFlashGroups(modes map[string]*drill.Record) {
+	from := drill.Course{Kind: drill.Read, Material: drill.Groups}.Key()
+	to := drill.Course{Kind: drill.Flash, Material: drill.Groups}.Key()
+	r, ok := modes[from]
+	if _, taken := modes[to]; !ok || taken {
+		return
+	}
+	modes[to] = r
+	delete(modes, from)
 }
 
 // Save writes f to path through a temporary file in the same directory and a

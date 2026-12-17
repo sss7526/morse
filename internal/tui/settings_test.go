@@ -367,7 +367,8 @@ func TestMaterialsFollowTheMenu(t *testing.T) {
 	every := []drill.Material{drill.Characters, drill.Groups, drill.Prosigns, drill.Words, drill.Callsigns, drill.MyCalls, drill.QCodes, drill.Abbreviations}
 	assert.Equal(t, every, Materials(drill.Listen))
 	assert.Equal(t, every, Materials(drill.Send))
-	assert.Equal(t, []drill.Material{drill.Characters, drill.Groups}, Materials(drill.Read), "Read's characters and Flash's groups")
+	assert.Equal(t, []drill.Material{drill.Characters}, Materials(drill.Read))
+	assert.Equal(t, []drill.Material{drill.Characters, drill.Groups}, Materials(drill.Flash))
 }
 
 func TestSettingsResetSendProsigns(t *testing.T) {
@@ -388,17 +389,17 @@ func TestSettingsResetSendProsigns(t *testing.T) {
 }
 
 func TestSettingsResetRowScopeStartsAtAll(t *testing.T) {
-	progress := seenCourses(4, listenGroups)
-	progress.Record(drill.Course{Kind: drill.Listen, Material: drill.Characters}, koch.LCWO)
+	progress := seenCourses(4, flashGroupCourse)
+	progress.Record(flashCharacters, koch.LCWO)
 	h, _ := openSettings(t, progress)
 	h.selectRow("Reset all progress")
 	assert.NotContains(t, h.view(), "‹", "a row over every skill offers no choice")
-	h.selectRow("Reset listen progress")
+	h.selectRow("Reset flash progress")
 	h.press("right")
 	h.press("down")
-	assert.Contains(t, h.view(), "> Reset read and flash progress  ‹ All ›", "the next row starts at All")
+	assert.Contains(t, h.view(), "> Reset send progress  ‹ All ›", "the next row starts at All")
 	h.press("up")
-	assert.Contains(t, h.view(), "> Reset listen progress  ‹ All ›", "and so does a row left on another scope")
+	assert.Contains(t, h.view(), "> Reset flash progress  ‹ All ›", "and so does a row left on another scope")
 	h.press("down")
 	h.press("right")
 	for range len(settingRows) - 1 {
@@ -414,7 +415,7 @@ func TestSettingsResetRowScopeStartsAtAll(t *testing.T) {
 	h.press("enter")
 	h.press("y")
 	assert.Empty(t, progress.Modes)
-	assert.Contains(t, h.view(), "Listen progress reset.")
+	assert.Contains(t, h.view(), "Flash progress reset.")
 }
 
 func TestSettingsSaveError(t *testing.T) {

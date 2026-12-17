@@ -17,8 +17,9 @@ import (
 )
 
 var (
-	readCharacters = drill.Course{Kind: drill.Read, Material: drill.Characters}
-	readGroups     = drill.Course{Kind: drill.Read, Material: drill.Groups}
+	readCourse       = drill.Course{Kind: drill.Read, Material: drill.Characters}
+	flashCharacters  = drill.Course{Kind: drill.Flash, Material: drill.Characters}
+	flashGroupCourse = drill.Course{Kind: drill.Flash, Material: drill.Groups}
 )
 
 // flashGroups chooses Groups on the Flash row over progress, with audio or
@@ -39,7 +40,7 @@ func flashGroups(t *testing.T, progress *store.File, sound bool) *harness {
 // the first group.
 func startFlashGroups(t *testing.T) (*harness, *drillScreen) {
 	t.Helper()
-	h := flashGroups(t, seenCourses(4, readCharacters, readGroups), false)
+	h := flashGroups(t, seenCourses(4, flashCharacters, flashGroupCourse), false)
 	h.advance()
 	d := h.drill()
 	require.Equal(t, drill.Groups, d.material)
@@ -109,8 +110,8 @@ func TestFlashGroupsRun(t *testing.T) {
 	require.Equal(t, phaseFeedback, d.phase)
 	assert.True(t, d.item.Full())
 	progress := h.cfg.Progress
-	assert.Equal(t, slices.Repeat([]bool{true}, drill.GroupLength), progress.Modes["read:groups"].Course.Recent)
-	assert.Empty(t, progress.Modes["read"].Course.Recent)
+	assert.Equal(t, slices.Repeat([]bool{true}, drill.GroupLength), progress.Modes["flash:groups"].Course.Recent)
+	assert.Empty(t, progress.Modes["flash"].Course.Recent)
 	assert.Contains(t, ansi.Strip(h.app.View().Content), "5 of 5 right")
 	next, due, ok := lastTick[nextMsg](h)
 	require.True(t, ok, "the feedback moves on by itself")
@@ -159,7 +160,7 @@ func TestFlashGroupsReplay(t *testing.T) {
 }
 
 func TestFlashGroupsPlayNoSound(t *testing.T) {
-	h := flashGroups(t, seenCourses(4, readCharacters, readGroups), true)
+	h := flashGroups(t, seenCourses(4, flashCharacters, flashGroupCourse), true)
 	h.advance()
 	d := h.drill()
 	require.NotEqual(t, "KKKKK", sentText(d))
@@ -203,7 +204,7 @@ func TestFlashGroupsPauseClearsTheAnswerAndResumeFlashes(t *testing.T) {
 }
 
 func TestFlashGroupsSessionRunsToResults(t *testing.T) {
-	progress := seenCourses(2, readCharacters, readGroups)
+	progress := seenCourses(2, flashCharacters, flashGroupCourse)
 	h := newHarness(t, progress)
 	h.cfg.Sound = nil
 	h.cfg.Settings.Session = 10
@@ -227,7 +228,7 @@ func TestFlashGroupsSessionRunsToResults(t *testing.T) {
 	assert.Contains(t, view, "Flash · Groups session")
 	assert.Contains(t, view, "2 groups, 1 copied without an error")
 	assert.Equal(t, 2, r.summary.Items)
-	assert.Len(t, progress.Modes["read:groups"].Course.Recent, 10)
+	assert.Len(t, progress.Modes["flash:groups"].Course.Recent, 10)
 }
 
 func TestMenuCyclesFlashMaterial(t *testing.T) {
@@ -242,36 +243,73 @@ func TestMenuCyclesFlashMaterial(t *testing.T) {
 	assert.Equal(t, drill.Groups, h.cfg.Settings.Materials.Flash)
 	view := ansi.Strip(h.app.View().Content)
 	assert.Contains(t, view, "Flash   ‹ Groups ›         watch a lamp key five characters, type them")
-	assert.Contains(t, view, "level 2 of 41", "the row shows the read groups course")
+	assert.Contains(t, view, "level 2 of 41", "the row shows the flash groups course")
 	h.press("right")
 	assert.Equal(t, drill.Characters, h.cfg.Settings.Materials.Flash, "right wraps around")
 }
 
-func TestSettingsResetReadGroups(t *testing.T) {
-	progress := seenCourses(4, readCharacters, readGroups)
+func TestSettingsResetFlashGroups(t *testing.T) {
+	progress := seenCourses(4, flashCharacters, flashGroupCourse)
 	h, _ := openSettings(t, progress)
-	h.selectRow("Reset read and flash progress")
+	h.selectRow("Reset flash progress")
 	h.press("left")
-	assert.Contains(t, h.view(), "Reset read and flash progress  ‹ Groups ›")
+	assert.Contains(t, h.view(), "Reset flash progress  ‹ Groups ›")
 	h.press("enter")
-	assert.Contains(t, h.view(), "Reset read and flash groups progress? Y resets")
+	assert.Contains(t, h.view(), "Reset flash groups progress? Y resets")
 	h.press("y")
-	assert.Equal(t, []string{"read"}, slices.Collect(maps.Keys(progress.Modes)))
-	assert.Contains(t, h.view(), "Read and flash groups progress reset.")
+	assert.Equal(t, []string{"flash"}, slices.Collect(maps.Keys(progress.Modes)))
+	assert.Contains(t, h.view(), "Flash groups progress reset.")
 }
 
-func TestSettingsResetReadScopes(t *testing.T) {
-	progress := seenCourses(4, readCharacters, readGroups)
+func TestSettingsResetFlashScopes(t *testing.T) {
+	progress := seenCourses(4, flashCharacters, flashGroupCourse)
 	h, _ := openSettings(t, progress)
-	h.selectRow("Reset read and flash progress")
+	h.selectRow("Reset flash progress")
 	h.press("right")
-	assert.Contains(t, h.view(), "Reset read and flash progress  ‹ Characters ›")
+	assert.Contains(t, h.view(), "Reset flash progress  ‹ Characters ›")
 	h.press("enter")
 	h.press("y")
-	assert.Equal(t, []string{"read:groups"}, slices.Collect(maps.Keys(progress.Modes)), "the characters scope keeps the groups")
+	assert.Equal(t, []string{"flash:groups"}, slices.Collect(maps.Keys(progress.Modes)), "the characters scope keeps the groups")
 
 	h.press("left")
 	h.press("enter")
 	h.press("y")
 	assert.Empty(t, progress.Modes, "All clears the groups too")
+}
+
+func TestSettingsResetReadKeepsFlash(t *testing.T) {
+	progress := seenCourses(4, readCourse, flashCharacters, flashGroupCourse)
+	h, _ := openSettings(t, progress)
+	h.selectRow("Reset read progress")
+	h.press("right")
+	assert.NotContains(t, h.view(), "‹", "Read has one material, so the row offers no choice")
+	h.press("enter")
+	assert.Contains(t, h.view(), "Reset read progress? Y resets")
+	h.press("y")
+
+	assert.ElementsMatch(t, []string{"flash", "flash:groups"}, slices.Collect(maps.Keys(progress.Modes)))
+	assert.Contains(t, h.view(), "Read progress reset.")
+}
+
+func TestFlashKeepsItsOwnCourse(t *testing.T) {
+	progress := seenCourses(5, readCourse)
+	h := newHarness(t, progress)
+	assert.Contains(t, h.view(), "level 2 of 41  K M", "the Flash row shows its own course")
+	h.press("f")
+	h.advance()
+	d := h.drill()
+	var intros string
+	for d.phase == phaseIntro {
+		intros += d.prompt.Symbol.Text
+		h.advance()
+	}
+	assert.Equal(t, "KM", intros, "Read's answers introduce nothing in Flash")
+	require.Equal(t, phasePrompt, d.phase)
+
+	h.press(d.prompt.Symbol.Text)
+
+	require.Contains(t, progress.Modes, "flash")
+	assert.Equal(t, []bool{true}, progress.Modes["flash"].Course.Recent)
+	assert.Equal(t, 2, progress.Modes["flash"].Course.Level, "Flash starts at K and M")
+	assert.Empty(t, progress.Modes["read"].Course.Recent, "the answer leaves Read's course alone")
 }

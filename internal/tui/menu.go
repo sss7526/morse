@@ -31,6 +31,8 @@ func (p presentation) kind() drill.Kind {
 	switch p {
 	case presentListen:
 		return drill.Listen
+	case presentFlash:
+		return drill.Flash
 	case presentSend:
 		return drill.Send
 	}
@@ -289,7 +291,7 @@ func (m *menu) view() string {
 	if s.FWPM > 0 && s.FWPM < s.WPM {
 		speed += fmt.Sprintf(", Farnsworth %g WPM", s.FWPM)
 	}
-	rows = append(rows, dimStyle.Render(fmt.Sprintf("%s   %s per session   Read and Flash share progress", speed, plural(s.Session, "answer"))))
+	rows = append(rows, dimStyle.Render(fmt.Sprintf("%s   %s per session", speed, plural(s.Session, "answer"))))
 	if m.cfg.Sound == nil {
 		rows = append(rows, badStyle.Render(fmt.Sprintf("No audio: %v", m.cfg.SoundError)))
 	}

@@ -19,16 +19,15 @@ import (
 const resetUsage = `usage: morse reset [flags] [MODE...]
 
 Clears saved progress after asking for confirmation. MODE is listen, read,
-flash, send, or all; read and flash name the progress the Read and Flash
-drills share. A mode alone clears every material's course in it, and a mode
-and material such as listen:groups or listen:characters clears one. Read and
-flash hold only characters and groups. With no MODE, reset clears all
-progress. Settings stay as they are.
+flash, send, or all. A mode alone clears every material's course in it, and
+a mode and material such as listen:groups or listen:characters clears one.
+Read holds only characters, and flash only characters and groups. With no
+MODE, reset clears all progress. Settings stay as they are.
 
 flags:
 `
 
-var resetModes = map[string]drill.Kind{"listen": drill.Listen, "read": drill.Read, "flash": drill.Read, "send": drill.Send}
+var resetModes = map[string]drill.Kind{"listen": drill.Listen, "read": drill.Read, "flash": drill.Flash, "send": drill.Send}
 
 func reset(args []string, stdout, stderr io.Writer) int {
 	flags := flag.NewFlagSet("reset", flag.ContinueOnError)
@@ -109,9 +108,6 @@ func resetTargets(args []string) ([]drill.Course, string, error) {
 		}
 		t := drill.Course{Kind: k}
 		name := mode
-		if k == drill.Read {
-			name = "read and flash"
-		}
 		if found {
 			m, err := drill.ParseMaterial(material)
 			if err != nil {
@@ -132,18 +128,24 @@ func resetTargets(args []string) ([]drill.Course, string, error) {
 	if len(targets) == 0 {
 		return nil, "all progress", nil
 	}
-	return targets, strings.Join(names, ", ") + " progress", nil
+	return targets, join(names, "and") + " progress", nil
 }
 
 // courseList writes mode's courses of materials as reset takes them, such as
-// "read:characters or read:groups".
+// "flash:characters or flash:groups".
 func courseList(mode string, materials []drill.Material) string {
 	keys := make([]string, len(materials))
 	for i, m := range materials {
 		keys[i] = mode + ":" + string(m)
 	}
-	if len(keys) == 1 {
-		return keys[0]
+	return join(keys, "or")
+}
+
+// join writes items as a list in prose, with conjunction before the last:
+// "a, b and c".
+func join(items []string, conjunction string) string {
+	if len(items) < 2 {
+		return strings.Join(items, "")
 	}
-	return strings.Join(keys[:len(keys)-1], ", ") + " or " + keys[len(keys)-1]
+	return strings.Join(items[:len(items)-1], ", ") + " " + conjunction + " " + items[len(items)-1]
 }

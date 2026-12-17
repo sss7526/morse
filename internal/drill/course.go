@@ -8,10 +8,10 @@ import (
 // ParseKind returns the mode named name.
 func ParseKind(name string) (Kind, error) {
 	switch k := Kind(name); k {
-	case Listen, Read, Send:
+	case Listen, Read, Flash, Send:
 		return k, nil
 	}
-	return "", fmt.Errorf("drill: unknown mode %q, want listen, read or send", name)
+	return "", fmt.Errorf("drill: unknown mode %q, want listen, read, flash or send", name)
 }
 
 // Course names one Koch course: a mode and the material it plays. Each

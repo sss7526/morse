@@ -24,6 +24,8 @@ const (
 	Listen Kind = "listen"
 	// Read shows a character's code and asks for its key.
 	Read Kind = "read"
+	// Flash blinks a character's code as light and asks for its key.
+	Flash Kind = "flash"
 	// Send shows a character and asks for its code on a key or paddle.
 	Send Kind = "send"
 )

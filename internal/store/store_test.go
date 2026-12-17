@@ -108,6 +108,39 @@ func TestLoadReadsAFileWithoutMaterials(t *testing.T) {
 	assert.Nil(t, f.Find(listenGroups))
 }
 
+func TestLoadMovesReadGroupsToFlash(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "progress.json")
+	content := `{"version": 1, "modes": {
+		"read": {"course": {"order": "KMU", "level": 3}},
+		"read:groups": {"course": {"order": "KMU", "level": 2, "recent": [true, false]}, "stats": {"K": {"results": [true], "response": 0}}}}}`
+	require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
+
+	f, err := Load(path)
+
+	require.NoError(t, err)
+	assert.NotContains(t, f.Modes, "read:groups")
+	moved := f.Find(drill.Course{Kind: drill.Flash, Material: drill.Groups})
+	require.NotNil(t, moved)
+	assert.Equal(t, koch.Progress{Order: "KMU", Level: 2, Recent: []bool{true, false}}, moved.Course)
+	assert.Equal(t, map[string]*drill.CharStats{"K": {Results: []bool{true}}}, moved.Stats)
+	assert.Equal(t, 3, f.Find(read).Course.Level, "Read keeps its characters")
+	assert.Nil(t, f.Find(drill.Course{Kind: drill.Flash, Material: drill.Characters}), "Flash characters start fresh")
+}
+
+func TestLoadKeepsBothGroupCourses(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "progress.json")
+	content := `{"version": 1, "modes": {
+		"read:groups": {"course": {"order": "KMU", "level": 2}},
+		"flash:groups": {"course": {"order": "KMU", "level": 3}}}}`
+	require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
+
+	f, err := Load(path)
+
+	require.NoError(t, err)
+	assert.Equal(t, 2, f.Modes["read:groups"].Course.Level)
+	assert.Equal(t, 3, f.Modes["flash:groups"].Course.Level)
+}
+
 func TestLoadRejectsANewerOrMissingFormat(t *testing.T) {
 	for content, want := range map[string]string{
 		`{"version": 2, "modes": {}}`: "format version 2, want 1",

@@ -21,6 +21,8 @@ func TestParseCourse(t *testing.T) {
 	for key, want := range map[string]Course{
 		"listen":        {Kind: Listen, Material: Characters},
 		"read":          {Kind: Read, Material: Characters},
+		"flash":         {Kind: Flash, Material: Characters},
+		"flash:groups":  {Kind: Flash, Material: Groups},
 		"listen:groups": {Kind: Listen, Material: Groups},
 	} {
 		got, err := ParseCourse(key)
@@ -31,7 +33,9 @@ func TestParseCourse(t *testing.T) {
 }
 
 func TestParseCourseRejects(t *testing.T) {
-	for _, key := range []string{"", "flash", "copy:groups", "listen:", "listen:poetry", "listen:characters"} {
+	_, err := ParseCourse("copy")
+	require.EqualError(t, err, `drill: unknown mode "copy", want listen, read, flash or send`)
+	for _, key := range []string{"", "copy:groups", "listen:", "listen:poetry", "listen:characters", "flash:characters"} {
 		_, err := ParseCourse(key)
 		assert.Error(t, err, key)
 	}
