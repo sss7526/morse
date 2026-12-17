@@ -51,8 +51,15 @@ func TestReadBadJSON(t *testing.T) {
 	var v sample
 	found, err := Read(path, &v)
 	assert.True(t, found)
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), path)
+	require.ErrorContains(t, err, path)
+}
+
+func TestReadUnreadable(t *testing.T) {
+	dir := t.TempDir()
+	var v sample
+	found, err := Read(dir, &v)
+	require.Error(t, err, "a directory stands at path")
+	assert.False(t, found)
 }
 
 func TestReadFillsOnlyTheFieldsTheFileHolds(t *testing.T) {

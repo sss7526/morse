@@ -109,12 +109,14 @@ returns `morse/<name>` under `os.UserConfigDir`, and `CachePath`, the
 same under `os.UserCacheDir`, where `update.json` stays;
 `Read(path string, v any) (found bool, err error)`; and
 `Write(path string, v any) error`, which writes indented JSON through a
-temporary file and a rename, as `store.writeJSON` does now. `store` and
-`update` call them. `store.checkVersion(path string, got, want int)`
+temporary file and a rename. `store` and `update` call them, and
+`store.writeJSON` goes. `store.checkVersion(path string, got, want int)`
 checks both files' versions and reports a version of 0 as
 `no version field`. Visible changes: a progress file with no version
 reports `no version field` in place of `format version 0, want 1`, and
-`update.json` is written indented and atomically. A checker with no
+`update.json` is written indented and atomically. The rename gives it
+mode 0600 and replaces a symbolic link at its path with a file, as the
+settings and progress files already work. A checker with no
 state path writes nothing; `configfile.Write` with an empty path would
 make a temporary file in the working directory before its rename fails.
 
@@ -248,9 +250,10 @@ offered Read characters alone and saved Flash's choice under `flash`.
   material lives in `tui.menuItems`, and `morse reset` imports `tui` to
   read it (`reset.go:117`). `waitsForEnter` (`tui/drill.go:642`) lists
   four materials by hand.
-- **M8. Config files.** `store.DefaultPath` (`store.go:66`),
-  `DefaultSettingsPath` (`settings.go:202`) and `update.DefaultStatePath`
-  (`update.go:139`) each join a name under `os.UserConfigDir`. `Load`
+- **M8. Config files.** `store.DefaultPath` (`store.go:66`) and
+  `DefaultSettingsPath` (`settings.go:202`) each join a name under
+  `os.UserConfigDir`, and `update.DefaultStatePath` (`update.go:139`)
+  joins one under `os.UserCacheDir`. `Load`
   (`store.go:75`) and `LoadSettings` (`settings.go:212`) each read, treat
   a missing file as the defaults, decode and check the version, and they
   word a missing version differently. `store.writeJSON` writes through a
@@ -414,7 +417,8 @@ code before it went into this plan.
 
 - `internal/configfile/configfile.go`, new: `Path`, `CachePath`, `Read`
   and `Write` as D6 gives them, with `TestPath`, `TestReadMissing`,
-  `TestReadBadJSON`, `TestReadFillsOnlyTheFieldsTheFileHolds`,
+  `TestReadBadJSON`, `TestReadUnreadable`,
+  `TestReadFillsOnlyTheFieldsTheFileHolds`,
   `TestWriteRoundTrip`, `TestWriteLeavesNoTemporaryFile`,
   `TestWriteRefusesAValueJSONCannotHold` and
   `TestWriteThatFailsToRenameLeavesNoTemporaryFile`.
