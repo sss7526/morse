@@ -3,6 +3,7 @@ package tui
 import (
 	"errors"
 	"maps"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -89,6 +90,82 @@ func TestSettingsKeepFlagOverridesOutOfTheFile(t *testing.T) {
 	h.selectRow("Character speed")
 	h.press("right")
 	assert.InDelta(t, 31, (*saves)[1].WPM, 0, "an edited setting saves its new value")
+}
+
+func TestCarryCoversEverySetting(t *testing.T) {
+	before := store.DefaultSettings()
+	typ := reflect.TypeFor[store.Settings]()
+	version, _ := typ.FieldByName("Version")
+	var paths [][]int
+	for _, path := range leafFields(typ, nil) {
+		f := typ.FieldByIndex(path)
+		require.True(t, f.IsExported(), "carry cannot reach the unexported %s", f.Name)
+		if !slices.Equal(path, version.Index) {
+			paths = append(paths, path)
+		}
+	}
+	// file differs from before in every setting, as the file differs from
+	// the settings in effect when a flag overrides each of them.
+	file := before
+	for _, path := range paths {
+		changeField(t, field(&file, path))
+	}
+	for _, path := range paths {
+		name := typ.FieldByIndex(path).Name
+		after := before
+		changeField(t, field(&after, path))
+
+		saved := before
+		carry(&saved, before, after)
+		assert.Equal(t, after, saved, "carry copies a change to %s", name)
+		if v := field(&saved, path); v.Kind() == reflect.Slice {
+			assert.NotEqual(t, field(&after, path).Pointer(), v.Pointer(), "carry clones %s", name)
+		}
+
+		saved = file
+		want := file
+		field(&want, path).Set(field(&after, path))
+		carry(&saved, before, after)
+		assert.Equal(t, want, saved, "carry copies nothing but %s", name)
+	}
+}
+
+func field(s *store.Settings, path []int) reflect.Value {
+	return reflect.ValueOf(s).Elem().FieldByIndex(path)
+}
+
+// leafFields returns the index path of each field of typ that is not itself
+// a struct, descending into those that are.
+func leafFields(typ reflect.Type, prefix []int) [][]int {
+	var out [][]int
+	for i := range typ.NumField() {
+		path := append(slices.Clone(prefix), i)
+		if f := typ.Field(i); f.Type.Kind() == reflect.Struct {
+			out = append(out, leafFields(f.Type, path)...)
+		} else {
+			out = append(out, path)
+		}
+	}
+	return out
+}
+
+// changeField sets v to a value that differs from the one it holds.
+func changeField(t *testing.T, v reflect.Value) {
+	t.Helper()
+	switch v.Kind() {
+	case reflect.Float64:
+		v.SetFloat(v.Float() + 1)
+	case reflect.Int:
+		v.SetInt(v.Int() + 1)
+	case reflect.String:
+		v.SetString(v.String() + "x")
+	case reflect.Bool:
+		v.SetBool(!v.Bool())
+	case reflect.Slice:
+		v.Set(reflect.Append(v, reflect.Zero(v.Type().Elem())))
+	default:
+		require.FailNow(t, "changeField cannot change a "+v.Type().String())
+	}
 }
 
 func TestCarryCopiesCallsigns(t *testing.T) {

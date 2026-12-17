@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"errors"
 	"math/rand/v2"
 	"path/filepath"
 	"slices"
@@ -549,6 +550,33 @@ func TestMenuNavigation(t *testing.T) {
 	h.press("enter")
 
 	assert.Equal(t, drill.Flash, h.drill().kind)
+}
+
+func TestMenuCycleKeepsAFlagOverride(t *testing.T) {
+	h := newHarness(t, nil)
+	var saved []store.Settings
+	h.cfg.SaveSettings = func(s store.Settings) error { saved = append(saved, s); return nil }
+	h.cfg.Settings.WPM = 30 // as -wpm 30 sets it for one run
+
+	h.press("right")
+
+	require.Len(t, saved, 1)
+	assert.Equal(t, drill.Groups, saved[0].Materials.Listen)
+	assert.InDelta(t, 20, saved[0].WPM, 0, "the flag's speed stays out of the file")
+	assert.InDelta(t, 30, h.cfg.Settings.WPM, 0, "and stays in effect")
+}
+
+func TestMenuCycleReportsAFailedSave(t *testing.T) {
+	h := newHarness(t, nil)
+	h.cfg.SaveSettings = func(store.Settings) error { return errors.New("disk full") }
+
+	h.press("right")
+
+	assert.Equal(t, drill.Groups, h.cfg.Settings.Materials.Listen, "the choice holds for this run")
+	assert.Contains(t, h.view(), "settings not saved: disk full")
+	h.cfg.SaveSettings = func(store.Settings) error { return nil }
+	h.press("right")
+	assert.NotContains(t, h.view(), "settings not saved", "a later save clears the notice")
 }
 
 func TestMenuCyclesAndSavesListenMaterial(t *testing.T) {

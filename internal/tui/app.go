@@ -35,9 +35,9 @@ type Config struct {
 	// Settings are in effect for this run: the saved settings with any
 	// command-line flags applied.
 	Settings store.Settings
-	// Saved holds the settings file's contents. The settings screen makes
-	// each change to Settings and to Saved, then passes Saved to
-	// SaveSettings, so a flag given for one run stays out of the file.
+	// Saved holds the settings file's contents. Config.change makes each
+	// change to Settings and to Saved, then passes Saved to SaveSettings, so
+	// a flag given for one run stays out of the file.
 	Saved        store.Settings
 	SaveSettings func(store.Settings) error
 	// Releases reports whether the terminal sends key release events. The

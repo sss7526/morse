@@ -12,6 +12,7 @@ import (
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/koch"
+	"github.com/sss7526/morse/internal/store"
 	"github.com/sss7526/morse/internal/update"
 )
 
@@ -141,7 +142,7 @@ func (m *menu) choice(item menuItem) int {
 }
 
 // cycle moves the selected row to its next or previous material and saves
-// the choice. No flag sets materials, so the run and the file always agree.
+// the choice.
 func (m *menu) cycle(forward bool) {
 	item := menuItems[m.selected]
 	n := len(item.materials)
@@ -153,14 +154,7 @@ func (m *menu) cycle(forward bool) {
 		step = 1
 	}
 	next := item.materials[(m.choice(item)+step)%n].material
-	*m.cfg.Settings.Materials.For(item.kind) = next
-	*m.cfg.Saved.Materials.For(item.kind) = next
-	m.notice = ""
-	if m.cfg.SaveSettings != nil {
-		if err := m.cfg.SaveSettings(m.cfg.Saved); err != nil {
-			m.notice = "settings not saved: " + err.Error()
-		}
-	}
+	m.notice, _ = m.cfg.change(func(s *store.Settings) { *s.Materials.For(item.kind) = next })
 }
 
 // characterLevel returns the level of item's character course: the level a

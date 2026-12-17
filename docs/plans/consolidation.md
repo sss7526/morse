@@ -193,13 +193,17 @@ before. `morse reset bogus` still answers `unknown mode "bogus"`.
 - `internal/tui/settings.go`: `carry` copies each `drill.Kinds` row of
   `Materials` whose value changed.
 - Tests:
-  - `TestCarryCoversEverySetting` walks `store.Settings` with `reflect`.
-    For each field but `Version`, and for each field of `Materials`, it
-    sets a value that differs from the field's before value, calls
-    `carry`, and asserts the saved field equals the after field. A field
-    of a kind the test cannot change fails the test.
-  - `TestCycleKeepsAFlagOverride`: a settings speed that differs from the
-    saved one stays out of the saved file when the material cycles.
+  - `TestCarryCoversEverySetting` walks `store.Settings` with `reflect`,
+    into `Materials`, skipping the top-level `Version`. For each field it
+    changes the field alone and checks two things. From the settings in
+    effect, `carry` copies the change, and clones a slice. From a file
+    that differs in every field, `carry` copies nothing else. An
+    unexported field, or one of a kind the test cannot change, fails the
+    test.
+  - `TestMenuCycleKeepsAFlagOverride`: a settings speed that differs from
+    the saved one stays out of the saved file when the material cycles.
+  - `TestMenuCycleReportsAFailedSave`: the choice holds for the run, the
+    menu shows the save error, and a later save clears it.
 
 ### Check by hand
 
