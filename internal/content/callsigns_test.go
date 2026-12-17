@@ -1,13 +1,13 @@
 package content
 
 import (
+	"fmt"
 	"regexp"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 var callsignOrder = usedOrder(Callsigns)
@@ -26,21 +26,30 @@ func TestCallsignsUses(t *testing.T) {
 }
 
 func TestCallsignsMatchTheirFormat(t *testing.T) {
+	known := map[string]bool{}
+	for _, p := range prefixes {
+		known[p] = true
+	}
 	rng := seeded()
+	var bad []string
 	for n := 21; n <= len(callsignOrder); n++ {
 		chars := callsignLevel(n)
 		for i := range 10000 {
 			call := Callsigns.Draw(chars, chars[i%len(chars)], rng)
 			m := callsignFormat.FindStringSubmatch(call)
-			require.NotNil(t, m, "level %d: %q", n, call)
-			prefix, suffix := m[1], m[3]
-			assert.Contains(t, prefixes, prefix, call)
-			assert.NotEqual(t, byte('Q'), suffix[0], "%s: a suffix never starts with Q", call)
-			if len(prefix) == 1 {
-				assert.GreaterOrEqual(t, len(suffix), 2, "%s: a one-letter prefix takes two or three letters", call)
+			switch {
+			case m == nil:
+				bad = append(bad, fmt.Sprintf("level %d: %q breaks the format", n, call))
+			case !known[m[1]]:
+				bad = append(bad, fmt.Sprintf("level %d: %s has an unknown prefix", n, call))
+			case m[3][0] == 'Q':
+				bad = append(bad, fmt.Sprintf("level %d: %s starts its suffix with Q", n, call))
+			case len(m[1]) == 1 && len(m[3]) < 2:
+				bad = append(bad, fmt.Sprintf("level %d: %s takes one letter after a one-letter prefix", n, call))
 			}
 		}
 	}
+	assert.Empty(t, bad[:min(len(bad), 10)], "%d calls break the rules", len(bad))
 }
 
 // 0 and X come last in the order, at levels 36 and 37, so at the other

@@ -234,6 +234,7 @@ func session(g rhythmGen, seed uint64, letters, words int) (early, late int) {
 func TestRhythmLearnsEachRhythm(t *testing.T) {
 	for _, g := range rhythms {
 		t.Run(g.name, func(t *testing.T) {
+			t.Parallel()
 			early, late := 0, 0
 			for seed := range uint64(100) {
 				e, l := session(g, seed, 30, 50)

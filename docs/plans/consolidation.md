@@ -87,6 +87,9 @@ and pull requests. `release.yml` runs `make verify`, then `make release`.
   `IsType` calls.
 - **M3. Slow tests.** `TestCallsignsMatchTheirFormat` takes 0.68 s and
   `TestRhythmLearnsEachRhythm` 0.58 s; the keyer package takes 0.69 s.
+  After step 5.7, three runs each: `TestCallsignsMatchTheirFormat` takes
+  0.31 to 0.38 s, the content package 0.40 to 0.45 s, and the keyer
+  package 0.21 s.
 - **M4. Builds, with warm caches.** `make dist static-check` takes 1.4 s.
   `goreleaser build --snapshot --clean`, licenses and `linkcheck`
   included, takes 3.1 s, and `goreleaser check` 0.6 s.
@@ -388,10 +391,12 @@ as before.
 
 ### Step 5.7: Slow tests
 
-- `TestCallsignsMatchTheirFormat` looks prefixes up in a set and reports
-  the misses through one `assert.Empty`.
-- `TestRhythmLearnsEachRhythm` runs its subtests with `t.Parallel()`.
-- Measure both again and record the times in M3.
+- `TestCallsignsMatchTheirFormat` looks prefixes up in a set and collects
+  each call that breaks a rule, with the rule. One `assert.Empty` reports
+  the first ten and the count.
+- `TestRhythmLearnsEachRhythm` runs its subtests with `t.Parallel()`. The
+  counts it logs match M5 of `dah-ratio.md`.
+- M3 records the times after the change.
 
 ### Check by hand
 
