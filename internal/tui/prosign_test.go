@@ -116,6 +116,7 @@ func TestListenTypesAProsign(t *testing.T) {
 	view := ansi.Strip(h.view())
 	assert.Contains(t, view, "type the prosign you hear")
 	assert.Contains(t, view, "Tab replay   Esc pause")
+	assert.NotContains(t, view, "Backspace", "nothing typed yet")
 	assert.NotContains(t, view, "end of message", "the prompt holds the meaning back")
 	h.send(endedMsg{d.token})
 
@@ -219,10 +220,25 @@ func TestCharactersIgnoreLessThan(t *testing.T) {
 	d := h.start("l")
 
 	h.press("<")
-
 	assert.Equal(t, phasePrompt, d.phase, "< has no Morse code")
-	assert.Empty(t, d.entry)
-	assert.NotContains(t, h.view(), "prosign")
+	h.press(d.prompt.Symbol.Text)
+
+	require.Equal(t, phaseFeedback, d.phase, "the next key answers on its own")
+	assert.True(t, d.result.Correct)
+}
+
+func TestMenuOffersProsignsOnSend(t *testing.T) {
+	h := newHarness(t, nil)
+	for range 3 {
+		h.press("down")
+	}
+	h.press("right")
+	h.press("right")
+
+	assert.Equal(t, drill.Prosigns, h.cfg.Settings.Materials.Send)
+	view := ansi.Strip(h.app.View().Content)
+	assert.Contains(t, view, "Send    ‹ Prosigns ›       see a prosign, key it as one character")
+	assert.Contains(t, view, "level 2 of 11  AR SK  (no answers at this level)")
 }
 
 func TestWrongProsignShowsItsName(t *testing.T) {
@@ -331,6 +347,41 @@ func TestEqualsIsBT(t *testing.T) {
 
 	require.Equal(t, phaseFeedback, d.phase)
 	assert.Contains(t, ansi.Strip(h.view()), "=  BT, new section")
+	assert.True(t, d.waitsForEnter())
+}
+
+func TestEqualsWaitsInEverySkill(t *testing.T) {
+	for _, key := range []string{"r", "f", "s"} {
+		kind := map[string]drill.Kind{"r": drill.Read, "f": drill.Read, "s": drill.Send}[key]
+		h := newHarness(t, progressOver(drill.Course{Kind: kind, Material: drill.Characters}, "K="))
+		h.cfg.Settings.Keyer = keyer.Straight
+		h.start(key)
+		d := h.promptFor("=")
+
+		if key == "s" {
+			h.keyStraight("-...-")
+		} else {
+			h.press("=")
+		}
+
+		require.Equal(t, phaseFeedback, d.phase, key)
+		assert.True(t, d.result.Correct, key)
+		assert.True(t, d.waitsForEnter(), key)
+		assert.Contains(t, ansi.Strip(h.view()), "=  BT, new section", key)
+	}
+}
+
+func TestWrongProsignWaitsForEnter(t *testing.T) {
+	h, _ := startProsigns(t, prosigns(drill.Listen, 2), "l")
+	d := h.promptFor(ar)
+	h.ticks = nil
+
+	h.press("x")
+
+	require.Equal(t, phaseFeedback, d.phase)
+	assert.False(t, d.result.Correct)
+	_, _, scheduled := lastTick[nextMsg](h)
+	assert.False(t, scheduled, "the meaning stays up after a miss too")
 	assert.True(t, d.waitsForEnter())
 }
 

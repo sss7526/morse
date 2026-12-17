@@ -485,10 +485,15 @@ func TestAnswerPatternProsign(t *testing.T) {
 	assert.Equal(t, ar, res.Answer, "the course holds AR, so its pattern reads as AR")
 
 	ask(s, sk)
+	res, ok = s.AnswerPattern("-...-", t0)
+	require.True(t, ok)
+	assert.Equal(t, string(code.BT), res.Answer.Text, "BT is locked at level 2, and its pattern still reads as BT")
+
+	ask(s, sk)
 	res, ok = s.AnswerPattern("...", t0)
 	require.True(t, ok)
 	assert.False(t, res.Correct)
-	assert.Equal(t, "S", res.Answer.Text, "a gap after the S ends the answer there")
+	assert.Equal(t, "S", res.Answer.Text, "S's pattern alone reads as S")
 
 	s = NewSession(Course{Kind: Send}, seenRecord(41), 5, seeded())
 	ask(s, symbol('K'))

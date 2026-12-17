@@ -186,8 +186,8 @@ func (m Material) source() Source {
 	return nil
 }
 
-// NewCourseRecord starts a record for course c over the base order: the
-// characters of base its material uses, at the level its material starts at.
+// NewCourseRecord starts a record for course c over the base order: its
+// material's order (see Order), at the level its material starts at.
 func NewCourseRecord(c Course, base string) *Record {
 	r := NewRecord(c.Material.Order(base))
 	r.Course.Level = c.Material.StartLevel(base)

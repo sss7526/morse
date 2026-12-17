@@ -151,12 +151,13 @@ phrases (milestone 11).
   word copy (milestone 8) uses the same keys.
 - After a wrong answer the screen shows the correct character. Listen mode then
   plays the expected code followed by the code of the key pressed, so the
-  learner hears both; the read modes show both patterns.
+  learner hears both; the read modes show both patterns. Letters typed for a
+  prosign that spell none have no code, so only the expected code plays.
 - An answer is right when it sends the prompt's code, so `+` answers AR. A
   Listen prosign takes its letters typed, and the answer goes in once they
-  spell a prosign's name or a key continues no name; its response time runs
-  to the first key. A keyed pattern reads as an unlocked character of the
-  course first, then as any character.
+  spell a prosign's name or a key with a Morse code continues no name; its
+  response time runs to the first key. A keyed pattern reads as a character
+  of the course's order first, locked or not, then as any character.
 - Response time runs from the end of the prompt's last element to the keypress.
 - The drill screen shows the active character set as a grid, in rows of up
   to 78 columns so it fits 80. The answered character lights its cell.

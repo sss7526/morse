@@ -163,7 +163,7 @@ func TestPanelKeepsItsSize(t *testing.T) {
 	for _, line := range box {
 		assert.Equal(t, panelWidth, lipgloss.Width(line), line)
 	}
-	assert.Contains(t, strings.Join(box, "\n"), "you sent ...---..., no character", "SOS is still locked")
+	assert.Contains(t, strings.Join(box, "\n"), "you sent SOS", "a prosign the course holds reads by name before it unlocks")
 	assert.Contains(t, strings.Join(box, "\n"), "gaps 1.0 1.0 1.0 1.0 1.0 1.0 1.0 1.0 dits")
 	assert.Contains(t, strings.Join(box, "\n"), "Unlocked SOS")
 }

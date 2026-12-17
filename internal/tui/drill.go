@@ -391,9 +391,9 @@ func (d *drillScreen) feedback(res drill.Result) tea.Cmd {
 }
 
 // compare plays what a wrong answer gets: the prompt again in Send, and the
-// prompt then the answer, when it has a pattern, in Listen. It returns a channel closed when the
-// sound ends (in Listen, the prompt's own after a right answer), or nil when
-// nothing plays.
+// prompt then the answer, when it has a pattern, in Listen. It returns a
+// channel closed when the sound ends (in Listen, the prompt's own after a
+// right answer), or nil when nothing plays.
 func (d *drillScreen) compare(res drill.Result) <-chan struct{} {
 	switch {
 	case d.present == presentListen && res.Correct:

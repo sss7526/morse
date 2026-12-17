@@ -116,8 +116,7 @@ at K and M, the prosigns course at AR and SK (see [Prosigns](#prosigns)), the
 words, callsigns, Q-codes and abbreviations courses start further in (see
 [Words](#words), [Callsigns](#callsigns) and [Q-codes and
 abbreviations](#q-codes-and-abbreviations)), and My calls has no levels (see
-[Your callsigns](#your-callsigns)). Every course but the prosigns unlocks
-characters in the same order, and answers in one course never count toward
+[Your callsigns](#your-callsigns)). Answers in one course never count toward
 another. The progress line under each menu row shows the course of the
 material it plays. Flash shares Read's courses.
 
@@ -171,9 +170,11 @@ correctly.
 
 In Listen, type the prosign's letters: `S` `K` answers SK, with no Enter.
 Backspace corrects, Tab replays the prosign and clears your letters, and Esc
-pauses and drops them. A key that no prosign's name continues ends the answer
-at once. It counts as wrong, unless it comes first and sends the prosign's
-code: `+` for AR, `&` for AS, `=` for BT or `(` for KN. In Send, key the
+pauses and drops them. A key with a Morse code that continues no prosign's
+name ends the answer at once. It counts as wrong, unless it comes first and
+sends the prosign's code: `+` for AR, `&` for AS, `=` for BT or `(` for KN.
+After letters that spell no prosign, such as `SQ`, Listen plays only the
+prosign again, since the letters have no code of their own. In Send, key the
 prosign as one character with no letter gap; a gap after the A of AR ends the
 character there, and it reads as A.
 
@@ -394,8 +395,8 @@ of the settings screen resets progress after you confirm: a skill's courses,
 or all of them. On the Reset listen and Reset send progress rows, left and
 right choose every course of the skill or only its characters, groups,
 prosigns, words, callsigns, My calls, Q-codes or abbreviations. On the Reset
-read and flash
-progress row they choose every course, the characters or the groups.
+read and flash progress row they choose every course, the characters or the
+groups.
 
 Your settings and progress are two files, `settings.json` and `progress.json`,
 in a `morse` folder:

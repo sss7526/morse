@@ -300,11 +300,11 @@ func (s *Session) AnswerPattern(pattern string, now time.Time) (Result, bool) {
 	return s.score(s.decode(pattern), now), true
 }
 
-// decode reads a keyed pattern as an unlocked character of the course, so
-// .-.-. reads as AR in the prosigns course, and otherwise as any character.
-// A pattern with neither has an empty Text.
+// decode reads a keyed pattern as a character of the course's order, locked
+// or not, so .-.-. reads as AR in the prosigns course, and otherwise as any
+// character. A pattern with neither has an empty Text.
 func (s *Session) decode(pattern string) code.Symbol {
-	for _, r := range s.record.Course.Characters() {
+	for _, r := range s.record.Course.Order {
 		if sym, ok := code.Character(r); ok && sym.Pattern == pattern {
 			return sym
 		}

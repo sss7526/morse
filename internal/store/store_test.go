@@ -108,10 +108,23 @@ func TestLoadReadsAFileWithoutMaterials(t *testing.T) {
 	assert.Nil(t, f.Find(listenGroups))
 }
 
+func TestLoadRejectsANewerOrMissingFormat(t *testing.T) {
+	for content, want := range map[string]string{
+		`{"version": 2, "modes": {}}`: "format version 2, want 1",
+		`{"modes": {}}`:               "format version 0, want 1",
+	} {
+		path := filepath.Join(t.TempDir(), "progress.json")
+		require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
+
+		_, err := Load(path)
+
+		assert.ErrorContains(t, err, want, content)
+	}
+}
+
 func TestLoadRejectsBadFiles(t *testing.T) {
 	for name, content := range map[string]string{
 		"not json":         `{`,
-		"wrong version":    `{"version": 2, "modes": {}}`,
 		"null record":      `{"version": 1, "modes": {"listen": null}}`,
 		"bad level":        `{"version": 1, "modes": {"listen": {"course": {"order": "KMU", "level": 9}}}}`,
 		"bad order":        `{"version": 1, "modes": {"listen": {"course": {"order": "K#", "level": 2}}}}`,

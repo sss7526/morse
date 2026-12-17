@@ -50,7 +50,7 @@ own with `=`'s pattern.
 **D4. An answer is right when its pattern matches the prompt's.** Typing `+`
 for AR or `=` for BT scores right, since each sends the same signal, and so
 does keying a prosign's pattern. No two characters of LCWO's course share a
-pattern, so the character course scores as before.
+pattern, so in the character course only the prompt's own key scores right.
 
 **D5. A Listen prosign takes its letters typed.** A letter that continues a
 prosign's name joins the answer, and the panel shows the letters so far
@@ -83,10 +83,9 @@ characters their items use.
 
 **D10. Screens measure characters by label width.**
 
-- The drill grid fills each row up to 78 columns of cells, in place of 26
-  cells.
+- The drill grid fills each row up to 78 columns of cells.
 - A progress line lists the newest characters whose labels fit 19 columns
-  after the `…`: ten single characters, as now, or six prosigns (M4).
+  after the `…`: ten single characters, or six prosigns (M4).
 - The results screen pads labels to the widest in their column. Bars take
   20 cells in one column and 10 in more.
 - The panel grows from 44 by 12 to 48 by 13, which leaves 42 columns and 9
@@ -159,13 +158,14 @@ shipped.
   v2.1.1: at 44 by 12 it holds 38 columns and 8 lines inside, and a ninth
   line grows it by one. Send feedback on a straight key takes 9 lines with
   an unlock (prompt, blank, two strip rows, blank, verdict, speed, gaps,
-  unlock), so at that size the panel grows on that answer. At 48 by 13 it holds 42
-  by 9. Pattern widths at two cells a dit: AR 26, AS 22, BK 38, CL 42, CT
-  30, HH 30, KN 30, SK 30, SN 22, SOS 46, BT 26; the widest character of
-  LCWO, 0, takes 38. SOS's gaps line, `gaps` and eight one-decimal gaps
-  and `dits`, takes 41 columns. Send item feedback on a straight key takes
-  8 lines with two wrong characters (sent, keyed, blank, verdict, two wrong
-  lines, two timing lines), and 10 with a blank line and an unlock.
+  unlock), so at that size the panel grows on that answer. At 48 by 13 it
+  holds 42 by 9. Pattern widths at two cells a dit: AR 26, AS 22, BK 38,
+  CL 42, CT 30, HH 30, KN 30, SK 30, SN 22, SOS 46, BT 26; the widest
+  character of LCWO, 0, takes 38. SOS's gaps line, `gaps` and eight
+  one-decimal gaps and `dits`, takes 41 columns. Send item feedback on a
+  straight key takes 8 lines with two wrong characters (sent, keyed, blank,
+  verdict, two wrong lines, two timing lines), and 10 with a blank line and
+  an unlock.
 - **M3. The longest sent row with a meaning,** `sent  Q R M   interference
   from stations`, takes 40 columns; `QRL` and `is this frequency in use?`
   take 39.
@@ -212,7 +212,7 @@ shipped.
    | CT | start of message (also KA) |
    | SOS | distress call |
 
-7. Tests: `TestProsignRunes` pins AR at U+E000, BT at U+E003 and SOS at
+7. Tests: `TestProsignRunes` pins every rune, AR at U+E000 through SOS at
    U+E00A, and checks each rune's `Character` round trip;
    `TestProsignNamesArePrefixFree`; `TestLabel`; `TestMeaning` (every
    prosign and `=` has one; letters have none).
@@ -228,13 +228,14 @@ shipped.
      `Opens` returns 0. `Characters.Order(base)` returns `base`.
      `ParseMaterial` lists eight materials.
    - `score` compares patterns (D4).
-   - `Answer` takes a single character, as before. `AnswerName` takes the
+   - `Answer` takes a single character. `AnswerName` takes the
      letters typed for a prosign: a prosign's name scores as that prosign,
      and other letters with Morse patterns score wrong as an answer with no
      pattern. It returns false for empty letters or a rune with no pattern.
-   - `AnswerPattern` reads a pattern as an unlocked character of the
-     course, then as any character, so `.-.-.` reads as AR in the prosigns
-     course and as `+` in any other.
+   - `AnswerPattern` reads a pattern as a character of the course's order,
+     locked or not, then as any character, so `.-.-.` reads as AR in the
+     prosigns course and as `+` in any other, and a locked prosign keyed in
+     the prosigns course reads by its name.
 3. `internal/store`: `Version` stays 1, and `Load` accepts format 1 alone.
 4. Tests:
    - koch: `TestProsignsOrder` pins the order; `Validate` accepts it.
@@ -244,10 +245,12 @@ shipped.
      right for AR); `TestAnswerName` (`AR` right, `SK` wrong, `AX` wrong
      with no pattern, `A~` refused); `TestAnswerNameCountsAMiss`;
      `TestAnswerBT` (`BT` and `=`); `TestAnswerPatternProsign` (AR's and
-     SK's patterns right in the prosigns course; in the character course
-     AR's reads as `+` and SK's as no character); `TestSessionUnlocksAProsign`.
+     SK's patterns right in the prosigns course, BT's read as BT while
+     locked, S's alone as S; in the character course AR's reads as `+` and
+     SK's as no character); `TestSessionUnlocksAProsign`.
    - store: `TestSaveAndLoadRoundTrip` keeps a prosigns course with its
-     runes; `TestLoadRejectsBadFiles` refuses format 2.
+     runes; `TestLoadRejectsANewerOrMissingFormat` names format 2 and a
+     missing version in its errors.
    - cmd/morse: `TestResetProsigns`.
 
 ### Step 10.1.3: Labels and layout
@@ -264,13 +267,14 @@ shipped.
 3. Tests:
    - `TestDrillGridWraps` at level 41: no line over 80 columns.
    - `TestProgressLineListsTheNewestCharacters`: levels 2, 10, 11 and 41
-     read as now; the prosigns course at level 11 reads as M4 says.
+     of the character course; the prosigns course at levels 2 and 11, as
+     M4 says.
    - `TestResultsFitEveryCharacter` over 41 characters, and
      `TestResultsPadProsigns` over the eleven prosigns.
    - `TestBarsFitThePanel`: SOS's bars take at most 42 cells.
    - `TestPanelKeepsItsSize`: Send feedback on a straight key for SOS's
-     pattern keyed at prosigns level 10, where it reads as no character and
-     unlocks SOS, renders 13 lines, 48 columns wide, as Get ready does; so
+     pattern keyed at prosigns level 10, where it reads as SOS and unlocks
+     it, renders 13 lines, 48 columns wide, as Get ready does; so
      does a missed Send word on a straight key with two wrong characters
      and an unlock.
 
@@ -301,7 +305,10 @@ shipped.
    - `TestProsignEntryBackspace`, `TestTabClearsTheProsignEntry`,
      `TestPauseDropsTheProsignEntry`.
    - `TestCharactersIgnoreLessThan`: `<`, which has no Morse code, does
-     nothing in the character course.
+     nothing in the character course, and the next key answers.
+   - `TestMenuOffersProsignsOnSend`, `TestSettingsResetSendProsigns`.
+   - `TestWrongProsignWaitsForEnter`; `TestEqualsWaitsInEverySkill` (Read,
+     Flash and Send).
    - `TestProsignIntroShowsTheMeaning`, in Listen and Send.
    - `TestSendKeysAProsign`: SK's pattern on the straight key scores right;
      the prompt shows the meaning; a gap after S's dits scores wrong as S.
