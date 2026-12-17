@@ -13,6 +13,11 @@ import (
 
 var t0 = time.Date(2026, 12, 14, 12, 0, 0, 0, time.UTC)
 
+// streamGap is the silence, in dits, that ends a character in a stream of
+// characters: the midpoint between the element gap (1) and the character
+// gap (3).
+const streamGap = 2
+
 // decodeAll feeds a decoder and collects its characters, flushing the last.
 func decodeAll(d *Decoder, events []paddleEvent) []Char {
 	var out []Char
@@ -73,7 +78,7 @@ func TestDecoderReadsTheWholeCourse(t *testing.T) {
 	for _, wpm := range []int{15, 20, 25} {
 		for seed := range uint64(100) {
 			// Every run starts from a 20 WPM estimate, whatever its speed.
-			d := NewDecoder(60*time.Millisecond, CharGap, true)
+			d := NewDecoder(60*time.Millisecond, streamGap, true)
 			got := text(decodeAll(d, keyCourse(wpm, seed)))
 			assert.Equal(t, strings.ReplaceAll(courseText, " ", ""), got, "%d WPM, seed %d", wpm, seed)
 		}
@@ -82,20 +87,20 @@ func TestDecoderReadsTheWholeCourse(t *testing.T) {
 
 func TestDecoderFollowsSpeed(t *testing.T) {
 	// Keyed at 12 WPM (100 ms dits) against a 20 WPM start.
-	d := NewDecoder(60*time.Millisecond, CharGap, true)
+	d := NewDecoder(60*time.Millisecond, streamGap, true)
 	chars := decodeAll(d, keyEvents(exact("KKKK", 100*ms)))
 	assert.Equal(t, "KKKK", text(chars))
 	assert.InDelta(t, float64(100*ms), float64(d.Dit()), float64(10*ms))
 }
 
 func TestFixedDecoderKeepsItsDit(t *testing.T) {
-	d := NewDecoder(60*time.Millisecond, CharGap, false)
+	d := NewDecoder(60*time.Millisecond, streamGap, false)
 	decodeAll(d, []paddleEvent{press(0, 0), release(100*ms, 0)})
 	assert.Equal(t, 60*time.Millisecond, d.Dit())
 }
 
 func TestDecoderClassifiesAtTwoDits(t *testing.T) {
-	d := NewDecoder(60*time.Millisecond, CharGap, false)
+	d := NewDecoder(60*time.Millisecond, streamGap, false)
 	chars := decodeAll(d, []paddleEvent{
 		press(0, 0), release(119*ms, 0),
 		press(179*ms, 0), release(299*ms, 0),
@@ -105,7 +110,7 @@ func TestDecoderClassifiesAtTwoDits(t *testing.T) {
 }
 
 func TestDecoderDeadline(t *testing.T) {
-	d := NewDecoder(60*time.Millisecond, CharGap, false)
+	d := NewDecoder(60*time.Millisecond, streamGap, false)
 	_, ok := d.Deadline()
 	assert.False(t, ok, "no mark yet")
 
@@ -139,7 +144,7 @@ func TestDecoderEndsCharactersAtItsGap(t *testing.T) {
 }
 
 func TestDecoderCharGapsByElement(t *testing.T) {
-	d := NewDecoder(60*time.Millisecond, CharGap, false)
+	d := NewDecoder(60*time.Millisecond, streamGap, false)
 	d.SetCharGaps(2, 4)
 	d.Down(t0)
 	d.Up(t0.Add(60 * ms))
@@ -171,16 +176,16 @@ func TestDecoderReadsFromTheLearnersDit(t *testing.T) {
 	km := append(key(300*ms, 100*ms, 300*ms), key(300*ms, 300*ms)...)
 	r := key(135*ms, 300*ms, 100*ms)
 
-	assert.Equal(t, "G", text(decodeAll(NewDecoder(60*time.Millisecond, CharGap, true), r)))
+	assert.Equal(t, "G", text(decodeAll(NewDecoder(60*time.Millisecond, streamGap, true), r)))
 
-	earlier := NewDecoder(60*time.Millisecond, CharGap, true)
+	earlier := NewDecoder(60*time.Millisecond, streamGap, true)
 	require.Equal(t, "KM", text(decodeAll(earlier, km)))
-	d := NewDecoder(earlier.Dit(), CharGap, true)
+	d := NewDecoder(earlier.Dit(), streamGap, true)
 	assert.Equal(t, "R", text(decodeAll(d, r)))
 }
 
 func TestDownAfterTheDeadlineReturnsTheCharacter(t *testing.T) {
-	d := NewDecoder(60*time.Millisecond, CharGap, false)
+	d := NewDecoder(60*time.Millisecond, streamGap, false)
 	d.Down(t0)
 	d.Up(t0.Add(180 * ms))
 	c, ok := d.Down(t0.Add(400 * ms))
@@ -195,7 +200,7 @@ func TestDownAfterTheDeadlineReturnsTheCharacter(t *testing.T) {
 }
 
 func TestDecoderIgnoresUpWithoutDown(t *testing.T) {
-	d := NewDecoder(60*time.Millisecond, CharGap, true)
+	d := NewDecoder(60*time.Millisecond, streamGap, true)
 	d.Up(t0)
 	_, ok := d.Deadline()
 	assert.False(t, ok)
@@ -203,7 +208,7 @@ func TestDecoderIgnoresUpWithoutDown(t *testing.T) {
 }
 
 func TestDecoderReset(t *testing.T) {
-	d := NewDecoder(60*time.Millisecond, CharGap, true)
+	d := NewDecoder(60*time.Millisecond, streamGap, true)
 	d.Down(t0)
 	d.Up(t0.Add(100 * ms))
 	dit := d.Dit()
@@ -219,22 +224,22 @@ func TestDecoderReset(t *testing.T) {
 func TestDecoderClipsEachSample(t *testing.T) {
 	// A 900 ms dah samples a 300 ms dit, clipped to twice the 60 ms estimate;
 	// a 10 ms dit clips to half of it.
-	d := NewDecoder(60*time.Millisecond, CharGap, true)
+	d := NewDecoder(60*time.Millisecond, streamGap, true)
 	d.Down(t0)
 	d.Up(t0.Add(900 * ms))
 	assert.Equal(t, 60*ms+time.Duration(adaptWeight*float64(60*ms)), d.Dit())
 
-	d = NewDecoder(60*time.Millisecond, CharGap, true)
+	d = NewDecoder(60*time.Millisecond, streamGap, true)
 	d.Down(t0)
 	d.Up(t0.Add(10 * ms))
 	assert.Equal(t, 60*ms-time.Duration(adaptWeight*float64(30*ms)), d.Dit())
 }
 
 func TestDecoderClampsItsEstimate(t *testing.T) {
-	assert.Equal(t, minDit, NewDecoder(time.Millisecond, CharGap, true).Dit())
-	assert.Equal(t, maxDit, NewDecoder(time.Second, CharGap, true).Dit())
+	assert.Equal(t, minDit, NewDecoder(time.Millisecond, streamGap, true).Dit())
+	assert.Equal(t, maxDit, NewDecoder(time.Second, streamGap, true).Dit())
 
-	d := NewDecoder(minDit, CharGap, true)
+	d := NewDecoder(minDit, streamGap, true)
 	for i := range 40 {
 		at := time.Duration(i) * time.Second
 		d.Down(t0.Add(at))
@@ -263,7 +268,7 @@ func TestDecoderReadsPaddleOutput(t *testing.T) {
 	events := []paddleEvent{press(0, Dah), press(10*ms, Dit), release(400*ms, Dah), release(400*ms, Dit)}
 	sent := run(newPaddle(t, IambicB), d20, events, 2*time.Second)
 
-	d := NewDecoder(d20.Dit, CharGap, false)
+	d := NewDecoder(d20.Dit, streamGap, false)
 	var marks []Mark
 	for _, m := range sent {
 		length := d20.Dit

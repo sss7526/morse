@@ -228,9 +228,6 @@ func (s *Session) Done() bool { return s.answered >= s.length }
 // right.
 func (s *Session) Score() (right, answered int) { return s.right, s.answered }
 
-// Results returns the answers scored so far.
-func (s *Session) Results() []Result { return slices.Clone(s.results) }
-
 // Length returns the number of answers the session asks for.
 func (s *Session) Length() int { return s.length }
 

@@ -66,7 +66,7 @@ func TestIntroTakesNoAnswer(t *testing.T) {
 	_, ok := s.Answer("K", t0)
 
 	assert.False(t, ok)
-	assert.Empty(t, s.Results())
+	assert.Empty(t, s.results)
 }
 
 func TestAnswerScoresAndTimes(t *testing.T) {
@@ -137,7 +137,7 @@ func TestAnswerIgnoresNonAnswers(t *testing.T) {
 	require.True(t, ok)
 	_, ok = s.Answer(p.Symbol.Text, t0)
 	assert.False(t, ok, "second answer to one prompt")
-	assert.Len(t, s.Results(), 1)
+	assert.Len(t, s.results, 1)
 }
 
 func TestAnswerPattern(t *testing.T) {

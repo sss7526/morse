@@ -210,7 +210,7 @@ the command or file that gives it.
   straight key at about 11 WPM, not kept in the repository: dits 91 to 119
   ms, dahs 277 to 435 ms; gaps inside a character 45 to 113 ms after a dit
   and 179 to 254 ms after a dah; gaps between characters 600 to 960 ms;
-  about 2 s between words. At the 2-dit `keyer.CharGap` the character
+  about 2 s between words. At a 2-dit character gap the character
   decoder reads SEETTATAENAME: the gaps after the dahs of M and K end those
   characters early. The generated rhythm beginner 10 spans the recording.
 - The generated rhythms, in dits; every dit runs 0.85 to 1.2 dits:

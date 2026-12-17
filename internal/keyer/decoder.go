@@ -6,10 +6,6 @@ const (
 	// A mark at least dahUnits dits long is a dah: the midpoint between a
 	// dit (1) and a dah (3).
 	dahUnits = 2
-	// CharGap is the silence, in dits, that ends a character in a stream of
-	// characters: the midpoint between the element gap (1) and the character
-	// gap (3).
-	CharGap = 2
 	// adaptWeight is the share each mark takes in the dit estimate.
 	adaptWeight = 0.25
 	minDit      = 20 * time.Millisecond  // 60 WPM

@@ -14,7 +14,6 @@ import (
 )
 
 type playConfig struct {
-	speed   timing.Speed
 	tone    audio.Tone
 	latency time.Duration
 	leadIn  time.Duration
@@ -53,9 +52,8 @@ func parsePlay(args []string, stderr io.Writer) (playConfig, error) {
 	if err != nil {
 		return cfg, err
 	}
-	cfg.speed = settings.Speed()
 	cfg.tone.Frequency, cfg.tone.Volume = settings.Tone, settings.Volume
-	durations, err := cfg.speed.Durations()
+	durations, err := settings.Speed().Durations()
 	if err != nil {
 		return cfg, err
 	}

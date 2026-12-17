@@ -127,7 +127,7 @@ func TestIntroGroupTakesNoAnswer(t *testing.T) {
 	_, ok := s.AnswerItem("K")
 
 	assert.False(t, ok)
-	assert.Empty(t, s.Results())
+	assert.Empty(t, s.results)
 }
 
 func TestAnswerGroupRecordsEachSentCharacter(t *testing.T) {
@@ -157,7 +157,7 @@ func TestAnswerGroupRecordsEachSentCharacter(t *testing.T) {
 		answers += len(record.Stats[string(r)].Results) - 1
 	}
 	assert.Equal(t, GroupLength, answers)
-	assert.Len(t, s.Results(), GroupLength)
+	assert.Len(t, s.results, GroupLength)
 }
 
 func TestAnswerGroupRefusesBadAnswers(t *testing.T) {
@@ -171,7 +171,7 @@ func TestAnswerGroupRefusesBadAnswers(t *testing.T) {
 		_, ok := s.AnswerItem(typed)
 		assert.False(t, ok, typed)
 	}
-	assert.Empty(t, s.Results())
+	assert.Empty(t, s.results)
 
 	_, ok = s.AnswerItem("KMKMK")
 	assert.True(t, ok)
@@ -231,7 +231,7 @@ func TestGroupSessionRunsTheFewestGroupsThatReachItsLength(t *testing.T) {
 		}
 		assert.Equal(t, tt.groups, groups, "length %d", tt.length)
 		assert.True(t, s.Done())
-		assert.Len(t, s.Results(), tt.groups*GroupLength)
+		assert.Len(t, s.results, tt.groups*GroupLength)
 	}
 }
 
@@ -343,7 +343,7 @@ func TestWordAnswerUpdatesLetterAccuracy(t *testing.T) {
 		assert.Equal(t, want, record.Stats[letter].Results, letter)
 	}
 	assert.Equal(t, []bool{false}, record.Course.Recent, "the word is one answer")
-	assert.Len(t, s.Results(), 4, "one result per sent letter")
+	assert.Len(t, s.results, 4, "one result per sent letter")
 }
 
 func TestWordAnswerRefusesLongAnswers(t *testing.T) {

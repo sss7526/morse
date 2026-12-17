@@ -13,6 +13,7 @@ import (
 
 	"github.com/sss7526/morse/internal/audio"
 	"github.com/sss7526/morse/internal/audio/output"
+	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/store"
 	"github.com/sss7526/morse/internal/timing"
 )
@@ -58,16 +59,26 @@ func fakeOutput(t *testing.T) *fakeStream {
 	return f
 }
 
+// timeline returns the spans that play text at speed.
+func timeline(t *testing.T, text string, speed timing.Speed) []timing.Span {
+	t.Helper()
+	words, err := code.Encode(text)
+	require.NoError(t, err)
+	d, err := speed.Durations()
+	require.NoError(t, err)
+	return timing.Timeline(words, d)
+}
+
 func TestParsePlay(t *testing.T) {
 	var stderr bytes.Buffer
 
 	cfg, err := parsePlay([]string{"-wpm", "25", "-fwpm", "15", "-tone", "700", "-v", "cq", "de", "<ar>"}, &stderr)
 
 	require.NoError(t, err)
-	assert.Equal(t, timing.Speed{WPM: 25, FWPM: 15}, cfg.speed)
+	assert.Equal(t, timeline(t, "cq de <ar>", timing.Speed{WPM: 25, FWPM: 15}), cfg.spans)
 	assert.InDelta(t, 700.0, cfg.tone.Frequency, 0)
 	assert.True(t, cfg.verbose)
-	d, err := cfg.speed.Durations()
+	d, err := timing.Speed{WPM: 25, FWPM: 15}.Durations()
 	require.NoError(t, err)
 	// CQ has 8 elements, DE 4 and <AR> 5.
 	downs := 0
@@ -90,7 +101,7 @@ func TestParsePlayUsesSavedSettings(t *testing.T) {
 	cfg, err := parsePlay([]string{"-settings", path, "-volume", "0.1", "e"}, &bytes.Buffer{})
 
 	require.NoError(t, err)
-	assert.Equal(t, timing.Speed{WPM: 15}, cfg.speed)
+	assert.Equal(t, timeline(t, "e", timing.Speed{WPM: 15}), cfg.spans)
 	assert.InDelta(t, 700, cfg.tone.Frequency, 0)
 	assert.InDelta(t, 0.1, cfg.tone.Volume, 0)
 	assert.Equal(t, audio.DefaultRamp, cfg.tone.Ramp)
