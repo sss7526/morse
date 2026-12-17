@@ -290,6 +290,17 @@ func TestSettingsKeyerOffersEveryKind(t *testing.T) {
 	assert.Equal(t, keyer.IambicA, (*saves)[0].Keyer)
 }
 
+func TestBindingConflictNamesOnlyReservedKeysAndClashes(t *testing.T) {
+	s := store.DefaultSettings()
+	for _, r := range settingRows {
+		if r.bind == nil {
+			continue
+		}
+		assert.Empty(t, bindingConflict(s, r, ""), "%s: an empty key name is no clash; Validate's own message refuses it", r.label)
+		assert.Equal(t, "tab controls the drills. Choose another key.", bindingConflict(s, r, "tab"), r.label)
+	}
+}
+
 func TestSettingsRebind(t *testing.T) {
 	h, saves := openSettings(t, nil)
 	h.selectRow("Dit paddle")

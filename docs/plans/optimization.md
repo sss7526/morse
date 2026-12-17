@@ -442,10 +442,12 @@ code before it went into this plan.
   `TestClearACourseClearsItAlone`, `TestClearAll` and `TestCourseName`.
 - `morse reset` and the settings screen's reset call them; the settings
   screen's `resetCourse` gives the row's course in its scope.
-- `store.BindingError` as D7 gives it, with
-  `TestValidateReturnsABindingError`; `bindingConflict` reads it with
-  `errors.As`. `TestSettingsValidate` and `TestSettingsRebind` keep
-  their texts.
+- `store.BindingError` as D7 gives it, with `Clash`,
+  `TestValidateReturnsABindingError` and `TestBindingErrorText`, which
+  pins the three texts no test read before; `bindingConflict` reads it
+  with `errors.As` and words only a reserved key or a clash, which
+  `TestBindingConflictNamesOnlyReservedKeysAndClashes` checks, and
+  `TestSettingsRebind` keeps its texts.
 
 ## Part 9: TUI repeats
 

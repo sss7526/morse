@@ -115,6 +115,9 @@ type BindingError struct {
 	Reserved bool
 }
 
+// Clash reports whether e refuses the dah paddle on the dit paddle's key.
+func (e *BindingError) Clash() bool { return e.Key != "" && !e.Reserved }
+
 func (e *BindingError) Error() string {
 	switch {
 	case e.Key == "":

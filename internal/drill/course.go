@@ -17,7 +17,9 @@ func ParseKind(name string) (Kind, error) {
 }
 
 // Course names one Koch course: a mode and the material it plays. Each
-// course keeps its own level and statistics.
+// course keeps its own level and statistics. A Course with no material
+// stands for the characters course in Key, and for every course of its
+// mode in Name and in store's Clear.
 type Course struct {
 	Kind     Kind
 	Material Material

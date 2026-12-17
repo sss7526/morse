@@ -31,7 +31,7 @@ type settingRow struct {
 	adjust func(s *store.Settings, dir int)
 	bind   func(s *store.Settings) *string
 	open   func(*Config) screen
-	reset  drill.Kind // the mode a reset row clears; "" clears every mode
+	reset  drill.Kind // the mode whose courses a reset row clears; "" clears every mode
 	gap    bool       // a blank line comes before the row
 	hint   string     // the line under the list while the row is selected, in place of its kind's
 }
@@ -329,6 +329,9 @@ func bindingConflict(s store.Settings, row settingRow, name string) string {
 	}
 	if refused.Reserved {
 		return fmt.Sprintf("%s controls the drills. Choose another key.", keyName(name))
+	}
+	if !refused.Clash() {
+		return ""
 	}
 	other := "dit paddle"
 	if row.bind(&s) == &s.DitKey {

@@ -86,12 +86,21 @@ func TestValidateReturnsABindingError(t *testing.T) {
 		"reserved": {func(s *Settings) { s.DitKey = "tab" }, BindingError{Flag: "dit-key", Key: "tab", Reserved: true}},
 		"clash":    {func(s *Settings) { s.DahKey = s.DitKey }, BindingError{Flag: "dah-key", Key: DefaultSettings().DitKey}},
 	} {
-		s := DefaultSettings()
-		tc.change(&s)
-		var got *BindingError
-		require.ErrorAs(t, s.Validate(), &got, name)
-		assert.Equal(t, tc.want, *got, name)
+		t.Run(name, func(t *testing.T) {
+			s := DefaultSettings()
+			tc.change(&s)
+			var got *BindingError
+			require.ErrorAs(t, s.Validate(), &got)
+			assert.Equal(t, tc.want, *got)
+			assert.Equal(t, name == "clash", got.Clash())
+		})
 	}
+}
+
+func TestBindingErrorText(t *testing.T) {
+	require.EqualError(t, &BindingError{Flag: "straight-key"}, "-straight-key is empty")
+	require.EqualError(t, &BindingError{Flag: "dit-key", Key: "tab", Reserved: true}, `-dit-key "tab": the drills use tab`)
+	require.EqualError(t, &BindingError{Flag: "dah-key", Key: "x"}, `-dit-key and -dah-key are both "x"`)
 }
 
 func TestValidateRefusesAMaterialTheModeLacks(t *testing.T) {
