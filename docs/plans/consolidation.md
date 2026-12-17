@@ -1,8 +1,9 @@
 # Consolidation
 
-Status: done. Parts 2 to 4 passed their checks by hand, and their
-screens, saved settings and progress matched v0.4.1's. Parts 1 and 5 have
-no check by hand. Part 6's checks on GitHub run with the v0.4.2 release.
+Status: part 7 in progress. Parts 2 to 4 passed their checks by hand, and
+their screens, saved settings and progress matched v0.4.1's. Parts 1 and 5
+have no check by hand. Part 6's checks on GitHub run with the v0.4.2
+release.
 
 The code keeps several facts in more than one place and does several jobs
 in more than one way. Adding a material today means editing three switches
@@ -12,8 +13,8 @@ start a drill in nine different ways. This plan gives each fact one home
 and each job one way, without changing what the program does, except
 where a decision says otherwise.
 
-The work runs as six parts, each finished and run by hand before the next
-starts:
+The work runs as seven parts, each finished and run by hand before the
+next starts:
 
 | part | gives one home to | needs |
 |---|---|---|
@@ -23,6 +24,7 @@ starts:
 | 4 | repeated work in the drill screen | 2 |
 | 5 | the test helpers | 2, 3, 4 |
 | 6 | the build and release definitions | nothing |
+| 7 | the tone defaults, the `-latency` flag, the moving averages and the rolling windows; test-only API goes | 5 |
 
 Part 2 removes the type that parts 3 to 5 would otherwise touch. Part 5
 comes after the code it tests has settled. Each step below is one commit
@@ -77,6 +79,33 @@ Makefile's `licenses` target writes one platform's files.
 and pull requests. `release.yml` runs `make verify release-check`, then
 `make release`.
 
+**D10. `store` owns the learner's tone defaults.** `DefaultSettings`
+keeps the frequency and volume a new learner hears. `audio` keeps only
+`DefaultRamp`, the rise and fall time no setting holds.
+
+**D11. One `-latency` flag.** `addLatencyFlag` registers it on a command's
+flag set as a `flag.Value` that refuses a duration of zero or less while
+the flags parse, and `openAudio` opens the output with the options
+`train` and `play` share. A bad value then fails as the other flags'
+values do: `invalid value "0s" for flag -latency: 0s, want a positive
+duration`, after the usage.
+
+**D12. Production code keeps nothing only tests read.** `Session.Results`
+goes, and the drill tests read `s.results`. `playConfig.speed` goes, and
+the play tests compare `cfg.spans` with the timeline their speed gives.
+`keyer.CharGap` becomes `streamGap` in `decoder_test.go`.
+
+**D13. One moving average and one window.** Package `internal/running`
+holds `Toward`, which moves a value a weight's share of the way to a
+sample, and `Append`, which adds a value to a window and drops the oldest
+past its length. Every moving average and every window calls them. No
+library fits: `github.com/VividCortex/ewma` keeps its average in its own
+struct, with a warm-up and a decay set by an integer age, so it cannot
+take the averages the progress file stores or a weight of 0.3, and
+`container/ring` keeps a fixed ring where the progress file saves a
+slice. The response average moves by at most 1 ns (M9); every other
+average computes the same value as before.
+
 ## Measured
 
 - **M1. Material switches.** `ParseMaterial` lists every material in a
@@ -102,6 +131,28 @@ and pull requests. `release.yml` runs `make verify release-check`, then
   target, as a build pre-hook with `{{ .Os }}` and `{{ .Arch }}`, writes
   a `dist/licenses` tree identical to `make licenses` (`diff -r`), and a
   snapshot release packs it into each archive.
+
+- **M6. Tone defaults.** `audio.DefaultTone` is 600 Hz at volume 0.4 with
+  a 5 ms ramp, and `store.DefaultSettings` sets 600 Hz and 0.4 again.
+  Production reads only `DefaultTone.Ramp` (`train.go` and the `-ramp`
+  default in `play.go`); twelve audio tests use `DefaultTone` as a test
+  tone.
+- **M7. The `-latency` flag.** `train.go` and `play.go` each register it
+  with the same default and text, check it with the same sentence, and
+  open the output with the same `output.Options`.
+- **M8. API only tests read.** `Session.Results` has no caller outside
+  seven drill test lines. `playConfig.speed` is set and read in
+  `parsePlay`, and read in three play test lines. `keyer.CharGap` has no
+  use outside 19 lines of `decoder_test.go`: the send drill passes
+  `StandardCharGap` and then the learned gaps.
+- **M9. Moving averages and windows.** The decoder's dit estimate writes
+  `dit += w·(sample − dit)`, the response average
+  `old·(1 − w) + new·w`, and `Spread.add` and `Follow`
+  `old + rate·(new − old)`. Over a million random pairs of durations up to
+  5 s, the response form and the first differ in 47% of cases, by at most
+  1 ns. `Progress.Record` trims its window with `slices.Delete`,
+  `CharStats.addResult` reslices from `len − n`, and `Session.remember`
+  drops `[1:]`.
 
 ## Part 1: The material table
 
@@ -482,15 +533,78 @@ Push a branch: the ci workflow runs once. Tag a release: only the release
 workflow runs, and its archives hold the licenses. These checks run with
 the v0.4.2 release.
 
+## Part 7: Leftover duplicates and test-only code
+
+### Step 7.1: Tone defaults
+
+- `internal/audio/synth.go`: `DefaultTone` becomes
+  `const DefaultRamp = 5 * time.Millisecond`.
+- `cmd/morse/train.go` and `play.go` read `audio.DefaultRamp`.
+- The audio tests build their tone from `testTone`, 600 Hz at 0.4 with
+  `DefaultRamp`, in `synth_test.go`. `TestParsePlayUsesSavedSettings`
+  checks the ramp against `audio.DefaultRamp`.
+
+### Step 7.2: One latency flag
+
+- `cmd/morse/output.go`, new:
+  - `const defaultLatency = 20 * time.Millisecond`.
+  - `type latency time.Duration`, a `flag.Value` whose `Set` parses a
+    duration and refuses one of zero or less with
+    `"%v, want a positive duration"`.
+  - `func addLatencyFlag(fs *flag.FlagSet) *time.Duration`.
+  - `func openAudio(render output.Render, latency time.Duration)
+    (output.Stream, error)` calls `openOutput` with the sample rate, the
+    latency and the app name. `sampleRate` and `openOutput` move here
+    from `play.go`.
+- `train.go` and `play.go` call both and drop their own check.
+- Tests: the `-latency 0s` cases of `TestParsePlayErrors` and
+  `TestParseTrainErrors` stay; `TestLatencyFlag` checks the default, a
+  set value and the refusal text.
+
+### Step 7.3: API only tests read
+
+- `internal/drill/drill.go`: `Session.Results` goes; the drill tests read
+  `s.results`.
+- `cmd/morse/play.go`: `playConfig.speed` goes, a local in `parsePlay`
+  takes its place. `TestParsePlay` and `TestParsePlayUsesSavedSettings`
+  check `cfg.spans` against `timing.Timeline` of the text at the speed
+  they set.
+- `internal/keyer/decoder.go`: `CharGap` goes. `decoder_test.go` gains
+  `const streamGap = 2` with the comment `CharGap` had.
+- `docs/plans/milestone-8.md` names the 2-dit gap without `keyer.CharGap`.
+
+### Step 7.4: One moving average and one window
+
+- `internal/running/running.go`, new:
+  - `func Toward[T ~int64 | ~float64](current, sample T, weight float64) T`
+    returns `current + T(weight·float64(sample − current))`.
+  - `func Append[T any](window []T, v T, n int) []T` appends v and keeps
+    the last n.
+- Callers: the decoder's dit estimate, `CharStats.add`, `Spread.add`
+  (mean and variance), `Follow`, `Progress.Record`,
+  `CharStats.addResult` and `Session.remember`. `Follow` gains a doc
+  comment.
+- Tests: `TestToward` on durations and floats, with a weight of 0 and 1;
+  `TestAppend` below, at and past n, and on a nil window.
+- PLAN.md's package list names `internal/running`.
+- Check: the counts `TestRhythmLearnsEachRhythm` and
+  `TestLoneCharactersReadNoWorseThanTheStandardGap` log match M5 of
+  `dah-ratio.md`.
+
+### Check by hand
+
+`morse play -latency 0s CQ` prints the flag error after the usage. `morse
+play CQ` and a Listen session sound as before, and a Send session on the
+straight key reads and learns as before, on copies of the settings and
+progress files.
+
 ## Do not
 
 - Change what the drills ask, score or save.
 - Change the settings or progress file format.
 - Change the error texts of `ParseMaterial`, `ParseKind` or
   `morse reset`.
-- Fold in findings outside these six parts: the default tone that
-  `audio` and `store` both define, the `-latency` flag that `train` and
-  `play` both define, `Session.Results` and `playConfig.speed` that only
-  tests read, `keyer.CharGap` that only tests pass, and the rolling
-  windows and moving averages written three ways each.
+- Change a stored value beyond the 1 ns rounding of the response average
+  (D13).
+- Change the tone, volume or ramp a new learner hears.
 - Drop a test's assertion while merging tests.

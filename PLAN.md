@@ -871,15 +871,16 @@ measurements behind them, the item lists, and each step with its tests.
 - 10.3 Groups on the Flash row. Done: the lamp keys five characters, typed
   as in Listen groups, on a course of their own.
 
-### Consolidation ✓
+### Consolidation
 
 **Goal:** each fact the code keeps has one home, and each job one way of
 doing it: the material facts, the mode type, the settings save path, the
-drill screen's repeated pieces, the test helpers, and the build and
-release definitions.
+drill screen's repeated pieces, the test helpers, the build and release
+definitions, the tone defaults, the audio flags, the moving averages and
+the rolling windows.
 
-`docs/plans/consolidation.md` holds the plan: six parts, each run by hand
-before the next starts.
+`docs/plans/consolidation.md` holds the plan: seven parts, each run by
+hand before the next starts.
 
 ### Dah ratio learning ✓
 
