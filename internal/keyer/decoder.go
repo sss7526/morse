@@ -44,26 +44,6 @@ func (c Char) Gaps() []time.Duration {
 	return gaps
 }
 
-// MeanDit and MeanDah return the average dit and dah length, or zero for an
-// element the character lacks.
-func (c Char) MeanDit() time.Duration { return c.mean(Dit) }
-func (c Char) MeanDah() time.Duration { return c.mean(Dah) }
-
-func (c Char) mean(e Element) time.Duration {
-	var sum time.Duration
-	n := 0
-	for _, m := range c.Marks {
-		if m.Element == e {
-			sum += m.Length
-			n++
-		}
-	}
-	if n == 0 {
-		return 0
-	}
-	return sum / time.Duration(n)
-}
-
 // Decoder turns key-down and key-up times into characters. It classifies a
 // mark by comparing its length with a dit estimate, and ends a character
 // after a silence of a set number of dits. An adaptive decoder moves the

@@ -46,6 +46,8 @@ type keyState struct {
 	down  map[string]bool
 	first time.Time // the current prompt's first key press
 	char  keyer.Char
+	// keyedChar is char as Read reads it, for its timing line.
+	keyedChar keyer.Keyed
 	// keyedItem is the last Send item submitted, for its timing line.
 	keyedItem keyer.Keyed
 	rhythm    keyer.Rhythm
@@ -323,7 +325,8 @@ func (d *drillScreen) keyed(c keyer.Char) (screen, tea.Cmd) {
 		return d, nil
 	}
 	ks.char = c
-	if ks.learn(keyer.Read(c.Marks, c.Dit, ks.rhythm), []string{res.Prompt.Pattern}) {
+	ks.keyedChar = keyer.Read(c.Marks, c.Dit, ks.rhythm)
+	if ks.learn(ks.keyedChar, []string{res.Prompt.Pattern}) {
 		ks.setCharGaps()
 	}
 	if ks.paddle != nil {
@@ -390,7 +393,7 @@ func (d *drillScreen) sendPanel() string {
 		lines = append(lines, dimStyle.Render("you sent "+res.Answer.Label()))
 	}
 	if d.keys.kind == keyer.Straight {
-		for _, l := range keyedTiming(c) {
+		for _, l := range keyedTiming(d.keys.keyedChar, c) {
 			lines = append(lines, dimStyle.Render(l))
 		}
 	}
@@ -413,26 +416,15 @@ func charSpans(c keyer.Char) []timing.Span {
 	return spans
 }
 
-// keyedTiming summarizes a straight key character against its own dit: the
-// speed it implies and the dah to dit ratio on one line, and each gap in dits
-// on the next.
-func keyedTiming(c keyer.Char) []string {
-	dit := c.MeanDit()
-	if dit == 0 {
-		dit = c.MeanDah() / 3
-	}
-	if dit <= 0 {
-		return nil
-	}
-	speed := fmt.Sprintf("%.0f WPM", 1.2/dit.Seconds())
-	if c.MeanDit() > 0 && c.MeanDah() > 0 {
-		speed += fmt.Sprintf("   dah/dit %.1f", float64(c.MeanDah())/float64(c.MeanDit()))
-	}
-	lines := []string{speed}
+// keyedTiming summarizes a straight key character c against k, its marks
+// as Read reads them: speedLine on one line, and each gap in k's dits on
+// the next.
+func keyedTiming(k keyer.Keyed, c keyer.Char) []string {
+	lines := []string{speedLine(k)}
 	if gaps := c.Gaps(); len(gaps) > 0 {
 		units := make([]string, len(gaps))
 		for i, g := range gaps {
-			units[i] = fmt.Sprintf("%.1f", float64(g)/float64(dit))
+			units[i] = fmt.Sprintf("%.1f", float64(g)/float64(k.Dit))
 		}
 		lines = append(lines, "gaps "+strings.Join(units, " ")+" dits")
 	}

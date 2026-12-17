@@ -249,7 +249,7 @@ func TestDecoderClampsItsEstimate(t *testing.T) {
 	assert.Equal(t, minDit, d.Dit())
 }
 
-func TestCharTiming(t *testing.T) {
+func TestCharGaps(t *testing.T) {
 	c := Char{Marks: []Mark{
 		{Element: Dah, Start: t0, Length: 200 * ms},
 		{Element: Dit, Start: t0.Add(260 * ms), Length: 50 * ms},
@@ -257,12 +257,9 @@ func TestCharTiming(t *testing.T) {
 		{Element: Dit, Start: t0.Add(620 * ms), Length: 70 * ms},
 	}}
 	assert.Equal(t, []time.Duration{60 * ms, 90 * ms, 60 * ms}, c.Gaps())
-	assert.Equal(t, 60*ms, c.MeanDit())
-	assert.Equal(t, 180*ms, c.MeanDah())
 
 	one := Char{Marks: []Mark{{Element: Dit, Start: t0, Length: 50 * ms}}}
 	assert.Empty(t, one.Gaps())
-	assert.Zero(t, one.MeanDah())
 }
 
 func TestDecoderReadsPaddleOutput(t *testing.T) {

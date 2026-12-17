@@ -467,11 +467,29 @@ func TestKeyedTiming(t *testing.T) {
 		{Element: keyer.Dit, Start: t0.Add(240 * ms), Length: 60 * ms},
 		{Element: keyer.Dah, Start: t0.Add(390 * ms), Length: 180 * ms},
 	}}
-	assert.Equal(t, []string{"20 WPM   dah/dit 3.0", "gaps 1.0 1.5 dits"}, keyedTiming(c))
+	read := func(c keyer.Char) keyer.Keyed { return keyer.Read(c.Marks, 60*ms, keyer.Textbook()) }
+	assert.Equal(t, []string{"20 WPM   dah/dit 3.0", "gaps 1.0 1.5 dits"}, keyedTiming(read(c), c))
 
 	dahs := keyer.Char{Marks: []keyer.Mark{{Element: keyer.Dah, Start: t0, Length: 240 * ms}}}
-	assert.Equal(t, []string{"15 WPM"}, keyedTiming(dahs))
-	assert.Empty(t, keyedTiming(keyer.Char{}))
+	assert.Equal(t, []string{"15 WPM"}, keyedTiming(read(dahs), dahs))
+}
+
+func TestKeyedTimingUsesTheReadDit(t *testing.T) {
+	h, d := sendDrill(t, keyer.Straight, true)
+	h.press("space")
+	h.now = h.now.Add(45 * ms)
+	h.release("space")
+	h.now = h.now.Add(60 * ms)
+	h.press("space")
+	h.now = h.now.Add(80 * ms)
+	h.release("space")
+	h.now = h.now.Add(time.Second)
+	h.send(flushMsg{d.token})
+	require.Equal(t, phaseFeedback, d.phase)
+	require.Equal(t, "..", d.keys.char.Pattern)
+
+	assert.Contains(t, h.view(), "20 WPM", "the geometric mean of 45 and 80 ms is 60 ms; their average, 62.5 ms, reads 19 WPM")
+	assert.Contains(t, h.view(), "gaps 1.0 dits")
 }
 
 func TestResultsNameWhereResponseStarts(t *testing.T) {

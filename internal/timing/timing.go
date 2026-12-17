@@ -48,7 +48,7 @@ func (s Speed) Durations() (Durations, error) {
 	if !(fwpm > 0) || fwpm > s.WPM {
 		return Durations{}, fmt.Errorf("%w: FWPM %v, want greater than 0 and at most WPM %v", ErrSpeed, s.FWPM, s.WPM)
 	}
-	dit := 1.2 / s.WPM
+	dit := parisDit / s.WPM
 	ta := (60*s.WPM - 37.2*fwpm) / (fwpm * s.WPM)
 	return Durations{
 		Dit:        seconds(dit),
@@ -58,6 +58,13 @@ func (s Speed) Durations() (Durations, error) {
 		WordGap:    seconds(7 * ta / 19),
 	}, nil
 }
+
+// parisDit is the dit in seconds at 1 WPM: the word PARIS and its word gap
+// make 50 dits, sent once a minute.
+const parisDit = 1.2
+
+// WPM returns the speed whose dit lasts dit, the inverse of Durations.
+func WPM(dit time.Duration) float64 { return parisDit / dit.Seconds() }
 
 func seconds(s float64) time.Duration {
 	return time.Duration(math.Round(s * float64(time.Second)))

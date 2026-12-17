@@ -234,9 +234,11 @@ material last chosen.
   inverse of the dit that `Durations` gives. `speedLine` calls it.
 - `internal/keyer/decoder.go`: `Char.MeanDit`, `Char.MeanDah` and their
   test go when nothing else calls them.
-- Tests: the timing strings in `send_test.go` change to the figures `Read`
-  gives. `TestKeyedTimingUsesTheReadDit`: a character keyed with dits of
-  60 and 66 ms reports the speed of their geometric mean.
+- `internal/timing/timing.go`: `Durations` and `WPM` share `parisDit`.
+- Tests: `TestKeyedTiming` reads its characters with `keyer.Read`.
+  `TestKeyedTimingUsesTheReadDit`: a character keyed with dits of 45 and
+  80 ms reads 20 WPM, the speed of their geometric mean, where their
+  average reads 19. `TestWPMInvertsDurations`.
 
 ### Step 4.3: Repeated pieces
 

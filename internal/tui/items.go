@@ -273,14 +273,10 @@ func answered(k drill.Kind) string {
 }
 
 // itemTiming summarizes a keyed item against its own dit, in the layout of
-// keyedTiming: the speed it implies and the dah to dit ratio on one line,
-// and the mean gap inside and between characters on the next, leaving out
-// what the item lacks.
+// keyedTiming: speedLine, then the mean gap inside and between characters,
+// leaving out what the item lacks.
 func itemTiming(k keyer.Keyed) []string {
-	speed := fmt.Sprintf("%.0f WPM", 1.2/k.Dit.Seconds())
-	if dah, ok := k.Dah(); ok {
-		speed += fmt.Sprintf("   dah/dit %.1f", dah)
-	}
+	speed := speedLine(k)
 	var gaps []string
 	if inside, ok := k.Inside(); ok {
 		gaps = append(gaps, fmt.Sprintf("inside %.1f", inside))
@@ -292,4 +288,14 @@ func itemTiming(k keyer.Keyed) []string {
 		return []string{speed}
 	}
 	return []string{speed, strings.Join(gaps, "   ") + " dits"}
+}
+
+// speedLine gives the speed a keyed item's dit implies and, when the item
+// has both elements, its dah to dit ratio.
+func speedLine(k keyer.Keyed) string {
+	line := fmt.Sprintf("%.0f WPM", timing.WPM(k.Dit))
+	if dah, ok := k.Dah(); ok {
+		line += fmt.Sprintf("   dah/dit %.1f", dah)
+	}
+	return line
 }

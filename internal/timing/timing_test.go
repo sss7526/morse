@@ -118,3 +118,11 @@ func TestTimelineEmpty(t *testing.T) {
 	assert.Empty(t, Timeline([]code.Word{{}}, d))
 	assert.Equal(t, []Span{down(60 * ms)}, Timeline([]code.Word{{}, encode(t, "E")[0]}, d))
 }
+
+func TestWPMInvertsDurations(t *testing.T) {
+	for _, wpm := range []float64{5, 12, 20, 35} {
+		d, err := Speed{WPM: wpm}.Durations()
+		require.NoError(t, err)
+		assert.InDelta(t, wpm, WPM(d.Dit), 1e-6)
+	}
+}
