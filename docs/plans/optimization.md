@@ -474,8 +474,10 @@ code before it went into this plan.
 ## Part 11: Audio output
 
 - `internal/audio/output/output.go`: `bytesPerSample` and `queued`, with
-  `TestQueued`. Both outputs call them; the oto `Latency` wraps its
-  error.
+  `TestQueued`, the package's first test file. Both outputs call them;
+  the oto `Latency` wraps its error. The call sites need a device, so
+  `make lint`'s builds for each platform and `morse play -v` by hand
+  check them.
 
 ## Part 12: API
 

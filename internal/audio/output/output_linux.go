@@ -64,12 +64,11 @@ func (p *pulseStream) Latency() (time.Duration, error) {
 	if micros > uint64(maxMicros) {
 		return 0, fmt.Errorf("output: server reported a latency of %d µs", micros)
 	}
-	queued := time.Duration(0)
+	written := time.Duration(0)
 	if ahead := reply.WriteIndex - reply.ReadIndex; ahead > 0 {
-		const bytesPerSample = 4
-		queued = time.Duration(ahead) * time.Second / time.Duration(bytesPerSample*p.rate)
+		written = queued(ahead, p.rate)
 	}
-	return time.Duration(micros)*time.Microsecond + queued, nil
+	return time.Duration(micros)*time.Microsecond + written, nil
 }
 
 func (p *pulseStream) Close() error {

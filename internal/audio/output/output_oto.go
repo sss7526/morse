@@ -11,8 +11,6 @@ import (
 	"github.com/ebitengine/oto/v3"
 )
 
-const bytesPerSample = 4
-
 type otoStream struct {
 	player *oto.Player
 	rate   int
@@ -46,10 +44,9 @@ func Open(render Render, opts Options) (Stream, error) {
 
 func (o *otoStream) Latency() (time.Duration, error) {
 	if err := o.player.Err(); err != nil {
-		return 0, err
+		return 0, fmt.Errorf("output: %w", err)
 	}
-	queued := time.Duration(o.player.BufferedSize()) * time.Second / time.Duration(bytesPerSample*o.rate)
-	return queued + o.device, nil
+	return queued(int64(o.player.BufferedSize()), o.rate) + o.device, nil
 }
 
 // Close pauses the player, which stops render calls. oto keeps its context,
