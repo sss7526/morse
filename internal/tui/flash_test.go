@@ -1,7 +1,6 @@
 package tui
 
 import (
-	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -249,49 +248,6 @@ func TestMenuCyclesFlashMaterial(t *testing.T) {
 	assert.Contains(t, view, "Flash   ‹ Groups ›         watch a lamp key five characters, type them")
 	h.press("right")
 	assert.Equal(t, drill.Characters, h.cfg.Settings.Materials.Flash, "right wraps around")
-}
-
-func TestSettingsResetFlashGroups(t *testing.T) {
-	progress := seenCourses(4, flashCharacters, flashGroups)
-	h, _ := openSettings(t, progress)
-	h.selectRow("Reset flash progress")
-	h.press("left")
-	assert.Contains(t, h.view(), "Reset flash progress  ‹ Groups ›")
-	h.press("enter")
-	assert.Contains(t, h.view(), "Reset flash groups progress? Y resets")
-	h.press("y")
-	assert.Equal(t, []string{"flash"}, slices.Collect(maps.Keys(progress.Modes)))
-	assert.Contains(t, h.view(), "Flash groups progress reset.")
-}
-
-func TestSettingsResetFlashScopes(t *testing.T) {
-	progress := seenCourses(4, flashCharacters, flashGroups)
-	h, _ := openSettings(t, progress)
-	h.selectRow("Reset flash progress")
-	h.press("right")
-	assert.Contains(t, h.view(), "Reset flash progress  ‹ Characters ›")
-	h.press("enter")
-	h.press("y")
-	assert.Equal(t, []string{"flash:groups"}, slices.Collect(maps.Keys(progress.Modes)), "the characters scope keeps the groups")
-
-	h.press("left")
-	h.press("enter")
-	h.press("y")
-	assert.Empty(t, progress.Modes, "All clears the groups too")
-}
-
-func TestSettingsResetReadKeepsFlash(t *testing.T) {
-	progress := seenCourses(4, readCharacters, flashCharacters, flashGroups)
-	h, _ := openSettings(t, progress)
-	h.selectRow("Reset read progress")
-	h.press("right")
-	assert.NotContains(t, h.view(), "‹", "Read has one material, so the row offers no choice")
-	h.press("enter")
-	assert.Contains(t, h.view(), "Reset read progress? Y resets")
-	h.press("y")
-
-	assert.ElementsMatch(t, []string{"flash", "flash:groups"}, slices.Collect(maps.Keys(progress.Modes)))
-	assert.Contains(t, h.view(), "Read progress reset.")
 }
 
 func TestFlashKeepsItsOwnCourse(t *testing.T) {

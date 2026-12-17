@@ -368,20 +368,23 @@ as before.
 
 ### Step 5.6: Small differences
 
-- `slices.Collect(maps.Keys(…))` replaces `modes`, `keys` in
-  `store_test.go` and `keys` in `words_test.go`.
-- `keyMsg` builds `up` and `down` as arrow keys.
-- The assignments that repeat `newHarness`'s defaults go: nine of
-  `Keyer = keyer.Straight` and two of `Releases = true`.
-- The settings tests select a row and its scope by label through
-  `selectRow`, in place of counted presses.
+- `slices.Collect(maps.Keys(…))` replaces `keys` in `store_test.go` and
+  `words_test.go`, and the loop in `modes`, which still loads the file.
+- `keyMsg` builds `up` and `down` as arrow keys. `TestMenuNavigation`
+  presses down and `j`, in place of a hand-built arrow key.
+- The assignments that repeat `newHarness`'s defaults go: seven of
+  `Keyer = keyer.Straight` and one of `Releases = true`.
+- `selectScope(label)` moves a reset row to a scope by its label. Four
+  settings tests use it in place of counted presses; the test that walks
+  every scope in both directions keeps its presses.
 - `letterOrder` and `callsignOrder` in the content tests derive from
-  `koch.LCWO`, as `vocabularyOrder` does.
+  `koch.LCWO` through `usedOrder`, which `vocabularyOrder` becomes.
 - Tests move to the file of what they test:
   `TestListenWordsMoveOnWithoutEnter` to `words_test.go`;
   `TestFeedbackHolds` and `TestLetterFeedbackMovesOn` to `tui_test.go`;
-  the `TestSettingsResetFlash…` tests to `settings_test.go`. The content
-  tests `TestDraw…` take `Words` in their names.
+  `TestSettingsResetFlashGroups`, `TestSettingsResetFlashScopes` and
+  `TestSettingsResetReadKeepsFlash` to `settings_test.go`. The content
+  tests `TestDraw…` become `TestWordsDraw…`.
 
 ### Step 5.7: Slow tests
 

@@ -149,3 +149,19 @@ func TestWordsUnlockShowsAndIntroducesTheLetter(t *testing.T) {
 	assert.Equal(t, phaseIntro, d.phase, "the character course has not met P")
 	assert.Equal(t, "P", d.prompt.Symbol.Text)
 }
+
+func TestListenWordsMoveOnWithoutEnter(t *testing.T) {
+	h := newHarness(t, seenWords())
+	d := h.start(listenWords)
+	h.typeText(sentText(d))
+	h.ended()
+
+	cmd := h.press("enter")
+
+	require.Equal(t, phaseFeedback, d.phase)
+	assert.NotNil(t, cmd, "the feedback schedules the next word")
+	assert.NotContains(t, h.view(), "Enter next")
+	h.now = h.now.Add(enterGuard)
+	h.press("enter")
+	assert.Equal(t, phaseFeedback, d.phase, "Enter leaves the feedback alone")
+}

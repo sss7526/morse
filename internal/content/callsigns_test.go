@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const callsignOrder = "KMURESNAPTLWIJZFOYVG5/Q92H38B47C1D60X"
+var callsignOrder = usedOrder(Callsigns)
 
 var callsignFormat = regexp.MustCompile(`^([A-Z]{1,2})([0-9])([A-Z]{1,3})(/[PM])?$`)
 

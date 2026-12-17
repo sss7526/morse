@@ -126,8 +126,6 @@ func TestPanelKeepsItsSize(t *testing.T) {
 	fill(&progress.Modes["send:prosigns"].Course, koch.Window-1)
 	h := newHarness(t, progress)
 	h.cfg.Settings.Materials.Send = drill.Prosigns
-	h.cfg.Settings.Keyer = keyer.Straight
-	h.cfg.Releases = true
 	h.press("s")
 	ready := panelBox(t, h.view())
 	require.Len(t, ready, panelHeight)
@@ -172,7 +170,6 @@ func TestSendCharactersEndAtTheLearnedGap(t *testing.T) {
 	require.InDelta(t, 4, rhythm.CharEnd(keyer.Dah), 1e-9)
 	progress.Modes["send"].Rhythms = map[keyer.Kind]keyer.Rhythm{keyer.Straight: rhythm}
 	h := newHarness(t, progress)
-	h.cfg.Settings.Keyer = keyer.Straight
 	d := h.start(sendCharacters)
 	require.Equal(t, phasePrompt, d.phase)
 
@@ -296,7 +293,6 @@ func TestSendStraightKeyResumesTheSavedDit(t *testing.T) {
 	record := progress.Modes["send"]
 	record.StraightDit = 100 * ms
 	h := newHarness(t, progress)
-	h.cfg.Settings.Keyer = keyer.Straight
 	d := h.start(sendCharacters)
 	require.Equal(t, phasePrompt, d.phase)
 	assert.Equal(t, 100*ms, d.keys.decoder.Dit(), "the saved dit, not the 60 ms of 20 WPM")
@@ -524,7 +520,6 @@ func TestKeyedTimingUsesTheLearnedDahRatio(t *testing.T) {
 	rhythm.Dah = 4
 	progress.Modes["send"].Rhythms = map[keyer.Kind]keyer.Rhythm{keyer.Straight: rhythm}
 	h := newHarness(t, progress)
-	h.cfg.Settings.Keyer = keyer.Straight
 	d := h.start(sendCharacters)
 	require.Equal(t, phasePrompt, d.phase)
 

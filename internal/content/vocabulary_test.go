@@ -13,11 +13,11 @@ import (
 	"github.com/sss7526/morse/internal/koch"
 )
 
-// vocabularyOrder returns the characters of LCWO that v uses, in its order.
-func vocabularyOrder(v Vocabulary) string {
+// usedOrder returns the characters of LCWO that src uses, in its order.
+func usedOrder(src interface{ Uses(rune) bool }) string {
 	var b strings.Builder
 	for _, r := range koch.LCWO {
-		if v.Uses(r) {
+		if src.Uses(r) {
 			b.WriteRune(r)
 		}
 	}
@@ -50,10 +50,10 @@ func TestVocabularyLists(t *testing.T) {
 }
 
 func TestVocabularyStart(t *testing.T) {
-	assert.Equal(t, "KMURSNPTLZOYVGQHBX", vocabularyOrder(QCodes))
-	assert.Equal(t, 15, QCodes.Start(vocabularyOrder(QCodes)), "Q is the 15th character the Q-codes use")
-	assert.Equal(t, "KMURESNAPTLWIFOYVG5QH38B7CDX", vocabularyOrder(Abbreviations))
-	assert.Equal(t, 10, Abbreviations.Start(vocabularyOrder(Abbreviations)))
+	assert.Equal(t, "KMURSNPTLZOYVGQHBX", usedOrder(QCodes))
+	assert.Equal(t, 15, QCodes.Start(usedOrder(QCodes)), "Q is the 15th character the Q-codes use")
+	assert.Equal(t, "KMURESNAPTLWIFOYVG5QH38B7CDX", usedOrder(Abbreviations))
+	assert.Equal(t, 10, Abbreviations.Start(usedOrder(Abbreviations)))
 	assert.Equal(t, 3, QCodes.Start("QRS"), "with fewer than MinItems at every level, the course starts at its last")
 
 	letters := parseVocabulary("A a\nB b\nC c\n\nD d\nE e\nF f\nG g\nH h\nI i\nJ j\nK k\nL l\n")

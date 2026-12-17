@@ -223,6 +223,10 @@ func keyMsg(key string) tea.KeyPressMsg {
 		return tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl}
 	case "space":
 		return tea.KeyPressMsg{Code: tea.KeySpace, Text: " "}
+	case "up":
+		return tea.KeyPressMsg{Code: tea.KeyUp}
+	case "down":
+		return tea.KeyPressMsg{Code: tea.KeyDown}
 	case "left":
 		return tea.KeyPressMsg{Code: tea.KeyLeft}
 	case "right":
@@ -646,7 +650,7 @@ func TestMenuNavigation(t *testing.T) {
 	h := newHarness(t, nil)
 
 	h.press("down")
-	h.send(tea.KeyPressMsg{Code: tea.KeyDown})
+	h.press("j")
 	h.press("enter")
 
 	assert.Equal(t, drill.Flash, current[*drillScreen](h).kind)
@@ -1028,4 +1032,58 @@ func TestMenuHidesTheReleaseWhenTheCheckIsOff(t *testing.T) {
 	h.cfg.Settings.UpdateCheck = false
 
 	assert.NotContains(t, h.view(), "is out")
+}
+
+func TestFeedbackHolds(t *testing.T) {
+	h := newHarness(t, seen(2, drill.Read))
+	d := h.start(readCharacters)
+	h.typeAnswer(d.prompt.Symbol)
+	_, due, ok := lastTick[nextMsg](h)
+	require.True(t, ok)
+	assert.Equal(t, h.now.Add(h.cfg.Settings.Pause()), due, "a right Read answer holds for the pause")
+
+	h.advance()
+	h.press(h.other(d.prompt.Symbol.Text))
+	_, due, ok = lastTick[nextMsg](h)
+	require.True(t, ok)
+	assert.Equal(t, h.now.Add(wrongHold), due, "a wrong one holds for the correction")
+
+	h = newHarness(t, seen(2, drill.Send))
+	d = h.start(sendCharacters)
+	h.keyStraight(d.prompt.Symbol.Pattern)
+	_, due, ok = lastTick[nextMsg](h)
+	require.True(t, ok)
+	assert.Equal(t, h.now.Add(sendHold), due, "a right Send answer holds to show its timing")
+
+	h.advance()
+	h.ticks = nil
+	h.keyStraight(wrongPattern(d.prompt.Symbol.Pattern))
+	_, _, ok = lastTick[nextMsg](h)
+	assert.False(t, ok, "a wrong Send answer waits for the code to play again")
+
+	h = newHarness(t, seen(2, drill.Send))
+	d = h.start(sendCharacters)
+	h.mute()
+	h.keyStraight(wrongPattern(d.prompt.Symbol.Pattern))
+	_, due, ok = lastTick[nextMsg](h)
+	require.True(t, ok)
+	assert.Equal(t, h.now.Add(wrongHold), due, "without sound a wrong Send answer holds for the correction")
+
+	h = newHarness(t, seen(2, drill.Listen))
+	d = h.start(listenCharacters)
+	h.ticks = nil
+	h.typeAnswer(d.prompt.Symbol)
+	_, _, ok = lastTick[nextMsg](h)
+	assert.False(t, ok, "a right Listen answer waits for the character to finish playing")
+}
+
+func TestLetterFeedbackMovesOn(t *testing.T) {
+	h := newHarness(t, progressOver(listenCharacters, "KM"))
+	h.start(listenCharacters)
+	d := h.promptFor("K")
+
+	h.press("K")
+
+	require.Equal(t, phaseFeedback, d.phase)
+	assert.False(t, d.waitsForEnter())
 }

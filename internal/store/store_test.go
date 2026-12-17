@@ -1,8 +1,10 @@
 package store
 
 import (
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
@@ -84,7 +86,7 @@ func TestRecordCreatesPerCourse(t *testing.T) {
 	assert.NotSame(t, chars, groups)
 	assert.NotSame(t, chars, other)
 	assert.Equal(t, koch.StartLevel, groups.Course.Level)
-	assert.ElementsMatch(t, []string{"listen", "listen:groups", "read"}, keys(f))
+	assert.ElementsMatch(t, []string{"listen", "listen:groups", "read"}, slices.Collect(maps.Keys(f.Modes)))
 }
 
 func TestRecordStartsAMaterialAtItsLevel(t *testing.T) {
@@ -238,17 +240,17 @@ func TestResetClearsEveryCourseOfASkill(t *testing.T) {
 
 	f.Reset(drill.Send, drill.Listen)
 
-	assert.Equal(t, []string{"read"}, keys(f))
+	assert.Equal(t, []string{"read"}, slices.Collect(maps.Keys(f.Modes)))
 }
 
 func TestResetCourseClearsOneCourse(t *testing.T) {
 	f := everyCourse()
 
 	f.ResetCourse(listenGroups)
-	assert.ElementsMatch(t, []string{"listen", "read", "send"}, keys(f))
+	assert.ElementsMatch(t, []string{"listen", "read", "send"}, slices.Collect(maps.Keys(f.Modes)))
 
 	f.ResetCourse(listen)
-	assert.ElementsMatch(t, []string{"read", "send"}, keys(f))
+	assert.ElementsMatch(t, []string{"read", "send"}, slices.Collect(maps.Keys(f.Modes)))
 }
 
 func TestResetClearsAll(t *testing.T) {
@@ -258,14 +260,6 @@ func TestResetClearsAll(t *testing.T) {
 
 	assert.Empty(t, f.Modes)
 	assert.NotNil(t, f.Modes, "a reset file still takes new records")
-}
-
-func keys(f *File) []string {
-	var out []string
-	for k := range f.Modes {
-		out = append(out, k)
-	}
-	return out
 }
 
 func TestDefaultPath(t *testing.T) {

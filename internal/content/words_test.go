@@ -1,15 +1,17 @@
 package content
 
 import (
+	"maps"
 	"math/rand/v2"
 	"regexp"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-const letterOrder = "KMURESNAPTLWIJZFOYVGQHBCDX"
+var letterOrder = usedOrder(Words)
 
 func seeded() *rand.Rand { return rand.New(rand.NewPCG(1, 2)) } // #nosec G404 -- tests need a repeatable sequence.
 
@@ -50,7 +52,7 @@ func TestWordsStart(t *testing.T) {
 	assert.Equal(t, 3, Words.Start("KMU"), "no level reaches MinWords")
 }
 
-func TestDrawSpellsOnlyWithChars(t *testing.T) {
+func TestWordsDrawSpellsOnlyWithChars(t *testing.T) {
 	rng := seeded()
 	for range 1000 {
 		w := Words.Draw(level(8), 'A', rng)
@@ -58,30 +60,22 @@ func TestDrawSpellsOnlyWithChars(t *testing.T) {
 	}
 }
 
-func TestDrawHoldsFavor(t *testing.T) {
+func TestWordsDrawHoldsFavor(t *testing.T) {
 	rng := seeded()
 	seen := map[string]int{}
 	for range 200 {
 		seen[Words.Draw(level(14), 'J', rng)]++
 	}
 
-	assert.ElementsMatch(t, []string{"JUST", "JAIL", "JUMP"}, keys(seen))
+	assert.ElementsMatch(t, []string{"JUST", "JAIL", "JUMP"}, slices.Collect(maps.Keys(seen)))
 }
 
-func TestDrawFallsBackWithoutFavor(t *testing.T) {
+func TestWordsDrawFallsBackWithoutFavor(t *testing.T) {
 	w := Words.Draw(level(8), '.', seeded())
 
 	assert.Regexp(t, `^[KMURESNA]+$`, w)
 }
 
-func TestDrawWithNoWord(t *testing.T) {
+func TestWordsDrawWithNoWord(t *testing.T) {
 	assert.Empty(t, Words.Draw([]rune("KM"), 'K', seeded()))
-}
-
-func keys(m map[string]int) []string {
-	var out []string
-	for k := range m {
-		out = append(out, k)
-	}
-	return out
 }

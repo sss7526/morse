@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -63,11 +64,7 @@ func modes(t *testing.T, path string) []string {
 	t.Helper()
 	f, err := store.Load(path)
 	require.NoError(t, err)
-	var out []string
-	for k := range f.Modes {
-		out = append(out, k)
-	}
-	return out
+	return slices.Collect(maps.Keys(f.Modes))
 }
 
 func TestResetOneModeAfterConfirmation(t *testing.T) {

@@ -303,7 +303,6 @@ func TestSendWordsPauseClearsTheItem(t *testing.T) {
 
 func TestSendWordsSessionRunsToResults(t *testing.T) {
 	h := newHarness(t, seenCourses(8, sendCharacters, sendWords))
-	h.cfg.Settings.Keyer = keyer.Straight
 	h.cfg.Settings.Session = 2
 	d := h.start(sendWords)
 	h.keyItem(sentText(d), 60*ms, 3)
@@ -540,7 +539,6 @@ func TestWrongPatterns(t *testing.T) {
 
 func TestSendGroupsEnterLeavesTheIntroAlone(t *testing.T) {
 	h := newHarness(t, nil)
-	h.cfg.Settings.Keyer = keyer.Straight
 	h.cfg.Settings.Materials.Send = drill.Groups
 	h.press("s")
 	h.now = h.now.Add(enterGuard)
@@ -557,7 +555,6 @@ func TestSendGroupsEnterLeavesTheIntroAlone(t *testing.T) {
 func TestSendWordsWithoutSound(t *testing.T) {
 	h := newHarness(t, seenCourses(8, sendCharacters, sendWords))
 	h.mute()
-	h.cfg.Settings.Keyer = keyer.Straight
 	d := h.start(sendWords)
 	require.Equal(t, phasePrompt, d.phase)
 	h.keyItem("EEEE", 60*ms, 3)
