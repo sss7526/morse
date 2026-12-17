@@ -138,11 +138,7 @@ func (s *sender) emit(e Element) (time.Duration, time.Duration, bool) {
 		default:
 		}
 	}
-	mark := s.d.Dit
-	if e == Dah {
-		mark = s.d.Dah
-	}
-	return mark, s.d.ElementGap, true
+	return s.d.Mark(e == Dah), s.d.ElementGap, true
 }
 
 func (s *sender) Sent() <-chan Element { return s.sent }

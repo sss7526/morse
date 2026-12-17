@@ -360,7 +360,11 @@ code before it went into this plan.
   `TestTextTimeline` (text with no Morse, a bad speed, and spans equal to
   `Timeline` of the encoded words).
 - `Timeline`, the keyer's sender, the send screen, the menu, the
-  settings screen and `parsePlay` call them.
+  settings screen's Farnsworth row and `stepWPM`, `parsePlay`, and the
+  audio and play tests' `timeline` helpers call them.
+- `TestFarnsworthShowsOnlyWhenItStretchesTheGaps` checks the menu and
+  the settings row at an FWPM of 0, below WPM and equal to WPM, which no
+  test checked.
 
 ## Part 5: Counts and orders
 

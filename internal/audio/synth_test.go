@@ -8,7 +8,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/timing"
 )
 
@@ -52,11 +51,9 @@ func closed(ch <-chan struct{}) bool {
 
 func timeline(t *testing.T, text string, wpm float64) []timing.Span {
 	t.Helper()
-	words, err := code.Encode(text)
+	spans, err := timing.TextTimeline(text, timing.Speed{WPM: wpm})
 	require.NoError(t, err)
-	d, err := timing.Speed{WPM: wpm}.Durations()
-	require.NoError(t, err)
-	return timing.Timeline(words, d)
+	return spans
 }
 
 func TestNewSynthErrors(t *testing.T) {

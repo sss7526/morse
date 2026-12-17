@@ -20,6 +20,10 @@ type Speed struct {
 	FWPM float64
 }
 
+// Farnsworth reports whether FWPM stretches the gaps: a value between 0 and
+// WPM. Durations treats 0 and WPM alike.
+func (s Speed) Farnsworth() bool { return s.FWPM > 0 && s.FWPM < s.WPM }
+
 // Durations holds the element and gap lengths for one Speed.
 type Durations struct {
 	Dit        time.Duration
@@ -27,6 +31,14 @@ type Durations struct {
 	ElementGap time.Duration
 	CharGap    time.Duration
 	WordGap    time.Duration
+}
+
+// Mark returns the length of a dah when dah is true, and of a dit otherwise.
+func (d Durations) Mark(dah bool) time.Duration {
+	if dah {
+		return d.Dah
+	}
+	return d.Dit
 }
 
 // ErrSpeed reports a Speed that Durations rejects.
@@ -97,15 +109,24 @@ func Timeline(words []code.Word, d Durations) []Span {
 				case wi > 0:
 					gap(d.WordGap)
 				}
-				length := d.Dit
-				if el == '-' {
-					length = d.Dah
-				}
-				spans = append(spans, Span{Down: true, Duration: length})
+				spans = append(spans, Span{Down: true, Duration: d.Mark(el == '-')})
 			}
 		}
 	}
 	return spans
+}
+
+// TextTimeline encodes text and lays it out at speed s.
+func TextTimeline(text string, s Speed) ([]Span, error) {
+	words, err := code.Encode(text)
+	if err != nil {
+		return nil, err
+	}
+	d, err := s.Durations()
+	if err != nil {
+		return nil, err
+	}
+	return Timeline(words, d), nil
 }
 
 // Total returns the summed length of spans.

@@ -209,10 +209,7 @@ func (d *drillScreen) element(msg elementMsg) (screen, tea.Cmd) {
 		return d, wait
 	}
 	now := d.cfg.Now()
-	mark := d.durations.Dit
-	if msg.e == keyer.Dah {
-		mark = d.durations.Dah
-	}
+	mark := d.durations.Mark(msg.e == keyer.Dah)
 	if ks.reader != nil {
 		ks.reader.Add(keyer.Mark{Element: msg.e, Start: now, Length: mark})
 		return d, tea.Batch(wait, d.checkItem())

@@ -126,3 +126,30 @@ func TestWPMInvertsDurations(t *testing.T) {
 		assert.InDelta(t, wpm, WPM(d.Dit), 1e-6)
 	}
 }
+
+func TestMark(t *testing.T) {
+	d := Durations{Dit: 60 * ms, Dah: 180 * ms}
+	assert.Equal(t, 60*ms, d.Mark(false))
+	assert.Equal(t, 180*ms, d.Mark(true))
+}
+
+func TestFarnsworth(t *testing.T) {
+	for fwpm, want := range map[float64]bool{0: false, -5: false, 10: true, 19.9: true, 20: false, 25: false} {
+		assert.Equal(t, want, Speed{WPM: 20, FWPM: fwpm}.Farnsworth(), "FWPM %v at 20 WPM", fwpm)
+	}
+}
+
+func TestTextTimeline(t *testing.T) {
+	s := Speed{WPM: 20, FWPM: 10}
+	got, err := TextTimeline("cq de", s)
+	require.NoError(t, err)
+	d, err := s.Durations()
+	require.NoError(t, err)
+	assert.Equal(t, Timeline(encode(t, "cq de"), d), got)
+
+	_, err = TextTimeline("CQ#", s)
+	require.ErrorContains(t, err, "code:", "text with no Morse fails as code.Encode does")
+
+	_, err = TextTimeline("CQ", Speed{WPM: 0})
+	require.ErrorIs(t, err, ErrSpeed)
+}

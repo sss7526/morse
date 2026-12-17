@@ -600,3 +600,17 @@ func TestSettingsResetReadKeepsFlash(t *testing.T) {
 	assert.ElementsMatch(t, []string{"flash", "flash:groups"}, slices.Collect(maps.Keys(progress.Modes)))
 	assert.Contains(t, h.view(), "Read progress reset.")
 }
+
+func TestFarnsworthShowsOnlyWhenItStretchesTheGaps(t *testing.T) {
+	for fwpm, shown := range map[float64]bool{0: false, 10: true, 20: false} {
+		h := newHarness(t, nil)
+		h.cfg.Settings.WPM, h.cfg.Settings.FWPM = 20, fwpm
+		if shown {
+			assert.Contains(t, h.view(), "20 WPM, Farnsworth 10 WPM", "the menu at FWPM %v", fwpm)
+			assert.Equal(t, "10 WPM", farnsworthValue(h.cfg))
+		} else {
+			assert.NotContains(t, h.view(), "Farnsworth", "the menu at FWPM %v", fwpm)
+			assert.Equal(t, "off", farnsworthValue(h.cfg), "the settings row at FWPM %v", fwpm)
+		}
+	}
+}

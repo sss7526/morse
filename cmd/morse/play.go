@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/sss7526/morse/internal/audio"
-	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/timing"
 )
 
@@ -44,23 +43,17 @@ func parsePlay(args []string, stderr io.Writer) (playConfig, error) {
 		fs.Usage()
 		return cfg, errors.New("no text to play")
 	}
-	words, err := code.Encode(text)
-	if err != nil {
-		return cfg, err
-	}
 	settings, _, _, err := sf.load()
 	if err != nil {
 		return cfg, err
 	}
 	cfg.tone.Frequency, cfg.tone.Volume = settings.Tone, settings.Volume
-	durations, err := settings.Speed().Durations()
-	if err != nil {
+	if cfg.spans, err = timing.TextTimeline(text, settings.Speed()); err != nil {
 		return cfg, err
 	}
 	if cfg.leadIn < 0 {
 		return cfg, fmt.Errorf("lead-in %v is negative", cfg.leadIn)
 	}
-	cfg.spans = timing.Timeline(words, durations)
 	return cfg, nil
 }
 

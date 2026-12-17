@@ -89,7 +89,7 @@ var settingRows = []settingRow{
 
 func farnsworthValue(c *Config) string {
 	s := c.Settings
-	if s.FWPM <= 0 || s.FWPM >= s.WPM {
+	if !s.Speed().Farnsworth() {
 		return "off"
 	}
 	return fmt.Sprintf("%g WPM", s.FWPM)
@@ -114,7 +114,7 @@ const (
 
 func stepWPM(s *store.Settings, dir int) {
 	s.WPM = clamp(math.Round(s.WPM)+float64(dir), minWPM, maxWPM)
-	if s.FWPM >= s.WPM {
+	if !s.Speed().Farnsworth() {
 		s.FWPM = 0
 	}
 }

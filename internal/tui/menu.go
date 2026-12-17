@@ -239,7 +239,7 @@ func (m *menu) view() string {
 	rows = append(rows, "")
 	s := m.cfg.Settings
 	speed := fmt.Sprintf("%g WPM", s.WPM)
-	if s.FWPM > 0 && s.FWPM < s.WPM {
+	if s.Speed().Farnsworth() {
 		speed += fmt.Sprintf(", Farnsworth %g WPM", s.FWPM)
 	}
 	rows = append(rows, dimStyle.Render(fmt.Sprintf("%s   %s per session", speed, plural(s.Session, "answer"))))

@@ -13,7 +13,6 @@ import (
 
 	"github.com/sss7526/morse/internal/audio"
 	"github.com/sss7526/morse/internal/audio/output"
-	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/store"
 	"github.com/sss7526/morse/internal/timing"
 )
@@ -62,11 +61,9 @@ func fakeOutput(t *testing.T) *fakeStream {
 // timeline returns the spans that play text at speed.
 func timeline(t *testing.T, text string, speed timing.Speed) []timing.Span {
 	t.Helper()
-	words, err := code.Encode(text)
+	spans, err := timing.TextTimeline(text, speed)
 	require.NoError(t, err)
-	d, err := speed.Durations()
-	require.NoError(t, err)
-	return timing.Timeline(words, d)
+	return spans
 }
 
 func TestParsePlay(t *testing.T) {
