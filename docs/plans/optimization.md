@@ -158,8 +158,9 @@ other subcommand, `keytest` and `version` included; those two take no
 arguments and print the top-level usage after the error.
 
 **D10. The audio outputs share their byte math.** `queue.go`, built for
-linux, darwin and windows, holds `bytesPerSample` and `queued(bytes int64, rate int) time.Duration`, for
-the PulseAudio and oto outputs. The oto output's `Latency` wraps its
+linux, darwin and windows, holds `bytesPerSample` and
+`queued(bytes int64, rate int) time.Duration`, for the PulseAudio and oto
+outputs. The oto output's `Latency` wraps its
 error as `output: %w`, as every other error in the package reads.
 
 **D11. Exported API has a use outside its package.**
@@ -523,11 +524,17 @@ code before it went into this plan.
 ## Part 14: Build files
 
 - `Makefile`: `LINT_GOOS` and `go-install-tool` as D13 gives them.
-  `LINT_GOOS` reads the one-line `goos: [...]` list with `sed`, so a
-  list written another way comes out empty and stops `make lint`. The
-  macro renames the binary out of its temporary directory and removes
-  the then-empty directory with `rmdir`. PLAN.md's `make lint` row names
-  the source of the list.
+  `LINT_GOOS` reads every one-line `goos: [...]` list with `sed`, a
+  trailing comment allowed, and `sort` drops a platform two builds
+  share; a list written another way comes out empty and stops
+  `make lint`. The macro renames the binary out of its temporary
+  directory and removes the then-empty directory with `rmdir`, and its
+  comment holds the reason both tools install to `bin/`.
+- `GOTEST` and `GOVULNCHECK` name their `go run` commands as
+  `GORELEASER` does, and `COVERAGE_PROFILE` names the profile path
+  `test-coverage` writes, the help text shows and `PROFILE` defaults to.
+- PLAN.md's `make lint` row names the source of the list, and its tool
+  table and release section leave the versions to the Makefile.
 - Check: `make lint` names the three platforms; an empty `goos` list
   stops it with `lint: .goreleaser.yaml has no goos list`; and in a
   clone without `bin/`, `make ci` installs both tools.

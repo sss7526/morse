@@ -14,33 +14,40 @@ GOVULNCHECK_VERSION   := v1.11.0
 GORELEASER_VERSION    := v2.20.6
 GO_LICENSES_VERSION   := v2.0.1
 
-GORELEASER := go run github.com/goreleaser/goreleaser/v2@$(GORELEASER_VERSION)
+GOTEST      := go run github.com/rakyll/gotest@$(GOTEST_VERSION)
+GOVULNCHECK := go run golang.org/x/vuln/cmd/govulncheck@$(GOVULNCHECK_VERSION)
+GORELEASER  := go run github.com/goreleaser/goreleaser/v2@$(GORELEASER_VERSION)
 
 # .golangci.yml chooses the linters and their settings.
 GOLANGCI_LINT_FLAGS := run --verbose --color always --timeout=5m
 
-# lint installs golangci-lint here instead of using go run: go run would build
-# the linter itself for the GOOS being linted. The name carries the Go version,
-# so a Go upgrade rebuilds the linter: golangci-lint refuses a module whose go
-# line names a newer Go language version than the Go that built it.
+# The name carries the Go version, so a Go upgrade rebuilds the linter:
+# golangci-lint refuses a module whose go line names a newer Go language
+# version than the Go that built it.
 GOLANGCI_LINT := bin/golangci-lint-$(GOLANGCI_LINT_VERSION)-$(shell go env GOVERSION)
 
-# lint runs once for each GOOS the release builds, read from the goos list in
-# .goreleaser.yaml.
-LINT_GOOS := $(shell sed -n 's/^ *goos: *\[\(.*\)\]/\1/p' .goreleaser.yaml | tr -d ',')
+# lint runs once for each GOOS the release builds. Each goos list in
+# .goreleaser.yaml must sit on one line, as in [linux, darwin]: sed finds no
+# other form, and lint stops when it finds no list.
+LINT_GOOS := $(sort $(shell sed -n 's/^[ -]*goos: *\[\([^]]*\)].*/\1/p' .goreleaser.yaml | tr -d ','))
 
-# go-licenses reads GOOS and GOARCH to pick the dependency graph, and go run
-# would build go-licenses itself for that GOOS, so licenses installs it here.
+# go-licenses reads GOOS and GOARCH to pick the dependency graph.
 GO_LICENSES := bin/go-licenses-$(GO_LICENSES_VERSION)
 
 # GoReleaser's build pre-hook sets these for each target.
 LICENSE_OS   ?= $(shell go env GOOS)
 LICENSE_ARCH ?= $(shell go env GOARCH)
 
-# go-install-tool installs the package at a version, $(1), as the target. It
-# builds for the host whatever GOOS and GOARCH say, into a temporary directory
-# whose binary it renames into place: GoReleaser runs the license hooks of its
-# targets in parallel, and a rename never leaves a half-written tool.
+# coverage-report reads PROFILE, which defaults to what test-coverage writes.
+COVERAGE_PROFILE := coverage/project.coverprofile
+PROFILE          ?= $(COVERAGE_PROFILE)
+
+# go-install-tool installs the package at a version, $(1), as the target,
+# built for the host. lint and licenses run their tools with GOOS set to the
+# platform they check, and go run would build the tool itself for that
+# platform. The install goes through a temporary directory whose binary it
+# renames into place: GoReleaser runs the license hooks of its targets in
+# parallel, and a rename never leaves a half-written tool.
 define go-install-tool
 @mkdir -p bin
 @set -e; tmp=$$(mktemp -d bin/install.XXXXXX); \
@@ -73,7 +80,7 @@ help:
 	@echo "  VERSION=<string>     version linked into install builds (default: the tag at HEAD of a clean tree)"
 	@echo "  LICENSE_OS=<goos>    operating system whose license files licenses writes (default: the host's)"
 	@echo "  LICENSE_ARCH=<arch>  architecture whose license files licenses writes (default: the host's)"
-	@echo "  PROFILE=<path>       coverage profile for coverage-report (default: coverage/project.coverprofile)"
+	@echo "  PROFILE=<path>       coverage profile for coverage-report (default: $(COVERAGE_PROFILE))"
 	@echo ""
 
 ##@ CI
@@ -117,7 +124,7 @@ fmt:
 ## test: run all tests
 .PHONY: test
 test:
-	@GOTEST_SKIPNOTESTS=true go run github.com/rakyll/gotest@$(GOTEST_VERSION) -v ./...
+	@GOTEST_SKIPNOTESTS=true $(GOTEST) -v ./...
 
 ##@ Linting
 
@@ -181,7 +188,7 @@ release:
 ## vuln: run govulncheck
 .PHONY: vuln
 vuln:
-	@go run golang.org/x/vuln/cmd/govulncheck@$(GOVULNCHECK_VERSION) -show verbose,color ./...
+	@$(GOVULNCHECK) -show verbose,color ./...
 
 ##@ Module management
 
@@ -217,13 +224,13 @@ uninstall:
 ## test-coverage: run all tests with a coverage profile in coverage/
 .PHONY: test-coverage
 test-coverage:
-	@mkdir -p coverage
-	go test -covermode=atomic -coverprofile=coverage/project.coverprofile $$(go list ./... | grep -v '/internal/testutil$$')
+	@mkdir -p $(dir $(COVERAGE_PROFILE))
+	go test -covermode=atomic -coverprofile=$(COVERAGE_PROFILE) $$(go list ./... | grep -v '/internal/testutil$$')
 
 ## coverage-report: print per-package coverage from the most recent profile
 .PHONY: coverage-report
 coverage-report:
-	@PROFILE=$${PROFILE:-coverage/project.coverprofile}; \
+	@PROFILE="$(PROFILE)"; \
 	if [ ! -f "$$PROFILE" ]; then \
 		echo "No coverage profile found at $$PROFILE"; \
 		echo "Run 'make test-coverage' first, or set PROFILE= to point at an existing .coverprofile"; \
@@ -260,7 +267,7 @@ coverage-report:
 		} \
 	'
 	@echo ""
-	@go tool cover -func="$${PROFILE:-coverage/project.coverprofile}" | grep '^total:'
+	@go tool cover -func="$(PROFILE)" | grep '^total:'
 
 ##@ Cleanup
 

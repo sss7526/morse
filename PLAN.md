@@ -368,18 +368,18 @@ timers into engine calls and render what the engine returns.
 | `make ci` | verify, release-check, dist |
 | `make verify` | fmt-check, test, lint, vuln, deps-check |
 | `make fmt-check`, `make fmt` | `gofmt -d`, `gofmt -w` |
-| `make test` | `github.com/rakyll/gotest` v0.0.7 |
-| `make lint` | golangci-lint v2.16.0, installed to `bin/` and rebuilt for each Go version, once for each GOOS in `.goreleaser.yaml` (linux, darwin and windows). `.golangci.yml` enables errcheck, errorlint, govet, ineffassign, staticcheck, unused, gosec, modernize with every analyzer, and testifylint with every checker |
-| `make vuln` | govulncheck v1.11.0 |
+| `make test` | `github.com/rakyll/gotest` |
+| `make lint` | golangci-lint, installed to `bin/` and rebuilt for each Go version, once for each GOOS in `.goreleaser.yaml`. `.golangci.yml` enables errcheck, errorlint, govet, ineffassign, staticcheck, unused, gosec, modernize with every analyzer, and testifylint with every checker |
+| `make vuln` | govulncheck |
 | `make deps-check` | fails when the Linux dependency graph contains purego |
 | `make build` | `go build ./...`, outside `make ci` |
 | `make dist` | `goreleaser build --snapshot`: the six release binaries, `CGO_ENABLED=0` on linux, darwin and windows for amd64 and arm64, written to `dist/` with each platform's license files. `internal/cmd/linkcheck` fails the build when a binary's build info records cgo, or when a Linux binary has an ELF interpreter or a `DT_NEEDED` entry |
-| `make licenses` | `go-licenses save` v2.0.1 for one platform, `LICENSE_OS` and `LICENSE_ARCH` (the host's by default), into `dist/licenses/OS_ARCH/`, plus Go's own `LICENSE` in `go/` and the word list's `NOTICE` in `words/` |
+| `make licenses` | `go-licenses save` for one platform, `LICENSE_OS` and `LICENSE_ARCH` (the host's by default), into `dist/licenses/OS_ARCH/`, plus Go's own `LICENSE` in `go/` and the word list's `NOTICE` in `words/` |
 | `make release-check` | `goreleaser check` on `.goreleaser.yaml` |
 | `make release-snapshot` | the release archives for HEAD, written to `dist/` without publishing |
 | `make release` | publishes the GitHub release for the tag at HEAD; the release workflow runs it |
 
-`make help` lists every target.
+The Makefile pins each tool's version. `make help` lists every target.
 
 Tests use `github.com/stretchr/testify`.
 
@@ -388,7 +388,7 @@ Tests use `github.com/stretchr/testify`.
 `.github/workflows/ci.yml` runs `make ci` on every branch push and pull
 request. Pushing a tag that starts with `v` runs only
 `.github/workflows/release.yml`: `make verify release-check`, then `make
-release`. `make release` runs GoReleaser v2.20.6 through `go run`, which
+release`. `make release` runs GoReleaser through `go run`, which
 builds the six `make dist` targets with `CGO_ENABLED=0` and `-trimpath`.
 Before each build GoReleaser runs `make licenses` for that target, and after
 it `internal/cmd/linkcheck` on the binary. It then publishes a GitHub
