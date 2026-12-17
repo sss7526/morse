@@ -1,6 +1,10 @@
 package keyer
 
-import "time"
+import (
+	"time"
+
+	"github.com/sss7526/morse/internal/running"
+)
 
 const (
 	// A mark at least dahUnits dits long is a dah: the midpoint between a
@@ -99,7 +103,7 @@ func (d *Decoder) Up(at time.Time) {
 		sample /= 3
 	}
 	sample = min(max(sample, d.dit/2), 2*d.dit)
-	d.dit += time.Duration(adaptWeight * float64(sample-d.dit))
+	d.dit = running.Toward(d.dit, sample, adaptWeight)
 	d.dit = min(max(d.dit, minDit), maxDit)
 }
 

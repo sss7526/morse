@@ -14,6 +14,7 @@ import (
 	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/koch"
+	"github.com/sss7526/morse/internal/running"
 )
 
 // Kind is a training mode.
@@ -334,10 +335,7 @@ func (s *Session) score(answer code.Symbol, now time.Time) Result {
 
 // remember notes a character drawn, so pick can refuse a third in a row.
 func (s *Session) remember(r rune) {
-	s.last = append(s.last, r)
-	if len(s.last) > 2 {
-		s.last = s.last[1:]
-	}
+	s.last = running.Append(s.last, r, 2)
 }
 
 func (s *Session) stats(text string) *CharStats {
@@ -363,14 +361,11 @@ func (c *CharStats) add(correct bool, response time.Duration) {
 		c.Response = response
 		return
 	}
-	c.Response = time.Duration(float64(c.Response)*(1-responseWeight) + float64(response)*responseWeight)
+	c.Response = running.Toward(c.Response, response, responseWeight)
 }
 
 func (c *CharStats) addResult(correct bool) {
-	c.Results = append(c.Results, correct)
-	if len(c.Results) > historyLength {
-		c.Results = c.Results[len(c.Results)-historyLength:]
-	}
+	c.Results = running.Append(c.Results, correct, historyLength)
 }
 
 // weights returns one selection weight per character. A character starts at

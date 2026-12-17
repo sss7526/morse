@@ -339,6 +339,7 @@ engine and keyers carry no frontend code, so a GUI would reuse them unchanged.
 cmd/morse/             entry point and subcommands
 internal/code/         character table, prosigns, text to elements
 internal/timing/       PARIS and Farnsworth timing, element timelines
+internal/running/      moving average and window of the newest values
 internal/koch/         course order, level, promotion rule
 internal/drill/        drill engine: prompt selection, scoring, response time, item alignment
 internal/content/      word, Q-code and abbreviation lists; callsign generator, rules and call list

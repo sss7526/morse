@@ -6,6 +6,8 @@ import (
 	"math"
 	"strings"
 	"time"
+
+	"github.com/sss7526/morse/internal/running"
 )
 
 // LearnRate is the share of the way each learned gap moves its class, so a
@@ -48,8 +50,8 @@ func (s *Spread) add(x float64) {
 	edge := tail * math.Sqrt(s.Var)
 	x = min(max(x, s.Mean-edge), s.Mean+edge)
 	d := x - s.Mean
-	s.Mean += LearnRate * d
-	s.Var = max(s.Var+LearnRate*(d*d-s.Var), minVar)
+	s.Mean = running.Toward(s.Mean, x, LearnRate)
+	s.Var = max(running.Toward(s.Var, d*d, LearnRate), minVar)
 	s.N++
 }
 
@@ -194,8 +196,10 @@ func (r *Rhythm) Learn(k Keyed, target []string) bool {
 	return true
 }
 
+// Follow moves a learned dit LearnRate of the way to the dit of an answer
+// the rhythm learned from.
 func Follow(old, measured time.Duration) time.Duration {
-	return old + time.Duration(LearnRate*float64(measured-old))
+	return running.Toward(old, measured, LearnRate)
 }
 
 func finite(x float64) bool { return !math.IsNaN(x) && !math.IsInf(x, 0) }

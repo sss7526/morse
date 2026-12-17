@@ -3,9 +3,9 @@ package koch
 import (
 	"errors"
 	"fmt"
-	"slices"
 
 	"github.com/sss7526/morse/internal/code"
+	"github.com/sss7526/morse/internal/running"
 )
 
 const (
@@ -93,10 +93,7 @@ func (p Progress) Accuracy() (correct, total int) {
 // PassPercent or better, Record unlocks the next character, clears Recent and
 // returns true.
 func (p *Progress) Record(correct bool) bool {
-	p.Recent = append(p.Recent, correct)
-	if len(p.Recent) > Window {
-		p.Recent = slices.Delete(p.Recent, 0, len(p.Recent)-Window)
-	}
+	p.Recent = running.Append(p.Recent, correct, Window)
 	right, total := p.Accuracy()
 	if total < Window || right*100 < total*PassPercent || p.Complete() {
 		return false
