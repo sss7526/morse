@@ -29,7 +29,7 @@ func startGroups(t *testing.T, progress *store.File) (*harness, *drillScreen) {
 	h.startListenGroups()
 	h.advance()
 	d := h.drill()
-	require.Equal(t, presentListen, d.present)
+	require.Equal(t, drill.Listen, d.kind)
 	require.Equal(t, drill.Groups, d.material)
 	require.Equal(t, phasePrompt, d.phase)
 	return h, d

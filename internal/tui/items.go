@@ -83,7 +83,7 @@ func (d *drillScreen) submitItem() (screen, tea.Cmd) {
 	d.phase = phaseFeedback
 	d.save()
 	d.token++
-	if d.present == presentFlash {
+	if d.kind == drill.Flash {
 		// A miss also stays up for as long as Listen's replay of the group
 		// sounds.
 		hold := d.cfg.Settings.Pause()
@@ -119,7 +119,7 @@ func (d *drillScreen) typingPanel() string {
 			cells[i] = dimStyle.Render(gapMark)
 		}
 	}
-	if d.present == presentFlash {
+	if d.kind == drill.Flash {
 		return lamp(d.lit) + "\n\n" + strings.Join(cells, " ") + "\n\n" + dimStyle.Render("type the group you see")
 	}
 	return strings.Join(cells, " ") + "\n\n" + dimStyle.Render("type the group you hear")
@@ -174,11 +174,11 @@ func (d *drillScreen) itemPanel() string {
 	if d.material.Whole() {
 		verdict = "missed"
 		if g.Full() {
-			verdict = answered(d.present) + " right"
+			verdict = answered(d.kind) + " right"
 		}
 	}
 	row := "typed "
-	if d.present == presentSend {
+	if d.kind == drill.Send {
 		row = "keyed "
 	}
 	sentRow := dimStyle.Render("sent  ") + strings.Join(sent, " ")
@@ -196,10 +196,10 @@ func (d *drillScreen) itemPanel() string {
 		}
 	}
 	lines := []string{sentRow, answerRow, under, dimStyle.Render(verdict)}
-	if d.present == presentSend {
+	if d.kind == drill.Send {
 		lines = append(lines, wrongPatterns(g.Pairs, d.keys.keyedItem.Patterns())...)
 	}
-	if d.present == presentSend && d.keys.kind == keyer.Straight {
+	if d.kind == drill.Send && d.keys.kind == keyer.Straight {
 		for _, l := range itemTiming(d.keys.keyedItem) {
 			lines = append(lines, dimStyle.Render(l))
 		}
@@ -258,8 +258,8 @@ func widest(texts []string) int {
 
 // answered names how a skill answers an item: Send keys it, the others copy
 // it.
-func answered(p presentation) string {
-	if p == presentSend {
+func answered(k drill.Kind) string {
+	if k == drill.Send {
 		return "keyed"
 	}
 	return "copied"

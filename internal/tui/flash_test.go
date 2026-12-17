@@ -277,6 +277,7 @@ func TestMenuCyclesFlashMaterial(t *testing.T) {
 	h.press("right")
 
 	assert.Equal(t, drill.Groups, h.cfg.Settings.Materials.Flash)
+	assert.Equal(t, store.Materials{Flash: drill.Groups}, h.cfg.Saved.Materials, "the saved settings change the Flash row alone")
 	view := ansi.Strip(h.app.View().Content)
 	assert.Contains(t, view, "Flash   ‹ Groups ›         watch a lamp key five characters, type them")
 	h.press("right")

@@ -15,13 +15,12 @@ import (
 type results struct {
 	cfg      *Config
 	summary  drill.Summary
-	present  presentation
 	material drill.Material
 	status   string
 }
 
-func newResults(cfg *Config, summary drill.Summary, present presentation, material drill.Material, status string) *results {
-	return &results{cfg: cfg, summary: summary, present: present, material: material, status: status}
+func newResults(cfg *Config, summary drill.Summary, material drill.Material, status string) *results {
+	return &results{cfg: cfg, summary: summary, material: material, status: status}
 }
 
 func (r *results) init() tea.Cmd { return nil }
@@ -43,17 +42,17 @@ func (r *results) update(msg tea.Msg) (screen, tea.Cmd) {
 func (r *results) view() string {
 	s := r.summary
 	rows := []string{
-		titleStyle.Render(title(r.present, r.material) + " session"),
+		titleStyle.Render(title(s.Kind, r.material) + " session"),
 		"",
 		fmt.Sprintf("%s, %d correct (%s)", plural(s.Answers, "answer"), s.Correct, drill.Percent(s.Correct, s.Answers)),
 	}
 	switch {
 	case r.material.Whole():
-		rows[2] = fmt.Sprintf("%s, %d %s right (%s)", plural(s.Answers, r.material.Noun()), s.Correct, answered(r.present), drill.Percent(s.Correct, s.Answers))
+		rows[2] = fmt.Sprintf("%s, %d %s right (%s)", plural(s.Answers, r.material.Noun()), s.Correct, answered(s.Kind), drill.Percent(s.Correct, s.Answers))
 	case s.Items > 0:
-		rows = append(rows, fmt.Sprintf("%s, %d %s without an error", plural(s.Items, "group"), s.FullItems, answered(r.present)))
+		rows = append(rows, fmt.Sprintf("%s, %d %s without an error", plural(s.Items, "group"), s.FullItems, answered(s.Kind)))
 	case s.Correct > 0:
-		rows = append(rows, fmt.Sprintf("mean response %.2f s %s", s.MeanResponse.Seconds(), responseFrom(r.present)))
+		rows = append(rows, fmt.Sprintf("mean response %.2f s %s", s.MeanResponse.Seconds(), responseFrom(s.Kind)))
 	}
 	if len(s.Chars) > 0 {
 		rows = append(rows, "", charColumns(s.Chars))
@@ -82,11 +81,11 @@ func plural(n int, noun string) string {
 }
 
 // responseFrom says where a drill's response time starts.
-func responseFrom(p presentation) string {
-	switch p {
-	case presentPattern:
+func responseFrom(k drill.Kind) string {
+	switch k {
+	case drill.Read:
 		return "after the pattern appeared"
-	case presentSend:
+	case drill.Send:
 		return "from the character appearing to the first key press"
 	}
 	return "after the character ended"

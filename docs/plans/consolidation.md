@@ -245,7 +245,7 @@ material last chosen.
 | failed save | `func (c *Config) saveProgress() string` | the blocks in `drillScreen.save` and the settings reset |
 | key to character | `morseRune(msg tea.KeyPressMsg) (rune, bool)` | the parses in `entryKey` and `itemKey` |
 | sent runes | `[]rune(symbolText(d.sent))` | `sentRunes` |
-| keyed item | `func (d *drillScreen) keyingItem() bool` | `d.keys != nil && d.keys.reader != nil`, `Sequence()` with `d.keys != nil`, and `present == Send` in `itemPanel` |
+| keyed item | `func (d *drillScreen) keyingItem() bool` | `d.keys != nil && d.keys.reader != nil`, `Sequence()` with `d.keys != nil`, and `d.kind == drill.Send` in `itemPanel` |
 | key rows | `keyRow(label string, bind func(*store.Settings) *string) settingRow` | the three key rows that name each field twice |
 
 Tests: the existing view tests pass, apart from the menu's key line,

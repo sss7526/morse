@@ -453,7 +453,7 @@ A rename and a counting change; group copy behaves as before.
    `groupPanel` to `itemPanel`, and the `drillScreen.group` field to `item`.
    `itemPanel`'s unlock lines read `g.Unlocked`. The drill header takes its
    counts from `session.Score()`. `results.go` reads `Items` and `FullItems`.
-   `newDrill` passes `drill.Course{Kind: present.kind(), Material: material}`.
+   `newDrill` builds the course from the row's mode and material.
 
 6. Tests: rename call sites (`NewSession(Listen, ...)` becomes
    `NewSession(Course{Kind: Listen}, ...)`; group sessions pass
@@ -608,11 +608,10 @@ A rename and a counting change; group copy behaves as before.
    `N of 5 right`.
 5. The drill header names its counts `words` for Words, `answers`
    otherwise.
-6. Results: `newResults(cfg, summary, present, material, status)` takes the
-   material in place of the title and computes the title with `title`. A
-   whole material's first line reads `2 words, 1 copied right (50%)` and
-   drops the second line; the per-character rows stay. Groups keep both
-   lines.
+6. Results: `newResults` takes the material in place of the title and
+   computes the title with `title`. A whole material's first line reads
+   `2 words, 1 copied right (50%)` and drops the second line; the
+   per-character rows stay. Groups keep both lines.
 7. Tests, `internal/tui/words_test.go`, with a helper
    `startWords(t, progress)` that chooses Words and presses L:
    - `TestWordsPlayAWordAsOneWord`: the spans hold one word.

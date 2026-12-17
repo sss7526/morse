@@ -12,50 +12,12 @@ import (
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/koch"
-	"github.com/sss7526/morse/internal/store"
 	"github.com/sss7526/morse/internal/update"
 )
 
-// presentation is how a drill shows its prompts. The order matches
-// menuItems.
-type presentation int
-
-const (
-	presentListen presentation = iota
-	presentPattern
-	presentFlash
-	presentSend
-)
-
-func (p presentation) kind() drill.Kind {
-	switch p {
-	case presentListen:
-		return drill.Listen
-	case presentFlash:
-		return drill.Flash
-	case presentSend:
-		return drill.Send
-	}
-	return drill.Read
-}
-
-// material returns the field of m that holds the material p plays.
-func (p presentation) material(m *store.Materials) *drill.Material {
-	switch p {
-	case presentListen:
-		return &m.Listen
-	case presentPattern:
-		return &m.Read
-	case presentFlash:
-		return &m.Flash
-	}
-	return &m.Send
-}
-
 type menuItem struct {
-	key     string
-	present presentation
-	name    string
+	key  string
+	kind drill.Kind
 	// materials lists what the row offers, characters first.
 	materials []materialChoice
 }
@@ -69,7 +31,7 @@ type materialChoice struct {
 }
 
 var menuItems = []menuItem{
-	{"l", presentListen, "Listen", []materialChoice{
+	{"l", drill.Listen, []materialChoice{
 		{drill.Characters, "hear a character, press its key"},
 		{drill.Groups, "hear groups of five characters, type them"},
 		{drill.Prosigns, "hear a prosign, type its letters"},
@@ -79,12 +41,12 @@ var menuItems = []menuItem{
 		{drill.QCodes, "hear a Q-code, type it"},
 		{drill.Abbreviations, "hear an abbreviation, type it"},
 	}},
-	{"r", presentPattern, "Read", []materialChoice{{drill.Characters, "see a character's pattern, press its key"}}},
-	{"f", presentFlash, "Flash", []materialChoice{
+	{"r", drill.Read, []materialChoice{{drill.Characters, "see a character's pattern, press its key"}}},
+	{"f", drill.Flash, []materialChoice{
 		{drill.Characters, "watch a lamp key a character, press its key"},
 		{drill.Groups, "watch a lamp key five characters, type them"},
 	}},
-	{"s", presentSend, "Send", []materialChoice{
+	{"s", drill.Send, []materialChoice{
 		{drill.Characters, "see a character, key it"},
 		{drill.Groups, "see five characters, key them"},
 		{drill.Prosigns, "see a prosign, key it as one character"},
@@ -99,24 +61,22 @@ var menuItems = []menuItem{
 // Materials returns the materials the menu offers in mode k, in menu order:
 // the only materials whose courses k plays.
 func Materials(k drill.Kind) []drill.Material {
-	var materials []drill.Material
 	for _, item := range menuItems {
-		if item.present.kind() != k {
-			continue
-		}
-		for _, c := range item.materials {
-			if !slices.Contains(materials, c.material) {
-				materials = append(materials, c.material)
+		if item.kind == k {
+			materials := make([]drill.Material, len(item.materials))
+			for i, c := range item.materials {
+				materials[i] = c.material
 			}
+			return materials
 		}
 	}
-	return materials
+	return nil
 }
 
 // title names a drill: its skill, and its material when that is not
 // characters.
-func title(p presentation, m drill.Material) string {
-	name := menuItems[p].name
+func title(k drill.Kind, m drill.Material) string {
+	name := k.Label()
 	if m != "" && m != drill.Characters {
 		name += " · " + m.Label()
 	}
@@ -171,7 +131,7 @@ func (m *menu) update(msg tea.Msg) (screen, tea.Cmd) {
 // choice returns the index of the material the settings choose for item, or
 // 0 when item does not offer it.
 func (m *menu) choice(item menuItem) int {
-	chosen := *item.present.material(&m.cfg.Settings.Materials)
+	chosen := *m.cfg.Settings.Materials.For(item.kind)
 	for i, c := range item.materials {
 		if c.material == chosen {
 			return i
@@ -193,8 +153,8 @@ func (m *menu) cycle(forward bool) {
 		step = 1
 	}
 	next := item.materials[(m.choice(item)+step)%n].material
-	*item.present.material(&m.cfg.Settings.Materials) = next
-	*item.present.material(&m.cfg.Saved.Materials) = next
+	*m.cfg.Settings.Materials.For(item.kind) = next
+	*m.cfg.Saved.Materials.For(item.kind) = next
 	m.notice = ""
 	if m.cfg.SaveSettings != nil {
 		if err := m.cfg.SaveSettings(m.cfg.Saved); err != nil {
@@ -206,7 +166,7 @@ func (m *menu) cycle(forward bool) {
 // characterLevel returns the level of item's character course: the level a
 // new course starts at when the file has none.
 func (m *menu) characterLevel(item menuItem) int {
-	r := m.cfg.Progress.Find(drill.Course{Kind: item.present.kind(), Material: drill.Characters})
+	r := m.cfg.Progress.Find(drill.Course{Kind: item.kind, Material: drill.Characters})
 	if r == nil {
 		return koch.StartLevel
 	}
@@ -224,22 +184,22 @@ func (m *menu) opens(item menuItem, mat drill.Material) (level int, open bool) {
 func (m *menu) start(item menuItem) (screen, tea.Cmd) {
 	material := item.materials[m.choice(item)].material
 	if level, open := m.opens(item, material); !open {
-		m.notice = fmt.Sprintf("%s open when %s characters reach level %d.", material.Label(), item.name, level)
+		m.notice = fmt.Sprintf("%s open when %s characters reach level %d.", material.Label(), item.kind.Label(), level)
 		return m, nil
 	}
 	if material == drill.MyCalls && m.cfg.Settings.Calls().Empty() {
 		m.notice = "Add your callsign or a contact in settings first: press O."
 		return m, nil
 	}
-	if item.present == presentListen && m.cfg.Sound == nil {
+	if item.kind == drill.Listen && m.cfg.Sound == nil {
 		m.notice = fmt.Sprintf("Listen needs audio: %v", m.cfg.SoundError)
 		return m, nil
 	}
-	if k := m.cfg.keyer(); item.present == presentSend && k != keyer.Straight && m.cfg.Sound == nil {
+	if k := m.cfg.keyer(); item.kind == drill.Send && k != keyer.Straight && m.cfg.Sound == nil {
 		m.notice = fmt.Sprintf("The %s needs audio to time its elements: %v", k.Label(), m.cfg.SoundError)
 		return m, nil
 	}
-	d, err := newDrill(m.cfg, item.present, material)
+	d, err := newDrill(m.cfg, item.kind, material)
 	if err != nil {
 		m.notice = err.Error()
 		return m, nil
@@ -256,7 +216,7 @@ func (m *menu) view() string {
 			cursor = titleStyle.Render("> ")
 		}
 		c := item.materials[m.choice(item)]
-		course := drill.Course{Kind: item.present.kind(), Material: c.material}
+		course := drill.Course{Kind: item.kind, Material: c.material}
 		rec := m.cfg.Progress.Find(course)
 		if rec == nil {
 			rec = drill.NewCourseRecord(course, koch.LCWO)
@@ -273,13 +233,13 @@ func (m *menu) view() string {
 		}
 		if level, open := m.opens(item, c.material); !open {
 			label = dimStyle.Render(label)
-			about = fmt.Sprintf("opens at %s level %d", item.name, level)
+			about = fmt.Sprintf("opens at %s level %d", item.kind.Label(), level)
 			progress = fmt.Sprintf("locked until characters reach level %d (now %d)", level, m.characterLevel(item))
 		}
-		line := fmt.Sprintf("%s%s  %-7s %s %s %s%s  %s", cursor, keyStyle.Render(strings.ToUpper(item.key)), item.name,
+		line := fmt.Sprintf("%s%s  %-7s %s %s %s%s  %s", cursor, keyStyle.Render(strings.ToUpper(item.key)), item.kind.Label(),
 			left, label, right, pad, dimStyle.Render(about))
 		rows = append(rows, line, "      "+dimStyle.Render(progress))
-		if item.present == presentSend {
+		if item.kind == drill.Send {
 			for _, l := range keyerLines(m.cfg) {
 				rows = append(rows, "      "+l)
 			}

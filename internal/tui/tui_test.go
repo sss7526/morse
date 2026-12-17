@@ -204,7 +204,7 @@ func TestMenuStartsListenDrill(t *testing.T) {
 	cmd := h.press("l")
 
 	d := h.drill()
-	assert.Equal(t, presentListen, d.present)
+	assert.Equal(t, drill.Listen, d.kind)
 	assert.Equal(t, phaseReady, d.phase)
 	assert.NotNil(t, cmd)
 	assert.Contains(t, h.app.View().Content, "Get ready")
@@ -307,6 +307,33 @@ func TestReadTabKeepsTheResponseClock(t *testing.T) {
 
 	require.NotNil(t, d.result)
 	assert.Equal(t, 3200*time.Millisecond, d.result.Response)
+}
+
+func TestPromptHelpOffersTabWhereItReplays(t *testing.T) {
+	for k, want := range map[drill.Kind]string{
+		drill.Listen: "Tab replay   Esc pause",
+		drill.Read:   "Esc pause",
+		drill.Flash:  "Tab replay   Esc pause",
+	} {
+		h := newHarness(t, seen(2, k))
+		h.press(string(k[:1]))
+		h.advance()
+		d := h.drill()
+		require.Equal(t, phasePrompt, d.phase, k)
+		assert.Equal(t, want, d.help(), k)
+	}
+}
+
+func TestCorrectFeedbackDrawsThePatternOutsideListen(t *testing.T) {
+	for k, bars := range map[drill.Kind]bool{drill.Listen: false, drill.Read: true, drill.Flash: true} {
+		h := newHarness(t, seen(2, k))
+		h.press(string(k[:1]))
+		h.advance()
+		d := h.drill()
+		d.phase, d.result = phaseFeedback, &drill.Result{Prompt: d.prompt.Symbol, Answer: d.prompt.Symbol, Correct: true}
+
+		assert.Equal(t, bars, strings.Contains(d.feedbackPanel(), "▄"), k)
+	}
 }
 
 func TestListenCorrectAnswer(t *testing.T) {
@@ -521,7 +548,7 @@ func TestMenuNavigation(t *testing.T) {
 	h.send(tea.KeyPressMsg{Code: tea.KeyDown})
 	h.press("enter")
 
-	assert.Equal(t, presentFlash, h.drill().present)
+	assert.Equal(t, drill.Flash, h.drill().kind)
 }
 
 func TestMenuCyclesAndSavesListenMaterial(t *testing.T) {
@@ -699,10 +726,10 @@ func everyCharacter() []drill.CharSummary {
 
 func TestResultsFitEveryCharacter(t *testing.T) {
 	h := newHarness(t, nil)
-	sum := drill.Summary{Answers: 500, Correct: 480, Chars: everyCharacter(), Unlocked: []rune("0X")}
+	sum := drill.Summary{Kind: drill.Listen, Answers: 500, Correct: 480, Chars: everyCharacter(), Unlocked: []rune("0X")}
 	sum.Course = koch.Progress{Order: koch.LCWO, Level: 41}
 
-	lines := strings.Split(ansi.Strip(newResults(h.cfg, sum, presentListen, drill.Characters, "").view()), "\n")
+	lines := strings.Split(ansi.Strip(newResults(h.cfg, sum, drill.Characters, "").view()), "\n")
 
 	assert.LessOrEqual(t, len(lines), 24)
 	var rows []string
@@ -721,11 +748,11 @@ func TestResultsPadProsigns(t *testing.T) {
 	for i, r := range []rune(koch.Prosigns) {
 		chars = append(chars, drill.CharSummary{Text: string(r), Answers: 50, Correct: 50 - i})
 	}
-	sum := drill.Summary{Answers: 550, Correct: 495, Chars: chars, Unlocked: []rune{code.SOS}}
+	sum := drill.Summary{Kind: drill.Listen, Answers: 550, Correct: 495, Chars: chars, Unlocked: []rune{code.SOS}}
 	sum.Course = koch.Progress{Order: koch.Prosigns, Level: 11}
 
 	var rows []string
-	for line := range strings.SplitSeq(ansi.Strip(newResults(h.cfg, sum, presentListen, drill.Prosigns, "").view()), "\n") {
+	for line := range strings.SplitSeq(ansi.Strip(newResults(h.cfg, sum, drill.Prosigns, "").view()), "\n") {
 		rows = append(rows, strings.TrimSpace(line))
 	}
 	assert.Contains(t, rows, "AR   ████████████████████  50/50", "labels pad to SOS's width")
@@ -736,11 +763,11 @@ func TestResultsPadProsigns(t *testing.T) {
 
 func TestResultsBalanceTheColumns(t *testing.T) {
 	h := newHarness(t, nil)
-	sum := drill.Summary{Answers: 50, Correct: 40, Chars: everyCharacter()[:charRows+1]}
+	sum := drill.Summary{Kind: drill.Listen, Answers: 50, Correct: 40, Chars: everyCharacter()[:charRows+1]}
 	sum.Course = koch.Progress{Order: koch.LCWO, Level: 15}
 
 	var rows []string
-	for line := range strings.SplitSeq(ansi.Strip(newResults(h.cfg, sum, presentListen, drill.Characters, "").view()), "\n") {
+	for line := range strings.SplitSeq(ansi.Strip(newResults(h.cfg, sum, drill.Characters, "").view()), "\n") {
 		rows = append(rows, strings.TrimSpace(line))
 	}
 
@@ -750,11 +777,11 @@ func TestResultsBalanceTheColumns(t *testing.T) {
 
 func TestResultsOneColumnKeepsLongBars(t *testing.T) {
 	h := newHarness(t, nil)
-	sum := drill.Summary{Answers: 50, Correct: 40, Chars: everyCharacter()[:charRows]}
+	sum := drill.Summary{Kind: drill.Listen, Answers: 50, Correct: 40, Chars: everyCharacter()[:charRows]}
 	sum.Course = koch.Progress{Order: koch.LCWO, Level: 14}
 
 	var rows []string
-	for line := range strings.SplitSeq(ansi.Strip(newResults(h.cfg, sum, presentListen, drill.Characters, "").view()), "\n") {
+	for line := range strings.SplitSeq(ansi.Strip(newResults(h.cfg, sum, drill.Characters, "").view()), "\n") {
 		rows = append(rows, strings.TrimSpace(line))
 	}
 

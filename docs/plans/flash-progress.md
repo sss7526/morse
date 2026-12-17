@@ -27,10 +27,10 @@ material already is.
 
 **F1. Flash is a mode of its own.** `drill.Flash` (`"flash"`) joins
 Listen, Read and Send. Its courses are `flash` for characters and
-`flash:groups`. The Flash row's presentation returns `drill.Flash`, so the
-menu's progress lines, the drill, its intros and the results all follow
-the Flash courses with no other change. Flash groups skip the intros that
-Flash characters gave.
+`flash:groups`. The Flash menu row's kind is `drill.Flash`, so the menu's
+progress lines, the drill, its intros and the results all follow the Flash
+courses with no other change. Flash groups skip the intros that Flash
+characters gave.
 
 **F2. Read keeps the `read` course.** A v0.4.0 `read` course holds answers
 from both drills, and nothing records which drill gave each one, so it
@@ -77,7 +77,7 @@ each course in full, `Reset read progress and flash groups progress.`, since
    next save writes the new key); `TestLoadKeepsBothGroupCourses` (a file
    with both loads unchanged); `TestLoadNamesTheFilesOwnKey`.
 3. `internal/tui`:
-   - `presentation.kind` returns `drill.Flash` for `presentFlash`.
+   - The Flash menu row's kind is `drill.Flash`.
    - `settingRows`: Reset read progress and Reset flash progress in place
      of Reset read and flash progress; Callsigns loses `gap`.
    - The menu footer drops its last clause.
@@ -90,7 +90,7 @@ each course in full, `Reset read progress and flash groups progress.`, since
      groups intro, and Flash's do); `TestMaterialsFollowTheMenu` gives Read
      Characters and Flash Characters and Groups; the Reset read progress row
      has no scope; `TestSettingsFitTheScreen` still holds.
-4. `cmd/morse`: `resetModes["flash"]` is `drill.Flash`; the reset message
+4. `cmd/morse`: `morse reset` takes `flash` as a mode; the reset message
    names `read` and `flash` apart; the usage text drops the shared-progress
    sentence. Tests: `morse reset flash` clears `flash` and `flash:groups`
    and keeps `read`; reset refuses `read:groups`; `TestResetUsage` matches

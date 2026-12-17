@@ -402,6 +402,11 @@ func TestMenuShowsKeyer(t *testing.T) {
 	h := newHarness(t, nil)
 	h.cfg.Releases = false
 	view := h.view()
+	lines := strings.Split(view, "\n")
+	send := slices.IndexFunc(lines, func(l string) bool { return strings.Contains(l, "S  Send") })
+	require.GreaterOrEqual(t, send, 0)
+	require.Greater(t, len(lines), send+2)
+	assert.Contains(t, lines[send+2], "keyer:", "the keyer lines follow the Send row and its progress line")
 	assert.Contains(t, view, "tap paddle on [ dit  ] dah")
 	assert.Contains(t, view, "Straight key and iambic need key release events,")
 
@@ -470,10 +475,24 @@ func TestKeyedTiming(t *testing.T) {
 }
 
 func TestResultsNameWhereResponseStarts(t *testing.T) {
-	assert.Equal(t, "after the character ended", responseFrom(presentListen))
-	assert.Equal(t, "after the character ended", responseFrom(presentFlash))
-	assert.Equal(t, "after the pattern appeared", responseFrom(presentPattern))
-	assert.Equal(t, "from the character appearing to the first key press", responseFrom(presentSend))
+	assert.Equal(t, "after the character ended", responseFrom(drill.Listen))
+	assert.Equal(t, "after the character ended", responseFrom(drill.Flash))
+	assert.Equal(t, "after the pattern appeared", responseFrom(drill.Read))
+	assert.Equal(t, "from the character appearing to the first key press", responseFrom(drill.Send))
+}
+
+func TestResultsFollowTheSummarysMode(t *testing.T) {
+	h := newHarness(t, nil)
+	course := koch.Progress{Order: koch.LCWO, Level: 2}
+	read := drill.Summary{Kind: drill.Read, Answers: 10, Correct: 9, MeanResponse: 800 * ms, Course: course}
+	view := ansi.Strip(newResults(h.cfg, read, drill.Characters, "").view())
+	assert.Contains(t, view, "Read session")
+	assert.Contains(t, view, "mean response 0.80 s after the pattern appeared")
+
+	groups := drill.Summary{Kind: drill.Send, Answers: 50, Correct: 45, Items: 10, FullItems: 7, Course: course}
+	view = ansi.Strip(newResults(h.cfg, groups, drill.Groups, "").view())
+	assert.Contains(t, view, "Send · Groups session")
+	assert.Contains(t, view, "10 groups, 7 keyed without an error")
 }
 
 func TestSendCharactersMoveOnWithoutEnter(t *testing.T) {

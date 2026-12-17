@@ -57,7 +57,7 @@ type (
 
 type drillScreen struct {
 	cfg       *Config
-	present   presentation
+	kind      drill.Kind
 	material  drill.Material
 	session   *drill.Session
 	durations timing.Durations
@@ -87,16 +87,16 @@ type drillScreen struct {
 	item   *drill.ItemResult
 }
 
-func newDrill(cfg *Config, present presentation, material drill.Material) (*drillScreen, error) {
+func newDrill(cfg *Config, kind drill.Kind, material drill.Material) (*drillScreen, error) {
 	durations, err := cfg.Settings.Speed().Durations()
 	if err != nil {
 		return nil, err
 	}
-	course := drill.Course{Kind: present.kind(), Material: material}
+	course := drill.Course{Kind: kind, Material: material}
 	record := cfg.Progress.Record(course, koch.LCWO)
 	d := &drillScreen{
 		cfg:       cfg,
-		present:   present,
+		kind:      kind,
 		material:  material,
 		durations: durations,
 	}
@@ -108,9 +108,9 @@ func newDrill(cfg *Config, present presentation, material drill.Material) (*dril
 		d.session = drill.NewSession(course, record, cfg.Settings.Session, cfg.Rand)
 	}
 	if material != drill.Characters {
-		d.session.Know(cfg.Progress.Find(drill.Course{Kind: present.kind(), Material: drill.Characters}))
+		d.session.Know(cfg.Progress.Find(drill.Course{Kind: kind, Material: drill.Characters}))
 	}
-	if present == presentSend {
+	if kind == drill.Send {
 		keying := cfg.Progress.Record(drill.Course{Kind: drill.Send, Material: drill.Characters}, koch.LCWO)
 		if d.keys, err = newKeyState(cfg.keyer(), durations, keying, material.Sequence()); err != nil {
 			return nil, err
@@ -215,7 +215,7 @@ func (d *drillScreen) key(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 	case "esc":
 		return d.pause(), nil
 	case "tab":
-		if d.present == presentListen || d.present == presentFlash {
+		if d.kind == drill.Listen || d.kind == drill.Flash {
 			d.entry = ""
 			return d, d.presentPrompt()
 		}
@@ -319,13 +319,13 @@ func (d *drillScreen) presentPrompt() tea.Cmd {
 	d.played = false
 	now := d.cfg.Now()
 	length := timing.Total(d.spans)
-	switch d.present {
-	case presentListen:
+	switch d.kind {
+	case drill.Listen:
 		d.cfg.Sound.Stop()
 		d.sounding = d.cfg.Sound.Play(d.spans, 0)
 		d.session.Expect(now.Add(length + d.cfg.Latency))
 		return after(d.sounding, d.cfg.Latency, endedMsg{d.token})
-	case presentFlash:
+	case drill.Flash:
 		d.session.Expect(now.Add(length))
 		return d.flash()
 	default:
@@ -349,10 +349,10 @@ func (d *drillScreen) flash() tea.Cmd {
 
 func (d *drillScreen) intro() tea.Cmd {
 	d.token++
-	if d.present == presentSend && d.cfg.Sound != nil {
+	if d.kind == drill.Send && d.cfg.Sound != nil {
 		d.cfg.Sound.Play(d.spans, 0)
 	}
-	if d.present != presentListen {
+	if d.kind != drill.Listen {
 		return tick(introHold, nextMsg{d.token})
 	}
 	d.cfg.Sound.Stop()
@@ -378,11 +378,11 @@ func (d *drillScreen) feedback(res drill.Result) tea.Cmd {
 	}
 	next := nextMsg{d.token}
 	switch {
-	case d.present == presentListen:
+	case d.kind == drill.Listen:
 		return after(done, d.cfg.Latency+d.cfg.Settings.Pause(), next)
-	case d.present == presentSend && res.Correct:
+	case d.kind == drill.Send && res.Correct:
 		return tick(sendHold, next)
-	case d.present == presentSend && done != nil:
+	case d.kind == drill.Send && done != nil:
 		return after(done, d.cfg.Latency+d.cfg.Settings.Pause(), next)
 	case res.Correct:
 		return tick(d.cfg.Settings.Pause(), next)
@@ -396,16 +396,16 @@ func (d *drillScreen) feedback(res drill.Result) tea.Cmd {
 // right answer), or nil when nothing plays.
 func (d *drillScreen) compare(res drill.Result) <-chan struct{} {
 	switch {
-	case d.present == presentListen && res.Correct:
+	case d.kind == drill.Listen && res.Correct:
 		return d.sounding
-	case d.present == presentListen:
+	case d.kind == drill.Listen:
 		replay := d.cfg.Sound.Play(d.spans, compareGap)
 		if res.Answer.Pattern == "" {
 			return replay
 		}
 		answer := timing.Timeline([]code.Word{{res.Answer}}, d.durations)
 		return d.cfg.Sound.Play(answer, compareGap)
-	case d.present == presentSend && !res.Correct && d.cfg.Sound != nil:
+	case d.kind == drill.Send && !res.Correct && d.cfg.Sound != nil:
 		return d.cfg.Sound.Play(d.spans, compareGap)
 	}
 	return nil
@@ -450,7 +450,7 @@ func (d *drillScreen) finish() (screen, tea.Cmd) {
 		d.closeKeys()
 	}
 	d.save()
-	return newResults(d.cfg, d.session.Summary(), d.present, d.material, d.status), nil
+	return newResults(d.cfg, d.session.Summary(), d.material, d.status), nil
 }
 
 func (d *drillScreen) save() {
@@ -465,7 +465,7 @@ func (d *drillScreen) save() {
 func (d *drillScreen) view() string {
 	course := d.session.Course()
 	right, answered := d.session.Score()
-	name := title(d.present, d.material)
+	name := title(d.kind, d.material)
 	counted := "answers"
 	if noun := d.material.Noun(); noun != "" {
 		counted = noun + "s"
@@ -498,7 +498,7 @@ func (d *drillScreen) panel() string {
 			heading = "New prosign"
 		}
 		lines := []string{dimStyle.Render(heading), "", symbolLine(d.prompt.Symbol, goodStyle)}
-		if d.present != presentListen {
+		if d.kind != drill.Listen {
 			lines = append(lines, "", bars(d.spans, d.durations))
 		}
 		return strings.Join(lines, "\n")
@@ -506,7 +506,7 @@ func (d *drillScreen) panel() string {
 		switch {
 		case d.material.Sequence():
 			return d.itemPanel()
-		case d.present == presentSend:
+		case d.kind == drill.Send:
 			return d.sendPanel()
 		}
 		return d.feedbackPanel()
@@ -517,7 +517,7 @@ func (d *drillScreen) panel() string {
 		}
 		return d.typingPanel()
 	}
-	if d.present == presentSend {
+	if d.kind == drill.Send {
 		hint := "key the character shown"
 		if prosign(d.prompt.Symbol) {
 			hint = "key it as one character"
@@ -525,13 +525,13 @@ func (d *drillScreen) panel() string {
 		return symbolLine(d.prompt.Symbol, keyStyle) + "\n\n" + dimStyle.Render(hint)
 	}
 	var shown, hint string
-	switch d.present {
-	case presentListen:
+	switch d.kind {
+	case drill.Listen:
 		shown, hint = "?", "press the character you hear"
 		if d.material == drill.Prosigns {
 			hint = "type the prosign you hear"
 		}
-	case presentFlash:
+	case drill.Flash:
 		shown = lamp(d.lit)
 	default:
 		shown, hint = bars(d.spans, d.durations), "press the character shown"
@@ -570,7 +570,7 @@ func (d *drillScreen) feedbackPanel() string {
 			when = "before the end"
 		}
 		lines := []string{symbolLine(res.Prompt, goodStyle), "", dimStyle.Render("correct, " + when)}
-		if d.present != presentListen {
+		if d.kind != drill.Listen {
 			lines = append(lines, "", bars(d.spans, d.durations))
 		}
 		if res.Unlocked != 0 {
@@ -579,7 +579,7 @@ func (d *drillScreen) feedbackPanel() string {
 		return strings.Join(lines, "\n")
 	}
 	lines := []string{symbolLine(res.Prompt, badStyle)}
-	if d.present == presentListen {
+	if d.kind == drill.Listen {
 		pressed := "you pressed "
 		if d.material == drill.Prosigns {
 			pressed = "you typed "
@@ -630,7 +630,7 @@ func (d *drillScreen) waitsForEnter() bool {
 	sendItem := d.keys != nil && d.keys.reader != nil
 	listenItem := slices.Contains([]drill.Material{drill.Callsigns, drill.MyCalls, drill.QCodes, drill.Abbreviations}, d.material)
 	meaning := !d.material.Sequence() && d.result != nil && hasMeaning(d.result.Prompt)
-	return sendItem || d.present == presentListen && listenItem || meaning
+	return sendItem || d.kind == drill.Listen && listenItem || meaning
 }
 
 func (d *drillScreen) help() string {
@@ -650,11 +650,11 @@ func (d *drillScreen) help() string {
 			return "Enter submit   Backspace delete   Tab replay   Esc pause"
 		}
 		switch {
-		case d.present == presentSend:
+		case d.kind == drill.Send:
 			return d.keyHelp() + "   Esc pause"
 		case d.entry != "":
 			return "Backspace delete   Tab replay   Esc pause"
-		case d.present == presentPattern:
+		case d.kind == drill.Read:
 			return "Esc pause"
 		}
 		return "Tab replay   Esc pause"
