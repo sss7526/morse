@@ -27,8 +27,6 @@ func (h *harness) typeText(text string) {
 	}
 }
 
-func sentText(d *drillScreen) string { return symbolText(d.sent) }
-
 func TestGroupsPlaysAGroupAsOneWord(t *testing.T) {
 	h := newHarness(t, seenCourses(4, listenGroups))
 	d := h.start(listenGroups)
@@ -69,7 +67,7 @@ func TestGroupsIgnoreTextOfSeveralCharacters(t *testing.T) {
 func TestGroupsTypeDuringPlaybackAndSubmitAfter(t *testing.T) {
 	h := newHarness(t, seenCourses(2, listenGroups))
 	d := h.start(listenGroups)
-	sent := sentText(d)
+	sent := d.sent.Text()
 
 	h.typeText(strings.ToLower(sent))
 	assert.Equal(t, sent, string(d.typed), "typing during playback, folded to upper case")
@@ -111,7 +109,7 @@ func TestGroupsBackspaceAndLengthLimit(t *testing.T) {
 func TestGroupsMissReplaysTheGroup(t *testing.T) {
 	h := newHarness(t, seenCourses(2, listenGroups))
 	d := h.start(listenGroups)
-	sent := sentText(d)
+	sent := d.sent.Text()
 
 	h.typeText(sent[:2] + sent[3:])
 	h.ended()
@@ -146,7 +144,7 @@ func TestGroupsUnlockShowsAndIntroducesTheCharacter(t *testing.T) {
 	fill(&progress.Modes["listen:groups"].Course, koch.Window-2)
 	h := newHarness(t, progress)
 	d := h.start(listenGroups)
-	h.typeText(sentText(d))
+	h.typeText(d.sent.Text())
 	h.ended()
 
 	h.press("enter")
@@ -164,7 +162,7 @@ func TestGroupsLeaveTheCharacterCourseAlone(t *testing.T) {
 	chars.Course.Level = 10
 	h := newHarness(t, progress)
 	d := h.start(listenGroups)
-	h.typeText(sentText(d))
+	h.typeText(d.sent.Text())
 	h.ended()
 
 	h.press("enter")
@@ -202,7 +200,7 @@ func TestGroupsSessionRunsToResults(t *testing.T) {
 	h := newHarness(t, seenCourses(2, listenGroups))
 	h.cfg.Settings.Session = 10
 	d := h.start(listenGroups)
-	h.typeText(sentText(d))
+	h.typeText(d.sent.Text())
 	for range 2 {
 		h.ended()
 		h.press("enter")

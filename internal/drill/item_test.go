@@ -75,14 +75,6 @@ func nextGroup(t *testing.T, s *Session) ItemPrompt {
 	return p
 }
 
-func groupText(p ItemPrompt) string {
-	var b strings.Builder
-	for _, sym := range p.Symbols {
-		b.WriteString(sym.Text)
-	}
-	return b.String()
-}
-
 func TestNextGroupDrawsFromTheUnlockedSet(t *testing.T) {
 	s := NewSession(Course{Kind: Listen, Material: Groups}, seen(listenCharacters, 6), 500, seeded())
 	unlocked := string(s.Course().Characters())
@@ -94,7 +86,7 @@ func TestNextGroupDrawsFromTheUnlockedSet(t *testing.T) {
 		require.Len(t, p.Symbols, GroupLength)
 		for _, sym := range p.Symbols {
 			assert.Contains(t, unlocked, sym.Text)
-			stream = append(stream, []rune(sym.Text)[0])
+			stream = append(stream, sym.Rune())
 		}
 		_, ok := s.AnswerItem("")
 		require.True(t, ok)
@@ -182,7 +174,7 @@ func TestAnswerGroupRefusesBadAnswers(t *testing.T) {
 func TestAnswerGroupCountsFullGroups(t *testing.T) {
 	s := NewSession(Course{Kind: Listen, Material: Groups}, seen(listenCharacters, 2), 10, seeded())
 
-	g, ok := s.AnswerItem(groupText(nextGroup(t, s)))
+	g, ok := s.AnswerItem(nextGroup(t, s).Symbols.Text())
 	require.True(t, ok)
 	assert.True(t, g.Full())
 	nextGroup(t, s)
@@ -200,7 +192,7 @@ func TestUnlockMidGroupIntroducesBeforeTheNextGroup(t *testing.T) {
 	record := seen(listenCharacters, 2)
 	fill(&record.Course, koch.Window-2)
 	s := NewSession(Course{Kind: Listen, Material: Groups}, record, 50, seeded())
-	sent := groupText(nextGroup(t, s))
+	sent := nextGroup(t, s).Symbols.Text()
 
 	g, ok := s.AnswerItem(sent)
 
@@ -226,7 +218,7 @@ func TestGroupSessionRunsTheFewestGroupsThatReachItsLength(t *testing.T) {
 				continue
 			}
 			groups++
-			_, ok = s.AnswerItem(groupText(p))
+			_, ok = s.AnswerItem(p.Symbols.Text())
 			require.True(t, ok)
 		}
 		assert.Equal(t, tt.groups, groups, "length %d", tt.length)
@@ -243,7 +235,7 @@ func TestNextGroupFavorsWeakCharacters(t *testing.T) {
 	counts := map[rune]int{}
 	for range 200 {
 		for _, sym := range nextGroup(t, s).Symbols {
-			counts[[]rune(sym.Text)[0]]++
+			counts[sym.Rune()]++
 		}
 	}
 
@@ -256,7 +248,7 @@ func TestWordSessionDrawsSpellableWords(t *testing.T) {
 	s := NewSession(listenWords, seen(listenWords, 8), 500, seeded())
 	list := content.Words.All()
 	for range 200 {
-		w := groupText(nextGroup(t, s))
+		w := nextGroup(t, s).Symbols.Text()
 
 		assert.Regexp(t, `^[KMURESNA]+$`, w)
 		assert.Contains(t, list, w)
@@ -269,7 +261,7 @@ func TestWordSessionRarelyRepeatsAnItem(t *testing.T) {
 	s := NewSession(listenWords, record, 5000, seeded())
 	last, repeats := "", 0
 	for range 2000 {
-		w := groupText(nextGroup(t, s))
+		w := nextGroup(t, s).Symbols.Text()
 		if w == last {
 			repeats++
 		}
@@ -285,7 +277,7 @@ func TestWordSessionFavorsWeakLetters(t *testing.T) {
 	s := NewSession(listenWords, record, 1000, seeded())
 	holding := 0
 	for range 500 {
-		if strings.ContainsRune(groupText(nextGroup(t, s)), 'J') {
+		if strings.ContainsRune(nextGroup(t, s).Symbols.Text(), 'J') {
 			holding++
 		}
 	}
@@ -296,7 +288,7 @@ func TestWordSessionFavorsWeakLetters(t *testing.T) {
 func TestWordSessionBelowItsStartLevelPlaysACharacter(t *testing.T) {
 	s := NewSession(listenWords, seen(listenWords, 2), 50, seeded())
 
-	assert.Regexp(t, `^[KM]$`, groupText(nextGroup(t, s)), "K and M spell no word")
+	assert.Regexp(t, `^[KM]$`, nextGroup(t, s).Symbols.Text(), "K and M spell no word")
 }
 
 func TestCallsignSessionDrawsCallsigns(t *testing.T) {
@@ -304,7 +296,7 @@ func TestCallsignSessionDrawsCallsigns(t *testing.T) {
 	record := seen(course, Callsigns.StartLevel(koch.LCWO))
 	s := NewSession(course, record, 500, seeded())
 	for range 200 {
-		call := groupText(nextGroup(t, s))
+		call := nextGroup(t, s).Symbols.Text()
 
 		assert.Regexp(t, `^[KMURESNAPTLWIJZFOYVG]{1,2}5[KMURESNAPTLWIJZFOYVG]{1,3}$`, call)
 	}
@@ -314,7 +306,7 @@ func TestWordAnswerCountsOneAnswer(t *testing.T) {
 	record := seen(listenWords, 8)
 	s := NewSession(listenWords, record, 50, seeded())
 
-	g, ok := s.AnswerItem(groupText(nextGroup(t, s)))
+	g, ok := s.AnswerItem(nextGroup(t, s).Symbols.Text())
 	require.True(t, ok)
 	assert.True(t, g.Full())
 	nextGroup(t, s)
@@ -372,7 +364,7 @@ func TestWordUnlockIntroducesTheLetter(t *testing.T) {
 			s := NewSession(listenWords, record, 50, seeded())
 			s.Know(seen(listenCharacters, tc.known))
 
-			g, ok := s.AnswerItem(groupText(nextGroup(t, s)))
+			g, ok := s.AnswerItem(nextGroup(t, s).Symbols.Text())
 
 			require.True(t, ok)
 			assert.Equal(t, []rune{'P'}, g.Unlocked)
@@ -410,11 +402,6 @@ func TestWordSummaryCountsWords(t *testing.T) {
 }
 
 var sendWords = Course{Kind: Send, Material: Words}
-
-func TestKeyedText(t *testing.T) {
-	assert.Equal(t, []rune{'M', 'A', Unreadable, '/'}, KeyedText([]string{"--", ".-", "........", "-..-."}))
-	assert.Empty(t, KeyedText(nil))
-}
 
 func TestAnswerKeyedScoresAWord(t *testing.T) {
 	record := seen(listenWords, 8)

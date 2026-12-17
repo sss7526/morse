@@ -3,6 +3,7 @@ package code
 import (
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -286,4 +287,32 @@ func TestEncodeErrors(t *testing.T) {
 			assert.Nil(t, words)
 		})
 	}
+}
+
+func TestSymbolRune(t *testing.T) {
+	a, ok := Character('A')
+	require.True(t, ok)
+	assert.Equal(t, 'A', a.Rune())
+	ar, ok := Prosign("AR")
+	require.True(t, ok)
+	assert.Equal(t, AR, ar.Rune())
+	assert.Equal(t, utf8.RuneError, Symbol{}.Rune(), "a symbol with no text")
+}
+
+func TestWordTextAndPatterns(t *testing.T) {
+	words, err := Encode("ab <ar>")
+	require.NoError(t, err)
+	require.Len(t, words, 2)
+	assert.Equal(t, "AB", words[0].Text())
+	assert.Equal(t, []string{".-", "-..."}, words[0].Patterns())
+	assert.Equal(t, string(AR), words[1].Text())
+	assert.Equal(t, []string{".-.-."}, words[1].Patterns())
+	assert.Empty(t, Word(nil).Text())
+	assert.Empty(t, Word(nil).Patterns())
+}
+
+func TestSpell(t *testing.T) {
+	assert.Equal(t, []rune{'M', 'A', Unreadable, '/'}, Spell([]string{"--", ".-", "........", "-..-."}))
+	assert.Equal(t, []rune{'+'}, Spell([]string{".-.-."}), "the pattern AR shares with + spells +")
+	assert.Empty(t, Spell(nil))
 }

@@ -20,7 +20,7 @@ func TestListenCallsignsRun(t *testing.T) {
 	h := newHarness(t, seenCourses(24, listenCharacters, listenCallsigns))
 	d := h.start(listenCallsigns)
 	progress := h.cfg.Progress
-	call := sentText(d)
+	call := d.sent.Text()
 	assert.Regexp(t, callsignAt24, call)
 	require.Len(t, h.sound.plays, 1)
 	assert.Equal(t, timing.Timeline([]code.Word{d.sent}, d.durations), h.sound.plays[0].spans, "the callsign plays as one word")
@@ -46,7 +46,7 @@ func TestListenCallsignsRun(t *testing.T) {
 func TestSendCallsignsRun(t *testing.T) {
 	h := newHarness(t, seenCourses(24, sendCharacters, sendCallsigns))
 	d := h.start(sendCallsigns)
-	call := sentText(d)
+	call := d.sent.Text()
 	assert.Regexp(t, callsignAt24, call)
 	view := h.view()
 	assert.Contains(t, view, "Send · Callsigns")
@@ -68,7 +68,7 @@ func TestSendCallsignsRun(t *testing.T) {
 func TestListenCallsignsFeedbackWaitsForEnter(t *testing.T) {
 	h := newHarness(t, seenCourses(24, listenCharacters, listenCallsigns))
 	d := h.start(listenCallsigns)
-	h.typeText(sentText(d))
+	h.typeText(d.sent.Text())
 	h.ended()
 
 	cmd := h.press("enter")
@@ -107,7 +107,7 @@ func TestListenCallsignsSessionRunsToResults(t *testing.T) {
 	h := newHarness(t, seenCourses(24, listenCharacters, listenCallsigns))
 	h.cfg.Settings.Session = 2
 	d := h.start(listenCallsigns)
-	h.typeText(sentText(d))
+	h.typeText(d.sent.Text())
 	h.ended()
 	h.press("enter")
 	require.Equal(t, phaseFeedback, d.phase)

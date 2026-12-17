@@ -41,7 +41,7 @@ func TestFlashGroupsRun(t *testing.T) {
 	h := newHarness(t, seenCourses(4, flashCharacters, flashGroups))
 	h.mute()
 	d := h.start(flashGroups)
-	group := sentText(d)
+	group := d.sent.Text()
 	require.Len(t, group, drill.GroupLength)
 	spans := timing.Timeline([]code.Word{d.sent}, d.durations)
 	edges := lampEdges(h, 0)
@@ -92,14 +92,14 @@ func TestFlashGroupsMissHoldsAsLongAsAReplay(t *testing.T) {
 	h.mute()
 	d := h.start(flashGroups)
 	spans := timing.Timeline([]code.Word{d.sent}, d.durations)
-	require.NotEqual(t, "KKKKK", sentText(d))
+	require.NotEqual(t, "KKKKK", d.sent.Text())
 	h.typeText("KKKKK")
 	h.ended()
 	h.press("enter")
 
 	require.Equal(t, phaseFeedback, d.phase)
 	require.False(t, d.item.Full())
-	assert.Contains(t, h.view(), "sent  "+strings.Join(strings.Split(sentText(d), ""), " "))
+	assert.Contains(t, h.view(), "sent  "+strings.Join(strings.Split(d.sent.Text(), ""), " "))
 	_, due, ok := lastTick[nextMsg](h)
 	require.True(t, ok)
 	assert.Equal(t, h.now.Add(compareGap+timing.Total(spans)+h.cfg.Settings.Pause()), due)
@@ -134,7 +134,7 @@ func TestFlashGroupsReplay(t *testing.T) {
 func TestFlashGroupsPlayNoSound(t *testing.T) {
 	h := newHarness(t, seenCourses(4, flashCharacters, flashGroups))
 	d := h.start(flashGroups)
-	require.NotEqual(t, "KKKKK", sentText(d))
+	require.NotEqual(t, "KKKKK", d.sent.Text())
 	h.typeText("KKKKK")
 	h.ended()
 	h.press("enter")
@@ -182,7 +182,7 @@ func TestFlashGroupsSessionRunsToResults(t *testing.T) {
 	h.mute()
 	h.cfg.Settings.Session = 10
 	d := h.start(flashGroups)
-	h.typeText(sentText(d))
+	h.typeText(d.sent.Text())
 	for range 2 {
 		h.ended()
 		h.press("enter")

@@ -1,7 +1,6 @@
 package drill
 
 import (
-	"strings"
 	"testing"
 	"unicode/utf8"
 
@@ -125,16 +124,13 @@ func TestVocabularySessionDrawsItsItems(t *testing.T) {
 			p, ok := s.NextItem()
 			require.True(t, ok, m)
 			require.False(t, p.Intro, m)
-			var text strings.Builder
-			for _, sym := range p.Symbols {
-				text.WriteString(sym.Text)
-			}
-			if len(p.Symbols) == 1 && m.Meaning(text.String()) == "" {
-				assert.Equal(t, 'M', []rune(text.String())[0], "%s has no item holding M at its start level, so M comes alone", m)
+			text := p.Symbols.Text()
+			if len(p.Symbols) == 1 && m.Meaning(text) == "" {
+				assert.Equal(t, 'M', p.Symbols[0].Rune(), "%s has no item holding M at its start level, so M comes alone", m)
 			} else {
-				assert.NotEmpty(t, m.Meaning(text.String()), "%s draws %q from its list", m, text.String())
+				assert.NotEmpty(t, m.Meaning(text), "%s draws %q from its list", m, text)
 			}
-			_, ok = s.AnswerItem(text.String())
+			_, ok = s.AnswerItem(text)
 			require.True(t, ok)
 		}
 	}

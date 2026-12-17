@@ -24,8 +24,8 @@ func TestWordsPlayAWordAsOneWord(t *testing.T) {
 	h := newHarness(t, seenWords())
 	d := h.start(listenWords)
 
-	assert.Regexp(t, `^[KMURESNA]+$`, sentText(d))
-	assert.Contains(t, content.Words.All(), sentText(d))
+	assert.Regexp(t, `^[KMURESNA]+$`, d.sent.Text())
+	assert.Contains(t, content.Words.All(), d.sent.Text())
 	require.Len(t, h.sound.plays, 1)
 	assert.Equal(t, timing.Timeline([]code.Word{d.sent}, d.durations), h.sound.plays[0].spans)
 	view := h.view()
@@ -50,7 +50,7 @@ func TestWordsRightCopyCountsOneAnswer(t *testing.T) {
 	progress := seenWords()
 	h := newHarness(t, progress)
 	d := h.start(listenWords)
-	h.typeText(sentText(d))
+	h.typeText(d.sent.Text())
 	h.ended()
 
 	h.press("enter")
@@ -67,7 +67,7 @@ func TestWordsRightCopyCountsOneAnswer(t *testing.T) {
 func TestWordsMissReplaysTheWord(t *testing.T) {
 	h := newHarness(t, seenWords())
 	d := h.start(listenWords)
-	sent := sentText(d)
+	sent := d.sent.Text()
 	h.typeText(sent[:len(sent)-1])
 	h.ended()
 
@@ -97,7 +97,7 @@ func TestWordsSkipIntroductionsTheCharacterCourseGave(t *testing.T) {
 	d := h.start(listenWords)
 
 	assert.Equal(t, koch.Progress{Order: "KMURESNAPTLWIJZFOYVGQHBCDX", Level: 8}, d.session.Course())
-	assert.Regexp(t, `^[KMURESNA]+$`, sentText(d))
+	assert.Regexp(t, `^[KMURESNA]+$`, d.sent.Text())
 	assert.Equal(t, 10, progress.Modes["listen"].Course.Level)
 }
 
@@ -106,7 +106,7 @@ func TestWordsSessionRunsToResults(t *testing.T) {
 	h.cfg.Settings.Session = 2
 	d := h.start(listenWords)
 	letters := len(d.sent)
-	h.typeText(sentText(d))
+	h.typeText(d.sent.Text())
 	h.ended()
 	h.press("enter")
 	h.advance()
@@ -134,7 +134,7 @@ func TestWordsUnlockShowsAndIntroducesTheLetter(t *testing.T) {
 	fill(&progress.Modes["listen:words"].Course, koch.Window-1)
 	h := newHarness(t, progress)
 	d := h.start(listenWords)
-	h.typeText(sentText(d))
+	h.typeText(d.sent.Text())
 	h.ended()
 
 	h.press("enter")
@@ -149,7 +149,7 @@ func TestWordsUnlockShowsAndIntroducesTheLetter(t *testing.T) {
 func TestListenWordsMoveOnWithoutEnter(t *testing.T) {
 	h := newHarness(t, seenWords())
 	d := h.start(listenWords)
-	h.typeText(sentText(d))
+	h.typeText(d.sent.Text())
 	h.ended()
 
 	cmd := h.press("enter")

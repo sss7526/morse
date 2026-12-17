@@ -342,10 +342,16 @@ code before it went into this plan.
 ## Part 3: Symbols and patterns
 
 - `internal/code/code.go`: `Symbol.Rune`, `Word.Text`, `Word.Patterns`,
-  `Spell` and `Unreadable` as D2 gives them, with tests.
-- `drill` and `tui` call them; `KeyedText`, `drill.Unreadable`,
-  `symbolText` and `sentPatterns` go. The keyer tests' `spell` returns
+  `Spell` and `Unreadable` as D2 gives them, with `TestSymbolRune`,
+  `TestWordTextAndPatterns` and `TestSpell`, which takes over
+  `TestKeyedText`.
+- `drill.ItemPrompt.Symbols` and the drill screen's `sent` become
+  `code.Word`. `drill` and `tui` call the new methods; `KeyedText`,
+  `drill.Unreadable`, `symbolText`, `sentPatterns` and the tests'
+  `groupText` and `sentText` go. The keyer tests' `spell` returns
   `string(code.Spell(patterns))`.
+- `TestSendWordsMissWaitsForEnter` checks that a missed word teaches the
+  rhythm nothing, which no test checked.
 
 ## Part 4: Timing
 

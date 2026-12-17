@@ -139,7 +139,7 @@ func (d *drillScreen) keyingPanel() string {
 		noun = "group"
 	}
 	shown := keyStyle.Render(strings.Join(text, " "))
-	if meaning := d.material.Meaning(symbolText(d.sent)); meaning != "" {
+	if meaning := d.material.Meaning(d.sent.Text()); meaning != "" {
 		shown += "\n" + dimStyle.Render(meaning)
 	}
 	return shown + "\n\n" +
@@ -165,7 +165,7 @@ func (d *drillScreen) itemPanel() string {
 		switch p.Typed {
 		case 0:
 			typed[i] = style.Render(gapMark)
-		case drill.Unreadable:
+		case code.Unreadable:
 			typed[i] = style.Render("#")
 		default:
 			typed[i] = style.Render(string(p.Typed))
@@ -188,7 +188,7 @@ func (d *drillScreen) itemPanel() string {
 	// the centered rows keep their columns. An answer long enough to push the
 	// row past the panel moves the meaning to the line under the rows.
 	under := ""
-	if m := d.material.Meaning(symbolText(d.sent)); m != "" {
+	if m := d.material.Meaning(d.sent.Text()); m != "" {
 		if w := lipgloss.Width(sentRow) + len(meaningGap) + lipgloss.Width(m); w <= panelInner {
 			sentRow += dimStyle.Render(meaningGap + m)
 			answerRow += strings.Repeat(" ", w-lipgloss.Width(answerRow))
@@ -209,14 +209,6 @@ func (d *drillScreen) itemPanel() string {
 		lines = append(lines, unlockedLine(g.Unlocked))
 	}
 	return strings.Join(lines, "\n")
-}
-
-func symbolText(syms []code.Symbol) string {
-	var b strings.Builder
-	for _, sym := range syms {
-		b.WriteString(sym.Text)
-	}
-	return b.String()
 }
 
 // wrongPatterns spells out the first maxWrongLines wrong columns of a keyed

@@ -329,7 +329,7 @@ func (s *Session) score(answer code.Symbol, now time.Time) Result {
 	s.stats(res.Prompt.Text).add(res.Correct, res.Response)
 	res.Unlocked = s.count(res.Correct)
 	s.results = append(s.results, res)
-	s.remember([]rune(res.Prompt.Text)[0])
+	s.remember(res.Prompt.Rune())
 	return res
 }
 

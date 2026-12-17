@@ -1,17 +1,13 @@
 package drill
 
-import (
-	"unicode/utf8"
-
-	"github.com/sss7526/morse/internal/code"
-)
+import "github.com/sss7526/morse/internal/code"
 
 // GroupLength is the number of characters in a group.
 const GroupLength = 5
 
 // ItemPrompt is one item to play, or one new character to introduce.
 type ItemPrompt struct {
-	Symbols []code.Symbol
+	Symbols code.Word
 	// Intro marks a new character, alone in Symbols, to play without asking
 	// for an answer.
 	Intro bool
@@ -162,28 +158,12 @@ func (s *Session) AnswerItem(typed string) (ItemResult, bool) {
 		if !ok {
 			return ItemResult{}, false
 		}
-		answer = append(answer, []rune(sym.Text)[0])
+		answer = append(answer, sym.Rune())
 	}
 	if len(answer) > s.MaxTyped() {
 		return ItemResult{}, false
 	}
 	return s.answerRunes(answer), true
-}
-
-// Unreadable stands for a keyed pattern that no character has.
-const Unreadable = utf8.RuneError
-
-// KeyedText returns the character each keyed pattern stands for, or
-// Unreadable.
-func KeyedText(patterns []string) []rune {
-	out := make([]rune, len(patterns))
-	for i, p := range patterns {
-		out[i] = Unreadable
-		if sym, ok := code.Decode(p); ok {
-			out[i] = []rune(sym.Text)[0]
-		}
-	}
-	return out
 }
 
 // AnswerKeyed scores keyed patterns as the answer to the current item, as
@@ -194,13 +174,13 @@ func (s *Session) AnswerKeyed(patterns []string) (ItemResult, bool) {
 	if s.item == nil {
 		return ItemResult{}, false
 	}
-	return s.answerRunes(KeyedText(patterns)), true
+	return s.answerRunes(code.Spell(patterns)), true
 }
 
 func (s *Session) answerRunes(answer []rune) ItemResult {
 	sent := make([]rune, len(s.item))
 	for i, sym := range s.item {
-		sent[i] = []rune(sym.Text)[0]
+		sent[i] = sym.Rune()
 	}
 
 	whole := s.material.Whole()

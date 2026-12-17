@@ -247,7 +247,7 @@ func (d *drillScreen) itemCheck(msg itemCheckMsg) (screen, tea.Cmd) {
 		return d, nil
 	}
 	k := ks.read()
-	if !slices.Equal(drill.KeyedText(k.Patterns()), []rune(symbolText(d.sent))) {
+	if !slices.Equal(code.Spell(k.Patterns()), []rune(d.sent.Text())) {
 		return d, nil
 	}
 	return d.submitKeyed(k)
@@ -269,7 +269,7 @@ func (d *drillScreen) submitKeyed(k keyer.Keyed) (screen, tea.Cmd) {
 	if !ok {
 		return d, nil
 	}
-	if ks.learn(k, sentPatterns(d.sent)) && ks.kind == keyer.Straight {
+	if ks.learn(k, d.sent.Patterns()) && ks.kind == keyer.Straight {
 		ks.dit = keyer.Follow(ks.dit, k.Dit)
 		ks.record.StraightDit = ks.dit
 	}
@@ -281,14 +281,6 @@ func (d *drillScreen) submitKeyed(k keyer.Keyed) (screen, tea.Cmd) {
 		d.cfg.Sound.SetKey(false)
 	}
 	return d, d.showItem(g)
-}
-
-func sentPatterns(sent []code.Symbol) []string {
-	out := make([]string, len(sent))
-	for i, sym := range sent {
-		out[i] = sym.Pattern
-	}
-	return out
 }
 
 // flushAt schedules a flushMsg for when the character being keyed would end.

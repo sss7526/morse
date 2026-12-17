@@ -33,7 +33,7 @@ func startItem(t *testing.T, progress func() *store.File, c drill.Course, want s
 		h.cfg.Rand = rand.New(rand.NewPCG(seed, 2)) // #nosec G404 -- tests need a repeatable sequence.
 		d := h.start(c)
 		require.Equal(t, phasePrompt, d.phase)
-		if want == "" || sentText(d) == want {
+		if want == "" || d.sent.Text() == want {
 			return h, d
 		}
 	}
@@ -71,7 +71,7 @@ func TestListenVocabularyRun(t *testing.T) {
 	for _, m := range []drill.Material{drill.QCodes, drill.Abbreviations} {
 		c := drill.Course{Kind: drill.Listen, Material: m}
 		h, d := startItem(t, func() *store.File { return vocabularyProgress(c) }, c, "")
-		item := sentText(d)
+		item := d.sent.Text()
 		meaning := m.Meaning(item)
 		require.NotEmpty(t, meaning, item)
 		assert.NotContains(t, h.view(), meaning, "%s: the Listen prompt keeps the meaning back", item)
@@ -99,7 +99,7 @@ func TestListenVocabularyRun(t *testing.T) {
 func TestSendAbbreviationsRun(t *testing.T) {
 	progress := func() *store.File { return vocabularyProgress(sendAbbreviations) }
 	h, d := startItem(t, progress, sendAbbreviations, "")
-	item := sentText(d)
+	item := d.sent.Text()
 	meaning := drill.Abbreviations.Meaning(item)
 	require.NotEmpty(t, meaning, item)
 	panel := strings.Split(ansi.Strip(d.keyingPanel()), "\n")
@@ -172,7 +172,7 @@ func TestSendItemWithoutMeaning(t *testing.T) {
 	require.GreaterOrEqual(t, len(panel), 2)
 	assert.Empty(t, panel[1], "a word has no meaning line")
 
-	h.keyItem(sentText(d), 60*ms, 3)
+	h.keyItem(d.sent.Text(), 60*ms, 3)
 	h.endItem()
 
 	box := panelBox(t, h.view())

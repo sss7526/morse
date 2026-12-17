@@ -22,8 +22,32 @@ type Symbol struct {
 // Label returns the text that shows the symbol.
 func (s Symbol) Label() string { return Label(s.Text) }
 
+// Rune returns the symbol's character, or a prosign's rune.
+func (s Symbol) Rune() rune {
+	r, _ := utf8.DecodeRuneInString(s.Text)
+	return r
+}
+
 // Word is a run of symbols sent with character gaps between them.
 type Word []Symbol
+
+// Text returns the word's characters, with a prosign's rune for a prosign.
+func (w Word) Text() string {
+	var b strings.Builder
+	for _, s := range w {
+		b.WriteString(s.Text)
+	}
+	return b.String()
+}
+
+// Patterns returns the pattern of each symbol in the word.
+func (w Word) Patterns() []string {
+	out := make([]string, len(w))
+	for i, s := range w {
+		out[i] = s.Pattern
+	}
+	return out
+}
 
 type entry struct {
 	text    string
@@ -130,6 +154,21 @@ func Decode(pattern string) (Symbol, bool) {
 		return Symbol{}, false
 	}
 	return Symbol{Text: text, Pattern: pattern}, true
+}
+
+// Unreadable stands for a keyed pattern that no character has.
+const Unreadable = utf8.RuneError
+
+// Spell returns the character each pattern stands for, or Unreadable.
+func Spell(patterns []string) []rune {
+	out := make([]rune, len(patterns))
+	for i, p := range patterns {
+		out[i] = Unreadable
+		if sym, ok := Decode(p); ok {
+			out[i] = sym.Rune()
+		}
+	}
+	return out
 }
 
 // Character returns the symbol for r, a character or a prosign's rune.

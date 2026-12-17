@@ -220,7 +220,7 @@ func TestScoreCountsAnswers(t *testing.T) {
 	})
 	t.Run("groups", func(t *testing.T) {
 		s := NewSession(Course{Kind: Listen, Material: Groups}, seen(listenCharacters, 2), 50, seeded())
-		_, ok := s.AnswerItem(groupText(nextGroup(t, s)))
+		_, ok := s.AnswerItem(nextGroup(t, s).Symbols.Text())
 		require.True(t, ok)
 
 		right, answered := s.Score()

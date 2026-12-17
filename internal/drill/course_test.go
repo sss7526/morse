@@ -86,7 +86,7 @@ func TestKnowSkipsTheIntroductionOfAnUnlockedCharacter(t *testing.T) {
 			fill(&record.Course, koch.Window-1)
 			s := NewSession(Course{Kind: Listen, Material: Groups}, record, 50, seeded())
 			s.Know(seen(listenCharacters, tc.known))
-			sent := groupText(nextGroup(t, s))
+			sent := nextGroup(t, s).Symbols.Text()
 
 			g, ok := s.AnswerItem(sent)
 

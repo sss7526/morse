@@ -81,7 +81,7 @@ type drillScreen struct {
 
 	// Item copy only: the item playing, the answer typed so far, whether
 	// the item has finished playing, and the scored item.
-	sent   []code.Symbol
+	sent   code.Word
 	typed  []rune
 	played bool
 	item   *drill.ItemResult
@@ -282,7 +282,7 @@ func morseRune(msg tea.KeyPressMsg) (rune, bool) {
 	if !ok {
 		return 0, false
 	}
-	return []rune(sym.Text)[0], true
+	return sym.Rune(), true
 }
 
 // answer scores text, one character answered at at, and shows the feedback.
