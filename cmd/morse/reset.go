@@ -29,8 +29,6 @@ MODE, reset clears all progress. Settings stay as they are.
 flags:
 `
 
-var resetModes = map[string]drill.Kind{"listen": drill.Listen, "read": drill.Read, "flash": drill.Flash, "send": drill.Send}
-
 func reset(args []string, stdout, stderr io.Writer) int {
 	flags := flag.NewFlagSet("reset", flag.ContinueOnError)
 	flags.SetOutput(stderr)
@@ -105,8 +103,8 @@ func resetTargets(args []string) ([]drill.Course, string, error) {
 			return nil, "all progress", nil
 		}
 		mode, material, found := strings.Cut(a, ":")
-		k, ok := resetModes[mode]
-		if !ok {
+		k, err := drill.ParseKind(mode)
+		if err != nil {
 			return nil, "", fmt.Errorf("unknown mode %q", mode)
 		}
 		t := drill.Course{Kind: k}

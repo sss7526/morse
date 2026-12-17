@@ -32,6 +32,15 @@ func TestParseCourse(t *testing.T) {
 	}
 }
 
+func TestParseKindReadsEachMode(t *testing.T) {
+	assert.Equal(t, []Kind{Listen, Read, Flash, Send}, Kinds)
+	for _, want := range Kinds {
+		k, err := ParseKind(string(want))
+		require.NoError(t, err, want)
+		assert.Equal(t, want, k)
+	}
+}
+
 func TestParseCourseRejects(t *testing.T) {
 	_, err := ParseCourse("copy")
 	require.EqualError(t, err, `drill: unknown mode "copy", want listen, read, flash or send`)

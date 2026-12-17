@@ -60,6 +60,15 @@ func TestLoadSettingsFillsMissingFields(t *testing.T) {
 	assert.True(t, s.UpdateCheck, "a file from before the update check loads with it on")
 }
 
+func TestMaterialsFor(t *testing.T) {
+	var m Materials
+	for i, k := range drill.Kinds {
+		*m.For(k) = drill.Material(fmt.Sprint(i))
+	}
+	assert.Equal(t, Materials{Listen: "0", Read: "1", Flash: "2", Send: "3"}, m)
+	assert.Nil(t, m.For("copy"))
+}
+
 func TestLoadSettingsReadsMaterials(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "settings.json")
 	require.NoError(t, os.WriteFile(path, []byte(`{"version": 1, "materials": {"listen": "groups"}}`), 0o600))
@@ -106,7 +115,12 @@ func TestSettingsValidate(t *testing.T) {
 	} {
 		s := DefaultSettings()
 		change(&s)
-		assert.Error(t, s.Validate(), name)
+		require.Error(t, s.Validate(), name)
+	}
+	for _, k := range drill.Kinds {
+		s := DefaultSettings()
+		*s.Materials.For(k) = "poetry"
+		assert.EqualError(t, s.Validate(), `drill: unknown material "poetry", want characters, groups, prosigns, words, callsigns, mycalls, qcodes or abbreviations`, k)
 	}
 }
 

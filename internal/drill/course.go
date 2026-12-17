@@ -2,16 +2,22 @@ package drill
 
 import (
 	"fmt"
+	"slices"
 	"strings"
+
+	"github.com/dustin/go-humanize/english"
 )
 
 // ParseKind returns the mode named name.
 func ParseKind(name string) (Kind, error) {
-	switch k := Kind(name); k {
-	case Listen, Read, Flash, Send:
+	if k := Kind(name); slices.Contains(Kinds, k) {
 		return k, nil
 	}
-	return "", fmt.Errorf("drill: unknown mode %q, want listen, read, flash or send", name)
+	names := make([]string, len(Kinds))
+	for i, k := range Kinds {
+		names[i] = string(k)
+	}
+	return "", fmt.Errorf("drill: unknown mode %q, want %s", name, english.WordSeries(names, "or"))
 }
 
 // Course names one Koch course: a mode and the material it plays. Each

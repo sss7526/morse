@@ -61,6 +61,22 @@ type Materials struct {
 	Send   drill.Material `json:"send,omitempty"`
 }
 
+// For returns the field that holds mode k's material, or nil for a mode the
+// program lacks.
+func (m *Materials) For(k drill.Kind) *drill.Material {
+	switch k {
+	case drill.Listen:
+		return &m.Listen
+	case drill.Read:
+		return &m.Read
+	case drill.Flash:
+		return &m.Flash
+	case drill.Send:
+		return &m.Send
+	}
+	return nil
+}
+
 // DefaultSettings returns the settings a new learner starts with.
 func DefaultSettings() Settings {
 	return Settings{
@@ -129,7 +145,8 @@ func (s Settings) Validate() error {
 	if s.DitKey == s.DahKey {
 		return fmt.Errorf("-dit-key and -dah-key are both %q", s.DitKey)
 	}
-	for _, m := range []drill.Material{s.Materials.Listen, s.Materials.Read, s.Materials.Flash, s.Materials.Send} {
+	for _, k := range drill.Kinds {
+		m := *s.Materials.For(k)
 		if m == "" {
 			continue
 		}

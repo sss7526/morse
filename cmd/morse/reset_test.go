@@ -237,10 +237,10 @@ func TestResetRefusesACourseTheModeNeverPlays(t *testing.T) {
 }
 
 func TestResetTakesEveryCourseTheMenuPlays(t *testing.T) {
-	for _, mode := range []string{"listen", "read", "flash", "send"} {
-		for _, m := range tui.Materials(resetModes[mode]) {
-			_, _, err := resetTargets([]string{mode + ":" + string(m)})
-			assert.NoError(t, err, "%s:%s", mode, m)
+	for _, k := range drill.Kinds {
+		for _, m := range tui.Materials(k) {
+			_, _, err := resetTargets([]string{string(k) + ":" + string(m)})
+			assert.NoError(t, err, "%s:%s", k, m)
 		}
 	}
 }

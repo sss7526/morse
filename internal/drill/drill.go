@@ -30,6 +30,9 @@ const (
 	Send Kind = "send"
 )
 
+// Kinds lists the modes in menu order.
+var Kinds = []Kind{Listen, Read, Flash, Send}
+
 // historyLength is how many answers per character CharStats keeps.
 const historyLength = 10
 
