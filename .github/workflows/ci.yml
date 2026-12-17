@@ -1,7 +1,10 @@
 name: ci
 
+# A tag push runs release.yml alone: its make verify and make release check
+# what make ci checks.
 on:
   push:
+    branches: ["**"]
   pull_request:
 
 permissions:

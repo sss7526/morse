@@ -380,11 +380,12 @@ Tests use `github.com/stretchr/testify`.
 
 ## Release
 
-Pushing a tag that starts with `v` runs `.github/workflows/release.yml`. The
-workflow runs `make ci`, then `make release`, which runs GoReleaser v2.20.6
-through `go run`. GoReleaser builds
-the six `make dist` targets with `CGO_ENABLED=0` and `-trimpath`. Before each
-build it runs `make licenses` for that target, and after it
+`.github/workflows/ci.yml` runs `make ci` on every branch push and pull
+request. Pushing a tag that starts with `v` runs only
+`.github/workflows/release.yml`: `make verify`, then `make release`. `make
+release` runs GoReleaser v2.20.6 through `go run`, which builds the six
+`make dist` targets with `CGO_ENABLED=0` and `-trimpath`. Before each build
+GoReleaser runs `make licenses` for that target, and after it
 `internal/cmd/linkcheck` on the binary. It then publishes a GitHub release
 with:
 

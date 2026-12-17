@@ -27,8 +27,8 @@ jobs:
           go-version-file: go.mod
           cache: true
 
-      - name: Local CI
-        run: make ci
+      - name: Verify
+        run: make verify
 
       - name: Publish the release
         run: make release
