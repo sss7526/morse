@@ -120,7 +120,7 @@ func TestKeytestCommand(t *testing.T) {
 
 func TestBareMorseRunsTrainer(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	fakeOutput(t)
+	f := fakeOutput(t)
 	got := fakeProgram(t)
 
 	code := run(nil, &bytes.Buffer{}, &bytes.Buffer{})
@@ -128,6 +128,7 @@ func TestBareMorseRunsTrainer(t *testing.T) {
 	assert.Equal(t, 0, code)
 	require.NotNil(t, *got)
 	assert.NotNil(t, (*got).Sound)
+	assert.Equal(t, output.Options{SampleRate: sampleRate, Latency: defaultLatency, AppName: "morse"}, f.opts)
 	assert.Equal(t, time.Millisecond, (*got).Latency)
 	assert.Empty(t, (*got).Progress.Modes)
 }

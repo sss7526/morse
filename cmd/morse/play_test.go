@@ -116,12 +116,12 @@ func TestPlayRendersWholeTimeline(t *testing.T) {
 	f := fakeOutput(t)
 	var stdout, stderr bytes.Buffer
 
-	code := play([]string{"-v", "-lead-in", "0s", "PARIS"}, &stdout, &stderr)
+	code := play([]string{"-v", "-lead-in", "0s", "-latency", "35ms", "PARIS"}, &stdout, &stderr)
 
 	assert.Equal(t, 0, code)
 	assert.Empty(t, stderr.String())
 	assert.Equal(t, "timeline 2.580 s, output latency 1.0 ms\n", stdout.String())
-	assert.Equal(t, output.Options{SampleRate: sampleRate, Latency: 20 * time.Millisecond, AppName: "morse"}, f.opts)
+	assert.Equal(t, output.Options{SampleRate: sampleRate, Latency: 35 * time.Millisecond, AppName: "morse"}, f.opts)
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	// 2.580 s at 48 kHz, plus the final 5 ms fall.

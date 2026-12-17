@@ -9,15 +9,9 @@ import (
 	"time"
 
 	"github.com/sss7526/morse/internal/audio"
-	"github.com/sss7526/morse/internal/audio/output"
 	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/timing"
 )
-
-const sampleRate = 48000
-
-// openOutput opens the audio device. Tests replace it.
-var openOutput = output.Open
 
 type playConfig struct {
 	speed   timing.Speed
@@ -38,12 +32,13 @@ func parsePlay(args []string, stderr io.Writer) (playConfig, error) {
 	}
 	sf := addSettingFlags(fs, false)
 	fs.DurationVar(&cfg.tone.Ramp, "ramp", audio.DefaultRamp, "rise and fall time of each element")
-	fs.DurationVar(&cfg.latency, "latency", 20*time.Millisecond, "output buffer length to request")
+	latency := addLatencyFlag(fs)
 	fs.DurationVar(&cfg.leadIn, "lead-in", 100*time.Millisecond, "silence before the first element, which gives an output device waking from suspend time to start")
 	fs.BoolVar(&cfg.verbose, "v", false, "print the timeline length and the measured output latency")
 	if err := fs.Parse(args); err != nil {
 		return cfg, err
 	}
+	cfg.latency = *latency
 
 	text := strings.Join(fs.Args(), " ")
 	if strings.TrimSpace(text) == "" {
@@ -67,9 +62,6 @@ func parsePlay(args []string, stderr io.Writer) (playConfig, error) {
 	if cfg.leadIn < 0 {
 		return cfg, fmt.Errorf("lead-in %v is negative", cfg.leadIn)
 	}
-	if cfg.latency <= 0 {
-		return cfg, fmt.Errorf("latency %v, want a positive duration", cfg.latency)
-	}
 	cfg.spans = timing.Timeline(words, durations)
 	return cfg, nil
 }
@@ -89,7 +81,7 @@ func play(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 
-	stream, err := openOutput(synth.Render, output.Options{SampleRate: sampleRate, Latency: cfg.latency, AppName: "morse"})
+	stream, err := openAudio(synth.Render, cfg.latency)
 	if err != nil {
 		_, _ = fmt.Fprintln(stderr, "morse play:", err)
 		return 1

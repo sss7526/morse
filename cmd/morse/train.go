@@ -12,7 +12,6 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/sss7526/morse/internal/audio"
-	"github.com/sss7526/morse/internal/audio/output"
 	"github.com/sss7526/morse/internal/store"
 	"github.com/sss7526/morse/internal/tui"
 	"github.com/sss7526/morse/internal/update"
@@ -48,17 +47,15 @@ func parseTrain(args []string, stderr io.Writer) (trainConfig, error) {
 		fs.PrintDefaults()
 	}
 	sf := addSettingFlags(fs, true)
-	fs.DurationVar(&cfg.latency, "latency", 20*time.Millisecond, "output buffer length to request")
+	latency := addLatencyFlag(fs)
 	fs.StringVar(&cfg.progress, "progress", "", "progress file (default: morse/progress.json in the user config directory)")
 	if err := fs.Parse(args); err != nil {
 		return cfg, err
 	}
+	cfg.latency = *latency
 	if fs.NArg() > 0 {
 		fs.Usage()
 		return cfg, fmt.Errorf("unexpected argument %q", fs.Arg(0))
-	}
-	if cfg.latency <= 0 {
-		return cfg, fmt.Errorf("latency %v, want a positive duration", cfg.latency)
 	}
 	var err error
 	if cfg.settings, cfg.saved, cfg.settingsPath, err = sf.load(); err != nil {
@@ -108,7 +105,7 @@ func train(args []string, stderr io.Writer) int {
 	}
 	c.NewerRelease = checker.Newer
 
-	stream, err := openOutput(synth.Render, output.Options{SampleRate: sampleRate, Latency: cfg.latency, AppName: "morse"})
+	stream, err := openAudio(synth.Render, cfg.latency)
 	if err != nil {
 		c.SoundError = err
 	} else {

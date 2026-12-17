@@ -548,10 +548,13 @@ the v0.4.2 release.
 
 - `cmd/morse/output.go`, new:
   - `const defaultLatency = 20 * time.Millisecond`.
-  - `type latency time.Duration`, a `flag.Value` whose `Set` parses a
+  - `type latencyFlag time.Duration`, a `flag.Value` whose `Set` parses a
     duration and refuses one of zero or less with
     `"%v, want a positive duration"`.
-  - `func addLatencyFlag(fs *flag.FlagSet) *time.Duration`.
+  - `func addLatencyFlag(fs *flag.FlagSet) *time.Duration`. Its usage,
+    ``output buffer `duration` to request``, keeps the help's
+    `-latency duration`, which a `flag.Value` would otherwise print as
+    `-latency value`.
   - `func openAudio(render output.Render, latency time.Duration)
     (output.Stream, error)` calls `openOutput` with the sample rate, the
     latency and the app name. `sampleRate` and `openOutput` move here
@@ -559,7 +562,10 @@ the v0.4.2 release.
 - `train.go` and `play.go` call both and drop their own check.
 - Tests: the `-latency 0s` cases of `TestParsePlayErrors` and
   `TestParseTrainErrors` stay; `TestLatencyFlag` checks the default, a
-  set value and the refusal text.
+  set value, the refusal text and the help's type name.
+  `TestPlayRendersWholeTimeline` passes `-latency 35ms` and
+  `TestBareMorseRunsTrainer` checks the default reach the output options,
+  which no test checked for a set value.
 
 ### Step 7.3: API only tests read
 
