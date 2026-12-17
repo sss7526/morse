@@ -13,6 +13,25 @@ import (
 // node 1: a dit to node 2n, a dah to node 2n+1. Node n sits at morseTree[n-2].
 const morseTree = "ETIANMSURWDKGOHVF_L_PJBXCYZQ__"
 
+// allCharacters returns every character symbol: letters, then digits, then
+// punctuation.
+func allCharacters() []Symbol {
+	out := make([]Symbol, len(characters))
+	for i, e := range characters {
+		out[i] = Symbol{Text: e.text, Pattern: e.pattern}
+	}
+	return out
+}
+
+// allProsigns returns every prosign symbol in alphabetical order.
+func allProsigns() []Symbol {
+	out := make([]Symbol, len(prosigns))
+	for i, p := range prosigns {
+		out[i] = p.symbol()
+	}
+	return out
+}
+
 func treeLetter(t *testing.T, pattern string) byte {
 	t.Helper()
 	node := 1
@@ -63,7 +82,7 @@ func TestPunctuation(t *testing.T) {
 		require.True(t, ok, "missing %q", r)
 		assert.Equal(t, pattern, sym.Pattern, "%q", r)
 	}
-	assert.Len(t, Characters(), 26+10+len(want))
+	assert.Len(t, allCharacters(), 26+10+len(want))
 }
 
 func TestProsigns(t *testing.T) {
@@ -78,7 +97,7 @@ func TestProsigns(t *testing.T) {
 		assert.Equal(t, pattern, sym.Pattern, "<%s>", name)
 		assert.Equal(t, name, sym.Label())
 	}
-	assert.Len(t, Prosigns(), len(want))
+	assert.Len(t, allProsigns(), len(want))
 }
 
 func TestProsignRunes(t *testing.T) {
@@ -138,7 +157,7 @@ func TestLabel(t *testing.T) {
 }
 
 func TestMeaning(t *testing.T) {
-	for _, sym := range Prosigns() {
+	for _, sym := range allProsigns() {
 		assert.NotEmpty(t, Meaning(sym.Text), sym.Label())
 	}
 	assert.Equal(t, "end of message", Meaning(string(AR)))
@@ -151,7 +170,7 @@ func TestMeaning(t *testing.T) {
 }
 
 func TestPatternsUseOnlyDitsAndDahs(t *testing.T) {
-	for _, sym := range append(Characters(), Prosigns()...) {
+	for _, sym := range append(allCharacters(), allProsigns()...) {
 		assert.NotEmpty(t, sym.Pattern, sym.Text)
 		assert.Empty(t, strings.Trim(sym.Pattern, ".-"), "%s = %q", sym.Text, sym.Pattern)
 	}
@@ -159,7 +178,7 @@ func TestPatternsUseOnlyDitsAndDahs(t *testing.T) {
 
 func TestPatternCollisions(t *testing.T) {
 	byPattern := map[string]string{}
-	for _, sym := range Characters() {
+	for _, sym := range allCharacters() {
 		other, dup := byPattern[sym.Pattern]
 		assert.False(t, dup, "%s and %s share %s", other, sym.Text, sym.Pattern)
 		byPattern[sym.Pattern] = sym.Text
@@ -167,7 +186,7 @@ func TestPatternCollisions(t *testing.T) {
 
 	prosignPatterns := map[string]string{}
 	shared := map[string]string{}
-	for _, sym := range Prosigns() {
+	for _, sym := range allProsigns() {
 		other, dup := prosignPatterns[sym.Pattern]
 		assert.False(t, dup, "%s and %s share %s", other, sym.Text, sym.Pattern)
 		prosignPatterns[sym.Pattern] = sym.Text
@@ -179,7 +198,7 @@ func TestPatternCollisions(t *testing.T) {
 }
 
 func TestDecodeInvertsCharacters(t *testing.T) {
-	for _, sym := range Characters() {
+	for _, sym := range allCharacters() {
 		got, ok := Decode(sym.Pattern)
 		if assert.True(t, ok, sym.Text) {
 			assert.Equal(t, sym, got)

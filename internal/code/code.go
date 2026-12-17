@@ -198,25 +198,6 @@ func prosignOf(text string) (prosign, bool) {
 	return p, ok
 }
 
-// Characters returns every character symbol: letters, then digits, then
-// punctuation.
-func Characters() []Symbol {
-	out := make([]Symbol, len(characters))
-	for i, e := range characters {
-		out[i] = Symbol{Text: e.text, Pattern: e.pattern}
-	}
-	return out
-}
-
-// Prosigns returns every prosign symbol in alphabetical order.
-func Prosigns() []Symbol {
-	out := make([]Symbol, len(prosigns))
-	for i, p := range prosigns {
-		out[i] = p.symbol()
-	}
-	return out
-}
-
 // Encode splits text into words. Whitespace separates words, letters fold to
 // uppercase, and a name in angle brackets, such as <AR>, encodes a prosign.
 // The error names the first rune or prosign the table lacks and its byte
