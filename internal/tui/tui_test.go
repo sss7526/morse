@@ -2,6 +2,7 @@ package tui
 
 import (
 	"errors"
+	"fmt"
 	"math/rand/v2"
 	"path/filepath"
 	"slices"
@@ -142,7 +143,7 @@ func (h *harness) start(c drill.Course) *drillScreen {
 	*h.cfg.Settings.Materials.For(c.Kind) = c.Material
 	h.press(menuItems[i].key)
 	h.advance()
-	d := h.drill()
+	d := current[*drillScreen](h)
 	require.Equal(h.t, c.Material, d.material)
 	h.sound.keys = nil
 	return d
@@ -226,17 +227,24 @@ func (h *harness) press(key string) tea.Cmd {
 	return h.send(keyMsg(key))
 }
 
-func (h *harness) drill() *drillScreen {
+// current requires the screen on view to be a T and returns it.
+func current[T screen](h *harness, msgAndArgs ...any) T {
 	h.t.Helper()
-	d, ok := h.app.current.(*drillScreen)
-	require.True(h.t, ok, "current screen is %T", h.app.current)
-	return d
+	s, ok := h.app.current.(T)
+	if !ok {
+		require.FailNow(h.t, fmt.Sprintf("current screen is %T", h.app.current), msgAndArgs...)
+	}
+	return s
+}
+
+func (h *harness) view() string {
+	return ansi.Strip(h.app.View().Content)
 }
 
 // advance delivers the drill's pending next prompt.
 func (h *harness) advance() {
 	h.t.Helper()
-	h.send(nextMsg{h.drill().token})
+	h.send(nextMsg{current[*drillScreen](h).token})
 }
 
 func (h *harness) other(text string) string {
@@ -248,15 +256,15 @@ func (h *harness) other(text string) string {
 
 func TestMenuStartsListenDrill(t *testing.T) {
 	h := newHarness(t, nil)
-	assert.Contains(t, h.app.View().Content, "level 2 of 41")
+	assert.Contains(t, h.view(), "level 2 of 41")
 
 	cmd := h.press("l")
 
-	d := h.drill()
+	d := current[*drillScreen](h)
 	assert.Equal(t, drill.Listen, d.kind)
 	assert.Equal(t, phaseReady, d.phase)
 	assert.NotNil(t, cmd)
-	assert.Contains(t, h.app.View().Content, "Get ready")
+	assert.Contains(t, h.view(), "Get ready")
 }
 
 func TestListenIntroducesThenDrills(t *testing.T) {
@@ -265,13 +273,13 @@ func TestListenIntroducesThenDrills(t *testing.T) {
 	assert.Equal(t, phaseIntro, d.phase)
 	assert.Equal(t, "K", d.prompt.Symbol.Text)
 	assert.Len(t, h.sound.plays, introRepeats)
-	assert.Contains(t, h.app.View().Content, "New character")
+	assert.Contains(t, h.view(), "New character")
 
 	h.advance()
-	assert.Equal(t, "M", h.drill().prompt.Symbol.Text)
+	assert.Equal(t, "M", current[*drillScreen](h).prompt.Symbol.Text)
 
 	h.advance()
-	assert.Equal(t, phasePrompt, h.drill().phase)
+	assert.Equal(t, phasePrompt, current[*drillScreen](h).phase)
 	assert.Len(t, h.sound.plays, 2*introRepeats+1)
 }
 
@@ -295,7 +303,7 @@ func TestDrillGridWraps(t *testing.T) {
 	h := newHarness(t, seen(41, drill.Listen))
 	h.start(listenCharacters)
 
-	lines := strings.Split(ansi.Strip(h.app.View().Content), "\n")
+	lines := strings.Split(h.view(), "\n")
 	assert.LessOrEqual(t, len(lines), 24)
 	var rows []string
 	for _, line := range lines {
@@ -358,7 +366,7 @@ func TestPromptHelpOffersTabWhereItReplays(t *testing.T) {
 		h := newHarness(t, seen(2, k))
 		h.press(string(k[:1]))
 		h.advance()
-		d := h.drill()
+		d := current[*drillScreen](h)
 		require.Equal(t, phasePrompt, d.phase, k)
 		assert.Equal(t, want, d.help(), k)
 	}
@@ -369,7 +377,7 @@ func TestCorrectFeedbackDrawsThePatternOutsideListen(t *testing.T) {
 		h := newHarness(t, seen(2, k))
 		h.press(string(k[:1]))
 		h.advance()
-		d := h.drill()
+		d := current[*drillScreen](h)
 		d.phase, d.result = phaseFeedback, &drill.Result{Prompt: d.prompt.Symbol, Answer: d.prompt.Symbol, Correct: true}
 
 		assert.Equal(t, bars, strings.Contains(d.feedbackPanel(), "▄"), k)
@@ -390,7 +398,7 @@ func TestListenCorrectAnswer(t *testing.T) {
 	assert.Equal(t, phaseFeedback, d.phase)
 	assert.Equal(t, 1, h.saves)
 	assert.Len(t, h.sound.plays, 1, "a correct answer replays nothing")
-	assert.Contains(t, h.app.View().Content, "correct, 0.30 s")
+	assert.Contains(t, h.view(), "correct, 0.30 s")
 }
 
 func TestDrillReportsAFailedProgressSave(t *testing.T) {
@@ -414,7 +422,7 @@ func TestListenAnswerDuringPlaybackScores(t *testing.T) {
 	require.NotNil(t, d.result)
 	assert.True(t, d.result.Correct)
 	assert.Negative(t, d.result.Response)
-	assert.Contains(t, h.app.View().Content, "before the end")
+	assert.Contains(t, h.view(), "before the end")
 }
 
 func TestListenWrongAnswerReplaysBoth(t *testing.T) {
@@ -430,7 +438,7 @@ func TestListenWrongAnswerReplaysBoth(t *testing.T) {
 	assert.Equal(t, play{d.spans, compareGap}, h.sound.plays[1])
 	sym, _ := code.Character([]rune(wrong)[0])
 	assert.Equal(t, play{timing.Timeline([]code.Word{{sym}}, d.durations), compareGap}, h.sound.plays[2])
-	assert.Contains(t, h.app.View().Content, "you pressed "+wrong)
+	assert.Contains(t, h.view(), "you pressed "+wrong)
 }
 
 func TestControlKeysAreNotAnswers(t *testing.T) {
@@ -441,8 +449,8 @@ func TestControlKeysAreNotAnswers(t *testing.T) {
 	h.press("#")
 	h.send(tea.KeyPressMsg{Code: tea.KeyF1})
 
-	assert.Nil(t, h.drill().result, "alt+k, # and F1 are no answers")
-	assert.Equal(t, phasePrompt, h.drill().phase)
+	assert.Nil(t, current[*drillScreen](h).result, "alt+k, # and F1 are no answers")
+	assert.Equal(t, phasePrompt, current[*drillScreen](h).phase)
 }
 
 func TestTabReplaysAndIgnoresStaleEnd(t *testing.T) {
@@ -467,9 +475,9 @@ func TestPauseResumeAndEnd(t *testing.T) {
 	h.start(listenCharacters)
 
 	h.press("esc")
-	d := h.drill()
+	d := current[*drillScreen](h)
 	assert.Equal(t, phasePaused, d.phase)
-	assert.Contains(t, h.app.View().Content, "Paused")
+	assert.Contains(t, h.view(), "Paused")
 	h.press("k")
 	assert.Nil(t, d.result, "paused drills take no answers")
 
@@ -479,13 +487,11 @@ func TestPauseResumeAndEnd(t *testing.T) {
 
 	h.press("esc")
 	h.press("esc")
-	_, ok := h.app.current.(*results)
-	assert.True(t, ok)
-	assert.Contains(t, h.app.View().Content, "Listen session")
+	current[*results](h)
+	assert.Contains(t, h.view(), "Listen session")
 
 	h.press("enter")
-	_, ok = h.app.current.(*menu)
-	assert.True(t, ok)
+	current[*menu](h)
 }
 
 func TestSessionRunsToResults(t *testing.T) {
@@ -493,15 +499,14 @@ func TestSessionRunsToResults(t *testing.T) {
 	h.cfg.Settings.Session = 3
 	d := h.start(readCharacters)
 	for range 3 {
-		assert.Contains(t, h.app.View().Content, bars(d.spans, d.durations))
+		assert.Contains(t, h.view(), bars(d.spans, d.durations))
 		h.press(d.prompt.Symbol.Text)
 		h.advance()
 	}
 
-	r, ok := h.app.current.(*results)
-	require.True(t, ok)
+	r := current[*results](h)
 	assert.Equal(t, 3, r.summary.Correct)
-	assert.Contains(t, h.app.View().Content, "3 answers, 3 correct (100%)")
+	assert.Contains(t, h.view(), "3 answers, 3 correct (100%)")
 	assert.Empty(t, h.sound.plays, "read drills play no sound")
 }
 
@@ -525,13 +530,13 @@ func TestUnlockShowsAndIntroduces(t *testing.T) {
 	h := newHarness(t, progress)
 	h.start(listenCharacters)
 
-	h.press(h.drill().prompt.Symbol.Text)
+	h.press(current[*drillScreen](h).prompt.Symbol.Text)
 
-	assert.Equal(t, 'U', h.drill().result.Unlocked)
-	assert.Contains(t, h.app.View().Content, "Unlocked U")
+	assert.Equal(t, 'U', current[*drillScreen](h).result.Unlocked)
+	assert.Contains(t, h.view(), "Unlocked U")
 	h.advance()
-	assert.Equal(t, phaseIntro, h.drill().phase)
-	assert.Equal(t, "U", h.drill().prompt.Symbol.Text)
+	assert.Equal(t, phaseIntro, current[*drillScreen](h).phase)
+	assert.Equal(t, "U", current[*drillScreen](h).prompt.Symbol.Text)
 }
 
 func TestLevelSurvivesRestart(t *testing.T) {
@@ -543,13 +548,13 @@ func TestLevelSurvivesRestart(t *testing.T) {
 	h := newHarness(t, progress)
 	h.cfg.Save = func(f *store.File) error { return store.Save(path, f) }
 	h.start(listenCharacters)
-	h.press(h.drill().prompt.Symbol.Text)
+	h.press(current[*drillScreen](h).prompt.Symbol.Text)
 
 	loaded, err := store.Load(path)
 	require.NoError(t, err)
 	restarted := newHarness(t, loaded)
 
-	assert.Contains(t, restarted.app.View().Content, "level 3 of 41  K M U")
+	assert.Contains(t, restarted.view(), "level 3 of 41  K M U")
 }
 
 func TestListenNeedsSound(t *testing.T) {
@@ -558,9 +563,8 @@ func TestListenNeedsSound(t *testing.T) {
 
 	h.press("l")
 
-	_, ok := h.app.current.(*menu)
-	assert.True(t, ok)
-	assert.Contains(t, h.app.View().Content, "Listen needs audio")
+	current[*menu](h)
+	assert.Contains(t, h.view(), "Listen needs audio")
 }
 
 func TestCtrlCQuitsFromDrill(t *testing.T) {
@@ -580,7 +584,7 @@ func TestMenuNavigation(t *testing.T) {
 	h.send(tea.KeyPressMsg{Code: tea.KeyDown})
 	h.press("enter")
 
-	assert.Equal(t, drill.Flash, h.drill().kind)
+	assert.Equal(t, drill.Flash, current[*drillScreen](h).kind)
 }
 
 func TestMenuCycleKeepsAFlagOverride(t *testing.T) {
@@ -614,20 +618,20 @@ func TestMenuCyclesAndSavesListenMaterial(t *testing.T) {
 	h := newHarness(t, nil)
 	var saved []store.Settings
 	h.cfg.SaveSettings = func(s store.Settings) error { saved = append(saved, s); return nil }
-	assert.Contains(t, ansi.Strip(h.app.View().Content), "Listen  ‹ Characters ›     hear a character")
+	assert.Contains(t, h.view(), "Listen  ‹ Characters ›     hear a character")
 
 	h.press("right")
 
 	assert.Equal(t, drill.Groups, h.cfg.Settings.Materials.Listen)
 	require.Len(t, saved, 1)
 	assert.Equal(t, drill.Groups, saved[0].Materials.Listen)
-	view := ansi.Strip(h.app.View().Content)
+	view := h.view()
 	assert.Contains(t, view, "Listen  ‹ Groups ›         hear groups of five characters, type them")
 	assert.Contains(t, view, "Read      Characters       see a character's pattern")
 
 	h.press("right")
 	assert.Equal(t, drill.Prosigns, h.cfg.Settings.Materials.Listen)
-	view = ansi.Strip(h.app.View().Content)
+	view = h.view()
 	assert.Contains(t, view, "Listen  ‹ Prosigns ›       hear a prosign, type its letters")
 	assert.Contains(t, view, "level 2 of 11  AR SK  (no answers at this level)", "open from the start")
 	h.press("right")
@@ -650,15 +654,14 @@ func TestMenuCyclesAndSavesListenMaterial(t *testing.T) {
 func TestMenuLocksWordsBelowTheirLevel(t *testing.T) {
 	h := newHarness(t, seen(7, drill.Listen))
 	h.cfg.Settings.Materials.Listen = drill.Words
-	view := ansi.Strip(h.app.View().Content)
+	view := h.view()
 	assert.Contains(t, view, "Listen  ‹ Words ›          opens at Listen level 8")
 	assert.Contains(t, view, "locked until characters reach level 8 (now 7)")
 
 	h.press("l")
 
-	_, ok := h.app.current.(*menu)
-	assert.True(t, ok, "the menu stays open")
-	assert.Contains(t, h.app.View().Content, "Words open when Listen characters reach level 8.")
+	current[*menu](h, "the menu stays open")
+	assert.Contains(t, h.view(), "Words open when Listen characters reach level 8.")
 	assert.Nil(t, h.cfg.Progress.Find(listenWords))
 }
 
@@ -668,20 +671,20 @@ func TestMenuLocksWordsWithoutACharacterCourse(t *testing.T) {
 
 	h.press("l")
 
-	assert.Contains(t, ansi.Strip(h.app.View().Content), "locked until characters reach level 8 (now 2)")
+	assert.Contains(t, h.view(), "locked until characters reach level 8 (now 2)")
 	assert.Empty(t, h.cfg.Progress.Modes)
 }
 
 func TestMenuOpensWordsAtTheirLevel(t *testing.T) {
 	h := newHarness(t, seen(8, drill.Listen))
 	h.cfg.Settings.Materials.Listen = drill.Words
-	view := ansi.Strip(h.app.View().Content)
+	view := h.view()
 	assert.Contains(t, view, "Listen  ‹ Words ›          hear a word, type it")
 	assert.Contains(t, view, "level 8 of 26")
 
 	h.press("l")
 
-	d := h.drill()
+	d := current[*drillScreen](h)
 	assert.Equal(t, drill.Words, d.material)
 	assert.Equal(t, koch.Progress{Order: "KMURESNAPTLWIJZFOYVGQHBCDX", Level: 8}, d.session.Course())
 }
@@ -693,7 +696,7 @@ func TestMenuIgnoresHeldQuitKeys(t *testing.T) {
 		assert.Nil(t, h.send(held(key)), key)
 	}
 
-	assert.IsType(t, &menu{}, h.app.current)
+	current[*menu](h)
 }
 
 func TestMenuRowWithOneMaterialIgnoresLeftAndRight(t *testing.T) {
@@ -707,7 +710,7 @@ func TestMenuRowWithOneMaterialIgnoresLeftAndRight(t *testing.T) {
 
 	assert.Equal(t, store.Materials{}, h.cfg.Settings.Materials)
 	assert.Zero(t, saves)
-	assert.NotContains(t, h.app.View().Content, "‹")
+	assert.NotContains(t, h.view(), "‹")
 }
 
 func TestMenuStartsTheSavedMaterial(t *testing.T) {
@@ -717,7 +720,7 @@ func TestMenuStartsTheSavedMaterial(t *testing.T) {
 	h.press("l")
 	h.advance()
 
-	d := h.drill()
+	d := current[*drillScreen](h)
 	assert.Equal(t, drill.Groups, d.material)
 	assert.Len(t, d.sent, drill.GroupLength)
 }
@@ -726,12 +729,12 @@ func TestMenuProgressFollowsTheMaterial(t *testing.T) {
 	progress := seen(10, drill.Listen)
 	progress.Record(listenGroups, koch.LCWO).Course.Level = 3
 	h := newHarness(t, progress)
-	assert.Contains(t, h.app.View().Content, "level 10 of 41")
+	assert.Contains(t, h.view(), "level 10 of 41")
 
 	h.press("right")
 
-	assert.Contains(t, h.app.View().Content, "level 3 of 41")
-	assert.NotContains(t, h.app.View().Content, "level 10 of 41")
+	assert.Contains(t, h.view(), "level 3 of 41")
+	assert.NotContains(t, h.view(), "level 10 of 41")
 }
 
 func TestMenuDoesNotCreateACourse(t *testing.T) {
@@ -750,7 +753,7 @@ func TestMenuShowsCharactersForAMaterialTheRowLacks(t *testing.T) {
 	h.press("r")
 	h.advance()
 
-	assert.Equal(t, drill.Characters, h.drill().material)
+	assert.Equal(t, drill.Characters, current[*drillScreen](h).material)
 }
 
 func TestBars(t *testing.T) {
@@ -867,7 +870,7 @@ func TestMenuFitsACompleteCourse(t *testing.T) {
 	progress.Modes["listen"].Course.Recent = slices.Repeat([]bool{true}, koch.Window)
 	h := newHarness(t, progress)
 
-	for line := range strings.SplitSeq(ansi.Strip(h.app.View().Content), "\n") {
+	for line := range strings.SplitSeq(h.view(), "\n") {
 		assert.LessOrEqual(t, lipgloss.Width(line), 80, line)
 	}
 }

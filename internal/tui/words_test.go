@@ -28,7 +28,7 @@ func TestWordsPlayAWordAsOneWord(t *testing.T) {
 	assert.Contains(t, content.Words.All(), sentText(d))
 	require.Len(t, h.sound.plays, 1)
 	assert.Equal(t, timing.Timeline([]code.Word{d.sent}, d.durations), h.sound.plays[0].spans)
-	view := h.app.View().Content
+	view := h.view()
 	assert.Contains(t, view, "Listen · Words")
 	assert.Contains(t, view, "words   0/50")
 	assert.Contains(t, view, "type the word you hear")
@@ -43,7 +43,7 @@ func TestWordsTypingShowsNoLength(t *testing.T) {
 	panel := ansi.Strip(d.typingPanel())
 	assert.Contains(t, panel, "MA_")
 	assert.NotContains(t, panel, gapMark)
-	assert.Contains(t, ansi.Strip(h.app.View().Content), "MA_")
+	assert.Contains(t, h.view(), "MA_")
 }
 
 func TestWordsRightCopyCountsOneAnswer(t *testing.T) {
@@ -60,8 +60,8 @@ func TestWordsRightCopyCountsOneAnswer(t *testing.T) {
 	assert.Equal(t, []bool{true}, progress.Modes["listen:words"].Course.Recent)
 	assert.Empty(t, progress.Modes["listen"].Course.Recent)
 	assert.Len(t, h.sound.plays, 1, "a right copy replays nothing")
-	assert.Contains(t, h.app.View().Content, "copied right")
-	assert.Contains(t, h.app.View().Content, "words   1/50")
+	assert.Contains(t, h.view(), "copied right")
+	assert.Contains(t, h.view(), "words   1/50")
 }
 
 func TestWordsMissReplaysTheWord(t *testing.T) {
@@ -77,7 +77,7 @@ func TestWordsMissReplaysTheWord(t *testing.T) {
 	assert.False(t, d.item.Full())
 	require.Len(t, h.sound.plays, 2)
 	assert.Equal(t, play{d.spans, compareGap}, h.sound.plays[1])
-	assert.Contains(t, h.app.View().Content, "missed")
+	assert.Contains(t, h.view(), "missed")
 	assert.Equal(t, []bool{false}, h.cfg.Progress.Modes["listen:words"].Course.Recent)
 }
 
@@ -109,7 +109,7 @@ func TestWordsSessionRunsToResults(t *testing.T) {
 	letters := 0
 	for i := range 2 {
 		h.advance()
-		d := h.drill()
+		d := current[*drillScreen](h)
 		letters += len(d.sent)
 		if i == 0 {
 			h.typeText(sentText(d))
@@ -120,9 +120,8 @@ func TestWordsSessionRunsToResults(t *testing.T) {
 
 	h.advance()
 
-	r, ok := h.app.current.(*results)
-	require.True(t, ok)
-	view := h.app.View().Content
+	r := current[*results](h)
+	view := h.view()
 	assert.Contains(t, view, "Listen · Words session")
 	assert.Contains(t, view, "2 words, 1 copied right (50%)")
 	assert.NotContains(t, view, "answers")
@@ -147,7 +146,7 @@ func TestWordsUnlockShowsAndIntroducesTheLetter(t *testing.T) {
 	h.press("enter")
 
 	assert.Equal(t, []rune{'P'}, d.item.Unlocked)
-	assert.Contains(t, h.app.View().Content, "Unlocked P")
+	assert.Contains(t, h.view(), "Unlocked P")
 	h.advance()
 	assert.Equal(t, phaseIntro, d.phase, "the character course has not met P")
 	assert.Equal(t, "P", d.prompt.Symbol.Text)

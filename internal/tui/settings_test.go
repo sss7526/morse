@@ -27,7 +27,7 @@ func openSettings(t *testing.T, progress *store.File) (*harness, *[]store.Settin
 		return nil
 	}
 	h.press("o")
-	require.IsType(t, &settingsScreen{}, h.app.current)
+	current[*settingsScreen](h)
 	return h, &saves
 }
 
@@ -35,7 +35,7 @@ func openSettings(t *testing.T, progress *store.File) (*harness, *[]store.Settin
 func (h *harness) selectRow(label string) {
 	h.t.Helper()
 	for range settingRows {
-		s := h.app.current.(*settingsScreen)
+		s := current[*settingsScreen](h)
 		if settingRows[s.selected].label == label {
 			return
 		}
@@ -62,7 +62,7 @@ func TestSettingsShowsCurrentValues(t *testing.T) {
 		assert.Contains(t, view, want)
 	}
 	h.press("esc")
-	assert.IsType(t, &menu{}, h.app.current)
+	current[*menu](h)
 }
 
 func TestSettingsAdjustSavesAtOnce(t *testing.T) {
@@ -288,7 +288,7 @@ func TestSettingsRebind(t *testing.T) {
 	h.press("enter")
 	h.press("esc")
 	assert.Equal(t, "z", h.cfg.Settings.DitKey, "Esc cancels the rebind")
-	assert.IsType(t, &settingsScreen{}, h.app.current, "and stays on the screen")
+	current[*settingsScreen](h, "and stays on the screen")
 
 	h.press("enter")
 	h.press("]")

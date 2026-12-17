@@ -28,15 +28,8 @@ func openCalls(t *testing.T, s store.Settings) (*harness, *[]store.Settings) {
 	h.cfg.Settings, h.cfg.Saved = s, s
 	h.selectRow("Callsigns")
 	assert.NotNil(t, h.press("enter"), "the editor focuses its first field")
-	require.IsType(t, &callsScreen{}, h.app.current)
+	current[*callsScreen](h)
 	return h, saves
-}
-
-func (h *harness) calls() *callsScreen {
-	h.t.Helper()
-	c, ok := h.app.current.(*callsScreen)
-	require.True(h.t, ok, "current screen is %T", h.app.current)
-	return c
 }
 
 func withCallsigns(own string, contacts ...string) store.Settings {
@@ -49,19 +42,19 @@ func TestSettingsOpensTheCallsignEditor(t *testing.T) {
 	for _, key := range []string{"enter", "space"} {
 		h, _ := openSettings(t, nil)
 		h.selectRow("Callsigns")
-		view := h.app.View().Content
+		view := h.view()
 		assert.Contains(t, view, "Callsigns            none")
 		assert.Contains(t, view, "Enter edits your callsign and your contacts'.")
 		assert.Contains(t, view, "up/down select   left/right change   Enter rebind, edit or reset   Esc menu")
 
 		assert.NotNil(t, h.press(key), key)
 
-		view = h.app.View().Content
+		view = h.view()
 		assert.Contains(t, view, "Your callsign")
 		assert.Contains(t, view, "Contacts, one per line")
 		assert.Contains(t, view, "Letters, digits and /. Esc checks and saves both.")
 		assert.Contains(t, view, "Tab other field   Esc save and return")
-		assert.True(t, h.calls().own.Focused(), key)
+		assert.True(t, current[*callsScreen](h).own.Focused(), key)
 	}
 }
 
@@ -71,7 +64,7 @@ func TestCallsEditorFitsTheScreen(t *testing.T) {
 	line := "K2ABC N3DEF VE3GHI W1AB K9XYZ12QZZ"
 	h.typeText(line)
 
-	view := ansi.Strip(h.calls().view())
+	view := ansi.Strip(current[*callsScreen](h).view())
 
 	assert.Len(t, strings.Split(view, "\n"), 20)
 	assert.Contains(t, view, "K9XYZ12QZZ", "the field wraps a long line and loses no character")
@@ -82,7 +75,7 @@ func TestCallsEditorFollowsTheBackground(t *testing.T) {
 
 	h.send(tea.BackgroundColorMsg{Color: color.White})
 
-	c := h.calls()
+	c := current[*callsScreen](h)
 	assert.Equal(t, textinput.DefaultStyles(false), c.own.Styles())
 	assert.Equal(t, textarea.DefaultStyles(false), c.contacts.Styles())
 }
@@ -102,10 +95,10 @@ func TestCallsignsValue(t *testing.T) {
 func TestCallsEditorShowsTheSavedCallsigns(t *testing.T) {
 	h, _ := openCalls(t, withCallsigns("W1XYZ", "K2ABC", "N3DEF"))
 
-	c := h.calls()
+	c := current[*callsScreen](h)
 	assert.Equal(t, "W1XYZ", c.own.Value())
 	assert.Equal(t, "K2ABC\nN3DEF", c.contacts.Value())
-	view := h.app.View().Content
+	view := h.view()
 	assert.Contains(t, view, "W1XYZ")
 	assert.Contains(t, view, "K2ABC")
 	assert.Contains(t, view, "N3DEF")
@@ -126,15 +119,14 @@ func TestCallsEditorSaves(t *testing.T) {
 	assert.Equal(t, []string{"K2ABC", "N3DEF"}, (*saves)[0].Contacts)
 	assert.Equal(t, "W1XYZ", h.cfg.Settings.Callsign)
 	assert.Equal(t, []string{"K2ABC", "N3DEF"}, h.cfg.Settings.Contacts)
-	s, ok := h.app.current.(*settingsScreen)
-	require.True(t, ok, "current screen is %T", h.app.current)
+	s := current[*settingsScreen](h)
 	assert.Equal(t, "Callsigns", settingRows[s.selected].label)
-	assert.Contains(t, h.app.View().Content, "W1XYZ and 2 contacts")
+	assert.Contains(t, h.view(), "W1XYZ and 2 contacts")
 }
 
 func TestCallsEditorTabSwitchesFields(t *testing.T) {
 	h, _ := openCalls(t, store.DefaultSettings())
-	c := h.calls()
+	c := current[*callsScreen](h)
 
 	assert.NotNil(t, h.press("tab"), "the field gaining focus starts its cursor")
 	h.send(tea.KeyReleaseMsg{Code: tea.KeyTab})
@@ -183,7 +175,7 @@ func TestCallsEditorHeldEscLeavesOnce(t *testing.T) {
 	assert.Nil(t, h.send(held("esc")))
 	assert.Nil(t, h.send(held("esc")))
 
-	assert.IsType(t, &settingsScreen{}, h.app.current)
+	current[*settingsScreen](h)
 	assert.Len(t, *saves, 1)
 }
 
@@ -214,7 +206,7 @@ func TestCallsEditorClears(t *testing.T) {
 	require.Len(t, *saves, 1)
 	assert.Empty(t, (*saves)[0].Callsign)
 	assert.Empty(t, (*saves)[0].Contacts)
-	assert.IsType(t, &settingsScreen{}, h.app.current)
+	current[*settingsScreen](h)
 }
 
 func TestCallsEditorRejects(t *testing.T) {
@@ -232,8 +224,8 @@ func TestCallsEditorRejects(t *testing.T) {
 
 		h.press("esc")
 
-		assert.Equal(t, want, h.calls().notice)
-		assert.Contains(t, h.app.View().Content, want)
+		assert.Equal(t, want, current[*callsScreen](h).notice)
+		assert.Contains(t, h.view(), want)
 		assert.Empty(t, *saves, want)
 		assert.Empty(t, h.cfg.Settings.Callsign, want)
 		assert.Empty(t, h.cfg.Settings.Contacts, want)
@@ -247,22 +239,22 @@ func TestCallsEditorSaveError(t *testing.T) {
 	h.typeText("w1xyz")
 	h.press("esc")
 
-	assert.IsType(t, &settingsScreen{}, h.app.current, "a failed save still leaves the editor")
-	assert.Contains(t, h.app.View().Content, "settings not saved: disk full")
+	current[*settingsScreen](h, "a failed save still leaves the editor")
+	assert.Contains(t, h.view(), "settings not saved: disk full")
 	assert.Equal(t, "W1XYZ", h.cfg.Settings.Callsign, "the callsign takes effect for this run")
 }
 
 func TestMenuMyCallsWithoutCallsigns(t *testing.T) {
 	h := newHarness(t, nil)
 	h.cfg.Settings.Materials.Listen = drill.MyCalls
-	view := ansi.Strip(h.app.View().Content)
+	view := h.view()
 	assert.Contains(t, view, "Listen  ‹ My calls ›       hear your callsigns, type them")
 	assert.Contains(t, view, "add your callsign and contacts in settings (O)")
 
 	h.press("l")
 
-	assert.IsType(t, &menu{}, h.app.current)
-	assert.Contains(t, h.app.View().Content, "Add your callsign or a contact in settings first: press O.")
+	current[*menu](h)
+	assert.Contains(t, h.view(), "Add your callsign or a contact in settings first: press O.")
 	assert.Nil(t, h.cfg.Progress.Find(listenMyCalls))
 }
 
@@ -274,7 +266,7 @@ func TestMenuMyCallsProgress(t *testing.T) {
 	h.cfg.Settings.Materials.Listen = drill.MyCalls
 	h.cfg.Settings.Materials.Send = drill.MyCalls
 
-	view := ansi.Strip(h.app.View().Content)
+	view := h.view()
 
 	assert.Contains(t, view, "W1XYZ and 1 contact  (last 3: 66%)")
 	assert.Contains(t, view, "W1XYZ and 1 contact  (no answers yet)", "Send keeps a course of its own")
@@ -292,7 +284,7 @@ func TestListenMyCallsRun(t *testing.T) {
 	assert.Equal(t, "W1XYZ", intros, "each character comes in before the callsign")
 	require.Equal(t, phasePrompt, d.phase)
 	assert.Equal(t, "W1XYZ", sentText(d))
-	view := ansi.Strip(h.app.View().Content)
+	view := h.view()
 	assert.Contains(t, view, "Listen · My calls   callsigns   0/50")
 	assert.NotContains(t, view, "level")
 
@@ -303,7 +295,7 @@ func TestListenMyCallsRun(t *testing.T) {
 	require.Equal(t, phaseFeedback, d.phase)
 	assert.True(t, d.item.Full())
 	assert.Nil(t, cmd, "the feedback waits for Enter")
-	assert.Contains(t, ansi.Strip(h.app.View().Content), "Enter next   Esc pause")
+	assert.Contains(t, h.view(), "Enter next   Esc pause")
 	progress := h.cfg.Progress
 	assert.Equal(t, []bool{true}, progress.Modes["listen:mycalls"].Course.Recent)
 	assert.NotContains(t, progress.Modes, "listen")
@@ -337,7 +329,7 @@ func TestListenMyCallsIntroducesMidSession(t *testing.T) {
 
 	assert.Len(t, calls, 2, "both callsigns came up")
 	assert.ElementsMatch(t, []rune("W1XYZK2ABC"), []rune(intros), "each character came in once")
-	assert.IsType(t, &results{}, h.app.current)
+	current[*results](h)
 }
 
 func TestSendMyCallsRun(t *testing.T) {
@@ -346,7 +338,7 @@ func TestSendMyCallsRun(t *testing.T) {
 	d := h.start(sendMyCalls)
 	require.Equal(t, phasePrompt, d.phase, "the send characters course met every character")
 	require.Equal(t, "W1XYZ", sentText(d))
-	assert.Contains(t, ansi.Strip(h.app.View().Content), "key the callsign shown")
+	assert.Contains(t, h.view(), "key the callsign shown")
 
 	h.keyItem("W1XYZ", 60*ms, 3)
 	h.endItem()
@@ -371,8 +363,8 @@ func TestMyCallsResults(t *testing.T) {
 
 	h.nextItem()
 
-	require.IsType(t, &results{}, h.app.current)
-	view := ansi.Strip(h.app.View().Content)
+	current[*results](h)
+	view := h.view()
 	assert.Contains(t, view, "Listen · My calls session")
 	assert.Contains(t, view, "1 callsign, 1 copied right (100%)")
 	assert.Contains(t, view, "W1XYZ  (last 1: 100%)")

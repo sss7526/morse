@@ -23,10 +23,6 @@ import (
 const ms = time.Millisecond
 
 // view returns the screen without styling.
-func (h *harness) view() string {
-	return ansi.Strip(h.app.View().Content)
-}
-
 func (h *harness) release(key string) tea.Cmd {
 	h.t.Helper()
 	return h.send(tea.KeyReleaseMsg(keyMsg(key)))
@@ -54,10 +50,10 @@ func (h *harness) keyStraightAt(pattern string, dit time.Duration) {
 		h.now = h.now.Add(length)
 		h.release("space")
 	}
-	end, ok := h.drill().keys.decoder.Deadline()
+	end, ok := current[*drillScreen](h).keys.decoder.Deadline()
 	require.True(h.t, ok)
 	h.now = end
-	h.send(flushMsg{h.drill().token})
+	h.send(flushMsg{current[*drillScreen](h).token})
 }
 
 func TestSendStraightKeyCorrect(t *testing.T) {
@@ -144,7 +140,7 @@ func TestPanelKeepsItsSize(t *testing.T) {
 
 	h.keyStraight("...---...")
 
-	d := h.drill()
+	d := current[*drillScreen](h)
 	require.Equal(t, phaseFeedback, d.phase)
 	require.Equal(t, code.SOS, d.result.Unlocked, "a full window at 98% unlocks SOS")
 	box := panelBox(t, h.view())
@@ -413,7 +409,7 @@ func TestSendFinishDetachesKeyer(t *testing.T) {
 	paddle := d.keys.paddle
 	h.press("esc")
 	h.press("esc")
-	assert.IsType(t, &results{}, h.app.current)
+	current[*results](h)
 	assert.Nil(t, h.sound.keyer)
 	_, open := <-paddle.Sent()
 	assert.False(t, open)
@@ -465,7 +461,7 @@ func TestMenuPaddleNeedsSound(t *testing.T) {
 	h.mute()
 	h.cfg.Settings.Keyer = keyer.IambicA
 	h.press("s")
-	assert.IsType(t, &menu{}, h.app.current)
+	current[*menu](h)
 	assert.Contains(t, h.view(), "The iambic A needs audio to time its elements")
 }
 

@@ -60,13 +60,13 @@ func rowColumn(t *testing.T, box []string, label string) int {
 func TestMenuLocksQCodesBelowTheirLevel(t *testing.T) {
 	h := newHarness(t, seen(25, drill.Listen))
 	h.cfg.Settings.Materials.Listen = drill.QCodes
-	view := ansi.Strip(h.app.View().Content)
+	view := h.view()
 	assert.Contains(t, view, "Listen  ‹ Q-codes ›        opens at Listen level 26")
 	assert.Contains(t, view, "locked until characters reach level 26 (now 25)")
 
 	h.press("l")
 
-	assert.Contains(t, h.app.View().Content, "Q-codes open when Listen characters reach level 26.")
+	assert.Contains(t, h.view(), "Q-codes open when Listen characters reach level 26.")
 	assert.Nil(t, h.cfg.Progress.Find(listenQCodes))
 }
 
@@ -74,7 +74,7 @@ func TestMenuFitsTheVocabulary(t *testing.T) {
 	h := newHarness(t, seen(26, drill.Listen))
 	h.cfg.Settings.Materials.Listen = drill.Abbreviations
 	h.cfg.Settings.Materials.Send = drill.QCodes
-	view := ansi.Strip(h.app.View().Content)
+	view := h.view()
 
 	assert.Contains(t, view, "Listen  ‹ Abbreviations ›  hear an abbreviation, type it")
 	assert.Contains(t, view, "Flash     Characters       watch a lamp key a character, press its key")
@@ -91,7 +91,7 @@ func TestListenVocabularyRun(t *testing.T) {
 		item := sentText(d)
 		meaning := m.Meaning(item)
 		require.NotEmpty(t, meaning, item)
-		assert.NotContains(t, ansi.Strip(h.app.View().Content), meaning, "%s: the Listen prompt keeps the meaning back", item)
+		assert.NotContains(t, h.view(), meaning, "%s: the Listen prompt keeps the meaning back", item)
 
 		h.typeText(item)
 		h.ended()
@@ -101,7 +101,7 @@ func TestListenVocabularyRun(t *testing.T) {
 		assert.True(t, d.item.Full(), m)
 		assert.Equal(t, []bool{true}, h.cfg.Progress.Modes["listen:"+string(m)].Course.Recent, m)
 		assert.Nil(t, cmd, "%s: the feedback waits for Enter", m)
-		view := ansi.Strip(h.app.View().Content)
+		view := h.view()
 		assert.Contains(t, view, "sent  "+strings.Join(strings.Split(item, ""), " ")+"   "+meaning, m)
 		assert.Contains(t, view, "Enter next   Esc pause", m)
 		box := panelBox(t, h.view())

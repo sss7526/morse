@@ -6,7 +6,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/charmbracelet/x/ansi"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -60,7 +59,7 @@ func (h *harness) typeAnswer(sym code.Symbol) {
 func (h *harness) promptFor(text string) *drillScreen {
 	h.t.Helper()
 	for range 20 {
-		d := h.drill()
+		d := current[*drillScreen](h)
 		require.Equal(h.t, phasePrompt, d.phase)
 		if d.prompt.Symbol.Text == text {
 			return d
@@ -91,7 +90,7 @@ func TestListenTypesAProsign(t *testing.T) {
 	h := newHarness(t, prosigns(drill.Listen, 2))
 	h.start(listenProsigns)
 	d := h.promptFor(ar)
-	view := ansi.Strip(h.view())
+	view := h.view()
 	assert.Contains(t, view, "type the prosign you hear")
 	assert.Contains(t, view, "Tab replay   Esc pause")
 	assert.NotContains(t, view, "Backspace", "nothing typed yet")
@@ -109,7 +108,7 @@ func TestListenTypesAProsign(t *testing.T) {
 	require.Equal(t, phaseFeedback, d.phase)
 	assert.True(t, d.result.Correct)
 	assert.Equal(t, 400*time.Millisecond, d.result.Response, "the time runs to the first letter")
-	assert.Contains(t, ansi.Strip(h.view()), "AR  end of message")
+	assert.Contains(t, h.view(), "AR  end of message")
 }
 
 func TestProsignEntryEndsOnAStrayKey(t *testing.T) {
@@ -138,7 +137,7 @@ func TestProsignEntryEndsOnAStrayKey(t *testing.T) {
 		assert.Equal(t, tt.correct, d.result.Correct, tt.keys)
 		assert.Len(t, h.sound.plays, tt.plays, "%s: the prompt again, then the answer when it has a pattern", tt.keys)
 		if !tt.correct {
-			assert.Contains(t, ansi.Strip(h.view()), "you typed "+tt.answer, tt.keys)
+			assert.Contains(t, h.view(), "you typed "+tt.answer, tt.keys)
 		}
 	}
 }
@@ -219,7 +218,7 @@ func TestMenuOffersProsignsOnSend(t *testing.T) {
 	h.press("right")
 
 	assert.Equal(t, drill.Prosigns, h.cfg.Settings.Materials.Send)
-	view := ansi.Strip(h.app.View().Content)
+	view := h.view()
 	assert.Contains(t, view, "Send    ‹ Prosigns ›       see a prosign, key it as one character")
 	assert.Contains(t, view, "level 2 of 11  AR SK  (no answers at this level)")
 }
@@ -230,7 +229,7 @@ func TestWrongProsignShowsItsName(t *testing.T) {
 	d := h.promptFor(ar)
 	h.typeAnswer(code.Symbol{Text: sk, Pattern: "...-.-"})
 	require.Equal(t, phaseFeedback, d.phase)
-	assert.Contains(t, ansi.Strip(h.view()), "you typed SK")
+	assert.Contains(t, h.view(), "you typed SK")
 
 	h = newHarness(t, prosigns(drill.Send, 2))
 	d = h.start(sendProsigns)
@@ -240,7 +239,7 @@ func TestWrongProsignShowsItsName(t *testing.T) {
 	}
 	h.keyStraight(wrong)
 	require.Equal(t, phaseFeedback, d.phase)
-	assert.Contains(t, ansi.Strip(h.view()), "you sent "+name)
+	assert.Contains(t, h.view(), "you sent "+name)
 }
 
 func TestFeedbackNamesAnUnlockedProsign(t *testing.T) {
@@ -252,7 +251,7 @@ func TestFeedbackNamesAnUnlockedProsign(t *testing.T) {
 	h.typeAnswer(d.prompt.Symbol)
 
 	require.Equal(t, code.KN, d.result.Unlocked)
-	assert.Contains(t, ansi.Strip(h.view()), "Unlocked KN")
+	assert.Contains(t, h.view(), "Unlocked KN")
 }
 
 func TestProsignIntroShowsTheMeaning(t *testing.T) {
@@ -261,7 +260,7 @@ func TestProsignIntroShowsTheMeaning(t *testing.T) {
 		d := h.start(c)
 
 		require.Equal(t, phaseIntro, d.phase, c.Kind)
-		view := ansi.Strip(h.view())
+		view := h.view()
 		assert.Contains(t, view, "New prosign", c.Kind)
 		assert.Contains(t, view, "AR  end of message", c.Kind)
 		assert.Equal(t, c.Kind == drill.Send, strings.Contains(view, "▄"), "Send shows the pattern: %s", c.Kind)
@@ -273,7 +272,7 @@ func TestSendKeysAProsign(t *testing.T) {
 	d := h.start(sendProsigns)
 	require.Equal(t, phasePrompt, d.phase)
 	meaning := d.prompt.Symbol.Label() + "  " + code.Meaning(d.prompt.Symbol.Text)
-	view := ansi.Strip(h.view())
+	view := h.view()
 	assert.Contains(t, view, meaning)
 	assert.Contains(t, view, "key it as one character")
 
@@ -281,7 +280,7 @@ func TestSendKeysAProsign(t *testing.T) {
 
 	require.Equal(t, phaseFeedback, d.phase)
 	assert.True(t, d.result.Correct)
-	assert.Contains(t, ansi.Strip(h.view()), meaning)
+	assert.Contains(t, h.view(), meaning)
 
 	h.now = h.now.Add(enterGuard)
 	h.press("enter")
@@ -325,7 +324,7 @@ func TestEqualsIsBT(t *testing.T) {
 	h := newHarness(t, progressOver(listenCharacters, "K=", '='))
 	d := h.start(listenCharacters)
 	require.Equal(t, phaseIntro, d.phase)
-	view := ansi.Strip(h.view())
+	view := h.view()
 	assert.Contains(t, view, "New character")
 	assert.Contains(t, view, "=  BT, new section")
 	h.advance()
@@ -334,7 +333,7 @@ func TestEqualsIsBT(t *testing.T) {
 	h.press("=")
 
 	require.Equal(t, phaseFeedback, d.phase)
-	assert.Contains(t, ansi.Strip(h.view()), "=  BT, new section")
+	assert.Contains(t, h.view(), "=  BT, new section")
 	assert.True(t, d.waitsForEnter())
 }
 
@@ -354,7 +353,7 @@ func TestEqualsWaitsInEverySkill(t *testing.T) {
 		require.Equal(t, phaseFeedback, d.phase, key)
 		assert.True(t, d.result.Correct, key)
 		assert.True(t, d.waitsForEnter(), key)
-		assert.Contains(t, ansi.Strip(h.view()), "=  BT, new section", key)
+		assert.Contains(t, h.view(), "=  BT, new section", key)
 	}
 }
 

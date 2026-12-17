@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/charmbracelet/x/ansi"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -18,7 +17,7 @@ import (
 // ended delivers the end of the group's playback.
 func (h *harness) ended() {
 	h.t.Helper()
-	h.send(endedMsg{h.drill().token})
+	h.send(endedMsg{current[*drillScreen](h).token})
 }
 
 func (h *harness) typeText(text string) {
@@ -37,8 +36,8 @@ func TestGroupsPlaysAGroupAsOneWord(t *testing.T) {
 	require.Len(t, d.sent, drill.GroupLength)
 	require.Len(t, h.sound.plays, 1)
 	assert.Equal(t, timing.Timeline([]code.Word{d.sent}, d.durations), h.sound.plays[0].spans)
-	assert.Contains(t, h.app.View().Content, "Listen · Groups")
-	assert.Contains(t, h.app.View().Content, "type the group you hear")
+	assert.Contains(t, h.view(), "Listen · Groups")
+	assert.Contains(t, h.view(), "type the group you hear")
 }
 
 func TestGroupsSpaceCharactersAtTheFarnsworthGap(t *testing.T) {
@@ -86,7 +85,7 @@ func TestGroupsTypeDuringPlaybackAndSubmitAfter(t *testing.T) {
 	assert.True(t, d.item.Full())
 	assert.Equal(t, 1, h.saves)
 	assert.Len(t, h.sound.plays, 1, "a full copy replays nothing")
-	assert.Contains(t, h.app.View().Content, "5 of 5 right")
+	assert.Contains(t, h.view(), "5 of 5 right")
 }
 
 func TestGroupsBackspaceAndLengthLimit(t *testing.T) {
@@ -100,7 +99,7 @@ func TestGroupsBackspaceAndLengthLimit(t *testing.T) {
 	assert.Equal(t, "KMK", string(d.typed))
 	h.press("#")
 	assert.Equal(t, "KMK", string(d.typed), "# has no Morse pattern")
-	assert.Contains(t, ansi.Strip(h.app.View().Content), "K M K "+gapMark+" "+gapMark)
+	assert.Contains(t, h.view(), "K M K "+gapMark+" "+gapMark)
 
 	for range 5 {
 		h.press("backspace")
@@ -122,7 +121,7 @@ func TestGroupsMissReplaysTheGroup(t *testing.T) {
 	assert.GreaterOrEqual(t, d.item.Correct(), 4)
 	require.Len(t, h.sound.plays, 2)
 	assert.Equal(t, play{d.spans, compareGap}, h.sound.plays[1])
-	view := h.app.View().Content
+	view := h.view()
 	assert.Contains(t, view, "sent")
 	assert.Contains(t, view, "typed")
 	assert.Contains(t, view, gapMark)
@@ -154,7 +153,7 @@ func TestGroupsUnlockShowsAndIntroducesTheCharacter(t *testing.T) {
 	h.press("enter")
 
 	assert.Equal(t, []rune{'U'}, d.item.Unlocked, "the second character fills the window")
-	assert.Contains(t, h.app.View().Content, "Unlocked U")
+	assert.Contains(t, h.view(), "Unlocked U")
 	h.advance()
 	assert.Equal(t, phaseIntro, d.phase)
 	assert.Equal(t, "U", d.prompt.Symbol.Text)
@@ -228,7 +227,7 @@ func TestGroupsIntroduceUnseenCharacters(t *testing.T) {
 	assert.Equal(t, phaseIntro, d.phase)
 	assert.Equal(t, "K", d.prompt.Symbol.Text)
 	assert.Len(t, h.sound.plays, introRepeats)
-	assert.Contains(t, h.app.View().Content, "New character")
+	assert.Contains(t, h.view(), "New character")
 }
 
 func TestGroupsSessionRunsToResults(t *testing.T) {
@@ -242,9 +241,8 @@ func TestGroupsSessionRunsToResults(t *testing.T) {
 		h.advance()
 	}
 
-	r, ok := h.app.current.(*results)
-	require.True(t, ok)
-	view := h.app.View().Content
+	r := current[*results](h)
+	view := h.view()
 	assert.Contains(t, view, "Listen · Groups session")
 	assert.Contains(t, view, "10 answers, 5 correct (50%)")
 	assert.Contains(t, view, "2 groups, 1 copied without an error")
@@ -259,7 +257,6 @@ func TestGroupsNeedSound(t *testing.T) {
 
 	h.press("l")
 
-	_, ok := h.app.current.(*menu)
-	assert.True(t, ok)
-	assert.Contains(t, h.app.View().Content, "Listen needs audio")
+	current[*menu](h)
+	assert.Contains(t, h.view(), "Listen needs audio")
 }

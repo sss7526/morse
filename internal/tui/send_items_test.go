@@ -59,7 +59,7 @@ func (h *harness) keyPattern(pattern string, dit time.Duration) {
 // end of the item's last character. It returns the drill's command.
 func (h *harness) endItem() tea.Cmd {
 	h.t.Helper()
-	d := h.drill()
+	d := current[*drillScreen](h)
 	msg, due, ok := lastTick[itemCheckMsg](h)
 	require.True(h.t, ok, "the drill scheduled no item check")
 	end, ok := d.keys.read().Done(d.keys.rhythm)
@@ -83,7 +83,7 @@ func (h *harness) nextItem() {
 func TestSendWordsRightEndsOnItsOwn(t *testing.T) {
 	h, d := startSendWords(t)
 	word := sentText(d)
-	view := ansi.Strip(h.app.View().Content)
+	view := h.view()
 	assert.Contains(t, view, "Send · Words")
 	assert.Contains(t, view, "key the word shown")
 	assert.Contains(t, view, "Space key   Enter done   Esc pause")
@@ -98,7 +98,7 @@ func TestSendWordsRightEndsOnItsOwn(t *testing.T) {
 	assert.True(t, d.item.Full())
 	assert.Equal(t, []bool{true}, h.cfg.Progress.Modes["send:words"].Course.Recent)
 	assert.Empty(t, h.cfg.Progress.Modes["send"].Course.Recent, "the word counts toward its own course")
-	view = ansi.Strip(h.app.View().Content)
+	view = h.view()
 	assert.Contains(t, view, "keyed right")
 	assert.Contains(t, view, "keyed ")
 	assert.Contains(t, view, "20 WPM")
@@ -117,7 +117,7 @@ func TestSendWordsMissWaitsForEnter(t *testing.T) {
 	require.Equal(t, phaseFeedback, d.phase)
 	assert.Nil(t, cmd, "the feedback waits for Enter")
 	assert.False(t, d.item.Full())
-	assert.Contains(t, ansi.Strip(h.app.View().Content), "missed")
+	assert.Contains(t, h.view(), "missed")
 	require.Len(t, h.sound.plays, 1)
 	assert.Equal(t, d.spans, h.sound.plays[0].spans, "the drill plays the word")
 	assert.Equal(t, compareGap, h.sound.plays[0].delay)
@@ -230,7 +230,7 @@ func TestSendWordsReadTheLearnedRhythm(t *testing.T) {
 func TestSendGroupsCountEachCharacter(t *testing.T) {
 	h := newHarness(t, seenCourses(2, sendCharacters, sendGroups))
 	d := h.start(sendGroups)
-	assert.Contains(t, ansi.Strip(h.app.View().Content), "key the group shown")
+	assert.Contains(t, h.view(), "key the group shown")
 	h.keyItem(sentText(d), 60*ms, 3)
 	h.endItem()
 
@@ -245,7 +245,7 @@ func TestSendWordsWithAPaddle(t *testing.T) {
 	h.useKeyer(keyer.IambicB)
 	d := h.start(sendWords)
 	require.NotNil(t, d.keys.paddle)
-	assert.Contains(t, ansi.Strip(h.app.View().Content), "[ dit   ] dah   Enter done")
+	assert.Contains(t, h.view(), "[ dit   ] dah   Enter done")
 	for i, sym := range d.sent {
 		if i > 0 {
 			h.now = h.now.Add(2 * d.durations.Dit)
@@ -299,9 +299,8 @@ func TestSendWordsLockBelowLevel8(t *testing.T) {
 	h.cfg.Settings.Materials.Send = drill.Words
 	h.press("s")
 
-	_, ok := h.app.current.(*menu)
-	assert.True(t, ok, "the menu stays open")
-	assert.Contains(t, h.app.View().Content, "Words open when Send characters reach level 8.")
+	current[*menu](h, "the menu stays open")
+	assert.Contains(t, h.view(), "Words open when Send characters reach level 8.")
 	assert.Nil(t, h.cfg.Progress.Find(sendWords))
 }
 
@@ -328,17 +327,15 @@ func TestSendWordsSessionRunsToResults(t *testing.T) {
 
 	h.nextItem()
 
-	_, ok := h.app.current.(*results)
-	require.True(t, ok)
-	view := h.app.View().Content
+	current[*results](h)
+	view := h.view()
 	assert.Contains(t, view, "Send · Words session")
 	assert.Contains(t, view, "2 words, 1 keyed right (50%)")
 
 	held := keyMsg("enter")
 	held.IsRepeat = true
 	h.send(held)
-	_, ok = h.app.current.(*results)
-	assert.True(t, ok, "the Enter that opened the results, held, leaves them up")
+	current[*results](h, "the Enter that opened the results, held, leaves them up")
 }
 
 func TestSendWordsKeyingOnCancelsTheCheck(t *testing.T) {
@@ -470,9 +467,8 @@ func TestSendWordsEndTheSessionMidItem(t *testing.T) {
 	h.keyPattern("-.-", 60*ms)
 	h.press("esc")
 	h.press("esc")
-	_, ok := h.app.current.(*results)
-	require.True(t, ok)
-	assert.Contains(t, h.app.View().Content, "Send · Words session")
+	current[*results](h)
+	assert.Contains(t, h.view(), "Send · Words session")
 	assert.Empty(t, h.cfg.Progress.Modes["send:words"].Course.Recent, "the unfinished word counts for nothing")
 	assert.Nil(t, h.sound.keyer, "the paddle keyer is detached")
 	_ = d
@@ -484,7 +480,7 @@ func TestSendWordsFeedbackWaitsForEnter(t *testing.T) {
 	cmd := h.endItem()
 	require.Equal(t, phaseFeedback, d.phase)
 	assert.Nil(t, cmd, "the feedback schedules no next word")
-	assert.Contains(t, ansi.Strip(h.app.View().Content), "Enter next   Esc pause")
+	assert.Contains(t, h.view(), "Enter next   Esc pause")
 
 	h.now = h.now.Add(enterGuard - ms)
 	h.press("enter")
@@ -494,7 +490,7 @@ func TestSendWordsFeedbackWaitsForEnter(t *testing.T) {
 	h.press("enter")
 	require.Equal(t, phasePrompt, d.phase)
 	assert.Nil(t, d.item)
-	assert.Contains(t, ansi.Strip(h.app.View().Content), "key the word shown")
+	assert.Contains(t, h.view(), "key the word shown")
 }
 
 func TestSendWordsEnterEndsTheReplay(t *testing.T) {
@@ -521,7 +517,7 @@ func TestSendWordsMissShowsThePatterns(t *testing.T) {
 	h.press("enter")
 
 	require.Equal(t, phaseFeedback, d.phase)
-	assert.Contains(t, ansi.Strip(h.app.View().Content),
+	assert.Contains(t, h.view(),
 		first.Text+" "+first.Pattern+"   keyed "+wrong.Pattern)
 }
 
@@ -560,10 +556,10 @@ func TestSendGroupsEnterLeavesTheIntroAlone(t *testing.T) {
 	h.press("s")
 	h.now = h.now.Add(enterGuard)
 	h.press("enter")
-	assert.Equal(t, phaseReady, h.drill().phase, "Enter leaves Get ready alone")
+	assert.Equal(t, phaseReady, current[*drillScreen](h).phase, "Enter leaves Get ready alone")
 
 	h.advance()
-	d := h.drill()
+	d := current[*drillScreen](h)
 	require.Equal(t, phaseIntro, d.phase)
 	h.press("enter")
 	assert.Equal(t, phaseIntro, d.phase, "Enter leaves the introduction alone")
@@ -586,12 +582,12 @@ func TestSendWordsWithoutSound(t *testing.T) {
 
 func TestSendWordsMissKeepsThePanelHeight(t *testing.T) {
 	h, d := startSendWords(t)
-	rows := strings.Count(h.app.View().Content, "\n")
+	rows := strings.Count(h.view(), "\n")
 	h.keyItem("EEEEEEEE", 60*ms, 3)
 
 	h.press("enter")
 
 	require.Equal(t, phaseFeedback, d.phase)
 	require.Len(t, wrongPatterns(d.item.Pairs, d.keys.keyedItem.Patterns()), maxWrongLines)
-	assert.Equal(t, rows, strings.Count(h.app.View().Content, "\n"))
+	assert.Equal(t, rows, strings.Count(h.view(), "\n"))
 }

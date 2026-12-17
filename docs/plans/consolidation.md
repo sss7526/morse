@@ -298,10 +298,12 @@ as before.
 ### Step 5.2: One way to read the screen
 
 - `func (h *harness) view() string` moves to `tui_test.go`. Every test
-  reads the screen through it.
-- `func screen[T any](h *harness) T` requires the current screen to be a
-  T and returns it. It replaces `h.drill()`, `h.calls()`, the type
-  assertions on `h.app.current` and the `IsType` calls.
+  reads the screen through it, the ANSI codes stripped.
+- `func current[T screen](h *harness, msgAndArgs ...any) T` requires the
+  current screen to be a T and returns it; the name `screen` belongs to
+  the screen interface. It replaces `h.drill()`, `h.calls()`, the type
+  assertions on `h.app.current` and the `IsType` calls, so a check of the
+  screen stops the test when it fails.
 
 ### Step 5.3: One builder for each kind of fixture
 

@@ -20,15 +20,14 @@ const callsignAt24 = `^[KMURESNAPTLWIJZFOYVGQ]{1,2}[59][KMURESNAPTLWIJZFOYVGQ]{1
 func TestMenuLocksCallsignsBelowTheirLevel(t *testing.T) {
 	h := newHarness(t, seen(23, drill.Listen))
 	h.cfg.Settings.Materials.Listen = drill.Callsigns
-	view := ansi.Strip(h.app.View().Content)
+	view := h.view()
 	assert.Contains(t, view, "Listen  ‹ Callsigns ›      opens at Listen level 24")
 	assert.Contains(t, view, "locked until characters reach level 24 (now 23)")
 
 	h.press("l")
 
-	_, ok := h.app.current.(*menu)
-	assert.True(t, ok, "the menu stays open")
-	assert.Contains(t, h.app.View().Content, "Callsigns open when Listen characters reach level 24.")
+	current[*menu](h, "the menu stays open")
+	assert.Contains(t, h.view(), "Callsigns open when Listen characters reach level 24.")
 	assert.Nil(t, h.cfg.Progress.Find(listenCallsigns))
 }
 
@@ -40,7 +39,7 @@ func TestListenCallsignsRun(t *testing.T) {
 	assert.Regexp(t, callsignAt24, call)
 	require.Len(t, h.sound.plays, 1)
 	assert.Equal(t, timing.Timeline([]code.Word{d.sent}, d.durations), h.sound.plays[0].spans, "the callsign plays as one word")
-	view := ansi.Strip(h.app.View().Content)
+	view := h.view()
 	assert.Contains(t, view, "Listen · Callsigns")
 	assert.Contains(t, view, "callsigns   0/50")
 	assert.Contains(t, view, "type the callsign you hear")
@@ -56,7 +55,7 @@ func TestListenCallsignsRun(t *testing.T) {
 	assert.True(t, d.item.Full())
 	assert.Equal(t, []bool{true}, progress.Modes["listen:callsigns"].Course.Recent)
 	assert.Empty(t, progress.Modes["listen"].Course.Recent)
-	assert.Contains(t, h.app.View().Content, "copied right")
+	assert.Contains(t, h.view(), "copied right")
 }
 
 func TestSendCallsignsRun(t *testing.T) {
@@ -64,7 +63,7 @@ func TestSendCallsignsRun(t *testing.T) {
 	d := h.start(sendCallsigns)
 	call := sentText(d)
 	assert.Regexp(t, callsignAt24, call)
-	view := ansi.Strip(h.app.View().Content)
+	view := h.view()
 	assert.Contains(t, view, "Send · Callsigns")
 	assert.Contains(t, view, "key the callsign shown")
 
@@ -78,7 +77,7 @@ func TestSendCallsignsRun(t *testing.T) {
 	assert.Empty(t, progress.Modes["send"].Course.Recent)
 	assert.Contains(t, progress.Modes["send"].Rhythms, keyer.Straight, "the rhythm lives on the characters course")
 	assert.Nil(t, progress.Modes["send:callsigns"].Rhythms)
-	assert.Contains(t, ansi.Strip(h.app.View().Content), "keyed right")
+	assert.Contains(t, h.view(), "keyed right")
 }
 
 func TestListenCallsignsFeedbackWaitsForEnter(t *testing.T) {
@@ -91,7 +90,7 @@ func TestListenCallsignsFeedbackWaitsForEnter(t *testing.T) {
 
 	require.Equal(t, phaseFeedback, d.phase)
 	assert.Nil(t, cmd, "the feedback schedules no next callsign")
-	assert.Contains(t, ansi.Strip(h.app.View().Content), "Enter next   Esc pause")
+	assert.Contains(t, h.view(), "Enter next   Esc pause")
 	h.now = h.now.Add(enterGuard - ms)
 	h.press("enter")
 	assert.Equal(t, phaseFeedback, d.phase, "a second Enter right after the first leaves the feedback up")
@@ -140,9 +139,8 @@ func TestListenCallsignsSessionRunsToResults(t *testing.T) {
 	require.Equal(t, phaseFeedback, d.phase)
 	h.nextItem()
 
-	_, ok := h.app.current.(*results)
-	require.True(t, ok)
-	assert.Contains(t, h.app.View().Content, "2 callsigns, 1 copied right (50%)")
+	current[*results](h)
+	assert.Contains(t, h.view(), "2 callsigns, 1 copied right (50%)")
 }
 
 func TestListenWordsMoveOnWithoutEnter(t *testing.T) {
@@ -155,7 +153,7 @@ func TestListenWordsMoveOnWithoutEnter(t *testing.T) {
 
 	require.Equal(t, phaseFeedback, d.phase)
 	assert.NotNil(t, cmd, "the feedback schedules the next word")
-	assert.NotContains(t, ansi.Strip(h.app.View().Content), "Enter next")
+	assert.NotContains(t, h.view(), "Enter next")
 	h.now = h.now.Add(enterGuard)
 	h.press("enter")
 	assert.Equal(t, phaseFeedback, d.phase, "Enter leaves the feedback alone")

@@ -6,7 +6,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/charmbracelet/x/ansi"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -63,7 +62,7 @@ func TestFlashGroupsRun(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, h.now.Add(timing.Total(spans)), end, "the lamp keys the group as one timeline")
 
-	view := ansi.Strip(h.app.View().Content)
+	view := h.view()
 	assert.Contains(t, view, "Flash · Groups")
 	assert.Contains(t, view, "type the group you see")
 	assert.Contains(t, view, "Enter submit   Backspace delete   Tab replay   Esc pause")
@@ -82,7 +81,7 @@ func TestFlashGroupsRun(t *testing.T) {
 	progress := h.cfg.Progress
 	assert.Equal(t, slices.Repeat([]bool{true}, drill.GroupLength), progress.Modes["flash:groups"].Course.Recent)
 	assert.Empty(t, progress.Modes["flash"].Course.Recent)
-	assert.Contains(t, ansi.Strip(h.app.View().Content), "5 of 5 right")
+	assert.Contains(t, h.view(), "5 of 5 right")
 	next, due, ok := lastTick[nextMsg](h)
 	require.True(t, ok, "the feedback moves on by itself")
 	assert.Equal(t, d.token, next.token)
@@ -101,7 +100,7 @@ func TestFlashGroupsMissHoldsAsLongAsAReplay(t *testing.T) {
 
 	require.Equal(t, phaseFeedback, d.phase)
 	require.False(t, d.item.Full())
-	assert.Contains(t, ansi.Strip(h.app.View().Content), "sent  "+strings.Join(strings.Split(sentText(d), ""), " "))
+	assert.Contains(t, h.view(), "sent  "+strings.Join(strings.Split(sentText(d), ""), " "))
 	_, due, ok := lastTick[nextMsg](h)
 	require.True(t, ok)
 	assert.Equal(t, h.now.Add(compareGap+timing.Total(spans)+h.cfg.Settings.Pause()), due)
@@ -153,7 +152,7 @@ func TestFlashGroupsIntroduceUnseenCharacters(t *testing.T) {
 	d := h.start(flashGroups)
 	assert.Equal(t, phaseIntro, d.phase)
 	assert.Equal(t, "K", d.prompt.Symbol.Text)
-	assert.Contains(t, ansi.Strip(h.app.View().Content), "New character")
+	assert.Contains(t, h.view(), "New character")
 	_, due, ok := lastTick[nextMsg](h)
 	require.True(t, ok)
 	assert.Equal(t, h.now.Add(introHold), due)
@@ -191,9 +190,8 @@ func TestFlashGroupsSessionRunsToResults(t *testing.T) {
 		h.advance()
 	}
 
-	r, ok := h.app.current.(*results)
-	require.True(t, ok)
-	view := ansi.Strip(h.app.View().Content)
+	r := current[*results](h)
+	view := h.view()
 	assert.Contains(t, view, "Flash · Groups session")
 	assert.Contains(t, view, "2 groups, 1 copied without an error")
 	assert.Equal(t, 2, r.summary.Items)
@@ -203,7 +201,7 @@ func TestFlashGroupsSessionRunsToResults(t *testing.T) {
 // rowProgress returns the progress line under the menu row named name.
 func rowProgress(t *testing.T, h *harness, name string) string {
 	t.Helper()
-	lines := strings.Split(ansi.Strip(h.app.View().Content), "\n")
+	lines := strings.Split(h.view(), "\n")
 	i := lineOf(t, lines, name)
 	require.Less(t, i+1, len(lines))
 	return strings.TrimSpace(lines[i+1])
@@ -247,7 +245,7 @@ func TestMenuCyclesFlashMaterial(t *testing.T) {
 
 	assert.Equal(t, drill.Groups, h.cfg.Settings.Materials.Flash)
 	assert.Equal(t, store.Materials{Flash: drill.Groups}, h.cfg.Saved.Materials, "the saved settings change the Flash row alone")
-	view := ansi.Strip(h.app.View().Content)
+	view := h.view()
 	assert.Contains(t, view, "Flash   ‹ Groups ›         watch a lamp key five characters, type them")
 	h.press("right")
 	assert.Equal(t, drill.Characters, h.cfg.Settings.Materials.Flash, "right wraps around")
