@@ -872,7 +872,7 @@ measurements behind them, the item lists, and each step with its tests.
 - 10.3 Groups on the Flash row. Done: the lamp keys five characters, typed
   as in Listen groups, on a course of their own.
 
-### Consolidation
+### Consolidation ✓
 
 **Goal:** each fact the code keeps has one home, and each job one way of
 doing it: the material facts, the mode type, the settings save path, the

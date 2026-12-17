@@ -1,9 +1,9 @@
 # Consolidation
 
-Status: part 7 in progress. Parts 2 to 4 passed their checks by hand, and
-their screens, saved settings and progress matched v0.4.1's. Parts 1 and 5
-have no check by hand. Part 6's checks on GitHub run with the v0.4.2
-release.
+Status: done. Parts 2 to 4 and 7 passed their checks by hand. The screens,
+saved settings and progress of parts 2 to 4 matched v0.4.1's, and part
+7's matched the build before it. Parts 1 and 5 have no check by hand. Part
+6's checks on GitHub run with the v0.4.2 release.
 
 The code keeps several facts in more than one place and does several jobs
 in more than one way. Adding a material today means editing three switches
