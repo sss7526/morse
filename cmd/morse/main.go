@@ -62,7 +62,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 }
 
 // resolveVersion falls back to the module version that go install and go
-// build record when make dist did not link one in.
+// build record when the build linked none in.
 func resolveVersion(linked string, readBuildInfo func() (*debug.BuildInfo, bool)) string {
 	if linked != "" {
 		return linked

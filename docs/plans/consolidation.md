@@ -1,6 +1,8 @@
 # Consolidation
 
-Status: planned.
+Status: done. Parts 2 to 4 passed their checks by hand, and their
+screens, saved settings and progress matched v0.4.1's. Parts 1 and 5 have
+no check by hand. Part 6's checks on GitHub run with the v0.4.2 release.
 
 The code keeps several facts in more than one place and does several jobs
 in more than one way. Adding a material today means editing three switches
@@ -72,7 +74,8 @@ binary. The platform list lives in `.goreleaser.yaml` alone, and the
 Makefile's `licenses` target writes one platform's files.
 
 **D9. A tag push runs the checks once.** `ci.yml` runs on branch pushes
-and pull requests. `release.yml` runs `make verify`, then `make release`.
+and pull requests. `release.yml` runs `make verify release-check`, then
+`make release`.
 
 ## Measured
 
@@ -425,7 +428,7 @@ pass.
 - `licenses`: one platform's files, for `LICENSE_OS` and `LICENSE_ARCH`
   (the host's by default), into `dist/licenses/OS_ARCH/`.
 - The go-licenses install goes through a temporary folder in `bin/` and a
-  rename, since GoReleaser runs the six license hooks at once and a fresh
+  rename, since GoReleaser runs the license hooks in parallel and a fresh
   checkout has no `bin/`.
 - `ci`: verify, release-check and dist.
 - `PLATFORMS`, `static-check` and the `dist` loop go. `build` stays as a
@@ -467,13 +470,17 @@ Checks, all run:
 
 - `.github/workflows/ci.yml`: `on: push: branches: ["**"]` and
   `pull_request`.
-- `.github/workflows/release.yml`: `make verify`, then `make release`.
+- `.github/workflows/release.yml`: `make verify release-check`, then
+  `make release`. `goreleaser check` fails on a deprecated property,
+  where `goreleaser release` only warns, so a tag whose commit no branch
+  push checked still gets the strict check.
 - Docs: PLAN.md's Release section.
 
 ### Check by hand
 
 Push a branch: the ci workflow runs once. Tag a release: only the release
-workflow runs, and its archives hold the licenses.
+workflow runs, and its archives hold the licenses. These checks run with
+the v0.4.2 release.
 
 ## Do not
 

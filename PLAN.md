@@ -382,12 +382,12 @@ Tests use `github.com/stretchr/testify`.
 
 `.github/workflows/ci.yml` runs `make ci` on every branch push and pull
 request. Pushing a tag that starts with `v` runs only
-`.github/workflows/release.yml`: `make verify`, then `make release`. `make
-release` runs GoReleaser v2.20.6 through `go run`, which builds the six
-`make dist` targets with `CGO_ENABLED=0` and `-trimpath`. Before each build
-GoReleaser runs `make licenses` for that target, and after it
-`internal/cmd/linkcheck` on the binary. It then publishes a GitHub release
-with:
+`.github/workflows/release.yml`: `make verify release-check`, then `make
+release`. `make release` runs GoReleaser v2.20.6 through `go run`, which
+builds the six `make dist` targets with `CGO_ENABLED=0` and `-trimpath`.
+Before each build GoReleaser runs `make licenses` for that target, and after
+it `internal/cmd/linkcheck` on the binary. It then publishes a GitHub
+release with:
 
 - one archive per platform, tar.gz for Linux and macOS and zip for Windows,
   named `morse_VERSION_OS_ARCH` with `macos` in place of Go's `darwin`. Each
@@ -410,8 +410,8 @@ go-licenses reads GOOS and GOARCH to choose the dependency graph, so each
 platform gets its own `make licenses`: Linux links pulse, while macOS and
 Windows link oto, and macOS also links purego. go-licenses leaves out the
 standard library, so the recipe copies `$(go env GOROOT)/LICENSE` beside the
-modules' files. GoReleaser runs the six at once, so the recipe that installs
-go-licenses renames its own copy into `bin/`.
+modules' files. GoReleaser runs the license hooks in parallel, so the recipe
+that installs go-licenses renames its own copy into `bin/`.
 
 ## Milestones
 
@@ -427,8 +427,7 @@ go-licenses renames its own copy into `bin/`.
 **Done when:**
 - `make ci` passes.
 - `make dist` writes six binaries.
-- `make static-check` passes on the stub and fails on a Linux build that links
-  oto.
+- `make ci` passes on the stub and fails on a Linux build that links oto.
 
 **Result:** `make ci` passes. The Linux binaries are 1.6 MB and statically
 linked. `internal/cmd/linkcheck` rejects a `CGO_ENABLED=0` Linux build that
@@ -872,7 +871,7 @@ measurements behind them, the item lists, and each step with its tests.
 - 10.3 Groups on the Flash row. Done: the lamp keys five characters, typed
   as in Listen groups, on a course of their own.
 
-### Consolidation
+### Consolidation ✓
 
 **Goal:** each fact the code keeps has one home, and each job one way of
 doing it: the material facts, the mode type, the settings save path, the

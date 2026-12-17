@@ -18,8 +18,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          # GoReleaser lists the commits since the previous tag in the release
-          # notes, and make reads the tag at HEAD.
+          # GoReleaser releases the tag at HEAD and lists the commits since the
+          # previous tag in the release notes.
           fetch-depth: 0
 
       - uses: actions/setup-go@v7
@@ -28,7 +28,7 @@ jobs:
           cache: true
 
       - name: Verify
-        run: make verify
+        run: make verify release-check
 
       - name: Publish the release
         run: make release

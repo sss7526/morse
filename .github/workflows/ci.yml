@@ -1,7 +1,6 @@
 name: ci
 
-# A tag push runs release.yml alone: its make verify and make release check
-# what make ci checks.
+# A tag push runs release.yml alone, which checks what make ci checks.
 on:
   push:
     branches: ["**"]
@@ -16,8 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          # make reads the tag at HEAD and Go stamps a version from the tags
-          # before it; both need the tags.
+          # make dist's snapshot version counts from the last tag.
           fetch-depth: 0
 
       - uses: actions/setup-go@v7

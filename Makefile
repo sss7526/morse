@@ -31,8 +31,7 @@ LINT_GOOS := linux darwin windows
 # would build go-licenses itself for that GOOS, so licenses installs it here.
 GO_LICENSES := bin/go-licenses-$(GO_LICENSES_VERSION)
 
-# licenses writes the files of one platform. GoReleaser names each of its
-# targets in turn.
+# GoReleaser's build pre-hook sets these for each target.
 LICENSE_OS   ?= $(shell go env GOOS)
 LICENSE_ARCH ?= $(shell go env GOARCH)
 
@@ -56,10 +55,10 @@ help:
 	' $(MAKEFILE_LIST)
 	@echo ""
 	@echo "Variables:"
-	@echo "  VERSION=<string>   version linked into install builds (default: the tag at HEAD of a clean tree)"
-	@echo "  LICENSE_OS=<goos>  platform whose license files licenses writes (default: the host's)"
-	@echo "  LICENSE_ARCH=<arch>"
-	@echo "  PROFILE=<path>     coverage profile for coverage-report (default: coverage/project.coverprofile)"
+	@echo "  VERSION=<string>     version linked into install builds (default: the tag at HEAD of a clean tree)"
+	@echo "  LICENSE_OS=<goos>    operating system whose license files licenses writes (default: the host's)"
+	@echo "  LICENSE_ARCH=<arch>  architecture whose license files licenses writes (default: the host's)"
+	@echo "  PROFILE=<path>       coverage profile for coverage-report (default: coverage/project.coverprofile)"
 	@echo ""
 
 ##@ CI
@@ -71,6 +70,15 @@ ci: verify release-check dist
 ## verify: run fmt-check, test, lint, vuln and deps-check
 .PHONY: verify
 verify: fmt-check test lint vuln deps-check
+
+## deps-check: fail if the Linux dependency graph contains purego, which needs the dynamic loader
+.PHONY: deps-check
+deps-check:
+	@deps=$$(CGO_ENABLED=0 GOOS=linux go list -deps ./...) || exit 1; \
+	if printf '%s\n' "$$deps" | grep -q '^github.com/ebitengine/purego'; then \
+		echo "deps-check: the Linux dependency graph contains purego, which needs the dynamic loader"; \
+		exit 1; \
+	fi
 
 ##@ Formatting
 
@@ -123,15 +131,6 @@ build:
 dist:
 	$(GORELEASER) build --snapshot --clean
 
-## deps-check: fail if the Linux dependency graph contains purego, which needs the dynamic loader
-.PHONY: deps-check
-deps-check:
-	@deps=$$(CGO_ENABLED=0 GOOS=linux go list -deps ./...) || exit 1; \
-	if printf '%s\n' "$$deps" | grep -q '^github.com/ebitengine/purego'; then \
-		echo "deps-check: the Linux dependency graph contains purego, which needs the dynamic loader"; \
-		exit 1; \
-	fi
-
 ##@ Release
 
 ## licenses: copy the license files of the modules linked into one platform's binary, Go's, and the word list's notice to dist/licenses/OS_ARCH
@@ -145,8 +144,8 @@ licenses: $(GO_LICENSES)
 	cp "$$(go env GOROOT)/LICENSE" $$dir/go/LICENSE; \
 	cp internal/content/NOTICE $$dir/words/NOTICE
 
-# GoReleaser runs licenses for its targets at once, so each install renames
-# its own copy into place.
+# GoReleaser runs the license hooks of its targets in parallel, so each
+# install renames its own copy into place.
 $(GO_LICENSES):
 	@mkdir -p bin
 	@set -e; tmp=$$(mktemp -d bin/go-licenses.XXXXXX); \
