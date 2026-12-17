@@ -867,9 +867,22 @@ measurements behind them, the item lists, and each step with its tests.
 - 10.3 Groups on the Flash row. Done: the lamp keys five characters, typed
   as in Listen groups, on a course of their own.
 
-### After milestone 10
+### Milestone 11: QSO phrases
 
-11. QSO phrases in Listen and Send, using the learner's own callsign.
+**Goal:** Listen and Send offer Phrases: lines of a contact drawn from
+templates, filled with callsigns, the learner's own among them, and with
+reports, names and places, each shown with what it says.
+
+`docs/plans/milestone-11.md` holds the slice plan: its decisions, the
+measurements behind them, the phrase lists, and each step with its tests.
+
+- 11.1 Phrases in Listen, on a course of their own that opens at
+  character level 32, one word to one answer.
+- 11.2 Phrases in Send, keyed with word gaps that the rhythm does not
+  learn from.
+
+### After milestone 11
+
 12. Progress and statistics: per-character accuracy and response-time
     history.
 13. Hardware keying through serial port control lines, given a cgo-free
