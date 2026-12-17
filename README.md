@@ -3,17 +3,17 @@
 A Morse code trainer for the terminal, built on the Koch method. It drills
 copying by ear, reading code, and sending with your keyboard as a straight key
 or a paddle. Copying by ear and sending use single characters, groups of five,
-common English words, made-up amateur radio callsigns, your own callsign and
-your contacts', or the Q-codes and abbreviations of an on-air contact.
+the prosigns, common English words, made-up amateur radio callsigns, your own
+callsign and your contacts', or the Q-codes and abbreviations of an on-air
+contact.
 
 ## How it teaches
 
 The Koch method plays every character at full speed from the first lesson, so
 you learn each one as a single sound at the speed you will hear on the air.
 You start with two characters, K and M. When you answer 90% of your last 50
-correctly, the next character joins, in the same order LCWO.net uses. After
-its 41 characters come ten prosigns (see [Prosigns](#prosigns)). Characters
-you miss or answer slowly come up more often. Listening, reading
+correctly, the next character joins, in the same order LCWO.net uses.
+Characters you miss or answer slowly come up more often. Listening, reading
 and sending each keep their own progress, and every other material keeps its
 own apart from single characters.
 
@@ -95,30 +95,31 @@ Run `morse` to open the menu, then press a letter to start a drill:
 
 | key | drill | you |
 |---|---|---|
-| L | Listen | hear a character, a group of five, a word, a callsign, a Q-code or an abbreviation, and type it |
+| L | Listen | hear a character, a group of five, a prosign, a word, a callsign, a Q-code or an abbreviation, and type it |
 | R | Read | see its dot-dash pattern and type the character |
 | F | Flash | watch a lamp blink a character or a group of five, and type it |
-| S | Send | see a character, a group of five, a word, a callsign, a Q-code or an abbreviation, and key it in Morse |
+| S | Send | see a character, a group of five, a prosign, a word, a callsign, a Q-code or an abbreviation, and key it in Morse |
 
 O opens the settings, and Q quits. Ctrl+C quits from anywhere.
 
 Each menu row shows its drill's material, the kind of prompt it plays. Left
 and right change the material on the highlighted row: Listen and Send offer
-Characters, one at a time, Groups of five, Words, Callsigns, My calls (the
-callsigns you enter in the settings), Q-codes, or Abbreviations. Flash
+Characters, one at a time, Groups of five, Prosigns, Words, Callsigns, My calls
+(the callsigns you enter in the settings), Q-codes, or Abbreviations. Flash
 offers Characters or Groups, and Read offers Characters. morse remembers your
 choice.
 
 Each material in Listen, Read and Send keeps its own course, since copying,
 reading and sending are separate skills, and copying a stream of groups is
 harder than copying one character at a time. Character and group courses start
-at K and M, the words, callsigns, Q-codes and abbreviations courses start
-further in (see [Words](#words), [Callsigns](#callsigns) and [Q-codes and
+at K and M, the prosigns course at AR and SK (see [Prosigns](#prosigns)), the
+words, callsigns, Q-codes and abbreviations courses start further in (see
+[Words](#words), [Callsigns](#callsigns) and [Q-codes and
 abbreviations](#q-codes-and-abbreviations)), and My calls has no levels (see
-[Your callsigns](#your-callsigns)). Every other course unlocks characters in
-the same order, and answers in one course never count toward another. The
-progress line under each menu row shows the course of the material it plays.
-Flash shares Read's courses.
+[Your callsigns](#your-callsigns)). Every course but the prosigns unlocks
+characters in the same order, and answers in one course never count toward
+another. The progress line under each menu row shows the course of the
+material it plays. Flash shares Read's courses.
 
 A drill introduces each new character before asking for it: Listen plays it
 three times, Read and Flash show its pattern, and Send shows the pattern and
@@ -143,33 +144,42 @@ Progress saves after every answer, so you can quit at any time.
 
 A prosign is two or three letters sent as one character: their dots and
 dashes run together with the short gap inside a letter, and no letter gap
-between them. morse writes one as `<AR>`. After X, the character course goes
-on with ten prosigns, and each shows with its meaning:
+between them. AR sounds as `.-.-.`, A (`.-`) and R (`.-.`) with nothing
+between. Books print a prosign's letters under a bar, and plain text writes
+them in angle brackets, as `<AR>`; on the air, only the missing gap marks one.
+morse shows a prosign as its letters, with its meaning beside it.
 
-| prosign | meaning |
-|---|---|
-| `<AR>` | end of message |
-| `<SK>` | end of contact |
-| `<KN>` | go ahead, named station only |
-| `<BK>` | break, back to you |
-| `<AS>` | wait |
-| `<CL>` | closing down |
-| `<HH>` | error, sending again |
-| `<CT>` | start of message (also KA) |
-| `<SN>` | understood (also VE) |
-| `<SOS>` | distress call |
+Choose Prosigns on the Listen or Send row to drill these eleven:
 
-The `=` at level 17 is the prosign BT, new section, and shows that meaning.
+| prosign | code | meaning |
+|---|---|---|
+| AR | `.-.-.` | end of message |
+| SK | `...-.-` | end of contact |
+| KN | `-.--.` | go ahead, named station only |
+| BT | `-...-` | new section |
+| BK | `-...-.-` | break, back to you |
+| AS | `.-...` | wait |
+| SN | `...-.` | understood (also VE) |
+| CL | `-.-..-..` | closing down |
+| HH | `........` | error, sending again |
+| CT | `-.-.-` | start of message (also KA) |
+| SOS | `...---...` | distress call |
 
-To answer a prosign in Listen, Read or Flash, press `<` and then its letters:
-`<` `S` `K` answers SK, with no Enter. Backspace corrects, Tab replays the
-prompt and starts the answer again, and Esc pauses and drops the answer. A
-character that sends the same code also counts: `+` for AR, `&` for AS, `(` for
-KN and `=` for BT. In Send, key the prosign as one character with no letter
-gap; a gap after the A of AR ends the character there, and it reads as A.
+The prosigns course is open from the start. It begins with AR and SK and adds
+the next prosign in the table each time you answer 90% of your last 50
+correctly.
 
-The feedback after a prosign or `=` stays up until you press Enter, so you
-can read its meaning.
+In Listen, type the prosign's letters: `S` `K` answers SK, with no Enter.
+Backspace corrects, Tab replays the prosign and clears your letters, and Esc
+pauses and drops them. A key that no prosign's name continues ends the answer
+at once. It counts as wrong, unless it comes first and sends the prosign's
+code: `+` for AR, `&` for AS, `=` for BT or `(` for KN. In Send, key the
+prosign as one character with no letter gap; a gap after the A of AR ends the
+character there, and it reads as A.
+
+The result of a prosign stays up until you press Enter, so you can read its
+meaning. The `=` at level 17 of the character course sends BT, and its
+introduction and result show `=  BT, new section` the same way.
 
 ### Groups
 
@@ -382,8 +392,9 @@ on Linux, or `$XDG_CACHE_HOME` if you set it, `~/Library/Caches` on macOS, and
 Esc, Tab, Enter and Ctrl+C control the drills and cannot be bound. The bottom
 of the settings screen resets progress after you confirm: a skill's courses,
 or all of them. On the Reset listen and Reset send progress rows, left and
-right choose every course of the skill or only its characters, groups, words,
-callsigns, My calls, Q-codes or abbreviations. On the Reset read and flash
+right choose every course of the skill or only its characters, groups,
+prosigns, words, callsigns, My calls, Q-codes or abbreviations. On the Reset
+read and flash
 progress row they choose every course, the characters or the groups.
 
 Your settings and progress are two files, `settings.json` and `progress.json`,
@@ -395,10 +406,10 @@ in a `morse` folder:
 | macOS | `~/Library/Application Support/morse` |
 | Windows | `%AppData%\morse`, usually `C:\Users\NAME\AppData\Roaming\morse` |
 
-morse saves progress in format 2, which v0.3.0 and earlier cannot open, and
-those versions also refuse a `settings.json` that chooses Q-codes or
-Abbreviations on a menu row. If you upgrade from one of them and might go
-back, copy both files first.
+v0.3.0 and earlier cannot open a `progress.json` that holds a course of
+prosigns, Q-codes or abbreviations, and refuse a `settings.json` that chooses
+one of those on a menu row. If you upgrade from one of them and might go back,
+copy both files first.
 
 ## Commands
 
@@ -413,10 +424,10 @@ morse version              print the version
 
 `morse play` writes prosigns as `<AR>`. `morse reset` asks before it clears
 anything, and with nothing named it clears every course. A material is
-characters, groups, words, callsigns, mycalls, qcodes or abbreviations:
-`morse reset listen:words` clears the words course alone. Flags change a
-setting for one run without saving it: `morse train -h` and `morse play -h`
-list them.
+characters, groups, prosigns, words, callsigns, mycalls, qcodes or
+abbreviations: `morse reset listen:words` clears the words course alone. Flags
+change a setting for one run without saving it: `morse train -h` and
+`morse play -h` list them.
 
 ## License
 

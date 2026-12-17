@@ -68,6 +68,12 @@ calls session has answers for it. With two or more contacts, the own
 callsign takes about a third of the prompts. `docs/plans/milestone-9.md`
 holds the details.
 
+Prosigns, on Listen and Send, keep a course of their own over eleven
+prosigns, open from the start: AR, SK, KN, BT, BK, AS, SN, CL, HH, CT, SOS,
+the prosigns of an ordinary contact first. One prosign is one answer, as one
+character is. Listen takes a prosign's letters typed, and Send takes it keyed
+as one character.
+
 Q-codes and abbreviations follow the words model on Listen and Send, each
 over the characters its list uses: 20 Q-codes over 18 characters, and 47
 abbreviations over 28. Each starts at the first level that spells ten of its
@@ -103,16 +109,14 @@ phrases (milestone 11).
 - The default order follows LCWO:
   `K M U R E S N A P T L W I . J Z = F O Y , V G 5 / Q 9 2 H 3 8 B ? 4 7 C 1 D 6 0 X`.
   `internal/koch` copies it from `$kochchar` in LCWO's `inc/functions.php`.
-  The character course goes on after X with ten prosigns, as levels 42 to
-  51: `<AR> <SK> <KN> <BK> <AS> <CL> <HH> <CT> <SN> <SOS>`. BT is already in
-  the order as `=`. Groups keep the 41 characters. The progress file stores
-  each course's order; the program offers no way to choose another order
-  yet.
-- Each prosign but BT has a rune of its own in the Unicode private use area,
-  AR at U+E000 through SOS at U+E009, which course orders and statistics
-  hold, and screens show it as `<AR>`. A prosign and `=` show their meaning
-  on their introduction, the Send prompt and the feedback, and their
-  feedback waits for Enter in every skill.
+  The progress file stores each course's order; the program offers no way to
+  choose another order yet.
+- The prosigns course has an order of its own (see Materials). Each prosign
+  has a rune of its own in the Unicode private use area, AR at U+E000
+  through SOS at U+E00A in alphabetical order, which course orders and
+  statistics hold, and screens show it as its letters. A prosign and `=`,
+  which sends BT, show their meaning on their introduction, the Send prompt
+  and the feedback, and their feedback waits for Enter.
 - Prompt selection weights each learned character by its recent error rate and
   response time. The newest character carries extra weight until its accuracy
   reaches the others'. No character comes up three times in a row.
@@ -148,19 +152,19 @@ phrases (milestone 11).
 - After a wrong answer the screen shows the correct character. Listen mode then
   plays the expected code followed by the code of the key pressed, so the
   learner hears both; the read modes show both patterns.
-- An answer is right when it sends the prompt's code, so `+` answers AR. In
-  Listen, Read and Flash, once the course holds a prosign or `=`, `<` opens a
-  prosign answer, which goes in once its letters spell a prosign's name; its
-  response time runs to the `<`. A keyed pattern reads as an unlocked
-  character of the course first, then as any character.
+- An answer is right when it sends the prompt's code, so `+` answers AR. A
+  Listen prosign takes its letters typed, and the answer goes in once they
+  spell a prosign's name or a key continues no name; its response time runs
+  to the first key. A keyed pattern reads as an unlocked character of the
+  course first, then as any character.
 - Response time runs from the end of the prompt's last element to the keypress.
 - The drill screen shows the active character set as a grid, in rows of up
   to 78 columns so it fits 80. The answered character lights its cell.
 - A course's progress line lists as many of its newest characters as fit 19
-  columns (ten single characters, or three prosigns), so it fits 80 columns
-  under a menu row. The results screen sets its character bars in up to four
-  columns of 14, narrowing the bars to fit, and its unlocks on one line, so a
-  session over all 51 characters fits 80 by 24; a failed save adds a line.
+  columns (ten single characters, or six prosigns), so it fits 80 columns
+  under a menu row. The results screen sets its character bars in up to three
+  columns of 14 and its unlocks on one line, so a session over all 41
+  characters fits 80 by 24; a failed save adds a line.
 - The drill panel holds 42 columns and nine lines inside its border and
   padding, so it keeps its size through every phase, and a pattern too long
   for it draws narrower.
@@ -272,9 +276,7 @@ no sound server.
 `internal/store` keeps two JSON files in `morse/` under the user config
 directory that `os.UserConfigDir` returns: `settings.json` and
 `progress.json`. Each carries a format version,
-and writes go to a temporary file renamed over the old one. `progress.json`
-is at format 2; morse also reads format 1 and extends each of its character
-courses with the prosigns, keeping the level, statistics and window.
+and writes go to a temporary file renamed over the old one.
 
 `settings.json` holds character and Farnsworth speed, tone frequency and
 volume, answers per session, the pause after a correct answer, the keyer, the
@@ -685,11 +687,11 @@ takes one key.
 > L  Listen  ‹ Groups ›      hear groups of five characters, type them
        level 12 of 41  … U R E S N A P T L W  (last 50: 88%)
   R  Read      Characters    see a character's pattern, press its key
-       level 5 of 51  K M U R E  (last 12: 92%)
+       level 5 of 41  K M U R E  (last 12: 92%)
   F  Flash     Characters    watch a lamp key a character, press its key
-       level 5 of 51  K M U R E  (last 12: 92%)
+       level 5 of 41  K M U R E  (last 12: 92%)
   S  Send      Characters    see a character, key it
-       level 3 of 51  K M U  (last 30: 75%)
+       level 3 of 41  K M U  (last 30: 75%)
        keyer: straight key on Space
 
   L R F S start   up/down select   left/right material   O settings   Q quit
@@ -844,14 +846,13 @@ measurements behind them, and each step with its tests.
 
 ### Milestone 10: Prosigns, Q-codes and abbreviations
 
-**Goal:** the character course goes on past X with ten prosigns, each shown
-with its meaning; Listen and Send offer Q-codes and Abbreviations, each item
-shown with its meaning and on a course of its own; Flash offers Groups.
+**Goal:** Listen and Send offer Prosigns, Q-codes and Abbreviations, each
+item shown with its meaning and on a course of its own; Flash offers Groups.
 
 `docs/plans/milestone-10.md` holds the slice plan: its decisions, the
 measurements behind them, the item lists, and each step with its tests.
 
-- 10.1 Prosigns in the character course, levels 42 to 51, in every skill.
+- 10.1 The Prosigns material in Listen and Send.
 - 10.2 The Q-codes and Abbreviations materials in Listen and Send.
 - 10.3 Groups on the Flash row.
 
