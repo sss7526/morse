@@ -1,9 +1,6 @@
 package keyer
 
-import (
-	"strings"
-	"time"
-)
+import "time"
 
 const (
 	// A mark at least dahUnits dits long is a dah: the midpoint between a
@@ -146,11 +143,7 @@ func (d *Decoder) Flush(now time.Time) (Char, bool) {
 	if !ok || now.Before(end) {
 		return Char{}, false
 	}
-	var p strings.Builder
-	for _, m := range d.marks {
-		p.WriteByte(byte(m.Element))
-	}
-	c := Char{Pattern: p.String(), Marks: d.marks, Dit: d.dit}
+	c := newChar(d.marks, d.dit)
 	d.marks = nil
 	return c, true
 }

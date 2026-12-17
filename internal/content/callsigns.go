@@ -53,7 +53,7 @@ func (CallsignGen) Uses(r rune) bool { return isLetter(r) || isDigit(r) || r == 
 func (CallsignGen) Start(order string) int {
 	runes := []rune(order)
 	for n := 1; n <= len(runes); n++ {
-		if len(usablePrefixes(runes[:n])) > 0 && slices.ContainsFunc(runes[:n], isDigit) {
+		if len(spelled(prefixes, runes[:n])) > 0 && slices.ContainsFunc(runes[:n], isDigit) {
 			return n
 		}
 	}
@@ -68,7 +68,7 @@ func (CallsignGen) Start(order string) int {
 // starts with Q, so it never reads as a Q-code. One callsign in ten, and
 // every one when favor is /, ends in /P (portable) or /M (mobile).
 func (CallsignGen) Draw(chars []rune, favor rune, rng *rand.Rand) string {
-	usable := usablePrefixes(chars)
+	usable := spelled(prefixes, chars)
 	var digits, letters, firsts []rune
 	for _, r := range chars {
 		switch {
@@ -123,16 +123,6 @@ func (CallsignGen) Draw(chars []rune, favor rune, rng *rand.Rand) string {
 		}
 	}
 	return call
-}
-
-func usablePrefixes(chars []rune) []string {
-	var out []string
-	for _, p := range prefixes {
-		if spelledWith(p, chars) {
-			out = append(out, p)
-		}
-	}
-	return out
 }
 
 func isLetter(r rune) bool { return 'A' <= r && r <= 'Z' }
