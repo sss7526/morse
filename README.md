@@ -433,12 +433,6 @@ it: `morse train -h` and `morse play -h` list them.
 
 ## License
 
-MIT. See `LICENSE`. The release downloads also hold a `licenses` folder with
-the licenses of Go and of the libraries that morse is built from.
-
-The word list comes from Hermit Dave's
-[FrequencyWords](https://github.com/hermitdave/FrequencyWords), a frequency
-list built from OpenSubtitles, and carries its license,
+MIT. The word list comes from Hermit Dave's
+[FrequencyWords](https://github.com/hermitdave/FrequencyWords) under
 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
-`internal/content/NOTICE`, which the downloads carry as
-`licenses/words/NOTICE`, states the list's source and how morse changed it.
