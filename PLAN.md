@@ -891,6 +891,16 @@ one far-off gap moves a gap class.
 `docs/plans/dah-ratio.md` holds the plan: one step, run by hand before
 consolidation part 5.
 
+### Optimization
+
+**Goal:** logic that two packages each write lives in one place, and each
+job has one way of doing it: the name parsers, text to timeline, the test
+setup that several test packages repeat, and what a scan of the whole
+tree adds.
+
+`docs/plans/optimization.md` holds the plan: the scan first, then a part
+for each finding, each checked before the next starts.
+
 ### Milestone 11: QSO phrases
 
 **Goal:** Listen and Send offer Phrases: lines of a contact drawn from
