@@ -221,12 +221,11 @@ func TestResetUsage(t *testing.T) {
 
 	stderr.Reset()
 	assert.Equal(t, 0, run([]string{"reset", "-h"}, &bytes.Buffer{}, &stderr))
-	help := strings.Join(strings.Fields(stderr.String()), " ")
-	assert.Contains(t, help, "MODE is listen, read, flash, send or all.")
-	assert.Contains(t, help, "Read holds only characters, and flash only characters and groups.")
-	for line := range strings.SplitSeq(stderr.String(), "\n") {
-		assert.LessOrEqual(t, len(line), 80, "the usage wraps: %q", line)
-	}
+	assert.Contains(t, stderr.String(), `Clears saved progress after asking for confirmation. MODE is listen, read,
+flash, send or all. A mode alone clears every material's course in it, and
+a mode and material such as listen:groups or listen:characters clears one.
+Read holds only characters, and flash only characters and groups. With no
+MODE, reset clears all progress. Settings stay as they are.`)
 }
 
 func TestResetRefusesACourseTheModeNeverPlays(t *testing.T) {

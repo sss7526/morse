@@ -23,7 +23,8 @@ func Series[T ~string](all []T, conjunction string) string {
 	return english.WordSeries(Strings(all), conjunction)
 }
 
-// Strings returns all as plain strings.
+// Strings returns all as plain strings, for a list that adds a word of its
+// own, as morse reset adds "all" to the modes.
 func Strings[T ~string](all []T) []string {
 	out := make([]string, len(all))
 	for i, v := range all {

@@ -333,12 +333,11 @@ code before it went into this plan.
   error text for lists of one, two and three; `TestSeries` and
   `TestStrings` check the lists.
 - `drill.ParseKind`, `drill.ParseMaterial` and `keyer.ParseKind` call
-  `Parse`. `keyer_test.go`: `TestParseKind` pins the new keyer text.
+  `Parse`. `paddle_test.go`: `TestKinds` pins the new keyer text.
 - `cmd/morse/settings.go`: the `-keyer` usage lists `keyer.Kinds`;
   `TestTrainHelpNamesTheKeyers` checks it.
 - `cmd/morse/reset.go`: `resetUsage` lists the modes from `drill.Kinds`
-  and wraps; `TestResetUsage` checks the list and that no line passes 80
-  columns.
+  and wraps; `TestResetUsage` pins the paragraph with its line breaks.
 
 ## Part 3: Symbols and patterns
 
