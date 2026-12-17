@@ -1,6 +1,8 @@
 # Flash progress
 
-Status: built; not yet run by hand.
+Status: done. The trainer ran by hand on a progress file from v0.4.0: Flash
+started at K and M beside Read at level 26, Flash groups kept their level,
+and the reset rows and `morse reset` kept the two apart.
 
 Flash keeps its own progress, apart from Read's. Reading a pattern on the
 screen and recognizing a lamp's flashes are separate skills: a learner who
