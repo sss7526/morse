@@ -867,6 +867,16 @@ measurements behind them, the item lists, and each step with its tests.
 - 10.3 Groups on the Flash row. Done: the lamp keys five characters, typed
   as in Listen groups, on a course of their own.
 
+### Consolidation
+
+**Goal:** each fact the code keeps has one home, and each job one way of
+doing it: the material facts, the mode type, the settings save path, the
+drill screen's repeated pieces, the test helpers, and the build and
+release definitions.
+
+`docs/plans/consolidation.md` holds the plan: six parts, each run by hand
+before the next starts.
+
 ### Milestone 11: QSO phrases
 
 **Goal:** Listen and Send offer Phrases: lines of a contact drawn from

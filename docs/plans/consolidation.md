@@ -1,0 +1,409 @@
+# Consolidation
+
+Status: planned.
+
+The code keeps several facts in more than one place and does several jobs
+in more than one way. Adding a material today means editing three switches
+and an error message in `internal/drill/material.go`. Release builds rely on a
+platform list that the Makefile and `.goreleaser.yaml` each keep. Tests
+start a drill in nine different ways. This plan gives each fact one home
+and each job one way, without changing what the program does, except
+where a decision says otherwise.
+
+The work runs as six parts, each finished and run by hand before the next
+starts:
+
+| part | gives one home to | needs |
+|---|---|---|
+| 1 | the facts about each material | nothing |
+| 2 | the modes, on `drill.Kind` | 1 |
+| 3 | the path that saves settings | 2 |
+| 4 | repeated work in the drill screen | 2 |
+| 5 | the test helpers | 2, 3, 4 |
+| 6 | the build and release definitions | nothing |
+
+Part 2 removes the type that parts 3 to 5 would otherwise touch. Part 5
+comes after the code it tests has settled. Each step below is one commit
+on `main` that builds and passes `make ci`.
+
+## Decisions
+
+**D1. A table holds each material's facts.** Its row gives the material,
+its label, its noun and its source. `ParseMaterial`, `Label`, `Name`,
+`Noun` and `source` read the table, and the parse error lists the
+materials from it.
+
+**D2. `drill.Kind` is the only mode type.** The TUI's `presentation` type
+goes. `drill.Kinds` lists the modes in menu order, `drill.ParseKind` reads
+the list, and `store.Materials.For(k)` returns the field that holds mode
+k's material. `morse reset` parses its modes with `drill.ParseKind`.
+
+**D3. Every settings change goes through `Config.change`.** Cycling a
+menu row's material calls it too, and `carry` copies a changed material
+row. A test fails when a `store.Settings` field reaches neither `carry`
+nor the test's list of fields `carry` leaves alone.
+
+**D4. A scored item reaches its feedback one way,** typed or keyed. A
+keyed character reaches it the way a typed one does.
+
+**D5. One estimator reads a keyed character's speed and dah ratio:**
+`keyer.Keyed`, which already reads keyed items. The straight key's
+character feedback shows the speed and dah ratio that `keyer.Read` gives,
+and each gap in the read character's own dits. The figures change: a
+geometric mean takes the place of an arithmetic one, and the learned dah
+ratio takes the place of 3 for a character without a dit.
+
+**D6. The drill screen builds each repeated piece once:** the unlock
+line, a course's progress line, a recent-accuracy window, the key names,
+the failed-save notice, the parse of a key into a Morse character, the
+sent runes, the test for a keyed item, and the key rows of the settings
+screen. The menu and the Send help line both write the keys as
+`[ dit   ] dah`, three spaces apart.
+
+**D7. Tests start a drill through one harness method,**
+`h.start(c drill.Course)`, read the screen through `h.view()`, and check
+the current screen through `screen[T](h)`.
+
+**D8. GoReleaser defines the builds.** `make dist` runs
+`goreleaser build --snapshot`, so CI builds the six release binaries the
+way a release does: with the license files and `linkcheck` on each
+binary. The platform list lives in `.goreleaser.yaml` alone, and the
+Makefile's `licenses` target writes one platform's files.
+
+**D9. A tag push runs the checks once.** `ci.yml` runs on branch pushes
+and pull requests. `release.yml` runs `make verify`, then `make release`.
+
+## Measured
+
+- **M1. Material switches.** `ParseMaterial` lists every material in a
+  case and again in its error text. `Noun` and `source` each branch on the
+  materials that have one. `Label` and `Name` branch on the materials whose
+  label differs from the capitalized name: My calls and Q-codes.
+- **M2. Screen reads in the TUI tests.** 89 calls to `h.view()`, 12 to
+  `ansi.Strip(h.view())`, which strips twice, 43 to
+  `ansi.Strip(h.app.View().Content)` and 47 to `h.app.View().Content`
+  bare. Screen checks: 19 type assertions on `h.app.current` and 13
+  `IsType` calls.
+- **M3. Slow tests.** `TestCallsignsMatchTheirFormat` takes 0.68 s and
+  `TestRhythmLearnsEachRhythm` 0.58 s; the keyer package takes 0.69 s.
+- **M4. Builds, with warm caches.** `make dist static-check` takes 1.4 s.
+  `goreleaser build --snapshot --clean`, licenses and `linkcheck`
+  included, takes 3.1 s, and `goreleaser check` 0.6 s.
+- **M5. License files.** GoReleaser running the license step once per
+  target, as a build pre-hook with `{{ .Os }}` and `{{ .Arch }}`, writes
+  a `dist/licenses` tree identical to `make licenses` (`diff -r`), and a
+  snapshot release packs it into each archive.
+
+## Part 1: The material table
+
+### Step 1.1: One row per material
+
+`internal/drill/material.go`:
+
+```go
+type materialInfo struct {
+	material Material
+	label    string
+	noun     string
+	source   Source
+}
+
+var materials = []materialInfo{
+	{Characters, "Characters", "", nil},
+	{Groups, "Groups", "", nil},
+	{Prosigns, "Prosigns", "", nil},
+	{Words, "Words", "word", content.Words},
+	{Callsigns, "Callsigns", "callsign", content.Callsigns},
+	{MyCalls, "My calls", "callsign", nil},
+	{QCodes, "Q-codes", "Q-code", content.QCodes},
+	{Abbreviations, "Abbreviations", "abbreviation", content.Abbreviations},
+}
+
+func (m Material) info() (materialInfo, bool)
+```
+
+- `ParseMaterial` returns the material whose row it finds. Its error
+  lists the names in table order, as today:
+  `want characters, groups, prosigns, words, callsigns, mycalls, qcodes or
+  abbreviations`. An unexported `either(names []string) string` joins
+  them.
+- `Label`, `Noun` and `source` return the row's fields. An unknown
+  material's label is its name.
+- `Name` keeps its rule: the label in lower case, except Q-codes.
+
+Tests: the existing material tests pass unchanged. Add
+`TestMaterialTableNamesEachMaterialOnce`: every constant appears once,
+and `ParseMaterial` returns each row's material from its name.
+
+### Check by hand
+
+None: the menu, the results and `morse reset` read as before.
+
+## Part 2: One mode type
+
+### Step 2.1: Kinds in drill and store
+
+- `internal/drill/course.go`: `var Kinds = []Kind{Listen, Read, Flash,
+  Send}`. `ParseKind` returns the kind it finds there, and its error lists
+  them through `either`: `want listen, read, flash or send`.
+- `internal/store/settings.go`:
+  `func (m *Materials) For(k drill.Kind) *drill.Material`. `Validate`
+  checks the material of each kind in `drill.Kinds`.
+- `cmd/morse/reset.go`: `resetModes` goes. `resetTargets` calls
+  `drill.ParseKind`, keeping the error `unknown mode %q`.
+  `TestResetTakesEveryCourseTheMenuPlays` ranges over `drill.Kinds`.
+- Tests: `TestMaterialsFor`: `For` returns a different field for each
+  kind, and a material set through it reads back from that kind's
+  field.
+
+### Step 2.2: The TUI on drill.Kind
+
+`internal/tui`:
+
+- `presentation`, its constants, `kind()` and `material()` go.
+- `menuItem` becomes `{key string; kind drill.Kind; materials
+  []materialChoice}`. Its `name` goes: the screens print `kind.Label()`.
+- `drillScreen.present` becomes `kind drill.Kind`. `newDrill`,
+  `newResults`, `title`, `answered` and `responseFrom` take a
+  `drill.Kind`.
+- `results.present` goes. The results screen reads `summary.Kind`.
+- `Materials(k)` returns the materials of the row whose kind is k.
+- `title(k, m)` prints `k.Label()`, with ` · ` and the material's label
+  unless m is Characters.
+- The tests use `drill.Listen` and the other kinds in place of the
+  presentation constants.
+
+### Check by hand
+
+The four menu rows, a drill's header and the results title read as
+before. `morse reset bogus` still answers `unknown mode "bogus"`.
+
+## Part 3: One way to save settings
+
+### Step 3.1: Material cycling through Config.change
+
+- `internal/tui/menu.go`: `cycle` calls
+  `m.cfg.change(func(s *store.Settings) { *s.Materials.For(item.kind) = next })`
+  and shows the notice it returns.
+- `internal/tui/settings.go`: `carry` copies each `drill.Kinds` row of
+  `Materials` whose value changed.
+- Tests:
+  - `TestCarryCoversEverySetting` walks `store.Settings` with `reflect`.
+    For each field but `Version`, and for each field of `Materials`, it
+    sets a value that differs from the field's before value, calls
+    `carry`, and asserts the saved field equals the after field. A field
+    of a kind the test cannot change fails the test.
+  - `TestCycleKeepsAFlagOverride`: a settings speed that differs from the
+    saved one stays out of the saved file when the material cycles.
+
+### Check by hand
+
+On copies of the settings and progress files, cycle the Listen row's
+material with left and right, quit, start again: the row opens on the
+material last chosen.
+
+## Part 4: The drill screen
+
+### Step 4.1: One feedback path
+
+- `internal/tui/items.go`:
+  `func (d *drillScreen) showItem(g drill.ItemResult) tea.Cmd` sets the
+  item and the feedback phase, saves, advances the token, holds a Flash
+  item, plays a missed item when sound is on, and waits for Enter or
+  schedules the next item. `submitItem` and `submitKeyed` call it.
+- `internal/tui/send.go`: `keyed` ends with `return d.scored(res, true)`.
+
+### Step 4.2: One timing estimator
+
+- `internal/tui/send.go`: `keyed` keeps the `keyer.Keyed` it reads for
+  learning in `ks.keyedChar`. `keyedTiming(k keyer.Keyed, c keyer.Char)`
+  prints `speedLine(k)` and each of `c.Gaps()` in `k.Dit`.
+- `internal/tui/items.go`: `func speedLine(k keyer.Keyed) string` prints
+  the speed and, when `k.Dah()` has one, the dah ratio. `itemTiming`
+  calls it.
+- `internal/timing/timing.go`: `func WPM(dit time.Duration) float64`, the
+  inverse of the dit that `Durations` gives. `speedLine` calls it.
+- `internal/keyer/decoder.go`: `Char.MeanDit`, `Char.MeanDah` and their
+  test go when nothing else calls them.
+- Tests: the timing strings in `send_test.go` change to the figures `Read`
+  gives. `TestKeyedTimingUsesTheReadDit`: a character keyed with dits of
+  60 and 66 ms reports the speed of their geometric mean.
+
+### Step 4.3: Repeated pieces
+
+| piece | function | replaces |
+|---|---|---|
+| unlock line | `unlockedLine(rs []rune) string` | four `goodStyle.Render("Unlocked "+labels(…))` |
+| a course's progress line | `courseLine(cfg *Config, m drill.Material, c koch.Progress) string` | the My calls branch in `menu.view` and `results.view` |
+| recent accuracy | `windowText(right, total int) string` | `last %d: %s` in `progressLine` and `callsLine` |
+| key names | `keyNames(s store.Settings, k keyer.Kind) string` | the strings in `keyerLines` and `keyHelp` |
+| failed save | `func (c *Config) saveProgress() string` | the blocks in `drillScreen.save` and the settings reset |
+| key to character | `morseRune(msg tea.KeyPressMsg) (rune, bool)` | the parses in `entryKey` and `itemKey` |
+| sent runes | `[]rune(symbolText(d.sent))` | `sentRunes` |
+| keyed item | `func (d *drillScreen) keyingItem() bool` | `d.keys != nil && d.keys.reader != nil`, `Sequence()` with `d.keys != nil`, and `present == Send` in `itemPanel` |
+| key rows | `keyRow(label string, bind func(*store.Settings) *string) settingRow` | the three key rows that name each field twice |
+
+Tests: the existing view tests pass, apart from the menu's key line,
+which reads `[ dit   ] dah` (D6).
+
+### Check by hand
+
+Send characters on the straight key: the timing lines read as before,
+with figures close to today's. Send words: the feedback waits for Enter
+and plays a miss. Listen groups and Flash groups: the feedback moves on
+as before.
+
+## Part 5: The tests
+
+### Step 5.1: One way to start a drill
+
+- `internal/tui/tui_test.go`:
+  - `func (h *harness) start(c drill.Course) *drillScreen` sets the
+    course's material on its row, presses the row's key, advances, and
+    returns the drill.
+  - `func (h *harness) useKeyer(k keyer.Kind)` sets the keyer, with
+    releases unless k is the tap paddle.
+- `startWords`, `startListenCallsigns`, `flashGroups`,
+  `startFlashGroups`, `startGroups`, `startListenGroups`,
+  `startProsigns`, `startSend`, `sendDrill` and `h.start(key)` go.
+  `startItem` keeps its seed loop around `h.start`. The tests that write
+  `newHarness`, a press and `advance` inline call `h.start`.
+- The course variables (`listenCharacters`, `listenGroups` and the rest)
+  move to `tui_test.go`, and the inline copies use them.
+
+### Step 5.2: One way to read the screen
+
+- `func (h *harness) view() string` moves to `tui_test.go`. Every test
+  reads the screen through it.
+- `func screen[T any](h *harness) T` requires the current screen to be a
+  T and returns it. It replaces `h.drill()`, `h.calls()`, the type
+  assertions on `h.app.current` and the `IsType` calls.
+
+### Step 5.3: One builder for each kind of fixture
+
+- `internal/drill`: `seen(c Course, level int) *Record` replaces
+  `seenRecord`, `prosignRecord`, `seenWords` and the inline copies in
+  `item_test.go` and `material_test.go`.
+- `internal/tui`: `prosigns` builds on `seenCourses`. `progressOver` and
+  `vocabularyProgress` call one loop.
+- `cmd/morse`: `saveProgress(t *testing.T, edit func(*store.File)) string`
+  replaces the load, record and save in `savedProgress`,
+  `TestResetVocabulary`, `TestResetProsigns` and
+  `TestTrainLoadsAndSavesProgress`.
+- `internal/drill` and `internal/tui`: `fill(p *koch.Progress, right int)`
+  sets the recent window to `right` right answers. It replaces the
+  `Record(true)` loops and the `slices.Repeat` assignments that build a
+  course short of an unlock, except where a test checks `Record` itself.
+- `internal/store`: `writeFile(t *testing.T, content string) string`
+  replaces the temporary-file setup in its ten tests.
+- `cmd/morse`: `swap[T any](t *testing.T, v *T, value T)` replaces the
+  six hand-written swaps of package variables and restores them through
+  `t.Cleanup`.
+
+### Step 5.4: Duplicate tests
+
+- `TestMenuLocksWordsBelowTheirLevel`,
+  `TestMenuLocksCallsignsBelowTheirLevel`,
+  `TestMenuLocksQCodesBelowTheirLevel` and `TestSendWordsLockBelowLevel8`
+  become one table, `TestMenuLocksMaterialsBelowTheirLevel`.
+- The groups and words tests of Tab replay and of pausing become
+  `TestItemTabReplayKeepsTheAnswer` and
+  `TestItemPauseClearsTheAnswerAndResumeReplays`, each a table over both
+  materials.
+- `TestGroupsNeedSound` goes, after a read confirms that
+  `TestListenNeedsSound` covers it.
+- `TestCallsignSuffixNeverStartsWithQ` moves into the level-37 loop of
+  `TestCallsignsMatchTheirFormat`.
+
+### Step 5.5: Keying and decoding helpers
+
+- `keyStraightAt` calls `keyPattern` and a flush.
+- `TestDecoderFollowsSpeed` builds its marks with `exact`.
+- `events(marks []Mark) []paddleEvent` replaces the four conversions in
+  `decoder_test.go`.
+- One `decodeAll(patterns []string) string` in the keyer tests replaces
+  `text`, `readText` and the decode in `learner.answer`.
+- `send_test.go` calls `h.wrongPattern` in place of its inline copy.
+- `newRand(seed uint64) *rand.Rand` replaces the four inline seeds in the
+  keyer tests.
+
+### Step 5.6: Small differences
+
+- `slices.Collect(maps.Keys(…))` replaces `modes`, `keys` in
+  `store_test.go` and `keys` in `words_test.go`.
+- `keyMsg` builds `up` and `down` as arrow keys.
+- The assignments that repeat `newHarness`'s defaults go: nine of
+  `Keyer = keyer.Straight` and two of `Releases = true`.
+- The settings tests select a row and its scope by label through
+  `selectRow`, in place of counted presses.
+- `letterOrder` and `callsignOrder` in the content tests derive from
+  `koch.LCWO`, as `vocabularyOrder` does.
+- Tests move to the file of what they test:
+  `TestListenWordsMoveOnWithoutEnter` to `words_test.go`;
+  `TestFeedbackHolds` and `TestLetterFeedbackMovesOn` to `tui_test.go`;
+  the `TestSettingsResetFlash…` tests to `settings_test.go`. The content
+  tests `TestDraw…` take `Words` in their names.
+
+### Step 5.7: Slow tests
+
+- `TestCallsignsMatchTheirFormat` looks prefixes up in a set and reports
+  the misses through one `assert.Empty`.
+- `TestRhythmLearnsEachRhythm` runs its subtests with `t.Parallel()`.
+- Measure both again and record the times in M3.
+
+### Check by hand
+
+None: part 5 changes tests alone. `make ci` and `go test -race ./...`
+pass.
+
+## Part 6: Builds and releases
+
+### Step 6.1: GoReleaser builds dist
+
+`Makefile`:
+
+- `verify`: fmt-check, test, lint, vuln and `deps-check`. `deps-check`
+  keeps today's purego check of the Linux dependency graph.
+- `dist`: `$(GORELEASER) build --snapshot --clean`.
+- `licenses`: one platform's files, for `LICENSE_OS` and `LICENSE_ARCH`,
+  into `dist/licenses/OS_ARCH/`.
+- `ci`: verify, release-check and dist.
+- `PLATFORMS`, `static-check` and the `dist` loop go. `build` stays as a
+  target, outside `ci`.
+
+`.goreleaser.yaml`:
+
+- `dist: dist`.
+- The before hook `make licenses` goes. A build pre-hook runs
+  `make licenses LICENSE_OS={{ .Os }} LICENSE_ARCH={{ .Arch }}`.
+- The comment about `make dist`'s folder goes.
+
+Docs: PLAN.md's Local CI table and Release section.
+
+Checks: `make ci`, `make release-check`, `make release-snapshot`, and
+`diff -r` of `dist/licenses` against a tree from the old `make licenses`.
+
+### Step 6.2: Workflows
+
+- `.github/workflows/ci.yml`: `on: push: branches: ['**']` and
+  `pull_request`.
+- `.github/workflows/release.yml`: `make verify`, then `make release`.
+- Docs: PLAN.md's Release section.
+
+### Check by hand
+
+Push a branch: the ci workflow runs once. Tag a release: only the release
+workflow runs, and its archives hold the licenses.
+
+## Do not
+
+- Change what the drills ask, score or save.
+- Change the settings or progress file format.
+- Change the error texts of `ParseMaterial`, `ParseKind` or
+  `morse reset`.
+- Fold in findings outside these six parts: the default tone that
+  `audio` and `store` both define, the `-latency` flag that `train` and
+  `play` both define, `Session.Results` and `playConfig.speed` that only
+  tests read, `keyer.CharGap` that only tests pass, and the rolling
+  windows and moving averages written three ways each.
+- Drop a test's assertion while merging tests.
