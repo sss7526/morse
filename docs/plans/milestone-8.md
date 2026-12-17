@@ -168,9 +168,8 @@ leaves 3 dits of silence inside a character.
 **D16. Tests generate keying; no learner's recording sets a threshold.**
 Step 8.2.1's tests key items with generated timing over the table of
 rhythms under Measured, from textbook spacing to a beginner's long gaps
-after dahs, short dahs, and spacing whose classes overlap. The generated
-fixtures under `internal/keyer/testdata/` keep testing the character
-decoder.
+after dahs, short dahs, and spacing whose classes overlap. The same
+generator keys the whole Koch set for the character decoder's test.
 
 ## Measured
 

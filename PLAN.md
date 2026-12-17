@@ -219,8 +219,8 @@ support. The menu's Send row names the keyer and its keys; the settings
 screen chooses the keyer. Without release events the drill uses the tap paddle
 in place of the chosen keyer, the menu says straight key and iambic need
 release events the terminal has not sent, and the saved choice stays for the
-next terminal that sends them. `morse keytest` prints each event the terminal delivers, with its time;
-its output format is the one the decoder test fixtures use.
+next terminal that sends them. `morse keytest` prints each event the
+terminal delivers, with its time.
 
 Bubble Tea v2.4.1 reads the Windows console in virtual terminal input mode,
 which passes key-down characters and drops key-up records. A Windows terminal
@@ -540,12 +540,12 @@ under the user config directory, through a temporary file and a rename.
   with element memory, and the tap paddle. The decoder classifies marks at two
   dits and ends characters after a silence its caller sets; for a straight key
   it moves its dit estimate a quarter of the way toward each mark.
-- Decoder fixtures in `internal/keyer/testdata` hold 15, 20 and 25 WPM straight
-  key sequences in `morse keytest` format. A script generated them with random
-  timing: marks 0.85 to 1.2 dits for a dit and 2.7 to 3.5 for a dah, element
-  gaps 0.7 to 1.5 dits, character gaps 2.8 to 4.5 dits, and a 10 percent speed
-  drift. Each fixture keys the whole Koch set, and the decoder reads all three
-  from a 20 WPM start with a two-dit character gap. A test keys K and M with
+- A decoder test keys the whole Koch set on a straight key at 15, 20 and
+  25 WPM, 100 times at each speed, with random timing from a seeded
+  generator: marks 0.85 to 1.2 dits for a dit and 2.7 to 3.5 for a dah,
+  element gaps 0.7 to 1.5 dits, character gaps 2.8 to 4.5 dits, word gaps 6
+  to 9 dits, and a 10 percent speed drift. The decoder reads every run from a
+  20 WPM start with a two-dit character gap. A test keys K and M with
   100 ms dits, then R with a 135 ms first dit: a decoder started at 20 WPM
   reads that dit as a dah and the R as G, and one started from the dit
   estimate K and M left reads R.

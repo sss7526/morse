@@ -1,9 +1,7 @@
 package keyer
 
 import (
-	"os"
-	"path/filepath"
-	"strconv"
+	"math/rand/v2"
 	"strings"
 	"testing"
 	"time"
@@ -12,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/sss7526/morse/internal/code"
+	"github.com/sss7526/morse/internal/koch"
 )
 
 var t0 = time.Date(2026, 12, 14, 12, 0, 0, 0, time.UTC)
@@ -50,45 +49,41 @@ func text(t *testing.T, chars []Char) string {
 	return b.String()
 }
 
-// readKeytest parses morse keytest output: "seconds press|release key"
-// lines, and a "# expect: TEXT" comment. Repeats and other lines are skipped.
-func readKeytest(t *testing.T, path string) ([]paddleEvent, string) {
-	t.Helper()
-	data, err := os.ReadFile(path) // #nosec G304 -- test fixture path.
-	require.NoError(t, err)
+// courseText is the whole Koch course in groups of six.
+const courseText = "KMURES NAPTLW I.JZ=F OY,VG5 /Q92H3 8B?47 C1D60X"
+
+// keyCourse keys courseText on a straight key at wpm with the textbook
+// spacing of rhythms[0], word gaps of 6 to 9 dits, and the dit growing 10
+// percent longer from the first group to the last.
+func keyCourse(wpm int, seed uint64) []paddleEvent {
+	rng := rand.New(rand.NewPCG(seed, 3)) // #nosec G404 -- tests need a repeatable sequence.
+	g := rhythms[0]
+	base := float64(1200/wpm) * float64(time.Millisecond)
+	groups := strings.Fields(courseText)
 	var events []paddleEvent
-	var expect string
-	for line := range strings.Lines(string(data)) {
-		line = strings.TrimSuffix(line, "\n")
-		if rest, ok := strings.CutPrefix(line, "# expect: "); ok {
-			expect = rest
-			continue
+	start := t0
+	for i, group := range groups {
+		g.dit = time.Duration(base * (1 + 0.1*float64(i)/float64(len(groups)-1)))
+		marks := g.key(group, start, rng)
+		for _, m := range marks {
+			events = append(events, press(m.Start.Sub(t0), 0), release(m.Start.Add(m.Length).Sub(t0), 0))
 		}
-		fields := strings.Fields(line)
-		if len(fields) < 3 || (fields[1] != "press" && fields[1] != "release") {
-			continue
-		}
-		sec, err := strconv.ParseFloat(fields[0], 64)
-		require.NoError(t, err, line)
-		at := time.Duration(sec * float64(time.Second))
-		events = append(events, paddleEvent{at: at, down: fields[1] == "press"})
+		end := marks[len(marks)-1].Start.Add(marks[len(marks)-1].Length)
+		start = end.Add(time.Duration(draw(rng, [2]float64{6, 9}) * float64(g.dit)))
 	}
-	require.NotEmpty(t, expect, "%s has no expect line", path)
-	return events, expect
+	return events
 }
 
-func TestDecoderFixtures(t *testing.T) {
-	paths, err := filepath.Glob("testdata/*.txt")
-	require.NoError(t, err)
-	require.NotEmpty(t, paths)
-	for _, path := range paths {
-		t.Run(filepath.Base(path), func(t *testing.T) {
-			events, expect := readKeytest(t, path)
-			// Every fixture starts from a 20 WPM estimate, whatever its speed.
+func TestDecoderReadsTheWholeCourse(t *testing.T) {
+	require.Equal(t, "textbook 20", rhythms[0].name)
+	require.Equal(t, koch.LCWO, strings.ReplaceAll(courseText, " ", ""))
+	for _, wpm := range []int{15, 20, 25} {
+		for seed := range uint64(100) {
+			// Every run starts from a 20 WPM estimate, whatever its speed.
 			d := NewDecoder(60*time.Millisecond, CharGap, true)
-			got := text(t, decodeAll(d, events))
-			assert.Equal(t, strings.ReplaceAll(expect, " ", ""), got)
-		})
+			got := text(t, decodeAll(d, keyCourse(wpm, seed)))
+			assert.Equal(t, strings.ReplaceAll(courseText, " ", ""), got, "%d WPM, seed %d", wpm, seed)
+		}
 	}
 }
 
