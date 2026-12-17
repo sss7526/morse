@@ -10,8 +10,7 @@ import (
 
 // Keytest prints each key event the terminal delivers, one line per event,
 // with its time since the first event. It shows whether release events
-// arrive, which the straight key and iambic keyers need. Its lines use the
-// format the keyer package's decoder tests read.
+// arrive, which the straight key and iambic keyers need.
 type Keytest struct {
 	now      func() time.Time
 	start    time.Time
