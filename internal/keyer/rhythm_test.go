@@ -3,7 +3,6 @@ package keyer
 import (
 	"encoding/json"
 	"math"
-	"math/rand/v2"
 	"testing"
 	"time"
 
@@ -213,7 +212,7 @@ func TestFollow(t *testing.T) {
 // session keys letters single letters, then words words, from a new learner,
 // and counts the words misread among the first five and the rest.
 func session(g rhythmGen, seed uint64, letters, words int) (early, late int) {
-	rng := rand.New(rand.NewPCG(seed, 11)) // #nosec G404 -- tests need a repeatable sequence.
+	rng := newRand(seed, 11)
 	l := newLearner()
 	for range letters {
 		c := string(simLetters[rng.IntN(len(simLetters))])
@@ -258,7 +257,7 @@ func TestRhythmLearnsEachRhythm(t *testing.T) {
 // does not waits StandardCharGap. It counts the answers misread among the
 // first 50 and the rest.
 func loneChars(g rhythmGen, seed uint64, n int, learn bool) (early, late int) {
-	rng := rand.New(rand.NewPCG(seed, 7)) // #nosec G404 -- tests need a repeatable sequence.
+	rng := newRand(seed, 7)
 	d := NewDecoder(60*ms, StandardCharGap, true)
 	r := Textbook()
 	if learn {
@@ -326,7 +325,7 @@ func TestRhythmFollowsTheLearner(t *testing.T) {
 	misread, words := 0, 0
 	var means []float64
 	for seed := range uint64(20) {
-		rng := rand.New(rand.NewPCG(seed, 5)) // #nosec G404 -- tests need a repeatable sequence.
+		rng := newRand(seed, 5)
 		l := newLearner()
 		for i := range 100 {
 			g := beginner

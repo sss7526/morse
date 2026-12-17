@@ -351,14 +351,20 @@ as before.
 ### Step 5.5: Keying and decoding helpers
 
 - `keyStraightAt` calls `keyPattern` and a flush.
-- `TestDecoderFollowsSpeed` builds its marks with `exact`.
-- `events(marks []Mark) []paddleEvent` replaces the four conversions in
-  `decoder_test.go`.
-- One `decodeAll(patterns []string) string` in the keyer tests replaces
-  `text`, `readText` and the decode in `learner.answer`.
-- `send_test.go` calls `h.wrongPattern` in place of its inline copy.
-- `newRand(seed uint64) *rand.Rand` replaces the four inline seeds in the
-  keyer tests.
+- `keyEvents(marks []Mark) []paddleEvent` replaces the four conversions
+  in `decoder_test.go`. `TestDecoderFollowsSpeed` builds its marks with
+  `exact`.
+- `spell(patterns []string) string`, in `gen_test.go` beside `patterns`,
+  replaces `readText` and the decode in `learner.answer`; `text` calls
+  it. The name `decodeAll` already belongs to the helper that feeds a
+  decoder.
+- One `wrongPattern(pattern string) string` in `send_test.go` replaces
+  the method in `prosign_test.go` and the two inline copies.
+- `newRand(seed, stream uint64) *rand.Rand` replaces the four inline
+  sources in the keyer tests. Each test keeps its stream, so the counts
+  `dah-ratio.md` records stay reproducible.
+- `TestDecoderClipsEachSample` covers both bounds of the decoder's sample
+  clip, which no test reached.
 
 ### Step 5.6: Small differences
 

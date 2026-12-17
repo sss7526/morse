@@ -80,6 +80,27 @@ func patterns(text string) []string {
 	return out
 }
 
+// newRand returns a repeatable source. Each test keeps its own stream, so the
+// counts its plan records stay reproducible.
+func newRand(seed, stream uint64) *rand.Rand {
+	return rand.New(rand.NewPCG(seed, stream)) // #nosec G404 -- tests need a repeatable sequence.
+}
+
+// spell returns the text patterns key, with # for a pattern that keys no
+// character.
+func spell(patterns []string) string {
+	var b strings.Builder
+	for _, p := range patterns {
+		sym, ok := code.Decode(p)
+		if !ok {
+			b.WriteString("#")
+			continue
+		}
+		b.WriteString(sym.Text)
+	}
+	return b.String()
+}
+
 // learner keys answers the way the send drill learns from them: it reads
 // each against its dit and rhythm, and when the rhythm learns from it, moves
 // the dit toward the answer's.
@@ -96,13 +117,5 @@ func (l *learner) answer(text string, marks []Mark) bool {
 	if l.rhythm.Learn(k, patterns(text)) {
 		l.dit = Follow(l.dit, k.Dit)
 	}
-	var got strings.Builder
-	for _, p := range k.Patterns() {
-		sym, ok := code.Decode(p)
-		if !ok {
-			return false
-		}
-		got.WriteString(sym.Text)
-	}
-	return got.String() == text
+	return spell(k.Patterns()) == text
 }

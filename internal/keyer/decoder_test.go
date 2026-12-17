@@ -1,7 +1,6 @@
 package keyer
 
 import (
-	"math/rand/v2"
 	"strings"
 	"testing"
 	"time"
@@ -9,7 +8,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/koch"
 )
 
@@ -35,19 +33,16 @@ func decodeAll(d *Decoder, events []paddleEvent) []Char {
 	return out
 }
 
-func text(t *testing.T, chars []Char) string {
-	t.Helper()
-	var b strings.Builder
-	for _, c := range chars {
-		sym, ok := code.Decode(c.Pattern)
-		if !assert.True(t, ok, "pattern %q decodes to no character", c.Pattern) {
-			b.WriteString("#")
-			continue
-		}
-		b.WriteString(sym.Text)
+// keyEvents returns the straight key presses and releases that key marks.
+func keyEvents(marks []Mark) []paddleEvent {
+	out := make([]paddleEvent, 0, 2*len(marks))
+	for _, m := range marks {
+		out = append(out, press(m.Start.Sub(t0), 0), release(m.Start.Add(m.Length).Sub(t0), 0))
 	}
-	return b.String()
+	return out
 }
+
+func text(chars []Char) string { return spell(Keyed{Chars: chars}.Patterns()) }
 
 // courseText is the whole Koch course in groups of six.
 const courseText = "KMURES NAPTLW I.JZ=F OY,VG5 /Q92H3 8B?47 C1D60X"
@@ -56,7 +51,7 @@ const courseText = "KMURES NAPTLW I.JZ=F OY,VG5 /Q92H3 8B?47 C1D60X"
 // spacing of rhythms[0], word gaps of 6 to 9 dits, and the dit growing 10
 // percent longer from the first group to the last.
 func keyCourse(wpm int, seed uint64) []paddleEvent {
-	rng := rand.New(rand.NewPCG(seed, 3)) // #nosec G404 -- tests need a repeatable sequence.
+	rng := newRand(seed, 3)
 	g := rhythms[0]
 	base := float64(1200/wpm) * float64(time.Millisecond)
 	groups := strings.Fields(courseText)
@@ -65,9 +60,7 @@ func keyCourse(wpm int, seed uint64) []paddleEvent {
 	for i, group := range groups {
 		g.dit = time.Duration(base * (1 + 0.1*float64(i)/float64(len(groups)-1)))
 		marks := g.key(group, start, rng)
-		for _, m := range marks {
-			events = append(events, press(m.Start.Sub(t0), 0), release(m.Start.Add(m.Length).Sub(t0), 0))
-		}
+		events = append(events, keyEvents(marks)...)
 		end := marks[len(marks)-1].Start.Add(marks[len(marks)-1].Length)
 		start = end.Add(time.Duration(draw(rng, [2]float64{6, 9}) * float64(g.dit)))
 	}
@@ -81,7 +74,7 @@ func TestDecoderReadsTheWholeCourse(t *testing.T) {
 		for seed := range uint64(100) {
 			// Every run starts from a 20 WPM estimate, whatever its speed.
 			d := NewDecoder(60*time.Millisecond, CharGap, true)
-			got := text(t, decodeAll(d, keyCourse(wpm, seed)))
+			got := text(decodeAll(d, keyCourse(wpm, seed)))
 			assert.Equal(t, strings.ReplaceAll(courseText, " ", ""), got, "%d WPM, seed %d", wpm, seed)
 		}
 	}
@@ -90,21 +83,8 @@ func TestDecoderReadsTheWholeCourse(t *testing.T) {
 func TestDecoderFollowsSpeed(t *testing.T) {
 	// Keyed at 12 WPM (100 ms dits) against a 20 WPM start.
 	d := NewDecoder(60*time.Millisecond, CharGap, true)
-	var events []paddleEvent
-	at := time.Duration(0)
-	for range 4 {
-		for _, e := range "-.-" {
-			length := 100 * ms
-			if e == '-' {
-				length = 300 * ms
-			}
-			events = append(events, press(at, 0), release(at+length, 0))
-			at += length + 100*ms
-		}
-		at += 200 * ms
-	}
-	chars := decodeAll(d, events)
-	assert.Equal(t, "KKKK", text(t, chars))
+	chars := decodeAll(d, keyEvents(exact("KKKK", 100*ms)))
+	assert.Equal(t, "KKKK", text(chars))
 	assert.InDelta(t, float64(100*ms), float64(d.Dit()), float64(10*ms))
 }
 
@@ -180,23 +160,23 @@ func TestDecoderReadsFromTheLearnersDit(t *testing.T) {
 	// from the estimate K and M left, it reads R.
 	at := time.Duration(0)
 	key := func(lengths ...time.Duration) []paddleEvent {
-		var out []paddleEvent
+		var marks []Mark
 		for _, length := range lengths {
-			out = append(out, press(at, 0), release(at+length, 0))
+			marks = append(marks, Mark{Start: t0.Add(at), Length: length})
 			at += length + 100*ms
 		}
 		at += 300 * ms
-		return out
+		return keyEvents(marks)
 	}
 	km := append(key(300*ms, 100*ms, 300*ms), key(300*ms, 300*ms)...)
 	r := key(135*ms, 300*ms, 100*ms)
 
-	assert.Equal(t, "G", text(t, decodeAll(NewDecoder(60*time.Millisecond, CharGap, true), r)))
+	assert.Equal(t, "G", text(decodeAll(NewDecoder(60*time.Millisecond, CharGap, true), r)))
 
 	earlier := NewDecoder(60*time.Millisecond, CharGap, true)
-	require.Equal(t, "KM", text(t, decodeAll(earlier, km)))
+	require.Equal(t, "KM", text(decodeAll(earlier, km)))
 	d := NewDecoder(earlier.Dit(), CharGap, true)
-	assert.Equal(t, "R", text(t, decodeAll(d, r)))
+	assert.Equal(t, "R", text(decodeAll(d, r)))
 }
 
 func TestDownAfterTheDeadlineReturnsTheCharacter(t *testing.T) {
@@ -236,6 +216,20 @@ func TestDecoderReset(t *testing.T) {
 	assert.Equal(t, dit, d.Dit())
 }
 
+func TestDecoderClipsEachSample(t *testing.T) {
+	// A 900 ms dah samples a 300 ms dit, clipped to twice the 60 ms estimate;
+	// a 10 ms dit clips to half of it.
+	d := NewDecoder(60*time.Millisecond, CharGap, true)
+	d.Down(t0)
+	d.Up(t0.Add(900 * ms))
+	assert.Equal(t, 60*ms+time.Duration(adaptWeight*float64(60*ms)), d.Dit())
+
+	d = NewDecoder(60*time.Millisecond, CharGap, true)
+	d.Down(t0)
+	d.Up(t0.Add(10 * ms))
+	assert.Equal(t, 60*ms-time.Duration(adaptWeight*float64(30*ms)), d.Dit())
+}
+
 func TestDecoderClampsItsEstimate(t *testing.T) {
 	assert.Equal(t, minDit, NewDecoder(time.Millisecond, CharGap, true).Dit())
 	assert.Equal(t, maxDit, NewDecoder(time.Second, CharGap, true).Dit())
@@ -270,13 +264,13 @@ func TestDecoderReadsPaddleOutput(t *testing.T) {
 	sent := run(newPaddle(t, IambicB), d20, events, 2*time.Second)
 
 	d := NewDecoder(d20.Dit, CharGap, false)
-	var marks []paddleEvent
+	var marks []Mark
 	for _, m := range sent {
 		length := d20.Dit
 		if m.e == Dah {
 			length = d20.Dah
 		}
-		marks = append(marks, press(m.at, 0), release(m.at+length, 0))
+		marks = append(marks, Mark{Start: t0.Add(m.at), Length: length})
 	}
-	assert.Equal(t, "C", text(t, decodeAll(d, marks)))
+	assert.Equal(t, "C", text(decodeAll(d, keyEvents(marks))))
 }

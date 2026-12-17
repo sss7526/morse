@@ -36,31 +36,17 @@ func exact(text string, dit time.Duration) []Mark {
 	return marks
 }
 
-func readText(t *testing.T, k Keyed) string {
-	t.Helper()
-	var b strings.Builder
-	for _, p := range k.Patterns() {
-		sym, ok := code.Decode(p)
-		if !ok {
-			b.WriteString("#")
-			continue
-		}
-		b.WriteString(sym.Text)
-	}
-	return b.String()
-}
-
 func TestReadSplitsMarksWithinTheItem(t *testing.T) {
 	for _, word := range []string{"K", "SAM"} {
 		k := Read(exact(word, 200*ms), 60*ms, Textbook())
-		assert.Equal(t, word, readText(t, k), "keyed at 6 WPM, read from a 20 WPM dit")
+		assert.Equal(t, word, spell(k.Patterns()), "keyed at 6 WPM, read from a 20 WPM dit")
 		assert.Equal(t, 200*ms, k.Dit)
 	}
 }
 
 func TestReadOneClassOfMarksFromTheDit(t *testing.T) {
 	marks := exact("SEE", 120*ms)
-	assert.Equal(t, "SEE", readText(t, Read(marks, 120*ms, Textbook())))
+	assert.Equal(t, "SEE", spell(Read(marks, 120*ms, Textbook()).Patterns()))
 	keyed := strings.Join(Read(marks, 60*ms, Textbook()).Patterns(), "")
 	assert.Equal(t, "-----", keyed, "with no dah to compare, marks twice the dit read as dahs")
 }
@@ -103,7 +89,7 @@ func TestReadClassifiesOnlyMarksWithNoElement(t *testing.T) {
 
 func TestReadItemWithNoInsideGaps(t *testing.T) {
 	k := Read(exact("EETTE", 60*ms), 60*ms, Textbook())
-	assert.Equal(t, "EETTE", readText(t, k))
+	assert.Equal(t, "EETTE", spell(k.Patterns()))
 	_, ok := k.Inside()
 	assert.False(t, ok)
 	between, ok := k.Between()
@@ -113,7 +99,7 @@ func TestReadItemWithNoInsideGaps(t *testing.T) {
 
 func TestReadMeasuresTheItem(t *testing.T) {
 	k := Read(exact("MAKE", 100*ms), 60*ms, Textbook())
-	require.Equal(t, "MAKE", readText(t, k))
+	require.Equal(t, "MAKE", spell(k.Patterns()))
 	assert.Equal(t, 100*ms, k.Dit)
 	dah, ok := k.Dah()
 	require.True(t, ok)
@@ -128,7 +114,7 @@ func TestReadMeasuresTheItem(t *testing.T) {
 
 func TestReadItemOfDahsAloneTakesItsDitFromTheRhythm(t *testing.T) {
 	k := Read(exact("MOM", 100*ms), 100*ms, Textbook())
-	assert.Equal(t, "MOM", readText(t, k))
+	assert.Equal(t, "MOM", spell(k.Patterns()))
 	assert.InDelta(t, float64(100*ms), float64(k.Dit), float64(time.Microsecond))
 }
 

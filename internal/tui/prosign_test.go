@@ -387,14 +387,14 @@ func TestFeedbackHolds(t *testing.T) {
 
 	h.advance()
 	h.ticks = nil
-	h.keyStraight(h.wrongPattern(d.prompt.Symbol.Pattern))
+	h.keyStraight(wrongPattern(d.prompt.Symbol.Pattern))
 	_, _, ok = lastTick[nextMsg](h)
 	assert.False(t, ok, "a wrong Send answer waits for the code to play again")
 
 	h = newHarness(t, seen(2, drill.Send))
 	d = h.start(sendCharacters)
 	h.mute()
-	h.keyStraight(h.wrongPattern(d.prompt.Symbol.Pattern))
+	h.keyStraight(wrongPattern(d.prompt.Symbol.Pattern))
 	_, due, ok = lastTick[nextMsg](h)
 	require.True(t, ok)
 	assert.Equal(t, h.now.Add(wrongHold), due, "without sound a wrong Send answer holds for the correction")
@@ -405,15 +405,6 @@ func TestFeedbackHolds(t *testing.T) {
 	h.typeAnswer(d.prompt.Symbol)
 	_, _, ok = lastTick[nextMsg](h)
 	assert.False(t, ok, "a right Listen answer waits for the character to finish playing")
-}
-
-// wrongPattern returns a pattern that keys a character other than the one
-// with pattern.
-func (h *harness) wrongPattern(pattern string) string {
-	if pattern == "--" {
-		return "-.-"
-	}
-	return "--"
 }
 
 func TestLetterFeedbackMovesOn(t *testing.T) {

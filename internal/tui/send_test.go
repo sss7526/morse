@@ -38,22 +38,20 @@ func (h *harness) keyStraight(pattern string) {
 // keyStraightAt keys pattern with exact timing for a dit of dit.
 func (h *harness) keyStraightAt(pattern string, dit time.Duration) {
 	h.t.Helper()
-	for i, e := range pattern {
-		if i > 0 {
-			h.now = h.now.Add(dit)
-		}
-		h.press("space")
-		length := dit
-		if e == '-' {
-			length = 3 * dit
-		}
-		h.now = h.now.Add(length)
-		h.release("space")
-	}
+	h.keyPattern(pattern, dit)
 	end, ok := current[*drillScreen](h).keys.decoder.Deadline()
 	require.True(h.t, ok)
 	h.now = end
 	h.send(flushMsg{current[*drillScreen](h).token})
+}
+
+// wrongPattern returns a pattern that keys a character other than the one
+// with pattern.
+func wrongPattern(pattern string) string {
+	if pattern == "--" {
+		return "-.-"
+	}
+	return "--"
 }
 
 func TestSendStraightKeyCorrect(t *testing.T) {
@@ -86,10 +84,7 @@ func TestSendStraightKeyCorrect(t *testing.T) {
 func TestSendStraightKeyWrong(t *testing.T) {
 	h := newHarness(t, seen(2, drill.Send))
 	d := h.start(sendCharacters)
-	wrong := "--"
-	if d.prompt.Symbol.Pattern == "--" {
-		wrong = "-.-"
-	}
+	wrong := wrongPattern(d.prompt.Symbol.Pattern)
 	h.keyStraight(wrong)
 
 	require.Equal(t, phaseFeedback, d.phase)
@@ -248,10 +243,7 @@ func TestSendCharactersLearnTheRhythm(t *testing.T) {
 
 	h = newHarness(t, seen(2, drill.Send))
 	d = h.start(sendCharacters)
-	wrong := "--"
-	if d.prompt.Symbol.Pattern == "--" {
-		wrong = "-.-"
-	}
+	wrong := wrongPattern(d.prompt.Symbol.Pattern)
 	h.keyStraight(wrong)
 	require.False(t, d.result.Correct)
 	assert.NotContains(t, h.cfg.Progress.Modes["send"].Rhythms, keyer.Straight, "a wrong answer teaches nothing")
