@@ -63,7 +63,7 @@ screen. The menu and the Send help line both write the keys as
 
 **D7. Tests start a drill through one harness method,**
 `h.start(c drill.Course)`, read the screen through `h.view()`, and check
-the current screen through `screen[T](h)`.
+the current screen through `current[T](h)`.
 
 **D8. GoReleaser defines the builds.** `make dist` runs
 `goreleaser build --snapshot`, so CI builds the six release binaries the
@@ -281,11 +281,15 @@ as before.
   - `func (h *harness) start(c drill.Course) *drillScreen` sets the
     course's material on its row, presses the row's key, advances, and
     returns the drill. It forgets the sidetone calls the start made, as
-    the Send helpers did.
+    the Send helpers did. It accepts a drill in its introduction, for the
+    tests that check one; `startSendWords` and the other tests that key
+    or type into the first prompt require the prompt phase, as the old
+    helpers did.
   - `func (h *harness) useKeyer(k keyer.Kind)` sets the keyer, with
     releases unless k is the tap paddle.
-  - `func (h *harness) mute()` takes the audio away, in place of the
-    eight assignments of `Sound` and `SoundError`.
+  - `func (h *harness) mute()` takes the audio away and sets
+    `SoundError`, in place of the eight assignments of `Sound` and the
+    `sound` parameter of the old `flashGroups` helper.
 - `startWords`, `startListenCallsigns`, `flashGroups`,
   `startFlashGroups`, `startGroups`, `startListenGroups`,
   `startProsigns`, `startSend`, `sendDrill` and `h.start(key)` go.
@@ -322,15 +326,15 @@ as before.
   replaces the load, record and save in `savedProgress`,
   `TestResetVocabulary`, `TestResetProsigns` and
   `TestTrainLoadsAndSavesProgress`.
-- `internal/drill` and `internal/tui`: `fill(p *koch.Progress, right int)`
-  sets the recent window to `right` right answers. It replaces the
+- `internal/drill` and `internal/tui`: `fill(p *koch.Progress, n int)`
+  sets the recent window to `n` right answers. It replaces the
   `Record(true)` loops and the `slices.Repeat` assignments to a course's
   window. The assertion in `flash_test.go` and the progress literal in
   `TestProgressLineListsTheNewestCharacters` keep `slices.Repeat`.
 - `internal/store`: `writeFile(t *testing.T, content string) string`
   replaces the temporary-file setup in eleven places.
 - `cmd/morse`: `swap[T any](t *testing.T, v *T, value T)` replaces the
-  six hand-written swaps of package variables and restores them through
+  seven hand-written swaps of package variables and restores them through
   `t.Cleanup`.
 
 ### Step 5.4: Duplicate tests
@@ -345,9 +349,10 @@ as before.
 - The groups and words tests of Tab replay and of pausing become
   `TestItemTabReplayKeepsTheAnswer` and
   `TestItemPauseClearsTheAnswerAndResumeReplays`, each a table over
-  `listenItems`, the two materials with a typed answer.
-- `TestGroupsNeedSound` goes: the menu refuses Listen without audio before
-  it looks at the material, and `TestListenNeedsSound` covers that.
+  `listenItems`: groups and words.
+- `TestGroupsNeedSound` becomes a case of `TestListenNeedsSound`, which
+  checks each Listen material open at the start: Characters, Groups and
+  Prosigns.
 - `TestCallsignSuffixNeverStartsWithQ` becomes an assertion in
   `TestCallsignsMatchTheirFormat`, at every level from 21 to 37.
 
@@ -378,8 +383,11 @@ as before.
 - The assignments that repeat `newHarness`'s defaults go: seven of
   `Keyer = keyer.Straight` and one of `Releases = true`.
 - `selectScope(label)` moves a reset row to a scope by its label. Four
-  settings tests use it in place of counted presses; the test that walks
-  every scope in both directions keeps its presses.
+  settings tests use it in place of counted presses. Since it finds a
+  label wherever it sits, `TestResetScopesFollowTheMenu` checks that each
+  reset row's scopes are All and then its skill's materials in menu
+  order. The test that walks every Listen scope in both directions keeps
+  its presses.
 - `letterOrder` and `callsignOrder` in the content tests derive from
   `koch.LCWO` through `usedOrder`, which `vocabularyOrder` becomes.
 - Tests move to the file of what they test:
@@ -395,7 +403,7 @@ as before.
   each call that breaks a rule, with the rule. One `assert.Empty` reports
   the first ten and the count.
 - `TestRhythmLearnsEachRhythm` runs its subtests with `t.Parallel()`. The
-  counts it logs match M5 of `dah-ratio.md`.
+  counts it logs are those `dah-ratio.md` records after its step 1.
 - M3 records the times after the change.
 
 ### Check by hand

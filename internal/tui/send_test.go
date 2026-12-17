@@ -22,7 +22,6 @@ import (
 
 const ms = time.Millisecond
 
-// view returns the screen without styling.
 func (h *harness) release(key string) tea.Cmd {
 	h.t.Helper()
 	return h.send(tea.KeyReleaseMsg(keyMsg(key)))

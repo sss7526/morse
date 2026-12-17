@@ -466,11 +466,25 @@ func TestMaterialsFollowTheMenu(t *testing.T) {
 	assert.Equal(t, []drill.Material{drill.Characters, drill.Groups}, Materials(drill.Flash))
 }
 
+func TestResetScopesFollowTheMenu(t *testing.T) {
+	rows := 0
+	for _, r := range settingRows {
+		if !r.isReset() || len(r.reset) != 1 || len(Materials(r.reset[0])) < 2 {
+			assert.Nil(t, r.scopes(), r.label)
+			continue
+		}
+		rows++
+		assert.Equal(t, append([]drill.Material{""}, Materials(r.reset[0])...), r.scopes(), r.label)
+	}
+	assert.Equal(t, 3, rows, "listen, flash and send offer scopes")
+}
+
 func TestSettingsResetSendProsigns(t *testing.T) {
 	progress := seenCourses(8, sendCharacters, sendProsigns)
 	h, _ := openSettings(t, progress)
 	h.selectRow("Reset send progress")
 	h.selectScope("Prosigns")
+	assert.Equal(t, 3, current[*settingsScreen](h).scope, "after All, Characters and Groups")
 	h.press("enter")
 	assert.Contains(t, h.view(), "Reset send prosigns progress? Y resets")
 	h.press("y")

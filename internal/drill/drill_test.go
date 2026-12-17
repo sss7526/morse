@@ -34,9 +34,9 @@ func seen(c Course, level int) *Record {
 	return r
 }
 
-// fill sets p's window to right right answers.
-func fill(p *koch.Progress, right int) {
-	p.Recent = slices.Repeat([]bool{true}, right)
+// fill sets p's window to n right answers.
+func fill(p *koch.Progress, n int) {
+	p.Recent = slices.Repeat([]bool{true}, n)
 }
 
 func next(t *testing.T, s *Session) Prompt {

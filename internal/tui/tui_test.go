@@ -133,9 +133,6 @@ func newHarness(t *testing.T, progress *store.File) *harness {
 	return h
 }
 
-// start sets c's material on its menu row, presses the row's key, delivers
-// the first prompt or introduction, and returns the drill. It forgets the
-// sidetone calls made on the way.
 // rowKey returns the key that opens k's menu row.
 func rowKey(t *testing.T, k drill.Kind) string {
 	t.Helper()
@@ -144,6 +141,9 @@ func rowKey(t *testing.T, k drill.Kind) string {
 	return menuItems[i].key
 }
 
+// start sets c's material on its menu row, presses the row's key, delivers
+// the first prompt or introduction, and returns the drill. It forgets the
+// sidetone calls made on the way.
 func (h *harness) start(c drill.Course) *drillScreen {
 	h.t.Helper()
 	*h.cfg.Settings.Materials.For(c.Kind) = c.Material
@@ -199,9 +199,9 @@ func answer(r *drill.Record, unseen ...rune) {
 	}
 }
 
-// fill sets p's window to right right answers.
-func fill(p *koch.Progress, right int) {
-	p.Recent = slices.Repeat([]bool{true}, right)
+// fill sets p's window to n right answers.
+func fill(p *koch.Progress, n int) {
+	p.Recent = slices.Repeat([]bool{true}, n)
 }
 
 func (h *harness) send(msg tea.Msg) tea.Cmd {
@@ -260,6 +260,7 @@ func current[T screen](h *harness, msgAndArgs ...any) T {
 	return s
 }
 
+// view returns the screen without styling.
 func (h *harness) view() string {
 	return ansi.Strip(h.app.View().Content)
 }
@@ -493,8 +494,8 @@ func TestTabReplaysAndIgnoresStaleEnd(t *testing.T) {
 	assert.Negative(t, d.result.Response, "the stale end did not move the expected end")
 }
 
-// listenItems are the Listen materials whose answer is a typed item, with a
-// progress file that opens each and an answer to type.
+// listenItems holds two Listen materials whose answer is a typed item, each
+// with a progress file that opens it and an answer to type.
 var listenItems = []struct {
 	course   drill.Course
 	progress func() *store.File
@@ -627,13 +628,16 @@ func TestLevelSurvivesRestart(t *testing.T) {
 }
 
 func TestListenNeedsSound(t *testing.T) {
-	h := newHarness(t, nil)
-	h.mute()
+	for _, m := range []drill.Material{drill.Characters, drill.Groups, drill.Prosigns} {
+		h := newHarness(t, nil)
+		h.mute()
+		h.cfg.Settings.Materials.Listen = m
 
-	h.press("l")
+		h.press("l")
 
-	current[*menu](h)
-	assert.Contains(t, h.view(), "Listen needs audio")
+		current[*menu](h, m)
+		assert.Contains(t, h.view(), "Listen needs audio", m)
+	}
 }
 
 func TestCtrlCQuitsFromDrill(t *testing.T) {

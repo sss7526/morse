@@ -19,7 +19,9 @@ import (
 func startSendWords(t *testing.T) (*harness, *drillScreen) {
 	t.Helper()
 	h := newHarness(t, seenCourses(8, sendCharacters, sendWords))
-	return h, h.start(sendWords)
+	d := h.start(sendWords)
+	require.Equal(t, phasePrompt, d.phase)
+	return h, d
 }
 
 // keyItem keys text on the straight key with exact timing at dit, between
@@ -451,7 +453,7 @@ func TestSendWordsMoveTheSavedDit(t *testing.T) {
 }
 
 func TestSendWordsEndTheSessionMidItem(t *testing.T) {
-	h, d := startSendWords(t)
+	h, _ := startSendWords(t)
 	h.keyPattern("-.-", 60*ms)
 	h.press("esc")
 	h.press("esc")
@@ -459,7 +461,6 @@ func TestSendWordsEndTheSessionMidItem(t *testing.T) {
 	assert.Contains(t, h.view(), "Send · Words session")
 	assert.Empty(t, h.cfg.Progress.Modes["send:words"].Course.Recent, "the unfinished word counts for nothing")
 	assert.Nil(t, h.sound.keyer, "the paddle keyer is detached")
-	_ = d
 }
 
 func TestSendWordsFeedbackWaitsForEnter(t *testing.T) {

@@ -59,6 +59,7 @@ func TestGroupsSpaceCharactersAtTheFarnsworthGap(t *testing.T) {
 func TestGroupsIgnoreTextOfSeveralCharacters(t *testing.T) {
 	h := newHarness(t, seenCourses(2, listenGroups))
 	d := h.start(listenGroups)
+	require.Equal(t, phasePrompt, d.phase)
 
 	h.send(tea.KeyPressMsg{Code: 'a', Text: "ab"})
 

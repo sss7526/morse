@@ -104,19 +104,15 @@ func TestWordsSkipIntroductionsTheCharacterCourseGave(t *testing.T) {
 func TestWordsSessionRunsToResults(t *testing.T) {
 	h := newHarness(t, seenWords())
 	h.cfg.Settings.Session = 2
-	h.cfg.Settings.Materials.Listen = drill.Words
-	h.press("l")
-	letters := 0
-	for i := range 2 {
-		h.advance()
-		d := current[*drillScreen](h)
-		letters += len(d.sent)
-		if i == 0 {
-			h.typeText(sentText(d))
-		}
-		h.ended()
-		h.press("enter")
-	}
+	d := h.start(listenWords)
+	letters := len(d.sent)
+	h.typeText(sentText(d))
+	h.ended()
+	h.press("enter")
+	h.advance()
+	letters += len(d.sent)
+	h.ended()
+	h.press("enter")
 
 	h.advance()
 
