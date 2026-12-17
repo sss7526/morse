@@ -40,7 +40,7 @@ func (h *harness) selectRow(label string) {
 		}
 		h.press("down")
 	}
-	h.t.Fatalf("no settings row %q", label)
+	require.FailNow(h.t, "no settings row "+label)
 }
 
 func TestSettingsShowsCurrentValues(t *testing.T) {
