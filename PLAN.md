@@ -906,6 +906,18 @@ files, and keys that carry their help text.
 `docs/plans/optimization.md` holds the plan: the scan of the whole tree,
 then fourteen parts, whose checks by hand ran together after the last.
 
+### Architecture
+
+**Goal:** the trainer survives a stopped audio output, a second copy of
+itself and a file it cannot read; settings report what they ignore; no
+screen relies on color alone; keying and session rules live below the
+screens; each bound and flag has one home; a log records what happened;
+and the tests run on every platform the releases build for.
+
+`docs/plans/architecture.md` holds the plan: thirteen parts in the order
+they run, and four questions whose answers the parts they touch wait
+on.
+
 ### Milestone 11: QSO phrases
 
 **Goal:** Listen and Send offer Phrases: lines of a contact drawn from

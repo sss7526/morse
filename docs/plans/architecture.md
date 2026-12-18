@@ -1,0 +1,544 @@
+# Architecture
+
+Status: planned; not yet reviewed. Building waits for answers to the
+questions below.
+
+A review of the whole tree found the package graph sound: no import
+cycle, no package importing one above it, interfaces declared beside the
+code that calls them, and time, randomness, audio and the network
+entering from `cmd/morse`. It found reliability gaps around the audio
+output and the saved files, keying and session rules that live in the
+screens, setting bounds and flags written twice, and gaps in diagnostics
+and in the platforms the tests run on. Each part below closes one of
+them.
+
+| part | changes | check by hand |
+|---|---|---|
+| 1 | an audio output that stops mid-session | restart the sound server during a Listen session |
+| 2 | one trainer per progress and settings file | a second trainer and `morse reset` while one runs |
+| 3 | files that fail to load | a cut-off progress file, through train and `morse reset all` |
+| 4 | unknown keys in the settings file | a settings file with a misspelled key |
+| 5 | marks that do not rely on color | Flash and Listen groups with `NO_COLOR=1` |
+| 6 | keying rules in `keyer` | Send characters and Send words on each keyer |
+| 7 | the keying profile's home (Q1) | a reset of Send characters keeps the learned dit |
+| 8 | session start and course opening in `store` | the menu rows, the locked notices and each drill's start |
+| 9 | one prompt type | each drill's prompts, introductions and meanings |
+| 10 | setting bounds and flags in one place each | the settings screen's steps; flags past its ranges |
+| 11 | small moves and standard library use | the callsign editor's paste; each screen |
+| 12 | a diagnostic log | a session with `-log` |
+| 13 | tests and builds on every platform | `make ci`; the GitHub runs |
+
+Parts 1 to 5 come first: milestone 11 adds a new course and a new
+settings value, which part 3's refusal and part 4's silence would meet
+first. Part 6 comes before milestone 11.2, which adds to the keying
+code it moves, and part 9 before milestone 11.1.2, which adds a meaning
+to the prompt it merges.
+
+## Questions for review
+
+The plan takes the first answer to each question. Another answer changes
+the decisions and parts named.
+
+1. **Where the keying profile lives.** The straight key's learned dit
+   and each keyer's learned rhythm move from the Send characters course
+   record to a `keying` field of their own in progress.json, so that
+   resetting Send characters keeps them and only `morse reset send` and
+   `morse reset all` clear them (D7, part 7). Or they stay on the course
+   record, and part 7 goes.
+2. **Courses from a newer version.** Load keeps a course it does not
+   know, such as milestone 11's `listen:phrases` read by a build before
+   it, and writes it back unchanged, so an older build runs on a newer
+   file without losing the newer courses. A settings file naming a
+   material this build does not know loads it as characters, with the
+   warning part 4 shows (D3, part 3). Or both files keep refusing, as
+   milestone 11's D13 and the README describe.
+3. **Storage for milestone 12's history.** progress.json stays the
+   snapshot of each course, and an append-only answer log beside it,
+   one JSON line per answer, holds the history. Or a bbolt database
+   replaces both files. Or milestone 12 decides. A full progress file
+   takes 8.2 ms to write after every answer (M8); history in the same
+   file would grow that each session. Nothing in this plan builds the
+   answer; PLAN.md's milestone 12 entry records it.
+4. **The release workflow's actions.** The workflows pin each action by
+   commit SHA with its tag in a comment, and `.github/dependabot.yml`
+   asks for updates to the actions and the Go modules once a month
+   (part 13). Or the workflows pin the actions, and updates come by
+   hand. Or the tags stay.
+
+## Decisions
+
+**D1. A stopped audio output ends what needs it and frees what waits on
+it.**
+
+- `Config.Latency` becomes `Latency func() (time.Duration, error)`,
+  which `train` sets to the stream's `Latency`; nil means no stream.
+  `Config.latency()` calls it at each prompt that plays sound or clocks
+  a paddle. An error marks the sound lost: `Sound` becomes nil and
+  `SoundError` holds `audio stopped: <error>`.
+- When the sound is lost, Listen and Send on a paddle, which need the
+  output, save and end the session on the results screen, whose status
+  line shows the error; the menu then shows `No audio:` as it does when
+  no output opened. Read, Flash and Send on the straight key carry on
+  without sound.
+- `after` waits for the synthesizer's done channel at most the
+  timeline's length plus the latency plus `soundSlack` (one second),
+  through the replaceable `tick`, then delivers its message. A stream
+  that stops mid-timeline no longer holds the drill.
+- The output's render function recovers a panic, renders silence from
+  then on, and reports the panic as the stream's error, so the check
+  above ends the session and Bubble Tea restores the terminal on exit.
+- pulse reports a dropped connection through `Closed()` (M1), which
+  `pulseStream.Latency` already turns into an error; oto reports one
+  through `Player.Err()`, which `otoStream.Latency` already returns.
+
+**D2. One trainer holds each file.** `configfile.Lock(path) (unlock
+func(), err error)` takes an advisory lock on `<path>.lock` with
+`github.com/gofrs/flock` (BSD-3-Clause, pure Go: flock on Unix,
+LockFileEx on Windows), making the directory 0700 and the lock file 0600
+when they are missing. A lock another process holds returns
+`configfile.ErrLocked`; any other lock error, as on a filesystem without
+locks, returns an unlock that does nothing and no error. `train` locks
+the progress file and the settings file for the whole run, and `morse
+reset` locks the progress file. A held lock fails with
+`morse: <path> is open in another morse` (exit 1), or for reset
+`morse reset: <path> is open in another morse; quit it first`. The lock
+sits on a file of its own because a lock on the data file would not
+survive the rename that saves it. The system releases the lock when the
+process exits, so a crash leaves no stale lock; the empty lock file
+stays.
+
+**D3. A file that fails to load has a way out.**
+
+- `morse reset` with no mode, or with `all`, reads nothing. After
+  confirmation it renames the file to `<path>.bak`, replacing an older
+  backup, and writes empty progress. Its question names the backup:
+  `Reset all progress in <path>? The file stays as <path>.bak. [y/N]`.
+  A reset of a mode or a course loads the file as it does now.
+- When `train`, or `morse reset` of a mode, cannot load the progress
+  file, its error gains a second line:
+  `morse reset all starts over and keeps the file as <path>.bak.`
+- `store.Save` checks the file as `Load` does and refuses to write one
+  `Load` would refuse; the drill shows that error as it shows any save
+  error. `Load` and `Save` share one `(*File).check` method.
+- With Q2's first answer, `File` keeps each course `Load` cannot parse
+  in an unexported `map[string]json.RawMessage`, writes it back on save,
+  and leaves it out of the menu, resets and statistics; `morse reset
+  all` drops it with the rest. A settings material that
+  `drill.ParseMaterial` does not know loads as characters, and
+  `LoadSettings` returns the warning D4 describes for it:
+  `<path>: unknown material "phrases" for listen, using characters`.
+  A material it knows that the mode does not offer still fails, as D15
+  of the optimization plan rules.
+
+**D4. Settings report a key they do not know.** `configfile.Unknown(path
+string, v any) (string, error)` returns the first member of the JSON
+object at path that v's type has no field for, or "". It decodes a fresh
+value of v's type with `encoding/json/v2`,
+`json.RejectUnknownMembers(true)` and
+`json.MatchCaseInsensitiveNames(true)`, so it matches names as the
+`encoding/json` decode in `Read` does, and returns the member from the
+`json.ErrUnknownName` error's `JSONPointer`, written with dots:
+`materials.lisen`. `LoadSettings` returns `(Settings, []string, error)`,
+whose strings are warnings such as `<path>: unknown setting
+"updatecheck", ignored`. `train` passes them to `Config.Notice`, one per
+line, which the menu shows until the first key, and `morse play` prints
+each to stderr after `morse play: ` and plays. The progress file stays
+lenient: fields have joined it without a version change (`dah_var`), and
+a newer file would otherwise warn on every start.
+
+**D5. Right, wrong, lit and dark differ in shape as well as color.** The
+dark lamp draws `░` where the lit lamp draws `█`, so the two differ
+under `NO_COLOR`, on a light background and to a learner who cannot
+tell the colors apart. In the groups and items panel, a character that
+does not match the one sent renders in `wrongStyle`, `badStyle` with an
+underline. The character feedback already says `correct` or
+`you pressed`, and the results bars already pair `█` with `░`.
+
+**D6. `keyer` reads a learner's keying and learns from it.**
+
+- `keyer.Profile{StraightDit time.Duration; Rhythms map[Kind]Rhythm}`
+  holds what keying learns between sessions, with the JSON tags
+  `straight_dit` and `rhythms` and a `Validate` that takes over
+  `drill.Record.Validate`'s dit and rhythm checks. `drill.Record` embeds
+  it, so the progress file reads and writes as before.
+- `keyer.NewKeying(kind Kind, d timing.Durations, p *Profile, sequence
+  bool) (*Keying, error)` starts a Send session's keying: the paddle
+  for a paddle kind, the starting dit (the profile's straight key dit,
+  or the speed's), the rhythm (the profile's for the kind, or
+  `Textbook`), and a `Decoder` or, for a sequence, an `ItemReader`.
+- Its methods take times and return what the screen shows: `Down(at)`,
+  `Up(at)` and `Element(e, at)` for key and paddle events, `Deadline()`
+  for the next check, `Flush(at)` for a character the silence ends,
+  `LearnChar(c Char, pattern string) Keyed`, `Item() Keyed`,
+  `Marks() int`, `LearnItem(k Keyed, patterns []string)` and `Reset()`.
+  `LearnChar` and `LearnItem` write what they learn into the profile,
+  each with the dit rule the optimization plan set aside: the decoder's
+  running estimate after a character, `Follow` after an item.
+- `tui.keyState` keeps the bindings, the held keys, the first press,
+  the paddle's sound and element messages, and the values it draws.
+  `newKeyState`, `learn`, `read`, `setCharGaps` and the learning in
+  `submitKeyed` and `keyed` go.
+
+**D7. With Q1's first answer, the keying profile belongs to the
+learner.** `store.File` gains `Keying *keyer.Profile` with the JSON tag
+`keying,omitempty`. `Load` moves a Send characters record's profile
+there when `Keying` is nil, as `moveFlashGroups` moves Flash groups.
+`drill.Record` drops the embedded profile, and `drill` stops importing
+`keyer`. `File.Clear` clears `Keying` for a reset of all of Send, and
+`ClearAll` clears it; a reset of Send characters alone keeps it. The
+settings screen's reset rows follow `File.Clear`. The format version
+stays 1, as milestone 11's D13 keeps it; a build before this one ignores
+`keying` and drops it on its next save, so its Send drill starts from
+the speed and the textbook rhythm.
+
+**D8. `store` starts sessions and says when a course opens.**
+`(f *File) Start(c drill.Course, s Settings, rng *rand.Rand)
+(*drill.Session, error)` makes the session for c: the my calls session
+from the settings' callsigns, or the material's session, which knows
+the characters of the mode's character course. `(f *File) Opens(c
+drill.Course) (level int, open bool)` gives the character level at which
+c opens and whether the mode's character course has reached it.
+`(f *File) Course(c drill.Course) koch.Progress` returns c's progress, a
+new course's when the file has none, without adding a record.
+`(f *File) Profile() *keyer.Profile` returns the profile `NewKeying`
+takes, creating it when the file has none. Only `store` passes
+`koch.LCWO`; `tui`'s `newDrill`, `characterLevel`, `opens` and the
+menu's throwaway record go.
+
+**D9. A session hands out one kind of prompt.**
+`drill.Prompt{Word code.Word; Intro bool; Meaning string}`, and
+`Session.Next() (Prompt, bool)` serves every material: a character
+course's prompt holds one symbol. `ItemPrompt` and `NextItem` go. The
+session fills `Meaning` from `code.Meaning` for a character and from
+`Material.Meaning` for a vocabulary item, and the screens read it there.
+The answer methods stay as they are, since their inputs differ. The
+screen keeps one path for characters and one for items, chosen by
+`Material.Sequence` as now. Milestone 11's D14 then adds a phrase's
+gloss to `Prompt.Meaning`.
+
+**D10. Each setting's bounds and each flag have one home.**
+
+- `store` holds every bound a setting has, beside `MinTone` and
+  `MaxTone`: `MinWPM` and `MaxWPM` (5 and 60), `MinSession` and
+  `MaxSession` (5 and 500) and `MaxPause` (3 s), which the settings
+  screen steps within. `Validate` keeps refusing only what no drill can
+  run, since flags may set a run past the screen's ranges, as
+  `-session 1000` does in a test. The decoder's dit limits stay in
+  `keyer`: they bound an estimate, not a setting.
+- `settingFlags` registers each flag with the function that applies it
+  to the effective settings, in a map `load` reads for each flag given.
+  The `Visit` switch goes, and a test checks that every registered flag
+  has a function.
+- A test in `tui` checks that every key a drill binds while it reads a
+  key or a paddle, and `interruptKey`, fails `Settings.Validate` as a
+  binding.
+
+**D11. Small moves.**
+
+- `drill.Percent` moves to `tui`, which alone writes it.
+- `code.Symbol` gains `Prosign() bool`, true for a symbol that shows by
+  name, and `tui`'s `prosign` goes.
+- `code` declares the pattern characters, `Dit = '.'` and `Dah = '-'`.
+  `keyer.Dit` and `keyer.Dah` take their values from them, and
+  `timing.Timeline` compares with `code.Dah`.
+- `Config.ReleasePage` holds the release page URL, which `train` sets
+  from `update.PageURL`, and `tui` stops importing `update`.
+- The built-in `min` and `max` replace `clamp`'s float conversions,
+  `slices.Index` the search in `stepKeyer`, `cmp.Compare` the
+  comparator in `keyer/item.go`, `strings.Map` the loop in
+  `content.Usable`, and `utf8.RuneCountInString` the `len([]rune(s))`
+  counts.
+- Every screen width comes from `lipgloss.Width`, where some use byte
+  length and some a rune count.
+- The callsign editor's text fields disable their `Paste` binding, so
+  Ctrl+V never runs a clipboard program; the terminal's own paste still
+  arrives as a paste message.
+
+**D12. A log says what happened.** `train` and `play` take `-log FILE`,
+which appends `log/slog` text records to FILE (mode 0600). `Config.Log`
+carries the logger; nil discards. The records: the start (version,
+platform, whether the terminal sends key releases, the audio output's
+result and latency), each latency query and audio error, each Send key
+event with its binding and time, each character the decoder reads with
+its pattern and dit, the profile after each learn, each save error, each
+session's start and end, and the update check's answer or error, which
+`update.Checker` reports through a `Log` field. The log never holds the
+callsign or the contacts. The README documents `-log`, and `TEA_TRACE`,
+which makes Bubble Tea record the terminal's input and output.
+
+**D13. Tests run on every platform the releases build for.** `make
+test` runs with `-race`; the release builds stay `CGO_ENABLED=0`.
+`ci.yml` gains a job that runs `go test ./...` on `macos-latest` and
+`windows-latest`, which needs no audio device since the tests use
+fakes. A test that checks Unix file modes checks them only where the
+platform has them. `.goreleaser.yaml` sets `mod_timestamp` to the
+commit time, so a rebuild of a tag gives the same archives. Q4 decides
+how the workflows pin their actions.
+
+**D14. Every package stays in `internal/`.** `keyer` has the strongest
+case for a module of its own: no Go library offers iambic keying or an
+adaptive straight key decoder, and the nearest, G0WCZ/cwc, is GPL.
+Milestones 11.2 and 13 change it, and each change would cross two
+repositories. The question returns after milestone 11.2. `code`,
+`timing` and `audio` would go with it as one module if it goes.
+
+## Measured
+
+- **M1. The stopped output.** `Synth.Play`'s channel closes in `Render`
+  once the timeline has sounded, or in `Stop` (`audio/synth.go:159,
+  193`); `after` waits on it with no limit (`tui/drill.go:142`). On a
+  dropped connection, jfreymuth/pulse v0.1.3 closes each playback
+  stream's request channel and marks it `serverLost` (`client.go:101`),
+  so the stream asks for no more samples and `Closed()` reports true.
+  A screen given a synthesizer that never renders got no message from
+  `after` within 3 s.
+- **M2. Saves.** `train` loads progress once (`cmd/morse/train.go:79`)
+  and writes the whole file after every answer (`tui/drill.go:291`) and
+  every settings change. `morse reset` loads, clears and saves
+  (`reset.go:66, 85`), so a trainer open at the time writes the cleared
+  courses back after its next answer.
+- **M3. Loads.** One invalid course refuses the whole file
+  (`store/store.go:83`). A cut-off progress file made `morse reset -y`
+  exit 1 with `unexpected end of JSON input`, a `listen:phrases` course
+  made `morse reset all` exit 1 with `unknown material "phrases"`, and
+  a settings file naming phrases made `morse play K` exit 2.
+- **M4. Unknown settings.** `{"updatecheck": false}` loads with no error
+  and leaves the update check on. `encoding/json/v2` ships with Go 1.27
+  and needs no experiment setting; it matches names by case unless told
+  otherwise.
+- **M5. Color.** `lamp` (`tui/styles.go:107`) and the panel's marks
+  (`tui/items.go:163`) differ by color alone; under the ASCII profile
+  that `NO_COLOR` selects, the lit and dark lamps render byte for byte
+  the same, and so do `goodStyle` and `badStyle`.
+- **M6. Keying in the screens.** `tui/send.go` chooses the starting dit
+  and rhythm (`newKeyState`, line 67), writes the rhythm into the record
+  (`learn`, 101), follows and saves the straight key's dit after an item
+  (`submitKeyed`, 259) and saves the decoder's after a character
+  (`keyed`, 296). Seven tests check these rules only by driving the
+  screen.
+- **M7. Sessions in the screens.** `newDrill` (`tui/drill.go:92`)
+  chooses the session constructor, calls `Know` and finds the keying
+  record, passing `koch.LCWO` three times; `characterLevel` and `opens`
+  (`tui/menu.go:159`) hold the open rule; the menu builds a throwaway
+  record to draw a course with none (`menu.go:213`).
+- **M8. Save cost.** A progress file holding all 19 courses takes 191 KB;
+  writing it takes 8.2 ms and reading it 0.5 ms, on NVMe under ext4.
+- **M9. Output timing on Linux.** PipeWire asks for 256 samples (5.3 ms)
+  per render call, and the latency read 12 to 18 ms across stream
+  starts.
+- **M10. Untested paths.** `after` runs at 33% coverage and
+  `waitElement` at 20%; no test compiles the oto backend, which serves
+  four of the six release binaries, and CI runs on Linux alone.
+- **M11. Bounds.** The settings screen's ranges sit in
+  `tui/settings.go:109`, the tone range in `store/settings.go:20`, and
+  the decoder's dit limits in `keyer/decoder.go:15`.
+- **M12. Checks that passed.** `go test -race ./...` passes,
+  govulncheck finds no vulnerability, and gosec reports nothing.
+
+## Set aside
+
+- **Paddle element times from the audio clock.** The drill stamps a
+  paddle element when its message arrives, up to one render call
+  (5.3 ms, M9) after the synthesizer started it. The rhythm's spread
+  floor covers that much. Part 12's log shows the call size on macOS
+  and Windows; a larger one brings this back.
+- **Package prefixes in errors.** `morse reset: store: <path>: drill:
+  ...` names each layer a failure passed through, which a bug report
+  needs. The settings screen already shows `store`'s validation
+  messages without them.
+- **`lipgloss.LightDark` for the lamp.** D5's glyphs tell the lamps apart
+  on any background.
+- **A screen reader front end.** A linear text mode suits blind
+  operators, and the engine has no screen code to stand in its way. It
+  is a feature, for a milestone of its own.
+- **Translation.** Every text is English, and no milestone plans a
+  translation.
+- **An oto build without its ALSA fallback.** oto's next release adds a
+  PulseAudio driver but still links its ALSA fallback through purego on
+  Linux, which breaks the static build. A build tag to leave the
+  fallback out is a request to the oto project, outside this
+  repository; with it, `audio/output` could use oto everywhere.
+- **Libraries weighed for code this repository keeps.**
+  `google/renameio` exports nothing on Windows, and `natefinch/atomic`
+  has had no release since 2021, so `configfile.Write` stays.
+  `adrg/xdg` adds nothing to `os.UserConfigDir` and `os.UserCacheDir`.
+  cobra, kong and ff would change the error and usage texts the
+  optimization plan's D9 fixes. The update check needs one request,
+  which go-github and the self-update libraries wrap in far more code.
+  Edit distance libraries return distances, where `drill/align.go`
+  needs the alignment itself. `gonum/stat` is large for a mean and a
+  split, and `gopxl/beep` would wrap the same synthesis in oto, which
+  needs cgo on Linux.
+- **More bubbles and lipgloss components.** list, table and viewport do
+  not fit menu rows that cycle materials and carry progress lines, and
+  no screen scrolls. timer, stopwatch and spinner draw clocks no screen
+  shows. `bubbles/progress` rounds where the results bars floor, and
+  animates.
+- **`testing/synctest`.** The tests replace `tick` and `Now` already,
+  and the update check's timeout test uses loopback sockets, which
+  synctest does not count as blocked.
+- **Saving off the update loop.** It belongs with Q3's storage, in
+  milestone 12.
+
+## Part 1: Audio that stops
+
+- `tui`: `Config.Latency` and `Config.latency()`, the lost sound
+  handling and the results notice as D1 gives them; `after` takes the
+  timeline's length and waits through `tick`.
+- `cmd/morse/train.go`: sets `Latency` to the stream's.
+- `audio/output`: the render wrapper that recovers a panic, in
+  `output.go` for every backend.
+- Tests: a stream whose `Latency` starts failing ends a Listen session
+  and a paddle Send session on the results screen with the notice, and
+  lets Read and straight key Send carry on; `after` delivers its message
+  when the done channel never closes; a render that panics reports the
+  panic through `Latency`.
+
+## Part 2: One trainer per file
+
+- `go.mod`: `github.com/gofrs/flock` at its latest release.
+- `configfile`: `Lock` and `ErrLocked` as D2 gives them, with tests for
+  a held lock and a free one.
+- `cmd/morse`: `train` locks both files, and `reset` the progress file,
+  with the messages D2 gives; tests hold a lock and run each.
+- The license bundle gains flock's license through `make licenses`.
+- README: a second trainer on the same files refuses to start.
+
+## Part 3: Files that fail to load
+
+- `cmd/morse/reset.go`: a reset of all progress renames the file to
+  `.bak` without loading it, with the question D3 gives; the load error
+  of `train` and of a mode reset gains the second line.
+- `store`: `(*File).check`, called by `Load` and `Save`.
+- With Q2's first answer: the kept courses in `File`, and
+  `LoadSettings`' unknown material warning; milestone 11's D13 and the
+  README's note on older versions say what an older build does with a
+  newer file.
+- Tests: a cut-off file and a file with an unknown course, through
+  `train`, `reset all` and a mode reset; `Save` refusing an invalid
+  record; with Q2, a round trip that keeps an unknown course.
+
+## Part 4: Unknown settings keys
+
+- `configfile.Unknown` as D4 gives it, with tests for a top-level key,
+  a nested key, a key differing only by case, and a file with none.
+- `store.LoadSettings` returns the warnings; `settingFlags.load` passes
+  them on; `Config.Notice` and the menu show them; `morse play` prints
+  them.
+
+## Part 5: Marks beyond color
+
+- `tui/styles.go`: `lamp` and `wrongStyle` as D5 gives them.
+- `tui/items.go`: a mismatched character renders in `wrongStyle`.
+- Tests: rendered through `colorprofile.Writer` with the ASCII profile,
+  the lit and dark lamps differ, and a mismatched character differs
+  from a matched one.
+
+## Part 6: Keying in keyer
+
+- `keyer`: `Profile` and `Keying` as D6 gives them, with tests that
+  drive `Keying` with exact times for the rules M6 names: the starting
+  dit, the rhythm, learning from characters and items, the clipped dah
+  ratio, the learned character end and the dit each drill saves.
+- `drill.Record` embeds `keyer.Profile`; a test reads and writes a
+  record with a profile byte for byte as before.
+- `tui/send.go` calls `Keying`; the seven screen tests M6 counts keep
+  one case each for the wiring, and their rules move to the `keyer`
+  tests.
+
+## Part 7: The keying profile's home
+
+With Q1's first answer only.
+
+- `store`: `File.Keying`, the move in `Load`, and `Clear` and
+  `ClearAll` as D7 gives them; tests for the move, for a file holding
+  both, and for each reset.
+- `drill`: `Record` drops the profile, and the import of `keyer` goes.
+- README and PLAN.md: what each reset clears.
+
+## Part 8: Sessions in store
+
+- `store`: `Start`, `Opens`, `Course` and `Profile` as D8 gives them, with
+  tests for each material, the my calls refusal on an empty list, and
+  the open level of each material.
+- `tui`: `newDrill` calls `Start` and `Profile`; the menu calls `Opens`
+  and `Course`.
+
+## Part 9: One prompt
+
+- `drill`: `Prompt` and `Next` as D9 gives them; the tests of `NextItem`
+  move to `Next`.
+- `tui`: `d.prompt` holds the `Prompt`, `d.sent` goes, and the meanings
+  come from `Prompt.Meaning`.
+- Milestone 11's D14 and step 11.1.2 name `Prompt.Meaning`.
+
+## Part 10: Bounds and flags
+
+- `store`: the bounds D10 gives; `tui/settings.go` steps within them.
+- `cmd/morse/settings.go`: the flag registration and its test.
+- `tui`: the reserved key test.
+
+## Part 11: Small moves
+
+- Each item of D11, one commit per package group, with tests where a
+  moved function had none.
+
+## Part 12: The log
+
+- `cmd/morse`: `-log` on `train` and `play`.
+- `tui`, `update`: `Config.Log` and `Checker.Log`, and the records D12
+  lists.
+- Tests: a session through the harness writes the records D12 lists,
+  and none holds the callsign or a contact.
+- README: `-log` and `TEA_TRACE`.
+
+## Part 13: Tests and builds
+
+- `Makefile`: `make test` runs with `-race`.
+- `.github/workflows/ci.yml`: the macOS and Windows test job.
+- `.goreleaser.yaml`: `mod_timestamp`.
+- With Q4's first answer: the actions pinned by SHA in both workflows,
+  and `.github/dependabot.yml`.
+- Check: `make ci` passes, and `GOOS=windows go vet ./...` and
+  `GOOS=darwin go vet ./...` compile every test. The GitHub runs show
+  the new job's result after the next push.
+
+## Check by hand
+
+On copies of the settings and progress files, after the part named:
+
+- 1: during a Listen session, `systemctl --user restart pipewire-pulse`
+  ends the session on the results screen with `audio stopped`, the menu
+  shows `No audio:`, and Read still runs.
+- 2: a second `morse` on the same files refuses with the file's name;
+  `morse reset` refuses while the first runs, and works after it quits.
+- 3: a progress file cut off mid-line fails with the `morse reset all`
+  line; `morse reset all` keeps it as `.bak`, and train starts fresh.
+- 4: a settings file holding `"updatecheck": false` shows the warning
+  on the menu, and `morse play K` prints it.
+- 5: with `NO_COLOR=1`, the Flash lamp shows lit and dark, and a wrong
+  character in a Listen groups answer shows underlined.
+- 6: Send characters and Send words read, learn and score as before on
+  the straight key and the iambic paddle.
+- 7: after a reset of Send characters, the straight key starts at the
+  learned dit.
+- 8: the menu rows and the locked notices read as before, and each
+  drill starts.
+- 9: every drill's prompts, introductions and meanings read as before.
+- 10: the settings screen steps through the same ranges, and
+  `-session 1000` still runs.
+- 11: Ctrl+V in the callsign editor does nothing, the terminal's paste
+  works, and each screen reads as before.
+- 12: a session with `-log` writes the records D12 lists, without the
+  callsign.
+- 13: none.
+
+## Do not
+
+- Change what the drills ask or score.
+- Change the progress or settings file format version.
+- Change a stored value, beyond D7's move.
+- Drop a test's assertion while moving a test.
+- Write the callsign or the contacts to the log.
+- Add a dependency beyond `github.com/gofrs/flock`.
+- Use a known station's callsign in tests or documentation.
