@@ -459,6 +459,6 @@ list them.
 
 ## License
 
-MIT. The word list comes from Hermit Dave's
+[MIT](LICENSE). The word list comes from Hermit Dave's
 [FrequencyWords](https://github.com/hermitdave/FrequencyWords) under
 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
