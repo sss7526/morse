@@ -1,7 +1,7 @@
 # Architecture
 
-Status: in progress. Parts 1 to 9 are done and passed their checks by
-hand; parts 10 to 13 are planned.
+Status: in progress. Parts 1 to 10 are done and passed their checks by
+hand; parts 11 to 13 are planned.
 
 A review of the whole tree found the package graph sound: no import
 cycle, no package importing one above it, interfaces declared beside the
@@ -602,7 +602,7 @@ place of its notes on which versions open which files.
 - Milestone 11's D14 and steps 11.1.2 and 11.1.3 name `Prompt.Meaning`
   and `next`.
 
-## Part 10: Bounds and flags
+## Part 10: Bounds and flags (done)
 
 - `store`: the bounds D10 gives, beside `MinTone` and `MaxTone`.
   `Validate` and the `-volume` usage read `MaxVolume`. `tui/settings.go`
@@ -623,8 +623,25 @@ place of its notes on which versions open which files.
 
 ## Part 11: Small moves
 
-- Each item of D11, one commit per package group, with tests where a
-  moved function had none.
+Each item of D11, one commit per package group:
+
+- `tui`'s `percent` in place of `drill.Percent`, its test moving with it.
+- `code.Dit`, `code.Dah` and `code.Symbol.Prosign`; `keyer` and
+  `timing` take the pattern characters from `code`, and `tui`'s
+  `prosign` goes.
+- `tui.Config.ReleasePage`, which `train` sets from `update.PageURL`.
+- A generic `clamp` on the built-in `min` and `max`, `slices.Index` in
+  `stepKeyer`, `cmp.Compare` in `keyer`'s `split`, `strings.Map` in
+  `content.Usable` and `utf8.RuneCountInString` for course lengths. A
+  test pins the Prosigns drill's header, where a byte count differs.
+- `lipgloss.Width` measures, and `lipgloss.PlaceHorizontal` pads, the
+  drill header, the menu's material column, the settings labels, the
+  results labels, the timing strips, a missed Send item's pattern lines
+  and the key test's event column. The menu takes its material column
+  from the labels, and a missed Send item names a prosign by its
+  letters. Tests pin a short skill name's header and that prosign line.
+- The callsign editor disables both fields' `Paste` binding, and a test
+  checks that Ctrl+V leaves the fields alone.
 
 ## Part 12: The log
 

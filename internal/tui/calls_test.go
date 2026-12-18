@@ -167,6 +167,21 @@ func TestCallsEditorTakesPastes(t *testing.T) {
 	assert.Equal(t, []string{"N3DEF", "VE3GHI"}, (*saves)[0].Contacts)
 }
 
+func TestCtrlVRunsNoClipboardProgram(t *testing.T) {
+	h, _ := openCalls(t, withCallsigns("W1XYZ", "N3DEF"))
+	c := current[*callsScreen](h)
+	assert.False(t, c.own.KeyMap.Paste.Enabled())
+	assert.False(t, c.contacts.KeyMap.Paste.Enabled())
+
+	ctrlV := tea.KeyPressMsg{Code: 'v', Mod: tea.ModCtrl}
+	h.send(ctrlV)
+	h.press("tab")
+	h.send(ctrlV)
+
+	assert.Equal(t, "W1XYZ", c.own.Value())
+	assert.Equal(t, "N3DEF", c.contacts.Value())
+}
+
 func TestCallsEditorTakesAHundredContacts(t *testing.T) {
 	h, saves := openCalls(t, store.DefaultSettings())
 	h.press("tab")
