@@ -43,7 +43,11 @@ func parsePlay(args []string, stderr io.Writer) (playConfig, error) {
 	if strings.TrimSpace(text) == "" {
 		return cfg, usageError{errors.New("no text to play"), fs.Usage}
 	}
-	settings, _, _, err := sf.load()
+	path, err := sf.path()
+	if err != nil {
+		return cfg, err
+	}
+	settings, _, err := sf.load(path)
 	if err != nil {
 		return cfg, err
 	}

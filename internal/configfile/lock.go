@@ -1,0 +1,51 @@
+package configfile
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"syscall"
+
+	"github.com/gofrs/flock"
+)
+
+// ErrLocked reports a file another morse holds open.
+var ErrLocked = errors.New("open in another morse")
+
+// Lock takes an advisory lock on path for as long as the process runs or
+// until unlock, making path's directory, readable by the user alone, when it
+// is missing. The lock sits on path.lock, since a lock on the data file
+// would not survive the rename Write saves it with. The system drops the
+// lock when the process exits, so a crash leaves none behind; the empty lock
+// file stays.
+//
+// A lock already held, by another process or another Lock, fails with
+// ErrLocked. A system or filesystem without locks returns an unlock that
+// does nothing and no error. Any other failure, as a lock file another user
+// owns, returns an unlock that does nothing and the error, for the caller to
+// warn of and go on.
+func Lock(path string) (unlock func(), err error) {
+	none := func() {}
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		return none, fmt.Errorf("cannot lock %s: %w", path, err)
+	}
+	f := flock.New(path + ".lock")
+	locked, err := f.TryLock()
+	if !locked {
+		return none, lockError(path, err)
+	}
+	return func() { _ = f.Unlock() }, nil
+}
+
+// lockError returns Lock's error for a lock on path that TryLock did not
+// take, given TryLock's error.
+func lockError(path string, err error) error {
+	switch {
+	case errors.Is(err, errors.ErrUnsupported), errors.Is(err, syscall.ENOLCK):
+		return nil
+	case err != nil:
+		return fmt.Errorf("cannot lock %s: %w", path, err)
+	}
+	return fmt.Errorf("%s is %w", path, ErrLocked)
+}

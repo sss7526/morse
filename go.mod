@@ -9,6 +9,7 @@ require (
 	github.com/charmbracelet/x/ansi v0.12.1
 	github.com/dustin/go-humanize v1.1.0
 	github.com/ebitengine/oto/v3 v3.5.1
+	github.com/gofrs/flock v0.13.2
 	github.com/jfreymuth/pulse v0.1.3
 	github.com/stretchr/testify v1.12.1
 	golang.org/x/mod v0.44.0

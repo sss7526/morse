@@ -63,6 +63,12 @@ func reset(args []string, stdout, stderr io.Writer) int {
 		_, _ = fmt.Fprintf(stdout, "No progress saved at %s.\n", path)
 		return 0
 	}
+	unlock, err := lock(stderr, "morse reset", path)
+	if err != nil {
+		_, _ = fmt.Fprintf(stderr, "morse reset: %v; quit it first\n", err)
+		return 1
+	}
+	defer unlock()
 	progress, err := store.Load(path)
 	if err != nil {
 		_, _ = fmt.Fprintln(stderr, "morse reset:", err)

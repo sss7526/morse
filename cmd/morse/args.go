@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 
+	"github.com/sss7526/morse/internal/configfile"
 	"github.com/sss7526/morse/internal/store"
 )
 
@@ -58,4 +59,16 @@ func argFailure(stderr io.Writer, prefix string, err error) int {
 		u.usage()
 	}
 	return 2
+}
+
+// lock locks path for this run of the command named prefix. It fails when
+// another morse holds the file. When the lock cannot be taken for another
+// reason it warns on stderr and goes on without it.
+func lock(stderr io.Writer, prefix, path string) (unlock func(), err error) {
+	unlock, err = configfile.Lock(path)
+	if err != nil && !errors.Is(err, configfile.ErrLocked) {
+		_, _ = fmt.Fprintf(stderr, "%s: %v; another morse could change the file too\n", prefix, err)
+		return unlock, nil
+	}
+	return unlock, err
 }

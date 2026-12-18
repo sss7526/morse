@@ -1,5 +1,5 @@
-// Package configfile finds, reads and writes the JSON files the trainer
-// keeps between runs.
+// Package configfile finds, reads, writes and locks the JSON files the
+// trainer keeps between runs.
 package configfile
 
 import (

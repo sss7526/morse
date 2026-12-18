@@ -301,7 +301,14 @@ no sound server.
 directory that `os.UserConfigDir` returns: `settings.json` and
 `progress.json`. Each carries a format version. `internal/configfile`
 finds, reads and writes them and the update check's `update.json`; its
-writes go to a temporary file renamed over the old one.
+writes go to a temporary file renamed over the old one. `train` locks
+`progress.json` and `settings.json` for its whole run, and `morse reset`
+locks `progress.json`, through `configfile.Lock`: an advisory lock with
+`github.com/gofrs/flock` on a `.lock` file beside each, since a lock on
+the data file would not survive the rename. `train` reads the settings
+only once it holds them. A second trainer, or a reset, exits naming the
+file. On a system or filesystem without locks morse runs without them;
+when a lock fails for any other reason, it warns and runs without it.
 
 `settings.json` holds character and Farnsworth speed, tone frequency and
 volume, answers per session, the pause after a correct answer, the keyer, the

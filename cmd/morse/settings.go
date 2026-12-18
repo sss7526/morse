@@ -19,7 +19,7 @@ type settingFlags struct {
 	v     store.Settings
 	pause time.Duration
 	keyer string
-	path  string
+	file  string
 }
 
 // addSettingFlags registers the speed and tone flags on fs, and with keying
@@ -31,7 +31,7 @@ func addSettingFlags(fs *flag.FlagSet, keying bool) *settingFlags {
 	fs.Float64Var(&f.v.FWPM, "fwpm", d.FWPM, "Farnsworth effective speed in words per minute; 0 sends at -wpm")
 	fs.Float64Var(&f.v.Tone, "tone", d.Tone, fmt.Sprintf("tone frequency in hertz, %d to %d", store.MinTone, store.MaxTone))
 	fs.Float64Var(&f.v.Volume, "volume", d.Volume, "peak amplitude from 0 to 1")
-	fs.StringVar(&f.path, "settings", "", "settings file (default: morse/settings.json in the user config directory)")
+	fs.StringVar(&f.file, "settings", "", "settings file (default: morse/settings.json in the user config directory)")
 	if !keying {
 		return f
 	}
@@ -44,18 +44,19 @@ func addSettingFlags(fs *flag.FlagSet, keying bool) *settingFlags {
 	return f
 }
 
-// load reads the settings file and applies the flags given on the command
-// line. It returns the settings in effect, the file's own settings, and the
-// file's path.
-func (f *settingFlags) load() (effective, saved store.Settings, path string, err error) {
-	path = f.path
-	if path == "" {
-		if path, err = store.DefaultSettingsPath(); err != nil {
-			return effective, saved, path, err
-		}
+// path returns the settings file -settings names, or the default one.
+func (f *settingFlags) path() (string, error) {
+	if f.file != "" {
+		return f.file, nil
 	}
+	return store.DefaultSettingsPath()
+}
+
+// load reads the settings file at path and applies the flags given on the
+// command line. It returns the settings in effect and the file's own.
+func (f *settingFlags) load(path string) (effective, saved store.Settings, err error) {
 	if saved, err = store.LoadSettings(path); err != nil {
-		return effective, saved, path, err
+		return effective, saved, err
 	}
 	effective = saved
 	f.fs.Visit(func(fl *flag.Flag) {
@@ -82,5 +83,5 @@ func (f *settingFlags) load() (effective, saved store.Settings, path string, err
 			effective.DahKey = f.v.DahKey
 		}
 	})
-	return effective, saved, path, effective.Validate()
+	return effective, saved, effective.Validate()
 }

@@ -413,6 +413,13 @@ in a `morse` folder:
 | macOS | `~/Library/Application Support/morse` |
 | Windows | `%AppData%\morse`, usually `C:\Users\NAME\AppData\Roaming\morse` |
 
+While the trainer runs it holds both files. A second trainer on the same
+files exits with `morse: <file> is open in another morse`, and `morse reset`
+exits with `morse reset: <file> is open in another morse; quit it first`.
+Each hold is a lock on a `.lock` file beside the file it guards, which the
+system frees when morse exits, even after a crash. When morse cannot take a
+lock, as on a `.lock` file another user owns, it says so and runs without it.
+
 A `progress.json` from v0.4.0 or earlier opens with its `read` course on
 Read and its `read:groups` course on Flash groups; Flash characters start at
 K and M. v0.4.0 and earlier cannot

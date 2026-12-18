@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/sss7526/morse/internal/configfile"
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/koch"
 	"github.com/sss7526/morse/internal/store"
@@ -191,6 +192,23 @@ func TestResetAFileWhereFlashGroupsWereRead(t *testing.T) {
 func without(keys ...string) []string {
 	all := []string{"listen", "listen:groups", "listen:words", "listen:callsigns", "listen:mycalls", "read", "flash", "flash:groups", "send"}
 	return slices.DeleteFunc(all, func(k string) bool { return slices.Contains(keys, k) })
+}
+
+func TestResetRefusesAFileAnotherMorseHolds(t *testing.T) {
+	path := savedProgress(t)
+	unlock, err := configfile.Lock(path)
+	require.NoError(t, err)
+	var stderr bytes.Buffer
+
+	code := run([]string{"reset", "-y", "-progress", path}, &bytes.Buffer{}, &stderr)
+
+	assert.Equal(t, 1, code)
+	assert.Equal(t, "morse reset: "+path+" is open in another morse; quit it first\n", stderr.String())
+	assert.ElementsMatch(t, without(), modes(t, path), "nothing reset")
+
+	unlock()
+	assert.Equal(t, 0, run([]string{"reset", "-y", "-progress", path}, &bytes.Buffer{}, &bytes.Buffer{}))
+	assert.Empty(t, modes(t, path), "the reset runs once the other morse quits")
 }
 
 func TestResetWithNoFile(t *testing.T) {

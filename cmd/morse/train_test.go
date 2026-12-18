@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/sss7526/morse/internal/audio/output"
+	"github.com/sss7526/morse/internal/configfile"
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/store"
@@ -31,10 +32,19 @@ func fakeProgram(t *testing.T) **tui.Config {
 	return &got
 }
 
+// parseAndLoad parses args as train does and reads the settings file.
+func parseAndLoad(args []string) (trainConfig, error) {
+	cfg, err := parseTrain(args, &bytes.Buffer{})
+	if err != nil {
+		return cfg, err
+	}
+	return cfg, cfg.loadSettings()
+}
+
 func TestParseTrainDefaults(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 
-	cfg, err := parseTrain(nil, &bytes.Buffer{})
+	cfg, err := parseAndLoad(nil)
 
 	require.NoError(t, err)
 	assert.Equal(t, store.DefaultSettings(), cfg.settings)
@@ -45,10 +55,10 @@ func TestParseTrainDefaults(t *testing.T) {
 }
 
 func TestParseTrainFlags(t *testing.T) {
-	cfg, err := parseTrain([]string{
+	cfg, err := parseAndLoad([]string{
 		"-wpm", "25", "-fwpm", "15", "-tone", "700", "-volume", "0.2", "-session", "30", "-pause", "1s",
 		"-keyer", "iambic-b", "-dit-key", "z", "-dah-key", "x", "-straight-key", "ctrl+space",
-	}, &bytes.Buffer{})
+	})
 	require.NoError(t, err)
 	want := store.Settings{
 		Version: store.SettingsVersion, WPM: 25, FWPM: 15, Tone: 700, Volume: 0.2, Session: 30, PauseMS: 1000,
@@ -64,7 +74,7 @@ func TestParseTrainReadsSavedSettings(t *testing.T) {
 	saved.WPM, saved.Tone, saved.Keyer = 18, 650, keyer.Tap
 	require.NoError(t, store.SaveSettings(path, saved))
 
-	cfg, err := parseTrain([]string{"-settings", path, "-tone", "800"}, &bytes.Buffer{})
+	cfg, err := parseAndLoad([]string{"-settings", path, "-tone", "800"})
 
 	require.NoError(t, err)
 	assert.Equal(t, saved, cfg.saved)
@@ -108,7 +118,7 @@ func TestParseTrainErrors(t *testing.T) {
 		{"-dah-key", "tab"},
 		{"-dit-key", "x", "-dah-key", "x"},
 	} {
-		_, err := parseTrain(append([]string{"-progress", "p.json"}, args...), &bytes.Buffer{})
+		_, err := parseAndLoad(append([]string{"-progress", "p.json"}, args...))
 		assert.Error(t, err, "args %q", args)
 	}
 }
@@ -233,4 +243,105 @@ func TestTrainRejectsBadProgress(t *testing.T) {
 
 	assert.Equal(t, 1, code)
 	assert.Contains(t, stderr.String(), "morse: store:")
+}
+
+func TestTrainHoldsItsFilesWhileItRuns(t *testing.T) {
+	fakeOutput(t)
+	dir := t.TempDir()
+	files := []string{filepath.Join(dir, "p.json"), filepath.Join(dir, "s.json")}
+	ran := false
+	testutil.Swap(t, &runProgram, func(*tui.Config) error {
+		ran = true
+		for _, path := range files {
+			_, err := configfile.Lock(path)
+			require.ErrorIs(t, err, configfile.ErrLocked, path)
+		}
+		return nil
+	})
+
+	require.Equal(t, 0, run([]string{"-progress", files[0], "-settings", files[1]}, &bytes.Buffer{}, &bytes.Buffer{}))
+
+	require.True(t, ran)
+	for _, path := range files {
+		unlock, err := configfile.Lock(path)
+		require.NoError(t, err, "the trainer frees %s when it quits", path)
+		unlock()
+	}
+}
+
+func TestTrainRefusesFilesAnotherMorseHolds(t *testing.T) {
+	fakeOutput(t)
+	dir := t.TempDir()
+	progress, settings := filepath.Join(dir, "p.json"), filepath.Join(dir, "s.json")
+	for _, held := range []string{progress, settings} {
+		got := fakeProgram(t)
+		unlock, err := configfile.Lock(held)
+		require.NoError(t, err)
+		var stderr bytes.Buffer
+
+		code := run([]string{"-progress", progress, "-settings", settings}, &bytes.Buffer{}, &stderr)
+		unlock()
+
+		assert.Equal(t, 1, code, held)
+		assert.Equal(t, "morse: "+held+" is open in another morse\n", stderr.String())
+		assert.Nil(t, *got, "the trainer does not start")
+	}
+	unlock, err := configfile.Lock(progress)
+	require.NoError(t, err, "a refusal frees the files locked before it")
+	unlock()
+}
+
+func TestTrainLocksTheSettingsBeforeReadingThem(t *testing.T) {
+	fakeOutput(t)
+	got := fakeProgram(t)
+	dir := t.TempDir()
+	settings := filepath.Join(dir, "s.json")
+	require.NoError(t, os.WriteFile(settings, []byte("{"), 0o600))
+	unlock, err := configfile.Lock(settings)
+	require.NoError(t, err)
+	defer unlock()
+	var stderr bytes.Buffer
+
+	code := run([]string{"-progress", filepath.Join(dir, "p.json"), "-settings", settings}, &bytes.Buffer{}, &stderr)
+
+	assert.Equal(t, 1, code)
+	assert.Equal(t, "morse: "+settings+" is open in another morse\n", stderr.String(),
+		"the file another morse holds goes unread")
+	assert.Nil(t, *got)
+}
+
+func TestTrainRefusesOneFileForBoth(t *testing.T) {
+	fakeProgram(t)
+	dir := t.TempDir()
+	path := filepath.Join(dir, "both.json")
+	link := filepath.Join(dir, "link.json")
+	require.NoError(t, os.WriteFile(path, []byte("{}"), 0o600))
+	require.NoError(t, os.Symlink(path, link))
+
+	missing := filepath.Join(dir, "none.json")
+
+	for _, pair := range [][2]string{
+		{path, path}, {path, link}, {path, filepath.Join(dir, ".", "both.json")}, {missing, missing},
+	} {
+		var stderr bytes.Buffer
+		code := run([]string{"-progress", pair[0], "-settings", pair[1]}, &bytes.Buffer{}, &stderr)
+		assert.Equal(t, 2, code, pair)
+		assert.Contains(t, stderr.String(), "morse: -progress and -settings both name "+pair[0]+"\n", pair)
+	}
+}
+
+func TestTrainWarnsOfALockItCannotTake(t *testing.T) {
+	fakeOutput(t)
+	got := fakeProgram(t)
+	dir := t.TempDir()
+	progress := filepath.Join(dir, "p.json")
+	require.NoError(t, os.Mkdir(progress+".lock", 0o700))
+	var stderr bytes.Buffer
+
+	code := run([]string{"-progress", progress, "-settings", filepath.Join(dir, "s.json")}, &bytes.Buffer{}, &stderr)
+
+	assert.Equal(t, 0, code, "the trainer runs without the lock")
+	assert.NotNil(t, *got)
+	assert.Contains(t, stderr.String(), "morse: cannot lock "+progress+": ")
+	assert.Contains(t, stderr.String(), "; another morse could change the file too\n")
 }

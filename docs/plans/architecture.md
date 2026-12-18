@@ -87,10 +87,17 @@ func(), err error)` takes an advisory lock on `<path>.lock` with
 `github.com/gofrs/flock` (BSD-3-Clause, pure Go: flock on Unix,
 LockFileEx on Windows), making the directory 0700 and the lock file 0600
 when they are missing. A lock another process holds returns
-`configfile.ErrLocked`; any other lock error, as on a filesystem without
-locks, returns an unlock that does nothing and no error. `train` locks
-the progress file and the settings file for the whole run, and `morse
-reset` locks the progress file. A held lock fails with
+`configfile.ErrLocked`. A system or filesystem without locks
+(`errors.ErrUnsupported` or `ENOLCK`) returns an unlock that does nothing
+and no error. Any other failure, as a `.lock` file another user owns,
+returns an unlock that does nothing and the error, which `train` and
+`reset` print as a warning before they go on without the lock.
+
+`train` resolves both paths, refuses `-progress` and `-settings` naming
+one file (a usage error), locks the progress file and the settings file
+for the whole run, and only then reads them, so no other morse changes a
+file between the read and the lock. `morse reset` locks the progress file
+before it loads it. A held lock fails with
 `morse: <path> is open in another morse` (exit 1), or for reset
 `morse reset: <path> is open in another morse; quit it first`. The lock
 sits on a file of its own because a lock on the data file would not
@@ -125,8 +132,9 @@ value of v's type with `encoding/json/v2`,
 `materials.lisen`. `LoadSettings` returns `(Settings, []string, error)`,
 whose strings are warnings such as `<path>: unknown setting
 "updatecheck", ignored`. `train` passes them to `Config.Notice`, one per
-line, which the menu shows until the first key, and `morse play` prints
-each to stderr after `morse play: ` and plays. The progress file stays
+line, which the menu shows until the first key, together with a lock
+`train` could not take (D2), and `morse play` prints each to stderr
+after `morse play: ` and plays. The progress file stays
 lenient: learners do not edit it by hand, and D15 keeps the format
 version for a field a build stops reading, which a strict read would
 refuse.
@@ -418,9 +426,14 @@ place of its notes on which versions open which files.
 
 - `go.mod`: `github.com/gofrs/flock` at its latest release.
 - `configfile`: `Lock` and `ErrLocked` as D2 gives them, with tests for
-  a held lock and a free one.
-- `cmd/morse`: `train` locks both files, and `reset` the progress file,
-  with the messages D2 gives; tests hold a lock and run each.
+  a held lock, a free one, a lock that cannot be taken, and the errors
+  that mean no locks.
+- `cmd/morse`: `train` resolves the paths, locks both files and then
+  reads the settings; `reset` locks the progress file; both warn of a
+  lock they cannot take. Tests hold a lock and run each, check that the
+  trainer holds both files while it runs and frees them after, that a
+  held settings file goes unread, that one file for both is refused, and
+  that a lock that cannot be taken warns.
 - The license bundle gains flock's license through `make licenses`.
 - README: a second trainer on the same files refuses to start.
 

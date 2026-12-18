@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"io"
 	"math/rand/v2"
+	"os"
+	"path/filepath"
 	"runtime/debug"
 	"time"
 
@@ -30,6 +32,7 @@ var runProgram = func(cfg *tui.Config) error {
 }
 
 type trainConfig struct {
+	flags        *settingFlags
 	settings     store.Settings
 	saved        store.Settings
 	settingsPath string
@@ -55,19 +58,55 @@ func parseTrain(args []string, stderr io.Writer) (trainConfig, error) {
 	if fs.NArg() > 0 {
 		return cfg, usageError{fmt.Errorf("unexpected argument %q", fs.Arg(0)), fs.Usage}
 	}
+	cfg.flags = sf
 	var err error
-	if cfg.settings, cfg.saved, cfg.settingsPath, err = sf.load(); err != nil {
+	if cfg.settingsPath, err = sf.path(); err != nil {
 		return cfg, err
 	}
 	if cfg.progress, err = progress(); err != nil {
 		return cfg, err
 	}
+	if sameFile(cfg.progress, cfg.settingsPath) {
+		return cfg, usageError{fmt.Errorf("-progress and -settings both name %s", cfg.progress), fs.Usage}
+	}
 	return cfg, nil
+}
+
+// loadSettings reads the settings file and applies the flags. train calls
+// it once it holds the file, so another morse cannot change the file
+// between the read and the lock.
+func (cfg *trainConfig) loadSettings() (err error) {
+	cfg.settings, cfg.saved, err = cfg.flags.load(cfg.settingsPath)
+	return err
+}
+
+// sameFile reports whether a and b name one file, by path or, when both
+// exist, by identity.
+func sameFile(a, b string) bool {
+	absA, errA := filepath.Abs(a)
+	absB, errB := filepath.Abs(b)
+	if errA == nil && errB == nil && absA == absB {
+		return true
+	}
+	infoA, errA := os.Stat(a)
+	infoB, errB := os.Stat(b)
+	return errA == nil && errB == nil && os.SameFile(infoA, infoB)
 }
 
 func train(args []string, stderr io.Writer) int {
 	cfg, err := parseTrain(args, stderr)
 	if err != nil {
+		return argFailure(stderr, "morse", err)
+	}
+	for _, path := range []string{cfg.progress, cfg.settingsPath} {
+		unlock, err := lock(stderr, "morse", path)
+		if err != nil {
+			_, _ = fmt.Fprintln(stderr, "morse:", err)
+			return 1
+		}
+		defer unlock()
+	}
+	if err := cfg.loadSettings(); err != nil {
 		return argFailure(stderr, "morse", err)
 	}
 	tone := audio.Tone{Frequency: cfg.settings.Tone, Volume: cfg.settings.Volume, Ramp: audio.DefaultRamp}
