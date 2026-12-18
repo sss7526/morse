@@ -1,6 +1,8 @@
 # Optimization
 
-Status: part 1, the scan, is done. Parts 2 to 15 are planned.
+Status: done. After part 15, parts 2 to 4, 6 to 11 and 15 passed their
+checks by hand beside v0.4.2. Parts 13 and 14 passed their own checks,
+and parts 1, 5 and 12 have no check by hand.
 
 Several packages write logic that belongs in one place, some jobs are done
 more than one way, and some exported API has no use outside its package.
@@ -570,7 +572,7 @@ code before it went into this plan.
 
 ## Check by hand
 
-On copies of the settings and progress files, after the part named:
+On copies of the settings and progress files, for the part named:
 
 - 2: a settings file with `"keyer": "bug"` fails with the keyer kinds
   ending in `or`; `morse reset -h` lists the modes.

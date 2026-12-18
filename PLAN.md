@@ -895,7 +895,7 @@ one far-off gap moves a gap class.
 `docs/plans/dah-ratio.md` holds the plan: one step, run by hand before
 consolidation part 5.
 
-### Optimization
+### Optimization ✓
 
 **Goal:** logic that several packages write lives in one place, each job
 has one way of doing it, and exported API has a use outside its package:
@@ -904,7 +904,7 @@ resets and key binding rules, subcommand errors, test setup, the build
 files, and keys that carry their help text.
 
 `docs/plans/optimization.md` holds the plan: the scan of the whole tree,
-then fourteen parts, each checked before the next starts.
+then fourteen parts, whose checks by hand ran together after the last.
 
 ### Milestone 11: QSO phrases
 
