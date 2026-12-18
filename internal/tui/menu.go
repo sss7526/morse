@@ -27,9 +27,9 @@ type menuItem struct {
 // materialWidth fits the longest material label, so the descriptions line up.
 var materialWidth = func() int {
 	w := 0
-	for _, k := range drill.Kinds {
-		for _, m := range drill.Offers(k) {
-			w = max(w, lipgloss.Width(m.Label()))
+	for _, item := range menuItems {
+		for _, c := range item.materials {
+			w = max(w, lipgloss.Width(c.material.Label()))
 		}
 	}
 	return w

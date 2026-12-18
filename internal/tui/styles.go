@@ -56,7 +56,7 @@ func bars(spans []timing.Span, d timing.Durations) string {
 
 // strip draws timelines one above another on a shared time scale, unitCells
 // cells per dit, or narrower when the longest timeline would pass maxCells.
-// Every row is padded to the same width, so centered rows stay aligned.
+// strip pads every row to the same width, so centered rows stay aligned.
 func strip(rows [][]timing.Span, dit time.Duration, maxCells int) []string {
 	cell := dit / unitCells
 	if longest := maxTotal(rows); longest > cell*time.Duration(maxCells) {

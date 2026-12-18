@@ -101,9 +101,10 @@ effect for the run. No flag or subcommand sets the callsigns.
 `charm.land/bubbles/v2`, the component library for Bubble Tea. They bring
 the cursor, editing within the line, scrolling and paste, so the editor adds
 only the Tab, the Esc and the check on saving. The two packages link
-`github.com/atotto/clipboard`, whose Ctrl+V paste runs `xclip`, `xsel` or
-`wl-paste` on Linux; the terminal's own paste works without them. `make
-licenses` collects the new modules' licenses with no change.
+`github.com/atotto/clipboard`, whose paste and copy keys run `xclip`,
+`xsel` or `wl-paste` on Linux. The editor turns those keys off, and the
+terminal's own paste works without them. `make licenses` collects the new
+modules' licenses with no change.
 
 **D13. My calls plays only the learner's callsigns.** It mixes in no
 generated look-alikes; the Callsigns material drills unfamiliar callsigns.

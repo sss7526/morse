@@ -32,8 +32,8 @@ type callsScreen struct {
 	notice   string
 }
 
-// newCalls opens the editor on the callsigns in effect. Ctrl+V does nothing
-// in either field: the fields' own paste runs a clipboard program, while the
+// newCalls opens the editor on the callsigns in effect. The fields' own
+// paste and copy keys stay off, since they run a clipboard program; the
 // terminal's paste arrives as a tea.PasteMsg the fields still take.
 func newCalls(cfg *Config) *callsScreen {
 	own := textinput.New()
@@ -41,6 +41,7 @@ func newCalls(cfg *Config) *callsScreen {
 	own.SetValue(cfg.Settings.Callsign)
 	contacts := textarea.New()
 	contacts.KeyMap.Paste.SetEnabled(false)
+	contacts.KeyMap.CopySelection.SetEnabled(false)
 	contacts.MaxHeight = store.MaxContacts
 	// SetWidth sizes the line numbers from MaxHeight, so it comes after it.
 	contacts.SetWidth(contactsWidth)

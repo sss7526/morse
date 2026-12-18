@@ -635,13 +635,15 @@ Each item of D11, one commit per package group:
   `content.Usable` and `utf8.RuneCountInString` for course lengths. A
   test pins the Prosigns drill's header, where a byte count differs.
 - `lipgloss.Width` measures, and `lipgloss.PlaceHorizontal` pads, the
-  drill header, the menu's material column, the settings labels, the
+  drill header, the menu's skill column, the settings labels, the
   results labels, the timing strips, a missed Send item's pattern lines
-  and the key test's event column. The menu takes its material column
-  from the labels, and a missed Send item names a prosign by its
-  letters. Tests pin a short skill name's header and that prosign line.
-- The callsign editor disables both fields' `Paste` binding, and a test
-  checks that Ctrl+V leaves the fields alone.
+  and the key test's event column. The menu's material column takes its
+  width from the widest label by `lipgloss.Width`. A missed Send item
+  names a prosign by its letters. Tests pin a short skill name's header
+  and that prosign line.
+- The callsign editor disables both fields' `Paste` binding and the
+  contacts field's `CopySelection`, and a test checks that Ctrl+V and
+  the copy key return no command.
 
 ## Part 12: The log
 

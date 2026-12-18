@@ -167,16 +167,16 @@ func TestCallsEditorTakesPastes(t *testing.T) {
 	assert.Equal(t, []string{"N3DEF", "VE3GHI"}, (*saves)[0].Contacts)
 }
 
-func TestCtrlVRunsNoClipboardProgram(t *testing.T) {
+func TestCallsEditorRunsNoClipboardProgram(t *testing.T) {
 	h, _ := openCalls(t, withCallsigns("W1XYZ", "N3DEF"))
 	c := current[*callsScreen](h)
-	assert.False(t, c.own.KeyMap.Paste.Enabled())
-	assert.False(t, c.contacts.KeyMap.Paste.Enabled())
-
 	ctrlV := tea.KeyPressMsg{Code: 'v', Mod: tea.ModCtrl}
-	h.send(ctrlV)
+
+	assert.Nil(t, h.send(ctrlV), "Ctrl+V in the callsign field")
 	h.press("tab")
-	h.send(ctrlV)
+	assert.Nil(t, h.send(ctrlV), "Ctrl+V in the contacts")
+	h.send(tea.KeyPressMsg{Code: 'g', Mod: tea.ModCtrl})
+	assert.Nil(t, h.send(tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl | tea.ModShift}), "copying the contacts")
 
 	assert.Equal(t, "W1XYZ", c.own.Value())
 	assert.Equal(t, "N3DEF", c.contacts.Value())

@@ -11,7 +11,7 @@ import (
 	"unicode/utf8"
 )
 
-// The characters a pattern is written in.
+// Dit and Dah spell every pattern.
 const (
 	Dit = '.'
 	Dah = '-'
