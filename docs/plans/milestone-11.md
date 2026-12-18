@@ -128,9 +128,10 @@ answers for it. `Session.Know` takes several records.
 screen reads `52 words, 47 copied right (90%)` over
 `13 phrases, 9 copied without an error`.
 
-**D13. The progress file stays at format 1.** v0.4.1 and earlier refuse a
-file holding `listen:phrases` or `send:phrases`, and a settings file that
-chooses Phrases on a row. The README says so.
+**D13. The progress file stays at format 1.** The phrase courses and the
+Phrases material add to the files without changing what a file written
+before them holds, so under D15 of `docs/plans/architecture.md` the
+format keeps its version.
 
 **D14. An item's meaning travels with its prompt.** `ItemPrompt.Meaning`
 carries a vocabulary item's meaning or a phrase's gloss, and the screens
@@ -376,8 +377,7 @@ Add the list and its draw to `internal/content`.
     typing spaces, and prosigns typed as letters;
   - the drills table and the menu paragraph;
   - the course paragraph, with Phrases opening at level 32;
-  - the reset rows and commands, which list phrases;
-  - the downgrade note (D13).
+  - the reset rows and commands, which list phrases.
 - `PLAN.md`: the milestone 11 section.
 
 ### Done when

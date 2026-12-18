@@ -1,7 +1,6 @@
 # Architecture
 
-Status: planned; not yet reviewed. Building waits for answers to the
-questions below.
+Status: planned. Two questions wait on answers.
 
 A review of the whole tree found the package graph sound: no import
 cycle, no package importing one above it, interfaces declared beside the
@@ -16,11 +15,11 @@ them.
 |---|---|---|
 | 1 | an audio output that stops mid-session | restart the sound server during a Listen session |
 | 2 | one trainer per progress and settings file | a second trainer and `morse reset` while one runs |
-| 3 | files that fail to load | a cut-off progress file, through train and `morse reset all` |
+| 3 | files that fail to load, and no migrations | a cut-off progress file, through train and `morse reset all` |
 | 4 | unknown keys in the settings file | a settings file with a misspelled key |
 | 5 | marks that do not rely on color | Flash and Listen groups with `NO_COLOR=1` |
 | 6 | keying rules in `keyer` | Send characters and Send words on each keyer |
-| 7 | the keying profile's home (Q1) | a reset of Send characters keeps the learned dit |
+| 7 | the keying profile's home | a reset of Send characters keeps the learned dit |
 | 8 | session start and course opening in `store` | the menu rows, the locked notices and each drill's start |
 | 9 | one prompt type | each drill's prompts, introductions and meanings |
 | 10 | setting bounds and flags in one place each | the settings screen's steps; flags past its ranges |
@@ -28,38 +27,24 @@ them.
 | 12 | a diagnostic log | a session with `-log` |
 | 13 | tests and builds on every platform | `make ci`; the GitHub runs |
 
-Parts 1 to 5 come first: milestone 11 adds a new course and a new
-settings value, which part 3's refusal and part 4's silence would meet
-first. Part 6 comes before milestone 11.2, which adds to the keying
-code it moves, and part 9 before milestone 11.1.2, which adds a meaning
-to the prompt it merges.
+Parts 1 to 5 come first: they fix failures a learner can meet today.
+Part 6 comes before milestone 11.2, which adds to the keying code it
+moves, and part 9 before milestone 11.1.2, which adds a meaning to the
+prompt it merges.
 
 ## Questions for review
 
 The plan takes the first answer to each question. Another answer changes
 the decisions and parts named.
 
-1. **Where the keying profile lives.** The straight key's learned dit
-   and each keyer's learned rhythm move from the Send characters course
-   record to a `keying` field of their own in progress.json, so that
-   resetting Send characters keeps them and only `morse reset send` and
-   `morse reset all` clear them (D7, part 7). Or they stay on the course
-   record, and part 7 goes.
-2. **Courses from a newer version.** Load keeps a course it does not
-   know, such as milestone 11's `listen:phrases` read by a build before
-   it, and writes it back unchanged, so an older build runs on a newer
-   file without losing the newer courses. A settings file naming a
-   material this build does not know loads it as characters, with the
-   warning part 4 shows (D3, part 3). Or both files keep refusing, as
-   milestone 11's D13 and the README describe.
-3. **Storage for milestone 12's history.** progress.json stays the
+1. **Storage for milestone 12's history.** progress.json stays the
    snapshot of each course, and an append-only answer log beside it,
    one JSON line per answer, holds the history. Or a bbolt database
    replaces both files. Or milestone 12 decides. A full progress file
    takes 8.2 ms to write after every answer (M8); history in the same
    file would grow that each session. Nothing in this plan builds the
    answer; PLAN.md's milestone 12 entry records it.
-4. **The release workflow's actions.** The workflows pin each action by
+2. **The release workflow's actions.** The workflows pin each action by
    commit SHA with its tag in a comment, and `.github/dependabot.yml`
    asks for updates to the actions and the Go modules once a month
    (part 13). Or the workflows pin the actions, and updates come by
@@ -114,21 +99,14 @@ stays.
   backup, and writes empty progress. Its question names the backup:
   `Reset all progress in <path>? The file stays as <path>.bak. [y/N]`.
   A reset of a mode or a course loads the file as it does now.
+- `Load` refuses a course its mode does not offer, as `Settings.Validate`
+  refuses such a material.
 - When `train`, or `morse reset` of a mode, cannot load the progress
   file, its error gains a second line:
   `morse reset all starts over and keeps the file as <path>.bak.`
 - `store.Save` checks the file as `Load` does and refuses to write one
   `Load` would refuse; the drill shows that error as it shows any save
   error. `Load` and `Save` share one `(*File).check` method.
-- With Q2's first answer, `File` keeps each course `Load` cannot parse
-  in an unexported `map[string]json.RawMessage`, writes it back on save,
-  and leaves it out of the menu, resets and statistics; `morse reset
-  all` drops it with the rest. A settings material that
-  `drill.ParseMaterial` does not know loads as characters, and
-  `LoadSettings` returns the warning D4 describes for it:
-  `<path>: unknown material "phrases" for listen, using characters`.
-  A material it knows that the mode does not offer still fails, as D15
-  of the optimization plan rules.
 
 **D4. Settings report a key they do not know.** `configfile.Unknown(path
 string, v any) (string, error)` returns the first member of the JSON
@@ -143,8 +121,9 @@ whose strings are warnings such as `<path>: unknown setting
 "updatecheck", ignored`. `train` passes them to `Config.Notice`, one per
 line, which the menu shows until the first key, and `morse play` prints
 each to stderr after `morse play: ` and plays. The progress file stays
-lenient: fields have joined it without a version change (`dah_var`), and
-a newer file would otherwise warn on every start.
+lenient: learners do not edit it by hand, and D15 keeps the format
+version for a field a build stops reading, which a strict read would
+refuse.
 
 **D5. Right, wrong, lit and dark differ in shape as well as color.** The
 dark lamp draws `░` where the lit lamp draws `█`, so the two differ
@@ -179,17 +158,15 @@ underline. The character feedback already says `correct` or
   `newKeyState`, `learn`, `read`, `setCharGaps` and the learning in
   `submitKeyed` and `keyed` go.
 
-**D7. With Q1's first answer, the keying profile belongs to the
-learner.** `store.File` gains `Keying *keyer.Profile` with the JSON tag
-`keying,omitempty`. `Load` moves a Send characters record's profile
-there when `Keying` is nil, as `moveFlashGroups` moves Flash groups.
-`drill.Record` drops the embedded profile, and `drill` stops importing
+**D7. The keying profile belongs to the learner.** `store.File` gains
+`Keying *keyer.Profile` with the JSON tag `keying,omitempty`, and
+`drill.Record` drops the embedded profile, so `drill` stops importing
 `keyer`. `File.Clear` clears `Keying` for a reset of all of Send, and
 `ClearAll` clears it; a reset of Send characters alone keeps it. The
-settings screen's reset rows follow `File.Clear`. The format version
-stays 1, as milestone 11's D13 keeps it; a build before this one ignores
-`keying` and drops it on its next save, so its Send drill starts from
-the speed and the textbook rhythm.
+settings screen's reset rows follow `File.Clear`. Under D15 the format
+keeps version 1 and nothing moves the old fields: a file written before
+this part loads with no profile, its Send drill starts once from the
+speed and the textbook rhythm, and the next save drops the old fields.
 
 **D8. `store` starts sessions and says when a course opens.**
 `(f *File) Start(c drill.Course, s Settings, rng *rand.Rand)
@@ -272,7 +249,7 @@ test` runs with `-race`; the release builds stay `CGO_ENABLED=0`.
 `windows-latest`, which needs no audio device since the tests use
 fakes. A test that checks Unix file modes checks them only where the
 platform has them. `.goreleaser.yaml` sets `mod_timestamp` to the
-commit time, so a rebuild of a tag gives the same archives. Q4 decides
+commit time, so a rebuild of a tag gives the same archives. Q2 decides
 how the workflows pin their actions.
 
 **D14. Every package stays in `internal/`.** `keyer` has the strongest
@@ -281,6 +258,19 @@ adaptive straight key decoder, and the nearest, G0WCZ/cwc, is GPL.
 Milestones 11.2 and 13 change it, and each change would cross two
 repositories. The question returns after milestone 11.2. `code`,
 `timing` and `audio` would go with it as one module if it goes.
+
+**D15. Files keep no compatibility across versions before v1.** A build
+reads the files of its own format. A change that files written before it
+satisfy, such as a new field whose zero value works or a field the build
+stops reading, keeps the format version; any other change raises it, and
+the build refuses an older file with D3's error, which names `morse
+reset all`. No build migrates a file or keeps what it does not know, and
+an older build refuses a newer file holding a course or material it
+lacks. Two migrations go: `store.moveFlashGroups`, which moves a v0.4.0
+file's `read:groups` course to Flash, and `keyer.Rhythm.UnmarshalJSON`,
+which gives a rhythm saved without `dah_var` a starting variance. A file
+that needs either fails to load. The README states the rule once, in
+place of its notes on which versions open which files.
 
 ## Measured
 
@@ -377,7 +367,7 @@ repositories. The question returns after milestone 11.2. `code`,
 - **`testing/synctest`.** The tests replace `tick` and `Now` already,
   and the update check's timeout test uses loopback sockets, which
   synctest does not count as blocked.
-- **Saving off the update loop.** It belongs with Q3's storage, in
+- **Saving off the update loop.** It belongs with Q1's storage, in
   milestone 12.
 
 ## Part 1: Audio that stops
@@ -409,14 +399,15 @@ repositories. The question returns after milestone 11.2. `code`,
 - `cmd/morse/reset.go`: a reset of all progress renames the file to
   `.bak` without loading it, with the question D3 gives; the load error
   of `train` and of a mode reset gains the second line.
-- `store`: `(*File).check`, called by `Load` and `Save`.
-- With Q2's first answer: the kept courses in `File`, and
-  `LoadSettings`' unknown material warning; milestone 11's D13 and the
-  README's note on older versions say what an older build does with a
-  newer file.
-- Tests: a cut-off file and a file with an unknown course, through
+- `store`: `(*File).check`, called by `Load` and `Save`, which refuses a
+  course its mode does not offer.
+- D15's removals: `moveFlashGroups`, `Rhythm.UnmarshalJSON` and their
+  tests.
+- README: the rule D15 states, in place of the paragraph on files from
+  older versions.
+- Tests: a cut-off file and a file holding `read:groups`, through
   `train`, `reset all` and a mode reset; `Save` refusing an invalid
-  record; with Q2, a round trip that keeps an unknown course.
+  record; a rhythm without `dah_var` failing to load.
 
 ## Part 4: Unknown settings keys
 
@@ -448,11 +439,9 @@ repositories. The question returns after milestone 11.2. `code`,
 
 ## Part 7: The keying profile's home
 
-With Q1's first answer only.
-
-- `store`: `File.Keying`, the move in `Load`, and `Clear` and
-  `ClearAll` as D7 gives them; tests for the move, for a file holding
-  both, and for each reset.
+- `store`: `File.Keying`, `Clear` and `ClearAll` as D7 gives them;
+  tests for each reset, and for a file written before this part, which
+  loads with no profile.
 - `drill`: `Record` drops the profile, and the import of `keyer` goes.
 - README and PLAN.md: what each reset clears.
 
@@ -497,7 +486,7 @@ With Q1's first answer only.
 - `Makefile`: `make test` runs with `-race`.
 - `.github/workflows/ci.yml`: the macOS and Windows test job.
 - `.goreleaser.yaml`: `mod_timestamp`.
-- With Q4's first answer: the actions pinned by SHA in both workflows,
+- With Q2's first answer: the actions pinned by SHA in both workflows,
   and `.github/dependabot.yml`.
 - Check: `make ci` passes, and `GOOS=windows go vet ./...` and
   `GOOS=darwin go vet ./...` compile every test. The GitHub runs show
@@ -514,6 +503,7 @@ On copies of the settings and progress files, after the part named:
   `morse reset` refuses while the first runs, and works after it quits.
 - 3: a progress file cut off mid-line fails with the `morse reset all`
   line; `morse reset all` keeps it as `.bak`, and train starts fresh.
+  A file holding a `read:groups` course fails the same way.
 - 4: a settings file holding `"updatecheck": false` shows the warning
   on the menu, and `morse play K` prints it.
 - 5: with `NO_COLOR=1`, the Flash lamp shows lit and dark, and a wrong
@@ -537,7 +527,9 @@ On copies of the settings and progress files, after the part named:
 
 - Change what the drills ask or score.
 - Change the progress or settings file format version.
-- Change a stored value, beyond D7's move.
+- Write a migration of an older file.
+- Change a stored value, beyond D7, whose first save drops the old
+  keying fields.
 - Drop a test's assertion while moving a test.
 - Write the callsign or the contacts to the log.
 - Add a dependency beyond `github.com/gofrs/flock`.
