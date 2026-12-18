@@ -1,7 +1,7 @@
 # Architecture
 
-Status: in progress. Parts 1 to 10 are done and passed their checks by
-hand; parts 11 to 13 are planned.
+Status: in progress. Parts 1 to 11 are done and passed their checks by
+hand; parts 12 and 13 are planned.
 
 A review of the whole tree found the package graph sound: no import
 cycle, no package importing one above it, interfaces declared beside the
@@ -621,7 +621,7 @@ place of its notes on which versions open which files.
   `TestOwnBindingsListsEveryBinding` holds to `drillKeyMap`'s fields, so
   a binding without help text still reaches it.
 
-## Part 11: Small moves
+## Part 11: Small moves (done)
 
 Each item of D11, one commit per package group:
 
