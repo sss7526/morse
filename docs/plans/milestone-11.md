@@ -422,8 +422,8 @@ feedback waits for Enter.
      unreadable pattern, cut to its last 36 columns behind `…`;
    - `key the phrase shown`.
 3. `itemCheck` compares `d.session.KeyedText(k.Patterns())` with the sent
-   runes. `submitKeyed` passes the sent words' `Patterns` to `learn`, with
-   an empty string between words.
+   runes. `submitKeyed` passes the sent words' `Patterns` to
+   `Keying.LearnItem`, with an empty string between words.
 4. `itemTiming` for Phrases takes `Spacing` and, when `ok`, prints the
    three means of D9. Otherwise it prints the inside and between means as
    for any item.

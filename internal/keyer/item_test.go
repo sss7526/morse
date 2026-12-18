@@ -14,17 +14,22 @@ import (
 
 // exact keys text with textbook timing at dit, as straight key marks with no
 // elements.
-func exact(text string, dit time.Duration) []Mark {
+func exact(text string, dit time.Duration) []Mark { return spaced(text, dit, 1, 3) }
+
+// spaced keys text at dit as straight key marks with no elements, inside
+// dits apart within a character and between dits apart from one character
+// to the next.
+func spaced(text string, dit time.Duration, inside, between float64) []Mark {
 	var marks []Mark
 	at := testutil.T0
 	for i, r := range text {
 		sym, _ := code.Character(r)
 		if i > 0 {
-			at = at.Add(3 * dit)
+			at = at.Add(time.Duration(between * float64(dit)))
 		}
 		for j, e := range sym.Pattern {
 			if j > 0 {
-				at = at.Add(dit)
+				at = at.Add(time.Duration(inside * float64(dit)))
 			}
 			length := dit
 			if e == '-' {

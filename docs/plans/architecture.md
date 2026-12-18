@@ -196,15 +196,19 @@ terminal's background would mend; that is outside this part.
   `Textbook`), and a `Decoder` or, for a sequence, an `ItemReader`.
 - Its methods take times and return what the screen shows: `Down(at)`,
   `Up(at)` and `Element(e, at)` for key and paddle events, `Deadline()`
-  for the next check, `Flush(at)` for a character the silence ends,
-  `LearnChar(c Char, pattern string) Keyed`, `Item() Keyed`,
-  `Marks() int`, `LearnItem(k Keyed, patterns []string)` and `Reset()`.
-  `LearnChar` and `LearnItem` write what they learn into the profile,
-  each with the dit rule the optimization plan set aside: the decoder's
-  running estimate after a character, `Follow` after an item.
-- `tui.keyState` keeps the bindings, the held keys, the first press,
-  the paddle's sound and element messages, and the values it draws.
-  `newKeyState`, `learn`, `read`, `setCharGaps` and the learning in
+  for the next check (the decoder's for a character, the item's last
+  character's for a sequence), `Flush(at)` for a character the silence
+  ends, `LearnChar(c Char, pattern string) Keyed`, `Item() Keyed`,
+  `Marks() int`, `LearnItem(k Keyed, patterns []string)` and `Reset()`,
+  with `Kind()` for the screen's sound check and timing lines and
+  `Paddle()` for its sidetone and element messages. `LearnChar` and
+  `LearnItem` write what they learn into the profile, each with the dit
+  rule the optimization plan set aside: the decoder's running estimate
+  after a character, `Follow` after an item.
+- `tui.keyState` keeps the `Keying`, the bindings, the held keys, the
+  first press, and the values it draws; `newKeyState` builds it over
+  `NewKeying`, and the screen drops a paddle's queued elements after an
+  answer. `learn`, `read`, `setCharGaps` and the learning in
   `submitKeyed` and `keyed` go.
 
 **D7. The keying profile belongs to the learner.** `store.File` gains
@@ -534,12 +538,19 @@ place of its notes on which versions open which files.
 - `keyer`: `Profile` and `Keying` as D6 gives them, with tests that
   drive `Keying` with exact times for the rules M6 names: the starting
   dit, the rhythm, learning from characters and items, the clipped dah
-  ratio, the learned character end and the dit each drill saves.
-- `drill.Record` embeds `keyer.Profile`; a test reads and writes a
-  record with a profile byte for byte as before.
-- `tui/send.go` calls `Keying`; the seven screen tests M6 counts keep
-  one case each for the wiring, and their rules move to the `keyer`
-  tests.
+  ratio, the learned character end and the dit each drill saves; and
+  for `Profile.Validate` and its JSON. A `spaced` test helper keys text
+  with set gaps, and `exact` calls it.
+- `drill.Record` embeds `keyer.Profile`, and `Record.Validate` calls
+  `Profile.Validate`; a test reads and writes a record with a profile
+  byte for byte as before.
+- `tui/send.go` calls `Keying`. The screen tests keep one case each for
+  the wiring: the learned gap ends a character, a right character and a
+  right word save a rhythm and a dit, a wrong character and a missed
+  word save nothing, the saved dit reads the next session, and a learned
+  rhythm reads a word. The glitch and saved-dit rules, and the paddle
+  test's learning assertions, move to the `keyer` tests. The tap paddle
+  tests check that an answer drops a press the paddle had yet to send.
 
 ## Part 7: The keying profile's home
 

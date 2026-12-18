@@ -384,7 +384,7 @@ internal/enum/         parsing and listing names chosen from a list
 internal/koch/         course order, level, promotion rule
 internal/drill/        drill engine: prompt selection, scoring, response time, item alignment
 internal/content/      word, Q-code and abbreviation lists; callsign generator, rules and call list
-internal/keyer/        straight key decoder, iambic and tap keyers
+internal/keyer/        decoder, iambic and tap keyers, Send keying and learning
 internal/audio/        synthesizer
 internal/audio/output/ platform output: pulse on Linux, oto on Windows and macOS
 internal/configfile/   finding, reading and writing the JSON files
@@ -397,8 +397,11 @@ internal/cmd/linkcheck binary inspection for make dist and release builds
 
 The drill engine and the decoder take timestamps as input and never read the
 clock, and a paddle keyer advances only when asked for its next element, so
-tests drive them with exact times. Frontends turn key events and
-timers into engine calls and render what the engine returns.
+tests drive them with exact times. `keyer.Keying` holds a Send session's
+keying the same way: it takes key and paddle times, reads characters and
+items, and learns the dit and rhythm into a `keyer.Profile`, which the Send
+characters record keeps. Frontends turn key events and timers into engine
+calls and render what the engine returns.
 
 ## Local CI
 

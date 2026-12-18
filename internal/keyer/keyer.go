@@ -5,7 +5,8 @@
 // audio synthesizer calls its Next method on the synthesizer's sample clock,
 // so element lengths stay exact whatever the timing of the key events. A
 // straight key has no keyer: the key itself sounds the sidetone, and a
-// Decoder reads its timing.
+// Decoder reads its timing. A Keying runs a Send session's keying on either,
+// and learns the learner's dit and rhythm into a Profile.
 package keyer
 
 import (

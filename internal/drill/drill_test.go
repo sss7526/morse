@@ -1,6 +1,7 @@
 package drill
 
 import (
+	"encoding/json"
 	"testing"
 	"time"
 
@@ -354,24 +355,38 @@ func TestRecordValidate(t *testing.T) {
 	r = NewRecord(koch.LCWO)
 	r.Course.Level = 99
 	require.ErrorIs(t, r.Validate(), koch.ErrProgress)
-
-	r = NewRecord(koch.LCWO)
-	r.StraightDit = -time.Millisecond
-	require.Error(t, r.Validate())
 }
 
-func TestRecordValidateRhythms(t *testing.T) {
+func TestRecordValidatesItsProfile(t *testing.T) {
 	r := NewRecord(koch.LCWO)
-	r.Rhythms = map[keyer.Kind]keyer.Rhythm{keyer.Straight: keyer.Textbook(), keyer.IambicB: keyer.Textbook()}
-	require.NoError(t, r.Validate())
+	r.StraightDit = -time.Millisecond
 
-	r.Rhythms["bugkey"] = keyer.Textbook()
-	require.Error(t, r.Validate(), "a rhythm for no keyer")
+	require.EqualError(t, r.Validate(), "drill: straight key dit -1ms is negative")
+}
 
-	bad := keyer.Textbook()
-	bad.Dah = 0.5
-	r.Rhythms = map[keyer.Kind]keyer.Rhythm{keyer.Straight: bad}
-	assert.Error(t, r.Validate())
+func TestRecordJSONKeepsItsLayout(t *testing.T) {
+	// before holds the fields of a record before the keying profile.
+	type before struct {
+		Course      koch.Progress               `json:"course"`
+		Stats       map[string]*CharStats       `json:"stats"`
+		StraightDit time.Duration               `json:"straight_dit,omitempty"`
+		Rhythms     map[keyer.Kind]keyer.Rhythm `json:"rhythms,omitempty"`
+	}
+	r := NewRecord(koch.LCWO)
+	r.Stats["K"] = &CharStats{Results: []bool{true, false}, Response: 400 * time.Millisecond}
+	r.StraightDit = 80 * time.Millisecond
+	r.Rhythms = map[keyer.Kind]keyer.Rhythm{keyer.Straight: keyer.Textbook()}
+	old := before{Course: r.Course, Stats: r.Stats, StraightDit: r.StraightDit, Rhythms: r.Rhythms}
+
+	data, err := json.Marshal(r)
+	require.NoError(t, err)
+	want, err := json.Marshal(old)
+	require.NoError(t, err)
+	assert.Equal(t, string(want), string(data))
+
+	var back Record
+	require.NoError(t, json.Unmarshal(want, &back))
+	assert.Equal(t, *r, back)
 }
 
 func TestPercentAndLabel(t *testing.T) {

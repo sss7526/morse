@@ -64,10 +64,10 @@ func (h *harness) endItem() tea.Cmd {
 	d := current[*drillScreen](h)
 	msg, due, ok := lastTick[itemCheckMsg](h)
 	require.True(h.t, ok, "the drill scheduled no item check")
-	end, ok := d.keys.read().Done(d.keys.rhythm)
+	end, ok := d.keys.keying.Deadline()
 	require.True(h.t, ok)
 	require.Equal(h.t, end, due, "the check falls at the end of the last character")
-	require.Equal(h.t, itemCheckMsg{d.token, len(d.keys.reader.Marks())}, msg)
+	require.Equal(h.t, itemCheckMsg{d.token, d.keys.keying.Marks()}, msg)
 	if due.After(h.now) {
 		h.now = due
 	}
@@ -125,8 +125,8 @@ func TestSendWordsMissWaitsForEnter(t *testing.T) {
 	assert.Equal(t, d.spans, h.sound.plays[0].spans, "the drill plays the word")
 	assert.Equal(t, compareGap, h.sound.plays[0].delay)
 	assert.Equal(t, []bool{false}, h.cfg.Progress.Modes["send:words"].Course.Recent)
-	assert.NotContains(t, h.cfg.Progress.Modes["send"].Rhythms, keyer.Straight, "a missed word teaches the rhythm nothing")
-	assert.Equal(t, dit, h.cfg.Progress.Modes["send"].StraightDit, "a missed word keyed at 100 ms leaves the dit")
+	assert.NotContains(t, h.cfg.Progress.Modes["send"].Rhythms, keyer.Straight, "the drill learns against the word asked for")
+	assert.Equal(t, dit, h.cfg.Progress.Modes["send"].StraightDit)
 }
 
 func TestItemPanelKeepsItsSize(t *testing.T) {
@@ -177,22 +177,16 @@ func TestSendWordsUnreadableShowsHash(t *testing.T) {
 
 func TestSendWordsLearnTheRhythm(t *testing.T) {
 	h, d := startSendWords(t)
-	h.keyItem(d.sent.Text(), 60*ms, 6)
+	h.keyItem(d.sent.Text(), 100*ms, 3)
 	h.endItem()
 	require.Equal(t, phaseFeedback, d.phase)
-	require.True(t, d.item.Full(), "six dits between letters read right from the textbook rhythm")
+	require.True(t, d.item.Full())
 
 	record := h.cfg.Progress.Modes["send"]
-	rhythm, ok := record.Rhythms[keyer.Straight]
-	require.True(t, ok)
-	assert.Positive(t, rhythm.Between[0].N+rhythm.Between[1].N)
-	for i, between := range rhythm.Between {
-		if between.N > 0 {
-			assert.Greater(t, between.Mean, keyer.Textbook().Between[i].Mean, "the gap between letters moves toward the six dits keyed")
-		}
-	}
-	assert.InDelta(t, float64(60*ms), float64(record.StraightDit), float64(time.Microsecond))
-	assert.Empty(t, h.cfg.Progress.Modes["send:words"].Rhythms, "the rhythm stays on the Send character record")
+	assert.Contains(t, record.Rhythms, keyer.Straight)
+	assert.Greater(t, record.StraightDit, 60*ms, "the saved dit moves toward the word's own")
+	assert.Empty(t, h.cfg.Progress.Modes["send:words"].Rhythms, "the keying stays on the Send character record")
+	assert.Equal(t, 1, h.saves)
 }
 
 func TestSendWordsReadTheLearnedRhythm(t *testing.T) {
@@ -249,7 +243,7 @@ func TestSendWordsWithAPaddle(t *testing.T) {
 	h := newHarness(t, seenCourses(8, sendCharacters, sendWords))
 	h.useKeyer(keyer.IambicB)
 	d := h.start(sendWords)
-	require.NotNil(t, d.keys.paddle)
+	require.NotNil(t, d.keys.keying.Paddle())
 	assert.Contains(t, h.view(), "[ dit   ] dah   Enter done")
 	for i, sym := range d.sent {
 		if i > 0 {
@@ -262,7 +256,7 @@ func TestSendWordsWithAPaddle(t *testing.T) {
 			}
 			h.press(key)
 			h.release(key)
-			assert.Equal(t, string(e), h.runPaddle(d.keys.paddle))
+			assert.Equal(t, string(e), h.runPaddle(d.keys.keying.Paddle()))
 		}
 	}
 	h.endItem()
@@ -270,8 +264,6 @@ func TestSendWordsWithAPaddle(t *testing.T) {
 	require.Equal(t, phaseFeedback, d.phase)
 	assert.True(t, d.item.Full())
 	assert.Contains(t, h.cfg.Progress.Modes["send"].Rhythms, keyer.IambicB)
-	assert.NotContains(t, h.cfg.Progress.Modes["send"].Rhythms, keyer.Straight, "each keyer learns its own rhythm")
-	assert.Zero(t, h.cfg.Progress.Modes["send"].StraightDit, "a paddle saves no straight key dit")
 	assert.NotContains(t, ansi.Strip(d.itemPanel()), "WPM", "paddle timing is exact, so no timing line")
 }
 
@@ -291,12 +283,15 @@ func TestSendWordsWithATapPaddleAndNoReleases(t *testing.T) {
 				h.press("]")
 			}
 		}
-		assert.Equal(t, sym.Pattern, h.runPaddle(d.keys.paddle))
+		assert.Equal(t, sym.Pattern, h.runPaddle(d.keys.keying.Paddle()))
 	}
+	h.press("[")
 	h.endItem()
 
 	require.Equal(t, phaseFeedback, d.phase, "a word ends on its own with no key releases")
 	assert.True(t, d.item.Full())
+	_, _, queued := h.sound.keyer.Next()
+	assert.False(t, queued, "the answer drops a press the paddle had yet to send")
 }
 
 func TestSendWordsPauseClearsTheItem(t *testing.T) {
@@ -304,7 +299,7 @@ func TestSendWordsPauseClearsTheItem(t *testing.T) {
 	h.keyPattern("--", 60*ms)
 	h.press("esc")
 	require.Equal(t, phasePaused, d.phase)
-	assert.Empty(t, d.keys.reader.Marks())
+	assert.Zero(t, d.keys.keying.Marks())
 }
 
 func TestSendWordsSessionRunsToResults(t *testing.T) {
@@ -335,7 +330,7 @@ func TestSendWordsSessionRunsToResults(t *testing.T) {
 func TestSendWordsKeyingOnCancelsTheCheck(t *testing.T) {
 	h, d := startSendWords(t)
 	h.keyItem(d.sent.Text(), 60*ms, 3)
-	stale := itemCheckMsg{d.token, len(d.keys.reader.Marks())}
+	stale := itemCheckMsg{d.token, d.keys.keying.Marks()}
 
 	h.now = h.now.Add(100 * ms)
 	h.press("space")
@@ -351,7 +346,7 @@ func TestSendWordsKeyingOnCancelsTheCheck(t *testing.T) {
 func TestSendWordsCheckFromBeforeTheLastMarkWaits(t *testing.T) {
 	h, d := startSendWords(t)
 	h.keyItem(d.sent.Text(), 60*ms, 3)
-	early := itemCheckMsg{d.token, len(d.keys.reader.Marks()) - 1}
+	early := itemCheckMsg{d.token, d.keys.keying.Marks() - 1}
 
 	h.send(early)
 
@@ -366,7 +361,7 @@ func TestSendWordsEachItemStartsEmpty(t *testing.T) {
 
 	h.nextItem()
 	require.Equal(t, phasePrompt, d.phase)
-	assert.Empty(t, d.keys.reader.Marks())
+	assert.Zero(t, d.keys.keying.Marks())
 	h.keyItem(d.sent.Text(), 60*ms, 3)
 	h.endItem()
 	require.Equal(t, phaseFeedback, d.phase)
@@ -392,7 +387,7 @@ func TestSendWordsTapPaddleHeldPastTheCheck(t *testing.T) {
 	h := newHarness(t, seenCourses(8, sendCharacters, sendWords))
 	h.cfg.Settings.Keyer = keyer.Tap
 	d := h.start(sendWords)
-	require.Equal(t, keyer.Tap, d.keys.kind)
+	require.Equal(t, keyer.Tap, d.keys.keying.Kind())
 	require.True(t, h.cfg.releases)
 	var last string
 	for i, sym := range d.sent {
@@ -408,7 +403,7 @@ func TestSendWordsTapPaddleHeldPastTheCheck(t *testing.T) {
 				last = "["
 			}
 			h.press(last)
-			assert.Equal(t, string(e), h.runPaddle(d.keys.paddle))
+			assert.Equal(t, string(e), h.runPaddle(d.keys.keying.Paddle()))
 		}
 	}
 	msg, due, ok := lastTick[itemCheckMsg](h)
@@ -437,7 +432,7 @@ func TestSendWordsCheckFromBeforeAPauseWaits(t *testing.T) {
 	require.Equal(t, phasePrompt, d.phase)
 	h.now = due.Add(-time.Second)
 	h.keyItem(word, 60*ms, 3)
-	require.Len(t, d.keys.reader.Marks(), stale.marks)
+	require.Equal(t, stale.marks, d.keys.keying.Marks())
 
 	h.send(stale)
 	assert.Equal(t, phasePrompt, d.phase, "a check from before the pause submits nothing")
@@ -445,15 +440,6 @@ func TestSendWordsCheckFromBeforeAPauseWaits(t *testing.T) {
 	h.endItem()
 	require.Equal(t, phaseFeedback, d.phase)
 	assert.True(t, d.item.Full())
-}
-
-func TestSendWordsMoveTheSavedDit(t *testing.T) {
-	h, d := startSendWords(t)
-	h.keyItem(d.sent.Text(), 100*ms, 3)
-	h.endItem()
-	require.True(t, d.item.Full())
-	assert.InDelta(t, float64(keyer.Follow(60*ms, 100*ms)), float64(h.cfg.Progress.Modes["send"].StraightDit), float64(time.Microsecond),
-		"the saved dit moves toward the word's own")
 }
 
 func TestSendWordsEndTheSessionMidItem(t *testing.T) {

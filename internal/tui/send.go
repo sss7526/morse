@@ -10,7 +10,6 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/sss7526/morse/internal/code"
-	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/store"
 	"github.com/sss7526/morse/internal/timing"
@@ -32,17 +31,12 @@ type (
 	itemCheckMsg struct{ token, marks int }
 )
 
-// keyState is the send drill's keying.
+// keyState is the send drill's keying as the screen sees it: the keys it
+// binds and holds, and what it draws. keying reads the timing and learns
+// from it.
 type keyState struct {
-	kind     keyer.Kind
+	keying   *keyer.Keying
 	bindings keyerKeys
-	paddle   keyer.Paddle // nil for a straight key
-	// decoder reads one character at a time in the Send characters drill.
-	// reader collects a whole item in a Send sequence, read against dit.
-	// Each drill has one of them.
-	decoder *keyer.Decoder
-	reader  *keyer.ItemReader
-	dit     time.Duration
 	// down holds the bindings currently held, so a repeated press without a
 	// release in between counts once. It stays empty on terminals that send
 	// no releases.
@@ -53,60 +47,24 @@ type keyState struct {
 	keyedChar keyer.Keyed
 	// keyedItem is the last Send item submitted, for its timing line.
 	keyedItem keyer.Keyed
-	rhythm    keyer.Rhythm
-	// record is the Send characters record, which keeps the straight key's
-	// dit and each keyer's rhythm between sessions for every Send material.
-	record *drill.Record
 }
 
-// newKeyState starts a straight key from the dit length record saved from
-// earlier sessions, or from the set speed when it has none; a paddle keys at
-// the set speed. It reads characters where the keyer's rhythm in record ends
-// them, or the textbook rhythm when record has none for the keyer. A
-// sequence collects whole items in place of decoding each character.
-func newKeyState(s store.Settings, kind keyer.Kind, d timing.Durations, record *drill.Record, sequence bool) (*keyState, error) {
-	ks := &keyState{kind: kind, bindings: newKeyerKeys(s, kind), down: map[string]bool{}, record: record, rhythm: keyer.Textbook(), dit: d.Dit}
-	if r, ok := record.Rhythms[kind]; ok {
-		ks.rhythm = r
+// newKeyState starts the keying of a Send session on keyer kind, learning
+// into profile. A sequence collects whole items in place of decoding each
+// character.
+func newKeyState(s store.Settings, kind keyer.Kind, d timing.Durations, profile *keyer.Profile, sequence bool) (*keyState, error) {
+	keying, err := keyer.NewKeying(kind, d, profile, sequence)
+	if err != nil {
+		return nil, err
 	}
-	if ks.kind == keyer.Straight && record.StraightDit > 0 {
-		ks.dit = record.StraightDit
-	}
-	if ks.kind != keyer.Straight {
-		paddle, err := keyer.NewPaddle(ks.kind, d)
-		if err != nil {
-			return nil, err
-		}
-		ks.paddle = paddle
-	}
-	if sequence {
-		ks.reader = &keyer.ItemReader{}
-		return ks, nil
-	}
-	ks.decoder = keyer.NewDecoder(ks.dit, keyer.StandardCharGap, ks.kind == keyer.Straight)
-	ks.setCharGaps()
-	return ks, nil
+	return &keyState{keying: keying, bindings: newKeyerKeys(s, kind), down: map[string]bool{}}, nil
 }
 
-func (ks *keyState) setCharGaps() {
-	ks.decoder.SetCharGaps(ks.rhythm.LoneCharEnd(keyer.Dit), ks.rhythm.LoneCharEnd(keyer.Dah))
-}
-
-func (ks *keyState) read() keyer.Keyed {
-	return keyer.Read(ks.reader.Marks(), ks.dit, ks.rhythm)
-}
-
-// learn teaches the rhythm from marks keyed for target, and keeps it on the
-// record when it learned.
-func (ks *keyState) learn(k keyer.Keyed, target []string) bool {
-	if !ks.rhythm.Learn(k, target) {
-		return false
+// resetPaddle drops the elements a paddle still holds once an answer is in.
+func (ks *keyState) resetPaddle() {
+	if p := ks.keying.Paddle(); p != nil {
+		p.Reset()
 	}
-	if ks.record.Rhythms == nil {
-		ks.record.Rhythms = map[keyer.Kind]keyer.Rhythm{}
-	}
-	ks.record.Rhythms[ks.kind] = ks.rhythm
-	return true
 }
 
 // waitElement delivers the paddle's next element, and nothing once the
@@ -153,12 +111,10 @@ func (d *drillScreen) keyDown(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 		ks.first = now
 	}
 	if !straight {
-		ks.paddle.Press(e)
+		ks.keying.Paddle().Press(e)
 		return d, nil
 	}
-	if ks.reader != nil {
-		ks.reader.Down(now)
-	} else if c, ok := ks.decoder.Down(now); ok {
+	if c, ok := ks.keying.Down(now); ok {
 		return d.keyed(c)
 	}
 	d.cfg.sound().SetKey(true)
@@ -175,10 +131,10 @@ func (d *drillScreen) keyUp(msg tea.KeyReleaseMsg) (screen, tea.Cmd) {
 		return d, nil
 	}
 	if !straight {
-		ks.paddle.Release(e)
+		ks.keying.Paddle().Release(e)
 		// A check that came while the paddle was held submitted nothing;
 		// the release checks again.
-		if ks.reader != nil && d.phase == phasePrompt && len(ks.down) == 0 {
+		if d.keyingItem() && d.phase == phasePrompt && len(ks.down) == 0 {
 			return d, d.checkItem()
 		}
 		return d, nil
@@ -187,46 +143,41 @@ func (d *drillScreen) keyUp(msg tea.KeyReleaseMsg) (screen, tea.Cmd) {
 	if d.phase != phasePrompt {
 		return d, nil
 	}
-	if ks.reader != nil {
-		ks.reader.Up(d.cfg.Now())
+	ks.keying.Up(d.cfg.Now())
+	if d.keyingItem() {
 		return d, d.checkItem()
 	}
-	ks.decoder.Up(d.cfg.Now())
 	return d, d.flushAt()
 }
 
 func (d *drillScreen) element(msg elementMsg) (screen, tea.Cmd) {
 	ks := d.keys
-	if msg.paddle != ks.paddle {
+	if msg.paddle != ks.keying.Paddle() {
 		return d, nil
 	}
-	wait := waitElement(ks.paddle)
+	wait := waitElement(msg.paddle)
 	if d.phase != phasePrompt {
 		return d, wait
 	}
-	now := d.cfg.Now()
-	mark := d.durations.Mark(msg.e == keyer.Dah)
-	if ks.reader != nil {
-		ks.reader.Add(keyer.Mark{Element: msg.e, Start: now, Length: mark})
-		return d, tea.Batch(wait, d.checkItem())
-	}
-	if c, ok := ks.decoder.Down(now); ok {
+	if c, ok := ks.keying.Element(msg.e, d.cfg.Now()); ok {
 		s, cmd := d.keyed(c)
 		return s, tea.Batch(wait, cmd)
 	}
-	ks.decoder.Up(now.Add(mark))
+	if d.keyingItem() {
+		return d, tea.Batch(wait, d.checkItem())
+	}
 	return d, tea.Batch(wait, d.flushAt())
 }
 
 // checkItem schedules an itemCheckMsg for when the item's last character
 // would end.
 func (d *drillScreen) checkItem() tea.Cmd {
-	ks := d.keys
-	end, ok := ks.read().Done(ks.rhythm)
+	keying := d.keys.keying
+	end, ok := keying.Deadline()
 	if !ok {
 		return nil
 	}
-	return tick(end.Sub(d.cfg.Now()), itemCheckMsg{d.token, len(ks.reader.Marks())})
+	return tick(end.Sub(d.cfg.Now()), itemCheckMsg{d.token, keying.Marks()})
 }
 
 // itemCheck submits the item when it already reads as the item shown, no
@@ -236,10 +187,10 @@ func (d *drillScreen) checkItem() tea.Cmd {
 // reader holds a mark open, and each release schedules a check of its own.
 func (d *drillScreen) itemCheck(msg itemCheckMsg) (screen, tea.Cmd) {
 	ks := d.keys
-	if msg.token != d.token || d.phase != phasePrompt || len(ks.down) > 0 || len(ks.reader.Marks()) != msg.marks {
+	if msg.token != d.token || d.phase != phasePrompt || len(ks.down) > 0 || ks.keying.Marks() != msg.marks {
 		return d, nil
 	}
-	k := ks.read()
+	k := ks.keying.Item()
 	if !slices.Equal(code.Spell(k.Patterns()), d.sent.Runes()) {
 		return d, nil
 	}
@@ -248,10 +199,10 @@ func (d *drillScreen) itemCheck(msg itemCheckMsg) (screen, tea.Cmd) {
 
 // enterItem submits the item keyed so far, leaving out a mark still held.
 func (d *drillScreen) enterItem() (screen, tea.Cmd) {
-	if len(d.keys.reader.Marks()) == 0 {
+	if d.keys.keying.Marks() == 0 {
 		return d, nil
 	}
-	return d.submitKeyed(d.keys.read())
+	return d.submitKeyed(d.keys.keying.Item())
 }
 
 // submitKeyed scores the keyed item and teaches the rhythm from it. The
@@ -262,21 +213,16 @@ func (d *drillScreen) submitKeyed(k keyer.Keyed) (screen, tea.Cmd) {
 	if !ok {
 		return d, nil
 	}
-	if ks.learn(k, d.sent.Patterns()) && ks.kind == keyer.Straight {
-		ks.dit = keyer.Follow(ks.dit, k.Dit)
-		ks.record.StraightDit = ks.dit
-	}
+	ks.keying.LearnItem(k, d.sent.Patterns())
 	ks.keyedItem = k
-	if ks.paddle != nil {
-		ks.paddle.Reset()
-	}
+	ks.resetPaddle()
 	d.cfg.sound().SetKey(false)
 	return d, d.showItem(g)
 }
 
 // flushAt schedules a flushMsg for when the character being keyed would end.
 func (d *drillScreen) flushAt() tea.Cmd {
-	end, ok := d.keys.decoder.Deadline()
+	end, ok := d.keys.keying.Deadline()
 	if !ok {
 		return nil
 	}
@@ -287,7 +233,7 @@ func (d *drillScreen) flush(msg flushMsg) (screen, tea.Cmd) {
 	if msg.token != d.token || d.phase != phasePrompt {
 		return d, nil
 	}
-	if c, ok := d.keys.decoder.Flush(d.cfg.Now()); ok {
+	if c, ok := d.keys.keying.Flush(d.cfg.Now()); ok {
 		return d.keyed(c)
 	}
 	return d, nil
@@ -300,15 +246,8 @@ func (d *drillScreen) keyed(c keyer.Char) (screen, tea.Cmd) {
 		return d, nil
 	}
 	ks.char = c
-	ks.keyedChar = keyer.Read(c.Marks, c.Dit, ks.rhythm)
-	if ks.learn(ks.keyedChar, []string{res.Prompt.Pattern}) {
-		ks.setCharGaps()
-	}
-	if ks.paddle != nil {
-		ks.paddle.Reset()
-	} else {
-		ks.record.StraightDit = ks.decoder.Dit()
-	}
+	ks.keyedChar = ks.keying.LearnChar(c, res.Prompt.Pattern)
+	ks.resetPaddle()
 	return d.scored(res, true)
 }
 
@@ -316,24 +255,15 @@ func (d *drillScreen) keyed(c keyer.Char) (screen, tea.Cmd) {
 func (d *drillScreen) resetKeys() {
 	ks := d.keys
 	ks.first = time.Time{}
-	if ks.decoder != nil {
-		ks.decoder.Reset()
-	}
-	if ks.reader != nil {
-		ks.reader.Reset()
-	}
-	if ks.paddle != nil {
-		ks.paddle.Reset()
-	}
+	ks.keying.Reset()
 	d.cfg.sound().SetKey(false)
 }
 
 func (d *drillScreen) closeKeys() {
-	ks := d.keys
 	d.cfg.sound().SetKey(false)
-	if ks.paddle != nil {
+	if p := d.keys.keying.Paddle(); p != nil {
 		d.cfg.sound().SetKeyer(nil)
-		ks.paddle.Close()
+		p.Close()
 	}
 }
 
@@ -361,7 +291,7 @@ func (d *drillScreen) sendPanel() string {
 	default:
 		lines = append(lines, dimStyle.Render("you sent "+res.Answer.Label()))
 	}
-	if d.keys.kind == keyer.Straight {
+	if d.keys.keying.Kind() == keyer.Straight {
 		for _, l := range keyedTiming(d.keys.keyedChar, c) {
 			lines = append(lines, dimStyle.Render(l))
 		}

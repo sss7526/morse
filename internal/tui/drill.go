@@ -116,7 +116,7 @@ func newDrill(cfg *Config, kind drill.Kind, material drill.Material) (*drillScre
 	}
 	if kind == drill.Send {
 		keying := cfg.Progress.Record(drill.Course{Kind: drill.Send, Material: drill.Characters}, koch.LCWO)
-		if d.keys, err = newKeyState(cfg.Settings, cfg.keyer(), durations, keying, material.Sequence()); err != nil {
+		if d.keys, err = newKeyState(cfg.Settings, cfg.keyer(), durations, &keying.Profile, material.Sequence()); err != nil {
 			return nil, err
 		}
 	}
@@ -126,11 +126,11 @@ func newDrill(cfg *Config, kind drill.Kind, material drill.Material) (*drillScre
 func (d *drillScreen) init() tea.Cmd {
 	d.token++
 	ready := tick(readyDelay, nextMsg{d.token})
-	if d.keys == nil || d.keys.paddle == nil || d.cfg.Sound == nil {
+	if d.keys == nil || d.keys.keying.Paddle() == nil || d.cfg.Sound == nil {
 		return ready
 	}
-	d.cfg.Sound.SetKeyer(d.keys.paddle)
-	return tea.Batch(ready, waitElement(d.keys.paddle))
+	d.cfg.Sound.SetKeyer(d.keys.keying.Paddle())
+	return tea.Batch(ready, waitElement(d.keys.keying.Paddle()))
 }
 
 // tick delivers msg after the given wait. Tests replace it to record what
@@ -182,7 +182,7 @@ func needsSound(kind drill.Kind, k keyer.Kind) bool {
 func (d *drillScreen) lostSound() bool {
 	k := keyer.Straight
 	if d.keys != nil {
-		k = d.keys.kind
+		k = d.keys.keying.Kind()
 	}
 	return d.cfg.Sound == nil && needsSound(d.kind, k)
 }
@@ -663,7 +663,7 @@ func (d *drillScreen) grid(course koch.Progress) string {
 
 // keyingItem reports whether the drill keys a Sequence material, which a
 // keyer.ItemReader reads whole.
-func (d *drillScreen) keyingItem() bool { return d.keys != nil && d.keys.reader != nil }
+func (d *drillScreen) keyingItem() bool { return d.keys != nil && d.material.Sequence() }
 
 // waitsForEnter reports whether the feedback on screen stays up until Enter:
 // a Send item's does; in Listen, a callsign's, generated or from the

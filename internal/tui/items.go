@@ -145,7 +145,7 @@ func (d *drillScreen) keyingPanel() string {
 		shown += "\n" + dimStyle.Render(meaning)
 	}
 	return shown + "\n\n" +
-		dimStyle.Render(strings.Join(d.keys.read().Patterns(), " ")) + "\n\n" +
+		dimStyle.Render(strings.Join(d.keys.keying.Item().Patterns(), " ")) + "\n\n" +
 		dimStyle.Render("key the "+noun+" shown")
 }
 
@@ -202,7 +202,7 @@ func (d *drillScreen) itemPanel() string {
 	if d.keyingItem() {
 		lines = append(lines, wrongPatterns(g.Pairs, d.keys.keyedItem.Patterns())...)
 	}
-	if d.keyingItem() && d.keys.kind == keyer.Straight {
+	if d.keyingItem() && d.keys.keying.Kind() == keyer.Straight {
 		for _, l := range itemTiming(d.keys.keyedItem) {
 			lines = append(lines, dimStyle.Render(l))
 		}

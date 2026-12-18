@@ -39,7 +39,7 @@ func (h *harness) keyStraight(pattern string) {
 func (h *harness) keyStraightAt(pattern string, dit time.Duration) {
 	h.t.Helper()
 	h.keyPattern(pattern, dit)
-	end, ok := current[*drillScreen](h).keys.decoder.Deadline()
+	end, ok := current[*drillScreen](h).keys.keying.Deadline()
 	require.True(h.t, ok)
 	h.now = end
 	h.send(flushMsg{current[*drillScreen](h).token})
@@ -185,45 +185,6 @@ func TestSendCharactersEndAtTheLearnedGap(t *testing.T) {
 	assert.Equal(t, phaseFeedback, d.phase)
 }
 
-func TestSendCharactersClipAGlitchInTheDahRatio(t *testing.T) {
-	h := newHarness(t, seen(2, drill.Send))
-	d := h.start(sendCharacters)
-	for range 20 {
-		if p := d.prompt.Symbol.Pattern; strings.Contains(p, ".") && strings.Contains(p, "-") {
-			break
-		}
-		h.keyStraight(d.prompt.Symbol.Pattern)
-		h.advance()
-	}
-	pattern := d.prompt.Symbol.Pattern
-	require.Contains(t, pattern, ".")
-	require.Contains(t, pattern, "-")
-
-	glitch := strings.Index(pattern, ".")
-	for i, e := range pattern {
-		if i > 0 {
-			h.now = h.now.Add(60 * ms)
-		}
-		h.press("space")
-		switch {
-		case i == glitch: // the press and release arrive together
-		case e == '-':
-			h.now = h.now.Add(180 * ms)
-		default:
-			h.now = h.now.Add(60 * ms)
-		}
-		h.release("space")
-	}
-	h.now = h.now.Add(time.Second)
-	h.send(flushMsg{d.token})
-	require.True(t, d.result.Correct)
-
-	rhythm, ok := h.cfg.Progress.Modes["send"].Rhythms[keyer.Straight]
-	require.True(t, ok, "the right answer teaches the rhythm")
-	assert.Greater(t, rhythm.Dah, 3.0)
-	assert.Less(t, rhythm.Dah, 4.0, "one answer moves the dah ratio one clipped step")
-}
-
 func TestSendCharactersLearnTheRhythm(t *testing.T) {
 	h := newHarness(t, seen(2, drill.Send))
 	d := h.start(sendCharacters)
@@ -231,19 +192,14 @@ func TestSendCharactersLearnTheRhythm(t *testing.T) {
 	h.keyStraight(pattern)
 	require.True(t, d.result.Correct)
 
-	rhythm, ok := h.cfg.Progress.Modes["send"].Rhythms[keyer.Straight]
-	require.True(t, ok, "a right answer teaches the straight key's rhythm")
-	learned := rhythm.Inside[0].N + rhythm.Inside[1].N
-	assert.Equal(t, len(pattern)-1, learned, "one gap inside the character per pair of marks")
-	assert.Zero(t, rhythm.Between[0].N+rhythm.Between[1].N)
+	assert.Contains(t, h.cfg.Progress.Modes["send"].Rhythms, keyer.Straight, "a right answer teaches the straight key's rhythm")
 	assert.Equal(t, 1, h.saves)
 
 	h = newHarness(t, seen(2, drill.Send))
 	d = h.start(sendCharacters)
-	wrong := wrongPattern(d.prompt.Symbol.Pattern)
-	h.keyStraight(wrong)
+	h.keyStraight(wrongPattern(d.prompt.Symbol.Pattern))
 	require.False(t, d.result.Correct)
-	assert.NotContains(t, h.cfg.Progress.Modes["send"].Rhythms, keyer.Straight, "a wrong answer teaches nothing")
+	assert.NotContains(t, h.cfg.Progress.Modes["send"].Rhythms, keyer.Straight, "the drill learns against the character asked for")
 }
 
 func TestSendPressAfterTheGapEndsTheCharacter(t *testing.T) {
@@ -295,14 +251,12 @@ func TestSendStraightKeyResumesTheSavedDit(t *testing.T) {
 	h := newHarness(t, progress)
 	d := h.start(sendCharacters)
 	require.Equal(t, phasePrompt, d.phase)
-	assert.Equal(t, 100*ms, d.keys.decoder.Dit(), "the saved dit, not the 60 ms of 20 WPM")
 
 	h.keyStraightAt(d.prompt.Symbol.Pattern, 120*ms)
 
 	require.Equal(t, phaseFeedback, d.phase)
-	assert.True(t, d.result.Correct)
+	assert.True(t, d.result.Correct, "120 ms dits read as dits from the saved 100 ms, where 20 WPM's 60 ms makes them dahs")
 	assert.Greater(t, record.StraightDit, 100*ms, "the estimate moved toward the 120 ms keyed")
-	assert.Equal(t, d.keys.decoder.Dit(), record.StraightDit)
 	assert.Equal(t, 1, h.saves, "the answer saved the new estimate")
 }
 
@@ -336,7 +290,7 @@ func TestSendTapPaddle(t *testing.T) {
 	h := newHarness(t, seen(2, drill.Send))
 	h.cfg.releases = false
 	d := h.start(sendCharacters)
-	require.Equal(t, keyer.Tap, d.keys.kind, "no releases: the drill falls back to the tap paddle")
+	require.Equal(t, keyer.Tap, d.keys.keying.Kind(), "no releases: the drill falls back to the tap paddle")
 	require.NotNil(t, h.sound.keyer)
 	assert.Contains(t, h.view(), "[ dit   ] dah")
 
@@ -348,18 +302,21 @@ func TestSendTapPaddle(t *testing.T) {
 			h.press("]")
 		}
 	}
-	got := h.runPaddle(d.keys.paddle)
+	got := h.runPaddle(d.keys.keying.Paddle())
 	assert.Equal(t, d.prompt.Symbol.Pattern, got)
 	assert.Equal(t, phasePrompt, d.phase)
 
 	h.now = h.now.Add(119 * ms)
 	h.send(flushMsg{d.token})
 	assert.Equal(t, phasePrompt, d.phase, "the last element's space and 119 ms are under three dits")
+	h.press("[")
 
 	h.now = h.now.Add(ms)
 	h.send(flushMsg{d.token})
 	require.Equal(t, phaseFeedback, d.phase)
 	assert.True(t, d.result.Correct)
+	_, _, queued := h.sound.keyer.Next()
+	assert.False(t, queued, "the answer drops a press the paddle had yet to send")
 	assert.Equal(t, 250*ms, d.result.Response)
 	assert.NotContains(t, h.view(), "dah/dit", "keyer timing is exact, so no timing summary")
 	assert.Zero(t, h.cfg.Progress.Modes["send"].StraightDit, "a paddle saves no straight key dit")
@@ -369,12 +326,12 @@ func TestSendIambicKeysOnPaddleReleases(t *testing.T) {
 	h := newHarness(t, seen(2, drill.Send))
 	h.useKeyer(keyer.IambicB)
 	d := h.start(sendCharacters)
-	require.Equal(t, keyer.IambicB, d.keys.kind)
+	require.Equal(t, keyer.IambicB, d.keys.keying.Kind())
 	h.press("]")
 	h.press("[")
 	h.release("]")
 	h.release("[")
-	got := h.runPaddle(d.keys.paddle)
+	got := h.runPaddle(d.keys.keying.Paddle())
 	assert.Equal(t, "-.", got, "both taps sound, in press order")
 }
 
@@ -386,7 +343,7 @@ func TestSendIgnoresStaleElements(t *testing.T) {
 	require.NoError(t, err)
 	cmd := h.send(elementMsg{other, keyer.Dit})
 	assert.Nil(t, cmd)
-	_, pending := d.keys.decoder.Deadline()
+	_, pending := d.keys.keying.Deadline()
 	assert.False(t, pending)
 }
 
@@ -394,7 +351,7 @@ func TestSendFinishDetachesKeyer(t *testing.T) {
 	h := newHarness(t, seen(2, drill.Send))
 	h.useKeyer(keyer.Tap)
 	d := h.start(sendCharacters)
-	paddle := d.keys.paddle
+	paddle := d.keys.keying.Paddle()
 	h.press("esc")
 	h.press("esc")
 	current[*results](h)
