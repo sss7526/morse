@@ -1,7 +1,6 @@
 # Milestone 11: QSO phrases
 
-Status: planned; not yet reviewed. Building waits for the review of the
-questions below.
+Status: planned.
 
 Milestone 11 drills the lines of an ordinary contact: a call, a signal
 report, a name, a location, a sign-off. Phrases become a material on the
@@ -21,27 +20,6 @@ Each step below is one commit on `main` that builds and passes `make ci`.
 Read the code again before building a step: refactors that land before
 this milestone can move what a step names.
 
-## Questions for review
-
-The plan takes the first answer to each question. Another answer changes
-the decisions named.
-
-1. **Course.** Phrases keep a Koch course of their own that opens at
-   character level 32 (D4), or sit outside Koch like My calls, open once
-   the skill's character course completes.
-2. **Scoring.** One word is one answer, and typed spaces and keyed word
-   gaps go unscored (D5, D9), or a whole phrase is one answer, right only
-   when copied exactly. A phrase averages 11.3 characters (M4), so a whole
-   phrase at 90% needs about 99% per character.
-3. **Prosigns.** Phrases hold AR, SK, KN and BK, typed as their letters
-   (D6), or hold no prosigns.
-4. **Own callsign.** The own callsign fills `{MY}` when the phrase course
-   has unlocked its characters and the phrase fits the panel; 6 of the 30
-   templates hold `{MY}` (D3). The alternative weights those templates up.
-5. **Contacts.** `{CALL}` takes a generated callsign, and contacts stay in
-   My calls (D3), or `{CALL}` draws a contact half the time.
-6. **Content.** The templates, glosses and filler lists in the appendix.
-
 ## Decisions
 
 **D1. Phrases is a material on the Listen and Send rows,** after
@@ -52,17 +30,23 @@ Read and Flash do not offer it. Files and `morse reset` name its courses
 **D2. A phrase is one line of a contact.** The list holds 30 templates of
 two to six words (appendix A), each with a gloss: what the line says in a
 contact, such as "your signal report". A template word is either text,
-which may hold a prosign written as `<AR>`, or a slot in braces. Every
-filled phrase fits `PhraseWidth`, 32 columns, with prosigns at their label
-width (M2).
+which may hold a prosign written as `<AR>`, or a slot in braces. Four
+prosigns appear where a contact uses them: AR and KN end a line, SK ends
+the contact, and BK breaks in. Every filled phrase fits `PhraseWidth`, 32
+columns, with prosigns at their label width (M2).
 
 **D3. Slots.**
 
 - `{CALL}` is the other station's callsign: a draw of `content.Callsigns`
-  over the unlocked characters.
+  over the unlocked characters. It draws no contacts: a contact on the
+  air brings callsigns the learner has never copied, and My calls drills
+  the contacts.
 - `{MY}` is the learner's own callsign when they have set one, the course
   has unlocked all its characters, and the filled phrase fits
-  `PhraseWidth`. Otherwise it is a generated callsign.
+  `PhraseWidth`. Otherwise it is a generated callsign. The 6 templates
+  that hold `{MY}` draw as often as the other 24: My calls already draws
+  the own callsign in 4 answers of 10 when the learner has contacts, and
+  in every answer when they have none.
 - `{RST}`, `{NAME}`, `{QTH}`, `{PWR}`, `{ANT}` and `{WX}` draw from the
   lists in appendix B, among the fillers spelled with unlocked characters.
 - A slot named twice in a template takes the same filler both times, as a
@@ -76,16 +60,19 @@ over the base `koch.LCWO + koch.Prosigns`: base order up to the start
 level, then at each level the earliest character left that lets another
 template draw. The course starts at the first level where `minItems` (10)
 templates can draw: level 29. It opens on the menu once the skill's
-character course reaches level 32, where B joins (M1).
+character course reaches level 32, where B joins (M1), nine levels
+before that course ends.
 
 **D5. One word is one answer.** A phrase counts as many answers as it has
 words, so a session of 50 answers runs about 13 phrases (M4). The session
 ends after the phrase that brings its count to the session length, so it
 can run up to five words over. Scoring removes the spaces from the sent
-phrase and the answer and aligns the two with `align`. A sent word is right when each of its characters matches and
-no extra character belongs to it. An extra character belongs to the word
-before it, or to the first word when it comes first. Each sent character's
-result adds to its statistics, as for every item.
+phrase and the answer and aligns the two with `align`. A sent word is
+right when each of its characters matches and no extra character belongs
+to it. An extra character belongs to the word before it, or to the first
+word when it comes first. Each sent character's result adds to its
+statistics, as for every item. Scored whole, a phrase of 11.3 characters
+(M4) would need about 99% per character to reach 90% of phrases.
 
 **D6. A character reads as the course's character with its pattern,** as
 `Session.decode` reads a keyed pattern, and as milestone 10's D4 rules for
