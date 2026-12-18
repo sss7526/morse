@@ -34,7 +34,8 @@ Four modes share one content source:
 Each mode keeps its own courses: reading a pattern on the screen and
 recognizing a lamp's flashes are separate skills, as copying and sending
 are. `docs/plans/flash-progress.md` holds the decisions that part Flash's
-courses from Read's.
+courses from Read's. The lit lamp draws full blocks and the dark lamp a light
+shade, so the two differ without color.
 
 Group copy (milestone 5) plays five-character groups by ear.
 
@@ -672,10 +673,12 @@ missed one.
 | `KMRSU` | nothing | 5 missed |
 
 **Feedback.** After a submit the panel shows the sent group above the answer,
-aligned column by column: matches in the right-answer color, wrong characters
-in the wrong-answer color, and a gap mark where a character was missed or an
-extra one typed. A group with an error plays once more while the comparison
-shows. The next group follows after the pause.
+aligned column by column, with a gap mark where a character was missed or an
+extra one typed. Matches show in the right-answer color. Each mismatch in the
+answer, a wrong character or a missed character's gap mark, shows in the
+wrong-answer color and underlined, so it stands out without color too. A
+group with an error plays once more while the comparison shows. The next
+group follows after the pause.
 
 **Results.** The results screen shows each character's accuracy, as the other
 drills do, and the number of groups copied without an error. It leaves out the

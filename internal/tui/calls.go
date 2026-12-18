@@ -123,11 +123,20 @@ func (c *callsScreen) view() string {
 	}
 	return lipgloss.JoinVertical(lipgloss.Left,
 		titleStyle.Render("Callsigns"), "",
-		"Your callsign", c.own.View(), "",
-		"Contacts, one per line", c.contacts.View(), "",
+		fieldLabel("Your callsign", c.own.Focused()), c.own.View(), "",
+		fieldLabel("Contacts, one per line", c.contacts.Focused()), c.contacts.View(), "",
 		status, "",
 		helpLine(callsKeys.other, callsKeys.save),
 	)
+}
+
+// fieldLabel draws the focused field's label in bold, which marks the
+// field Tab moved to while its cursor blinks off, with or without color.
+func fieldLabel(label string, focused bool) string {
+	if focused {
+		return keyStyle.Render(label)
+	}
+	return label
 }
 
 // callsValue summarizes the callsigns on the settings screen.

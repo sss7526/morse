@@ -172,8 +172,14 @@ dark lamp draws `░` where the lit lamp draws `█`, so the two differ
 under `NO_COLOR`, on a light background and to a learner who cannot
 tell the colors apart. In the groups and items panel, a character that
 does not match the one sent renders in `wrongStyle`, `badStyle` with an
-underline. The character feedback already says `correct` or
-`you pressed`, and the results bars already pair `█` with `░`.
+underline, and so does a missed character's gap mark in the answer
+row. The dark lamp draws in `colorDim`, which shows the lamp's place on
+a dark background. The callsign editor draws the focused field's label
+in bold, since its blinking cursor is the only other mark of focus. The
+character feedback already says `correct`, `you pressed` or `you sent`,
+and the results bars already pair `█` with `░`. The lit lamp's yellow
+stays faint on a light background, which a color chosen from the
+terminal's background would mend; that is outside this part.
 
 **D6. `keyer` reads a learner's keying and learns from it.**
 
@@ -511,9 +517,16 @@ place of its notes on which versions open which files.
 
 - `tui/styles.go`: `lamp` and `wrongStyle` as D5 gives them.
 - `tui/items.go`: a mismatched character renders in `wrongStyle`.
-- Tests: rendered through `colorprofile.Writer` with the ASCII profile,
-  the lit and dark lamps differ, and a mismatched character differs
-  from a matched one.
+- `tui/calls.go`: `fieldLabel` bolds the focused field's label.
+- Tests: rendered through `colorprofile.Writer` with the ASCII profile
+  (a test helper, `withoutColor`, which makes `colorprofile` a direct
+  requirement in `go.mod`), the lit lamp draws `█` and the dark one `░`,
+  the answer row of a wrong character and of a missed one matches the
+  marks expected in each column, and the callsign editor's bold label
+  follows Tab. The Flash groups test finds the lamp by the row `lamp`
+  draws.
+- README and PLAN.md: the underline in the groups panel; PLAN.md: the
+  dark lamp's shade.
 
 ## Part 6: Keying in keyer
 

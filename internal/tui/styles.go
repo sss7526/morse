@@ -21,6 +21,9 @@ var (
 	dimStyle   = lipgloss.NewStyle().Foreground(colorDim)
 	goodStyle  = lipgloss.NewStyle().Bold(true).Foreground(colorGood)
 	badStyle   = lipgloss.NewStyle().Bold(true).Foreground(colorBad)
+	// wrongStyle marks a mismatch by its underline too, which stays under
+	// NO_COLOR and for a learner who cannot tell red from green.
+	wrongStyle = badStyle.Underline(true)
 	keyStyle   = lipgloss.NewStyle().Bold(true)
 	panelStyle = lipgloss.NewStyle().
 			Border(lipgloss.RoundedBorder()).
@@ -103,12 +106,13 @@ func draw(spans []timing.Span, cell time.Duration) string {
 	return b.String()
 }
 
-// lamp draws the flash display, lit or dark.
+// lamp draws the flash display, lit or dark. The dark lamp draws a light
+// shade, so the two differ without color too.
 func lamp(lit bool) string {
-	block := strings.Repeat(strings.Repeat("█", 12)+"\n", 3)
-	block = strings.TrimSuffix(block, "\n")
-	if lit {
-		return lipgloss.NewStyle().Foreground(colorLamp).Render(block)
+	glyph, color := "█", colorLamp
+	if !lit {
+		glyph, color = "░", colorDim
 	}
-	return lipgloss.NewStyle().Foreground(lipgloss.Color("#30363D")).Render(block)
+	row := strings.Repeat(glyph, 12)
+	return lipgloss.NewStyle().Foreground(color).Render(strings.Join([]string{row, row, row}, "\n"))
 }

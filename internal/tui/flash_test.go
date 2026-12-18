@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/charmbracelet/x/ansi"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -67,7 +68,8 @@ func TestFlashGroupsRun(t *testing.T) {
 	assert.Contains(t, view, "Enter submit   Backspace delete   Tab replay   Esc pause")
 	box := panelBox(t, h.view())
 	assert.Len(t, box, panelHeight)
-	assert.Less(t, lineOf(t, box, "████████████"), lineOf(t, box, "· · · · ·"), "the lamp sits above the cells")
+	lampRow, _, _ := strings.Cut(ansi.Strip(lamp(d.lit)), "\n")
+	assert.Less(t, lineOf(t, box, lampRow), lineOf(t, box, "· · · · ·"), "the lamp sits above the cells")
 
 	h.typeText(group)
 	h.press("enter")

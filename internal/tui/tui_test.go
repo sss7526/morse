@@ -12,6 +12,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/colorprofile"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -619,10 +620,28 @@ func TestFlashLamp(t *testing.T) {
 
 	h.send(lampMsg{d.token, true})
 	assert.True(t, d.lit)
+	lit := withoutColor(t, h.app.View().Content)
+	assert.Contains(t, lit, strings.Repeat("█", 12))
+	assert.NotContains(t, lit, "░")
 	h.send(lampMsg{d.token - 1, false})
 	assert.True(t, d.lit, "stale lamp edge ignored")
 	h.send(lampMsg{d.token, false})
 	assert.False(t, d.lit)
+	dark := withoutColor(t, h.app.View().Content)
+	assert.NotEqual(t, lit, dark, "the lamps differ under NO_COLOR")
+	assert.Contains(t, dark, strings.Repeat("░", 12))
+	assert.NotContains(t, dark, "█")
+}
+
+// withoutColor returns s as a terminal under NO_COLOR receives it: text
+// decorations without colors.
+func withoutColor(t *testing.T, s string) string {
+	t.Helper()
+	var b strings.Builder
+	w := colorprofile.Writer{Forward: &b, Profile: colorprofile.ASCII}
+	_, err := w.WriteString(s)
+	require.NoError(t, err)
+	return b.String()
 }
 
 func TestUnlockShowsAndIntroduces(t *testing.T) {

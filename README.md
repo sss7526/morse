@@ -206,7 +206,8 @@ again.
 The check lines your copy up with what was sent, so a character you miss
 counts against that character alone. Copying `KMSU` for `KMRSU` scores R
 missed and the other four right. The screen then shows what was sent above
-what you typed, and a group with a mistake plays again.
+what you typed, with each wrong character underlined, and a group with a
+mistake plays again.
 
 Choose Groups on the Flash row to watch the lamp key five characters in one
 stream, with the character gaps your Farnsworth setting gives. Type them as

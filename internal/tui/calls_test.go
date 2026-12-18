@@ -58,6 +58,22 @@ func TestSettingsOpensTheCallsignEditor(t *testing.T) {
 	}
 }
 
+func TestTheCallsignEditorMarksItsFieldWithoutColor(t *testing.T) {
+	h, _ := openSettings(t, nil)
+	h.selectRow("Callsigns")
+	h.press("enter")
+	bold := func(s string) string { return withoutColor(t, keyStyle.Render(s)) }
+
+	view := withoutColor(t, h.app.View().Content)
+	assert.Contains(t, view, bold("Your callsign"))
+	assert.NotContains(t, view, bold("Contacts, one per line"))
+
+	h.press("tab")
+	view = withoutColor(t, h.app.View().Content)
+	assert.NotContains(t, view, bold("Your callsign"))
+	assert.Contains(t, view, bold("Contacts, one per line"))
+}
+
 func TestCallsEditorFitsTheScreen(t *testing.T) {
 	h, _ := openCalls(t, store.DefaultSettings())
 	h.press("tab")

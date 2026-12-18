@@ -88,6 +88,37 @@ func TestGroupsTypeDuringPlaybackAndSubmitAfter(t *testing.T) {
 	assert.Contains(t, h.view(), "5 of 5 right")
 }
 
+func TestEachMismatchDiffersWithoutColor(t *testing.T) {
+	for name, answer := range map[string]func(sent string, h *harness) (typed string, marks []string){
+		"a wrong character": func(sent string, h *harness) (string, []string) {
+			wrong := h.other(sent[:1])
+			return wrong + sent[1:], []string{wrongStyle.Render(wrong)}
+		},
+		"a missed character": func(sent string, _ *harness) (string, []string) {
+			return sent[1:], []string{wrongStyle.Render(gapMark)}
+		},
+	} {
+		h := newHarness(t, seenCourses(2, listenGroups))
+		d := h.start(listenGroups)
+		sent := d.sent.Text()
+		require.NotEqual(t, sent[0], sent[1], "a repeated first character leaves the missed column open")
+		typed, marks := answer(sent, h)
+
+		h.typeText(typed)
+		h.ended()
+		h.press("enter")
+
+		require.NotNil(t, d.item, name)
+		for _, r := range sent[1:] {
+			marks = append(marks, goodStyle.Render(string(r)))
+		}
+		rows := strings.Split(withoutColor(t, d.itemPanel()), "\n")
+		require.GreaterOrEqual(t, len(rows), 2, name)
+		assert.Equal(t, withoutColor(t, dimStyle.Render("typed ")+strings.Join(marks, " ")), rows[1], name)
+	}
+	assert.NotEqual(t, withoutColor(t, goodStyle.Render("K")), withoutColor(t, wrongStyle.Render("K")))
+}
+
 func TestGroupsBackspaceAndLengthLimit(t *testing.T) {
 	h := newHarness(t, seenCourses(2, listenGroups))
 	d := h.start(listenGroups)

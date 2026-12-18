@@ -160,7 +160,7 @@ func (d *drillScreen) itemPanel() string {
 		if p.Sent != 0 {
 			sent[i] = keyStyle.Render(string(p.Sent))
 		}
-		style := badStyle
+		style := wrongStyle
 		if p.Match() {
 			style = goodStyle
 		}
