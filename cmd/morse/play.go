@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/sss7526/morse/internal/audio"
+	"github.com/sss7526/morse/internal/audio/output"
 	"github.com/sss7526/morse/internal/timing"
 )
 
@@ -56,6 +57,27 @@ func parsePlay(args []string, stderr io.Writer) (playConfig, error) {
 	return cfg, nil
 }
 
+// stopPoll is how often play checks, while it waits for the sound to end,
+// that the output still plays.
+const stopPoll = 100 * time.Millisecond
+
+// played waits for done to close, or returns the error that stopped stream,
+// after which done never closes.
+func played(done <-chan struct{}, stream output.Stream) error {
+	poll := time.NewTicker(stopPoll)
+	defer poll.Stop()
+	for {
+		select {
+		case <-done:
+			return nil
+		case <-poll.C:
+			if err := stream.Err(); err != nil {
+				return err
+			}
+		}
+	}
+}
+
 func play(args []string, stdout, stderr io.Writer) int {
 	cfg, err := parsePlay(args, stderr)
 	if err != nil {
@@ -74,7 +96,10 @@ func play(args []string, stdout, stderr io.Writer) int {
 	}
 	defer func() { _ = stream.Close() }()
 
-	<-synth.Play(cfg.spans, cfg.leadIn)
+	if err := played(synth.Play(cfg.spans, cfg.leadIn), stream); err != nil {
+		_, _ = fmt.Fprintln(stderr, "morse play:", err)
+		return 1
+	}
 
 	// Play's channel closes when the synthesizer renders the last sample,
 	// which then waits in the output buffer for the output latency.

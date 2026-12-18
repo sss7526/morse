@@ -29,6 +29,8 @@ type fakeStream struct {
 
 func (f *fakeStream) Latency() (time.Duration, error) { return time.Millisecond, nil }
 
+func (f *fakeStream) Err() error { return nil }
+
 func (f *fakeStream) Close() error {
 	close(f.stop)
 	f.wg.Wait()
@@ -143,6 +145,32 @@ func TestPlayOutputError(t *testing.T) {
 
 	assert.Equal(t, 1, code)
 	assert.Equal(t, "morse play: no device\n", stderr.String())
+}
+
+// stoppedStream is an output its sound server has closed: it renders
+// nothing.
+type stoppedStream struct{}
+
+func (stoppedStream) Latency() (time.Duration, error) { return 0, output.ErrClosed }
+func (stoppedStream) Err() error                      { return output.ErrClosed }
+func (stoppedStream) Close() error                    { return nil }
+
+func TestPlayEndsWhenTheOutputStops(t *testing.T) {
+	testutil.Swap(t, &openOutput, func(output.Render, output.Options) (output.Stream, error) {
+		return stoppedStream{}, nil
+	})
+	var stderr bytes.Buffer
+	code := make(chan int, 1)
+
+	go func() { code <- play([]string{"PARIS"}, &bytes.Buffer{}, &stderr) }()
+
+	select {
+	case got := <-code:
+		assert.Equal(t, 1, got)
+		assert.Equal(t, "morse play: output: stream closed\n", stderr.String())
+	case <-time.After(2 * time.Second):
+		require.FailNow(t, "play still waits on a stopped output")
+	}
 }
 
 func TestPlayHelp(t *testing.T) {

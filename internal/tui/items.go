@@ -103,7 +103,7 @@ func (d *drillScreen) showItem(g drill.ItemResult) tea.Cmd {
 		d.shown = d.cfg.Now()
 		return nil
 	}
-	return after(done, d.cfg.Latency+d.cfg.Settings.Pause(), nextMsg{d.token})
+	return d.after(done, d.cfg.delay+d.cfg.Settings.Pause(), nextMsg{d.token})
 }
 
 // typingPanel shows the answer typed so far. A group shows a gap mark for

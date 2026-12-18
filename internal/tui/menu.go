@@ -182,12 +182,11 @@ func (m *menu) start(item menuItem) (screen, tea.Cmd) {
 		m.notice = "Add your callsign or a contact in settings first: press O."
 		return m, nil
 	}
-	if item.kind == drill.Listen && m.cfg.Sound == nil {
-		m.notice = fmt.Sprintf("Listen needs audio: %v", m.cfg.SoundError)
-		return m, nil
-	}
-	if k := m.cfg.keyer(); item.kind == drill.Send && k != keyer.Straight && m.cfg.Sound == nil {
+	if k := m.cfg.keyer(); m.cfg.Sound == nil && needsSound(item.kind, k) {
 		m.notice = fmt.Sprintf("The %s needs audio to time its elements: %v", k.Label(), m.cfg.SoundError)
+		if item.kind == drill.Listen {
+			m.notice = fmt.Sprintf("Listen needs audio: %v", m.cfg.SoundError)
+		}
 		return m, nil
 	}
 	d, err := newDrill(m.cfg, item.kind, material)

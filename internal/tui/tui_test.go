@@ -26,6 +26,9 @@ import (
 	"github.com/sss7526/morse/internal/timing"
 )
 
+// testLatency is the output latency the harness reports.
+const testLatency = 20 * time.Millisecond
+
 type play struct {
 	spans []timing.Span
 	delay time.Duration
@@ -38,6 +41,7 @@ type fakeSound struct {
 	keyer   audio.Keyer
 	tones   [][2]float64
 	toneErr error
+	pending time.Duration
 }
 
 func (f *fakeSound) SetTone(frequency, volume float64) error {
@@ -56,14 +60,36 @@ func (f *fakeSound) Play(spans []timing.Span, delay time.Duration) <-chan struct
 
 func (f *fakeSound) Stop() { f.stops++ }
 
+func (f *fakeSound) Pending() time.Duration { return f.pending }
+
+// fakeOutput is the stream the harness's sound fills.
+type fakeOutput struct {
+	latency time.Duration
+	// latencyErr is the error a latency query returns, as when the sound
+	// server is slow to reply.
+	latencyErr error
+	// err is the error that stopped the stream, as when the sound server
+	// restarts.
+	err     error
+	queries int
+}
+
+func (f *fakeOutput) Latency() (time.Duration, error) {
+	f.queries++
+	return f.latency, f.latencyErr
+}
+
+func (f *fakeOutput) Err() error { return f.err }
+
 type harness struct {
-	t     *testing.T
-	app   App
-	sound *fakeSound
-	now   time.Time
-	saves int
-	cfg   *Config
-	ticks []scheduled
+	t      *testing.T
+	app    App
+	sound  *fakeSound
+	now    time.Time
+	saves  int
+	cfg    *Config
+	ticks  []scheduled
+	output *fakeOutput
 }
 
 // scheduled is a message the drill set a timer for, and when it falls due.
@@ -106,13 +132,13 @@ var (
 
 func newHarness(t *testing.T, progress *store.File) *harness {
 	t.Helper()
-	h := &harness{t: t, sound: &fakeSound{}, now: testutil.T0}
+	h := &harness{t: t, sound: &fakeSound{}, output: &fakeOutput{latency: testLatency}, now: testutil.T0}
 	if progress == nil {
 		progress = &store.File{Version: store.Version, Modes: map[string]*drill.Record{}}
 	}
 	h.cfg = &Config{
 		Sound:    h.sound,
-		Latency:  20 * time.Millisecond,
+		Output:   h.output,
 		Settings: store.DefaultSettings(),
 		Saved:    store.DefaultSettings(),
 		releases: true,
@@ -389,7 +415,7 @@ func TestListenCorrectAnswer(t *testing.T) {
 	h := newHarness(t, seen(2, drill.Listen))
 	d := h.start(listenCharacters)
 	length := timing.Total(d.spans)
-	h.now = h.now.Add(length + 20*time.Millisecond + 300*time.Millisecond)
+	h.now = h.now.Add(length + testLatency + 300*time.Millisecond)
 
 	h.press(d.prompt.Symbol.Text)
 
@@ -1106,9 +1132,12 @@ func TestFeedbackHolds(t *testing.T) {
 
 	h.advance()
 	h.ticks = nil
+	h.sound.pending = 300 * time.Millisecond
 	h.keyStraight(wrongPattern(d.prompt.Symbol.Pattern))
-	_, _, ok = lastTick[nextMsg](h)
-	assert.False(t, ok, "a wrong Send answer waits for the code to play again")
+	_, due, ok = lastTick[nextMsg](h)
+	require.True(t, ok)
+	assert.Equal(t, h.now.Add(300*time.Millisecond+testLatency+h.cfg.Settings.Pause()+soundSlack), due,
+		"a wrong Send answer waits for the code to play again, and no longer than soundSlack past its end")
 
 	h = newHarness(t, seen(2, drill.Send))
 	d = h.start(sendCharacters)
@@ -1122,8 +1151,10 @@ func TestFeedbackHolds(t *testing.T) {
 	d = h.start(listenCharacters)
 	h.ticks = nil
 	h.typeAnswer(d.prompt.Symbol)
-	_, _, ok = lastTick[nextMsg](h)
-	assert.False(t, ok, "a right Listen answer waits for the character to finish playing")
+	_, due, ok = lastTick[nextMsg](h)
+	require.True(t, ok)
+	assert.Equal(t, h.now.Add(testLatency+h.cfg.Settings.Pause()+soundSlack), due,
+		"a right Listen answer waits for the character to finish playing, and no longer than soundSlack past its end")
 }
 
 func TestLetterFeedbackMovesOn(t *testing.T) {

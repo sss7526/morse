@@ -103,9 +103,7 @@ func train(args []string, stderr io.Writer) int {
 	} else {
 		defer func() { _ = stream.Close() }()
 		c.Sound = synth
-		if latency, err := stream.Latency(); err == nil {
-			c.Latency = latency
-		}
+		c.Output = stream
 	}
 
 	if err := runProgram(&c); err != nil {

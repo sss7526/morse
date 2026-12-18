@@ -23,6 +23,20 @@ type Sounder interface {
 	SetKey(down bool)
 	SetKeyer(k audio.Keyer)
 	SetTone(frequency, volume float64) error
+	// Pending returns how long the sound Play scheduled has left to render,
+	// before the output latency.
+	Pending() time.Duration
+}
+
+// Output is the audio stream the synthesizer fills. output.Stream implements
+// it.
+type Output interface {
+	// Latency returns the delay between the synthesizer rendering a sample
+	// and the listener hearing it. An error means the output stopped only
+	// when Err reports it.
+	Latency() (time.Duration, error)
+	// Err returns the error that stopped the output, or nil while it plays.
+	Err() error
 }
 
 // silent stands in for the output when none opened. Its Play returns nil,
@@ -34,15 +48,18 @@ func (silent) Stop()                                             {}
 func (silent) SetKey(bool)                                       {}
 func (silent) SetKeyer(audio.Keyer)                              {}
 func (silent) SetTone(float64, float64) error                    { return nil }
+func (silent) Pending() time.Duration                            { return 0 }
 
 // Config holds what the screens share.
 type Config struct {
 	// Sound is nil when no audio output opened; SoundError says why.
 	Sound      Sounder
 	SoundError error
-	// Latency is the output delay between the synthesizer finishing a
-	// timeline and the listener hearing its end.
-	Latency time.Duration
+	// Output is the stream Sound fills, or nil when nothing reports its
+	// latency or whether it stopped.
+	Output Output
+	// delay is the output latency measureLatency last found.
+	delay time.Duration
 	// Settings are in effect for this run: the saved settings with any
 	// command-line flags applied.
 	Settings store.Settings
@@ -87,6 +104,33 @@ func (c *Config) sound() Sounder {
 		return silent{}
 	}
 	return c.Sound
+}
+
+// checkSound drops the sound once the output has stopped, as when the sound
+// server restarts. It detaches the paddle and stops the synthesizer, which
+// closes every channel Play returned.
+func (c *Config) checkSound() {
+	if c.Sound == nil || c.Output == nil {
+		return
+	}
+	if err := c.Output.Err(); err != nil {
+		c.Sound.SetKeyer(nil)
+		c.Sound.Stop()
+		c.Sound = nil
+		c.SoundError = err
+		c.delay = 0
+	}
+}
+
+// measureLatency asks the output for its latency. A query that fails keeps
+// the last answer: the sound server can be slow to reply and still play.
+func (c *Config) measureLatency() {
+	if c.Sound == nil || c.Output == nil {
+		return
+	}
+	if d, err := c.Output.Latency(); err == nil {
+		c.delay = d
+	}
 }
 
 // keyer returns the keyer the send drill uses: the chosen one, or the tap
@@ -137,6 +181,7 @@ func (a App) checkRelease() tea.Cmd {
 
 func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	a.cfg.releases = noteReleases(a.cfg.releases, msg)
+	a.cfg.checkSound()
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		a.width, a.height = msg.Width, msg.Height

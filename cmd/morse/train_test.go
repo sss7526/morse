@@ -8,7 +8,6 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -139,7 +138,7 @@ func TestBareMorseRunsTrainer(t *testing.T) {
 	require.NotNil(t, *got)
 	assert.NotNil(t, (*got).Sound)
 	assert.Equal(t, output.Options{SampleRate: sampleRate, Latency: defaultLatency, AppName: "morse"}, f.opts)
-	assert.Equal(t, time.Millisecond, (*got).Latency)
+	assert.Same(t, f, (*got).Output)
 	assert.Empty(t, (*got).Progress.Modes)
 }
 

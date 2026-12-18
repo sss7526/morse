@@ -142,6 +142,30 @@ func TestDoneClosesAfterFinalFall(t *testing.T) {
 	assert.True(t, closed(done))
 }
 
+func TestPendingCountsDownToTheLastDone(t *testing.T) {
+	s := newSynth(t, testTone)
+	assert.Zero(t, s.Pending(), "nothing scheduled")
+
+	spans := testutil.Timeline(t, "PARIS", timing.Speed{WPM: 20})
+	samples := s.samples(timing.Total(spans)) + int64(len(s.gain)-1)
+	s.Play(spans, 0)
+	done := s.Play(spans, time.Second)
+	samples += s.samples(time.Second) + s.samples(timing.Total(spans))
+	duration := func(n int64) time.Duration { return time.Duration(float64(n) / rate * float64(time.Second)) }
+	assert.Equal(t, duration(samples), s.Pending(), "Pending runs to the later timeline's done")
+
+	render(s, rate/2)
+	assert.Equal(t, duration(samples-rate/2), s.Pending())
+
+	render(s, int(samples-rate/2))
+	assert.True(t, closed(done))
+	assert.Zero(t, s.Pending())
+
+	s.Play(spans, 0)
+	s.Stop()
+	assert.Zero(t, s.Pending(), "Stop closes every channel")
+}
+
 func TestStopFallsWithoutCutting(t *testing.T) {
 	s := newSynth(t, testTone)
 	done := s.Play(testutil.Timeline(t, "T", timing.Speed{WPM: 5}), 0)

@@ -12,6 +12,8 @@ import (
 )
 
 type otoStream struct {
+	guard  *guard
+	ctx    *oto.Context
 	player *oto.Player
 	rate   int
 	device time.Duration
@@ -34,19 +36,35 @@ func Open(render Render, opts Options) (Stream, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, fmt.Errorf("output: %w", err)
 	}
-	player := ctx.NewPlayer(&renderReader{render: render})
+	g := newGuard(render)
+	player := ctx.NewPlayer(&renderReader{render: g.fill})
 	// oto's default player buffer holds half a second, which would delay
 	// every sample by that much.
 	player.SetBufferSize(int(opts.Latency.Seconds()*float64(opts.SampleRate)) * bytesPerSample)
 	player.Play()
-	return &otoStream{player: player, rate: opts.SampleRate, device: opts.Latency}, nil
+	return &otoStream{guard: g, ctx: ctx, player: player, rate: opts.SampleRate, device: opts.Latency}, nil
 }
 
 func (o *otoStream) Latency() (time.Duration, error) {
-	if err := o.player.Err(); err != nil {
-		return 0, fmt.Errorf("output: %w", err)
+	if err := o.Err(); err != nil {
+		return 0, err
 	}
 	return queued(int64(o.player.BufferedSize()), o.rate) + o.device, nil
+}
+
+// Err reports a panic in the render function, then a driver failure, which
+// oto keeps on the context, then an error reading from the player.
+func (o *otoStream) Err() error {
+	if err := o.guard.failed(); err != nil {
+		return err
+	}
+	if err := o.ctx.Err(); err != nil {
+		return fmt.Errorf("output: %w", err)
+	}
+	if err := o.player.Err(); err != nil {
+		return fmt.Errorf("output: %w", err)
+	}
+	return nil
 }
 
 // Close pauses the player, which stops render calls. oto keeps its context,

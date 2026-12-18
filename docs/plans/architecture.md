@@ -37,26 +37,50 @@ prompt it merges.
 **D1. A stopped audio output ends what needs it and frees what waits on
 it.**
 
-- `Config.Latency` becomes `Latency func() (time.Duration, error)`,
-  which `train` sets to the stream's `Latency`; nil means no stream.
-  `Config.latency()` calls it at each prompt that plays sound or clocks
-  a paddle. An error marks the sound lost: `Sound` becomes nil and
-  `SoundError` holds `audio stopped: <error>`.
-- When the sound is lost, Listen and Send on a paddle, which need the
-  output, save and end the session on the results screen, whose status
-  line shows the error; the menu then shows `No audio:` as it does when
-  no output opened. Read, Flash and Send on the straight key carry on
-  without sound.
-- `after` waits for the synthesizer's done channel at most the
-  timeline's length plus the latency plus `soundSlack` (one second),
-  through the replaceable `tick`, then delivers its message. A stream
-  that stops mid-timeline no longer holds the drill.
-- The output's render function recovers a panic, renders silence from
-  then on, and reports the panic as the stream's error, so the check
-  above ends the session and Bubble Tea restores the terminal on exit.
-- pulse reports a dropped connection through `Closed()` (M1), which
-  `pulseStream.Latency` already turns into an error; oto reports one
-  through `Player.Err()`, which `otoStream.Latency` already returns.
+- `output.Stream` gains `Err() error`: the error that stopped the
+  stream, or nil while it plays, read from what the stream already
+  knows. A stream has stopped once its render function panicked, once
+  pulse reports the connection closed through `PlaybackStream.Closed()`
+  (`output.ErrClosed`), once oto keeps a driver failure on
+  `Context.Err()`, or once `Player.Err()` reports a read error. It has
+  also stopped once it has asked for no samples for `stallLimit`, three
+  seconds: each backend asks every few milliseconds while it plays,
+  silence included, and a stream pulse never reports closed can still
+  stop (M1). The stall check reads the monotonic clock, which on Linux
+  stops while the machine sleeps.
+- `tui.Config.Latency` gives way to `Config.Output`, an interface of
+  `Latency` and `Err` that `output.Stream` satisfies and `train` sets.
+  `App.Update` calls `Config.checkSound()` on every message: once `Err`
+  returns an error, it detaches the paddle, stops the synthesizer, which
+  closes every channel `Play` returned, and sets `Sound` to nil and
+  `SoundError` to the error.
+- `needsSound(kind, keyer)` names the drills that cannot run without
+  sound: Listen, and Send on any paddle, the tap paddle included. The menu
+  starts neither without sound. A drill of either kind finds the sound
+  lost at the top of its update, saves, and ends on the results screen,
+  whose status reads `Audio stopped: <error>` above any save failure; the
+  message that found it answers nothing. The menu then shows `No audio:`
+  as it does when no output opened. Read, Flash and Send on the straight
+  key carry on without sound.
+- `next()` asks `Output.Latency` before each Listen and Send prompt and
+  keeps the answer for the prompt's waits. A query that fails keeps the
+  last answer: a pulse request times out after one second with the
+  connection still open, so a slow server holds a prompt at most that
+  long and leaves the sound on. Read and Flash play no sound and ask
+  nothing.
+- `after` waits for the synthesizer's done channel, then for its extra
+  time, and also schedules its message through the replaceable `tick`
+  for when the sound still scheduled (`Sounder.Pending`), the extra time
+  and `soundSlack` (one second) have run out. Whichever comes first
+  delivers the message, and only once, so a stream that stops
+  mid-timeline sends a message that finds it stopped, and a sound that
+  ends sets no second expected end.
+- The output's render function runs inside a `guard` that recovers a
+  panic, renders silence from then on, and keeps the panic as the error
+  `Err` returns. A panic would otherwise end the program from the
+  backend's goroutine, where Bubble Tea cannot restore the terminal.
+- `morse play` checks `Err` every 100 ms while it waits for its sound to
+  end, and exits 1 with the error once the stream stops.
 
 **D2. One trainer holds each file.** `configfile.Lock(path) (unlock
 func(), err error)` takes an advisory lock on `<path>.lock` with
@@ -262,13 +286,16 @@ place of its notes on which versions open which files.
 ## Measured
 
 - **M1. The stopped output.** `Synth.Play`'s channel closes in `Render`
-  once the timeline has sounded, or in `Stop` (`audio/synth.go:159,
-  193`); `after` waits on it with no limit (`tui/drill.go:142`). On a
-  dropped connection, jfreymuth/pulse v0.1.3 closes each playback
-  stream's request channel and marks it `serverLost` (`client.go:101`),
-  so the stream asks for no more samples and `Closed()` reports true.
-  A screen given a synthesizer that never renders got no message from
-  `after` within 3 s.
+  once the timeline has sounded, or in `Stop`; a stream that has stopped
+  calls `Render` no more. On a dropped connection, jfreymuth/pulse
+  v0.1.3 closes each playback stream's request channel and marks it
+  `serverLost` (`client.go:101`), so `Closed()` reports true. pulse
+  parses the server's `PLAYBACK_STREAM_KILLED` (`proto/client.go:174`)
+  and drops it in its message loop's `default` case (`client.go:143`),
+  so a stream the server kills, as when its sink goes away with no other
+  to move to, shows no sign beyond asking for no samples. oto v3.5.1
+  keeps a driver failure on `Context.Err()`, after which its macOS and
+  WASAPI drivers read from no player.
 - **M2. Saves.** `train` loads progress once (`cmd/morse/train.go:79`)
   and writes the whole file after every answer (`tui/drill.go:291`) and
   every settings change. `morse reset` loads, clears and saves
@@ -364,17 +391,28 @@ place of its notes on which versions open which files.
 
 ## Part 1: Audio that stops
 
-- `tui`: `Config.Latency` and `Config.latency()`, the lost sound
-  handling and the results notice as D1 gives them; `after` takes the
-  timeline's length and waits through `tick`.
-- `cmd/morse/train.go`: sets `Latency` to the stream's.
-- `audio/output`: the render wrapper that recovers a panic, in
-  `output.go` for every backend.
-- Tests: a stream whose `Latency` starts failing ends a Listen session
-  and a paddle Send session on the results screen with the notice, and
-  lets Read and straight key Send carry on; `after` delivers its message
-  when the done channel never closes; a render that panics reports the
-  panic through `Latency`.
+- `audio`: `Synth.Pending`, with a test that it counts down to the last
+  channel `Play` returned and drops to zero after `Stop`.
+- `audio/output`: `Stream.Err`, `ErrClosed`, and `guard` with its stall
+  check in `output.go`, used by both backends, with tests for a render
+  that passes through, one that panics, a stream that stops taking
+  samples, and each backend reporting the panic.
+- `tui`: `Output`, `Config.Output`, `delay`, `checkSound`,
+  `measureLatency` and `needsSound`, `Sounder.Pending`, `after` as a
+  drill method with its bound, and the lost sound handling, as D1 gives
+  them.
+- `cmd/morse`: `train` sets `Output` to the stream; `play` gives up on a
+  stopped stream.
+- Tests: a stopped output ends Listen when its prompt's sound runs out,
+  on a key and on resuming, and Send on an iambic and the tap paddle on a
+  press, on the results screen with the notice and no answer scored, and
+  the menu then shows `No audio:`; a save failure shows below the
+  notice; Read, Flash and straight key Send carry on to the next prompt;
+  each prompt measures the latency and a failed query keeps the last
+  one; `after` delivers its message once whichever path fires first,
+  with both running at once; `play` exits on a stopped stream within two
+  seconds; `TestFeedbackHolds` pins the bound.
+- README and PLAN.md: what a stopped output does.
 
 ## Part 2: One trainer per file
 
@@ -490,8 +528,9 @@ place of its notes on which versions open which files.
 On copies of the settings and progress files, after the part named:
 
 - 1: during a Listen session, `systemctl --user restart pipewire-pulse`
-  ends the session on the results screen with `audio stopped`, the menu
-  shows `No audio:`, and Read still runs.
+  ends the session on the results screen with `Audio stopped:` within a
+  few seconds or at the next key press, the menu shows `No audio:`, and
+  Read still runs.
 - 2: a second `morse` on the same files refuses with the file's name;
   `morse reset` refuses while the first runs, and works after it quits.
 - 3: a progress file cut off mid-line fails with the `morse reset all`

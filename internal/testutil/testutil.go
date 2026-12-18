@@ -15,7 +15,7 @@ import (
 	"github.com/sss7526/morse/internal/timing"
 )
 
-// T0 is the fixed time the drill, keyer and TUI tests start their clocks at.
+// T0 is the fixed time tests start their clocks at.
 var T0 = time.Date(2026, 12, 14, 12, 0, 0, 0, time.UTC)
 
 // Rand returns a source that repeats its sequence for a seed and stream. A

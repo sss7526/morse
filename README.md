@@ -140,6 +140,12 @@ time, and a session of words, callsigns, My calls, Q-codes or abbreviations
 counts its prompts and how many you got right.
 Progress saves after every answer, so you can quit at any time.
 
+If the sound stops during a session, as when the sound server restarts,
+Listen and Send on a paddle (the tap paddle included) end on the summary,
+which names the error, within a few seconds or at your next key press. The
+menu then shows that there is no audio until you restart morse. Read, Flash
+and Send on the straight key carry on without sound.
+
 ### Prosigns
 
 A prosign is two or three letters sent as one character: their dots and

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"time"
 	"unicode/utf8"
 
@@ -14,6 +15,7 @@ import (
 	"github.com/dustin/go-humanize/english"
 	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/drill"
+	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/koch"
 	"github.com/sss7526/morse/internal/timing"
 )
@@ -137,20 +139,58 @@ var tick = func(after time.Duration, msg tea.Msg) tea.Cmd {
 	return tea.Tick(after, func(time.Time) tea.Msg { return msg })
 }
 
+// soundSlack is how long past the expected end of its sound a wait gives up
+// on an output that stopped before it played the sound out.
+const soundSlack = time.Second
+
 // after waits for done to close, then for extra, then delivers msg. A nil
-// done waits for extra alone.
-func after(done <-chan struct{}, extra time.Duration, msg tea.Msg) tea.Cmd {
+// done waits for extra alone. An output that stops mid-timeline never closes
+// done, so msg also comes once the sound still scheduled, extra and
+// soundSlack have run out, whichever of the two comes first, and only once.
+func (d *drillScreen) after(done <-chan struct{}, extra time.Duration, msg tea.Msg) tea.Cmd {
 	if done == nil {
 		return tick(extra, msg)
 	}
-	return func() tea.Msg {
+	var sent atomic.Bool
+	once := func(cmd tea.Cmd) tea.Cmd {
+		return func() tea.Msg {
+			m := cmd()
+			if !sent.CompareAndSwap(false, true) {
+				return nil
+			}
+			return m
+		}
+	}
+	ended := func() tea.Msg {
 		<-done
 		time.Sleep(extra)
 		return msg
 	}
+	limit := d.cfg.sound().Pending() + extra + soundSlack
+	return tea.Batch(once(ended), once(tick(limit, msg)))
+}
+
+// needsSound reports whether a drill of kind keyed with k cannot run without
+// sound: Listen plays every prompt, and a paddle's elements come from the
+// output's clock.
+func needsSound(kind drill.Kind, k keyer.Kind) bool {
+	return kind == drill.Listen || kind == drill.Send && k != keyer.Straight
+}
+
+// lostSound reports whether the output stopped under a drill that cannot
+// run without it, which the menu starts only with sound.
+func (d *drillScreen) lostSound() bool {
+	k := keyer.Straight
+	if d.keys != nil {
+		k = d.keys.kind
+	}
+	return d.cfg.Sound == nil && needsSound(d.kind, k)
 }
 
 func (d *drillScreen) update(msg tea.Msg) (screen, tea.Cmd) {
+	if d.lostSound() {
+		return d.finish()
+	}
 	switch msg := msg.(type) {
 	case nextMsg:
 		if msg.token == d.token {
@@ -293,6 +333,9 @@ func (d *drillScreen) scored(res drill.Result, ok bool) (screen, tea.Cmd) {
 }
 
 func (d *drillScreen) next() (screen, tea.Cmd) {
+	if d.kind == drill.Listen || d.kind == drill.Send {
+		d.cfg.measureLatency()
+	}
 	if d.material.Sequence() {
 		return d.nextItem()
 	}
@@ -325,8 +368,8 @@ func (d *drillScreen) presentPrompt() tea.Cmd {
 	case drill.Listen:
 		d.cfg.sound().Stop()
 		d.sounding = d.cfg.sound().Play(d.spans, 0)
-		d.session.Expect(now.Add(length + d.cfg.Latency))
-		return after(d.sounding, d.cfg.Latency, endedMsg{d.token})
+		d.session.Expect(now.Add(length + d.cfg.delay))
+		return d.after(d.sounding, d.cfg.delay, endedMsg{d.token})
 	case drill.Flash:
 		d.session.Expect(now.Add(length))
 		return d.flash()
@@ -366,7 +409,7 @@ func (d *drillScreen) intro() tea.Cmd {
 		}
 		done = d.cfg.sound().Play(d.spans, gap)
 	}
-	return after(done, d.cfg.Latency+d.cfg.Settings.Pause(), nextMsg{d.token})
+	return d.after(done, d.cfg.delay+d.cfg.Settings.Pause(), nextMsg{d.token})
 }
 
 // feedback plays the comparison a wrong answer gets and returns the command
@@ -381,11 +424,11 @@ func (d *drillScreen) feedback(res drill.Result) tea.Cmd {
 	next := nextMsg{d.token}
 	switch {
 	case d.kind == drill.Listen:
-		return after(done, d.cfg.Latency+d.cfg.Settings.Pause(), next)
+		return d.after(done, d.cfg.delay+d.cfg.Settings.Pause(), next)
 	case d.kind == drill.Send && res.Correct:
 		return tick(sendHold, next)
 	case d.kind == drill.Send && done != nil:
-		return after(done, d.cfg.Latency+d.cfg.Settings.Pause(), next)
+		return d.after(done, d.cfg.delay+d.cfg.Settings.Pause(), next)
 	case res.Correct:
 		return tick(d.cfg.Settings.Pause(), next)
 	}
@@ -448,7 +491,11 @@ func (d *drillScreen) finish() (screen, tea.Cmd) {
 		d.closeKeys()
 	}
 	d.save()
-	return newResults(d.cfg, d.session.Summary(), d.material, d.status), nil
+	status := d.status
+	if d.lostSound() {
+		status = strings.TrimSpace(fmt.Sprintf("Audio stopped: %v\n%s", d.cfg.SoundError, status))
+	}
+	return newResults(d.cfg, d.session.Summary(), d.material, status), nil
 }
 
 func (d *drillScreen) save() {

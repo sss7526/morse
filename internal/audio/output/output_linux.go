@@ -1,7 +1,6 @@
 package output
 
 import (
-	"errors"
 	"fmt"
 	"math"
 	"time"
@@ -11,6 +10,7 @@ import (
 )
 
 type pulseStream struct {
+	guard  *guard
 	client *pulse.Client
 	stream *pulse.PlaybackStream
 	rate   int
@@ -23,8 +23,9 @@ func Open(render Render, opts Options) (Stream, error) {
 	if err != nil {
 		return nil, fmt.Errorf("output: connect to PulseAudio (a PulseAudio or PipeWire server must run for this user; sudo drops XDG_RUNTIME_DIR): %w", err)
 	}
+	g := newGuard(render)
 	reader := pulse.Float32Reader(func(buf []float32) (int, error) {
-		render(buf)
+		g.fill(buf)
 		return len(buf), nil
 	})
 	stream, err := client.NewPlayback(reader,
@@ -43,14 +44,14 @@ func Open(render Render, opts Options) (Stream, error) {
 		client.Close()
 		return nil, fmt.Errorf("output: start playback stream: %w", err)
 	}
-	return &pulseStream{client: client, stream: stream, rate: stream.SampleRate()}, nil
+	return &pulseStream{guard: g, client: client, stream: stream, rate: stream.SampleRate()}, nil
 }
 
 // Latency adds the sink's device latency to the audio the stream has written
 // to the server and the server has not yet played.
 func (p *pulseStream) Latency() (time.Duration, error) {
-	if p.stream.Closed() {
-		return 0, errors.New("output: stream closed")
+	if err := p.Err(); err != nil {
+		return 0, err
 	}
 	// The server echoes the request time back for clock comparison, which
 	// Latency does not use, so the request leaves it zero.
@@ -69,6 +70,16 @@ func (p *pulseStream) Latency() (time.Duration, error) {
 		written = queued(ahead, p.rate)
 	}
 	return time.Duration(micros)*time.Microsecond + written, nil
+}
+
+func (p *pulseStream) Err() error {
+	if err := p.guard.failed(); err != nil {
+		return err
+	}
+	if p.stream.Closed() {
+		return ErrClosed
+	}
+	return nil
 }
 
 func (p *pulseStream) Close() error {

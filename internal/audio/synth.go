@@ -161,6 +161,20 @@ func (s *Synth) Stop() {
 	s.waiters = nil
 }
 
+// Pending returns how long Render has left to write before it closes every
+// channel Play returned that Stop has not closed.
+func (s *Synth) Pending() time.Duration {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if len(s.waiters) == 0 {
+		return 0
+	}
+	// Play schedules each timeline after the one before, so the last waiter
+	// closes last, and Render has dropped every waiter it passed.
+	end := s.waiters[len(s.waiters)-1].at
+	return time.Duration(float64(end-s.pos) / s.rate * float64(time.Second))
+}
+
 // SetKey sets the live key state, which sounds on top of scheduled timelines.
 func (s *Synth) SetKey(down bool) {
 	s.mu.Lock()

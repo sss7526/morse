@@ -256,6 +256,23 @@ kitty protocol's report-all-keys mode, which the program does not request.
 
 - One output stream opens at startup and stays open. A stream opened per prompt
   adds startup delay that clips the first element.
+- The stream reports whether it has stopped without asking the sound
+  server, so the trainer checks it on every message. A stream has stopped
+  once the server closes it, as when the server restarts, or once it has
+  asked for no samples for three seconds, as when PulseAudio drops it
+  because its sink went away. The trainer then stops the synthesizer and
+  drops the sound: Listen and paddle Send end on the results screen with
+  the error, and Read, Flash and the straight key carry on silently. Each
+  wait on a timeline also ends at a deadline: the time the scheduled
+  sound, the output latency and any pause after it take, plus one second.
+  A stream that stops mid-timeline therefore still sends a message that
+  finds it stopped. Before each Listen and Send prompt the trainer asks the
+  server for the output latency, and keeps the last answer when a query
+  fails.
+- A panic in the render function would end the program from the backend's
+  goroutine with the terminal still in raw mode. The stream recovers it,
+  plays silence from then on, and reports the panic as the error that
+  stopped it.
 - The synthesizer renders a 48 kHz mono sine from a phase accumulator and
   shapes every key-down and key-up with a raised-cosine ramp (default 5 ms) to
   suppress key clicks.
