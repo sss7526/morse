@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"math"
@@ -148,11 +149,11 @@ func stepVolume(s *store.Settings, dir int) {
 }
 
 func stepSession(s *store.Settings, dir int) {
-	s.Session = int(clamp(float64(snap(s.Session, sessionStep, dir)), store.MinSession, store.MaxSession))
+	s.Session = clamp(snap(s.Session, sessionStep, dir), store.MinSession, store.MaxSession)
 }
 
 func stepPause(s *store.Settings, dir int) {
-	s.PauseMS = int(clamp(float64(snap(s.PauseMS, pauseStep, dir)), 0, float64(store.MaxPause.Milliseconds())))
+	s.PauseMS = clamp(snap(s.PauseMS, pauseStep, dir), 0, int(store.MaxPause.Milliseconds()))
 }
 
 func toggleUpdateCheck(s *store.Settings, _ int) { s.UpdateCheck = !s.UpdateCheck }
@@ -165,12 +166,7 @@ func updateCheckValue(c *Config) string {
 }
 
 func stepKeyer(s *store.Settings, dir int) {
-	i := 0
-	for j, k := range keyer.Kinds {
-		if k == s.Keyer {
-			i = j
-		}
-	}
+	i := max(slices.Index(keyer.Kinds, s.Keyer), 0)
 	n := len(keyer.Kinds)
 	s.Keyer = keyer.Kinds[(i+dir+n)%n]
 }
@@ -183,9 +179,7 @@ func snap(v, step, dir int) int {
 	return (v - 1) / step * step
 }
 
-func clamp(v, lo, hi float64) float64 {
-	return math.Min(math.Max(v, lo), hi)
-}
+func clamp[T cmp.Ordered](v, lo, hi T) T { return min(max(v, lo), hi) }
 
 type settingsScreen struct {
 	cfg      *Config

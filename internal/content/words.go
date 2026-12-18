@@ -43,13 +43,12 @@ func (l WordList) Draw(chars []rune, favor rune, rng *rand.Rand) string {
 
 // Usable returns the characters of base that uses accepts, in base's order.
 func Usable(base string, uses func(rune) bool) string {
-	var b strings.Builder
-	for _, r := range base {
+	return strings.Map(func(r rune) rune {
 		if uses(r) {
-			b.WriteRune(r)
+			return r
 		}
-	}
-	return b.String()
+		return -1
+	}, base)
 }
 
 // start serves Start for WordList and Vocabulary, with least items.

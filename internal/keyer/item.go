@@ -1,6 +1,7 @@
 package keyer
 
 import (
+	"cmp"
 	"math"
 	"slices"
 	"strings"
@@ -134,15 +135,7 @@ func split(values []float64, minRatio, boundary float64) []bool {
 	for i := range order {
 		order[i] = i
 	}
-	slices.SortStableFunc(order, func(a, b int) int {
-		switch {
-		case values[a] < values[b]:
-			return -1
-		case values[a] > values[b]:
-			return 1
-		}
-		return 0
-	})
+	slices.SortStableFunc(order, func(a, b int) int { return cmp.Compare(values[a], values[b]) })
 	logs := make([]float64, len(values))
 	for i, j := range order {
 		logs[i] = math.Log(values[j])

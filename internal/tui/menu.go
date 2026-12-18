@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
@@ -304,7 +305,7 @@ func progressLine(c koch.Progress) string {
 	case total == 0:
 		window = "no answers at this level"
 	}
-	return fmt.Sprintf("level %d of %d  %s  (%s)", c.Level, len([]rune(c.Order)), chars, window)
+	return fmt.Sprintf("level %d of %d  %s  (%s)", c.Level, utf8.RuneCountInString(c.Order), chars, window)
 }
 
 // windowText gives the accuracy over a course's recent answers.

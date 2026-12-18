@@ -499,7 +499,7 @@ func (d *drillScreen) view() string {
 	if noun := d.material.Noun(); noun != "" {
 		counted = english.PluralWord(2, noun, "")
 	}
-	level := fmt.Sprintf("level %2d of %d   ", course.Level, len([]rune(course.Order)))
+	level := fmt.Sprintf("level %2d of %d   ", course.Level, utf8.RuneCountInString(course.Order))
 	if d.material == drill.MyCalls {
 		level = ""
 	}

@@ -3,6 +3,7 @@ package koch
 import (
 	"errors"
 	"fmt"
+	"unicode/utf8"
 
 	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/running"
@@ -76,7 +77,7 @@ func (p Progress) Newest() rune {
 
 // Complete reports whether every character in the order is unlocked.
 func (p Progress) Complete() bool {
-	return p.Level >= len([]rune(p.Order))
+	return p.Level >= utf8.RuneCountInString(p.Order)
 }
 
 // Accuracy returns the correct and total answers in Recent.

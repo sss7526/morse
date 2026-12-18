@@ -84,6 +84,7 @@ func TestListenTypesAProsign(t *testing.T) {
 	h.start(listenProsigns)
 	d := h.promptFor(ar)
 	view := h.view()
+	assert.Contains(t, view, "level  2 of 11", "the header counts prosigns, not bytes")
 	assert.Contains(t, view, "type the prosign you hear")
 	assert.Contains(t, view, "Tab replay   Esc pause")
 	assert.NotContains(t, view, "Backspace", "nothing typed yet")
