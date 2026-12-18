@@ -1,7 +1,7 @@
 // Package code maps characters and prosigns to Morse patterns and encodes
 // text into words of symbols.
 //
-// A pattern is a string of '.' (dit) and '-' (dah).
+// A pattern is a string of Dit and Dah characters.
 package code
 
 import (
@@ -9,6 +9,12 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf8"
+)
+
+// The characters a pattern is written in.
+const (
+	Dit = '.'
+	Dah = '-'
 )
 
 // Symbol is one character or prosign and its pattern. Text holds the
@@ -21,6 +27,9 @@ type Symbol struct {
 
 // Label returns the text that shows the symbol.
 func (s Symbol) Label() string { return Label(s.Text) }
+
+// Prosign reports whether the symbol is a prosign, which shows by name.
+func (s Symbol) Prosign() bool { return s.Label() != s.Text }
 
 // Rune returns the symbol's character, or a prosign's rune, and
 // utf8.RuneError for a symbol with no text.

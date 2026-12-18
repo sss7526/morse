@@ -14,6 +14,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/enum"
 	"github.com/sss7526/morse/internal/timing"
 )
@@ -22,8 +23,8 @@ import (
 type Element byte
 
 const (
-	Dit Element = '.'
-	Dah Element = '-'
+	Dit Element = code.Dit
+	Dah Element = code.Dah
 )
 
 func (e Element) other() Element {

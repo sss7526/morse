@@ -523,7 +523,7 @@ func (d *drillScreen) panel() string {
 		return "Paused"
 	case phaseIntro:
 		heading := "New character"
-		if prosign(d.prompt.Word[0]) {
+		if d.prompt.Word[0].Prosign() {
 			heading = "New prosign"
 		}
 		lines := []string{dimStyle.Render(heading), "", d.promptLine(goodStyle)}
@@ -548,7 +548,7 @@ func (d *drillScreen) panel() string {
 	}
 	if d.kind == drill.Send {
 		hint := "key the character shown"
-		if prosign(d.prompt.Word[0]) {
+		if d.prompt.Word[0].Prosign() {
 			hint = "key it as one character"
 		}
 		return d.promptLine(keyStyle) + "\n\n" + dimStyle.Render(hint)
@@ -573,9 +573,6 @@ func (d *drillScreen) panel() string {
 	}
 	return shown + "\n\n" + dimStyle.Render(hint)
 }
-
-// prosign reports whether sym is a prosign that shows by name.
-func prosign(sym code.Symbol) bool { return sym.Label() != sym.Text }
 
 // promptLine shows the label of the prompt's one character in style, with
 // the prompt's meaning beside it when it has one.

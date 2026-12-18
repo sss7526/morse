@@ -109,7 +109,7 @@ func Timeline(words []code.Word, d Durations) []Span {
 				case wi > 0:
 					gap(d.wordGap)
 				}
-				spans = append(spans, Span{Down: true, Duration: d.Mark(el == '-')})
+				spans = append(spans, Span{Down: true, Duration: d.Mark(el == code.Dah)})
 			}
 		}
 	}

@@ -157,6 +157,15 @@ func TestLabel(t *testing.T) {
 	assert.Equal(t, "SK", sk.Label())
 }
 
+func TestSymbolProsign(t *testing.T) {
+	for _, sym := range allProsigns() {
+		assert.True(t, sym.Prosign(), sym.Label())
+	}
+	for _, sym := range allCharacters() {
+		assert.False(t, sym.Prosign(), sym.Text)
+	}
+}
+
 func TestMeaning(t *testing.T) {
 	for _, sym := range allProsigns() {
 		assert.NotEmpty(t, Meaning(sym.Text), sym.Label())
