@@ -110,7 +110,7 @@ func TestSendWordsRightEndsOnItsOwn(t *testing.T) {
 
 func TestSendWordsMissWaitsForEnter(t *testing.T) {
 	h, d := startSendWords(t)
-	dit := h.cfg.Progress.Modes["send"].StraightDit
+	dit := h.cfg.Progress.Profile().StraightDit
 	h.keyItem("EEEE", 100*ms, 3)
 	h.endItem()
 	assert.Equal(t, phasePrompt, d.phase, "a missed word does not end on silence")
@@ -125,8 +125,8 @@ func TestSendWordsMissWaitsForEnter(t *testing.T) {
 	assert.Equal(t, d.spans, h.sound.plays[0].spans, "the drill plays the word")
 	assert.Equal(t, compareGap, h.sound.plays[0].delay)
 	assert.Equal(t, []bool{false}, h.cfg.Progress.Modes["send:words"].Course.Recent)
-	assert.NotContains(t, h.cfg.Progress.Modes["send"].Rhythms, keyer.Straight, "the drill learns against the word asked for")
-	assert.Equal(t, dit, h.cfg.Progress.Modes["send"].StraightDit)
+	assert.NotContains(t, h.cfg.Progress.Profile().Rhythms, keyer.Straight, "the drill learns against the word asked for")
+	assert.Equal(t, dit, h.cfg.Progress.Profile().StraightDit)
 }
 
 func TestItemPanelKeepsItsSize(t *testing.T) {
@@ -182,10 +182,10 @@ func TestSendWordsLearnTheRhythm(t *testing.T) {
 	require.Equal(t, phaseFeedback, d.phase)
 	require.True(t, d.item.Full())
 
-	record := h.cfg.Progress.Modes["send"]
-	assert.Contains(t, record.Rhythms, keyer.Straight)
-	assert.Greater(t, record.StraightDit, 60*ms, "the saved dit moves toward the word's own")
-	assert.Empty(t, h.cfg.Progress.Modes["send:words"].Rhythms, "the keying stays on the Send character record")
+	profile := h.cfg.Progress.Keying
+	require.NotNil(t, profile)
+	assert.Contains(t, profile.Rhythms, keyer.Straight)
+	assert.Greater(t, profile.StraightDit, 60*ms, "the saved dit moves toward the word's own")
 	assert.Equal(t, 1, h.saves)
 }
 
@@ -196,7 +196,7 @@ func TestSendWordsReadTheLearnedRhythm(t *testing.T) {
 		rhythm.Inside[i] = keyer.Spread{Mean: 0.6, Var: 0.04, N: 20}
 		rhythm.Between[i] = keyer.Spread{Mean: 2, Var: 0.04, N: 20}
 	}
-	progress.Modes["send"].Rhythms = map[keyer.Kind]keyer.Rhythm{keyer.Straight: rhythm}
+	progress.Profile().Rhythms = map[keyer.Kind]keyer.Rhythm{keyer.Straight: rhythm}
 	h := newHarness(t, progress)
 	d := h.start(sendWords)
 
@@ -263,7 +263,7 @@ func TestSendWordsWithAPaddle(t *testing.T) {
 
 	require.Equal(t, phaseFeedback, d.phase)
 	assert.True(t, d.item.Full())
-	assert.Contains(t, h.cfg.Progress.Modes["send"].Rhythms, keyer.IambicB)
+	assert.Contains(t, h.cfg.Progress.Profile().Rhythms, keyer.IambicB)
 	assert.NotContains(t, ansi.Strip(d.itemPanel()), "WPM", "paddle timing is exact, so no timing line")
 }
 

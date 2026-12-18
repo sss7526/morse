@@ -168,7 +168,7 @@ func TestSendCharactersEndAtTheLearnedGap(t *testing.T) {
 	rhythm := keyer.Textbook()
 	rhythm.Inside[1].Mean = math.Log(4) - 3*math.Sqrt(rhythm.Inside[1].Var)
 	require.InDelta(t, 4, rhythm.CharEnd(keyer.Dah), 1e-9)
-	progress.Modes["send"].Rhythms = map[keyer.Kind]keyer.Rhythm{keyer.Straight: rhythm}
+	progress.Profile().Rhythms = map[keyer.Kind]keyer.Rhythm{keyer.Straight: rhythm}
 	h := newHarness(t, progress)
 	d := h.start(sendCharacters)
 	require.Equal(t, phasePrompt, d.phase)
@@ -192,14 +192,14 @@ func TestSendCharactersLearnTheRhythm(t *testing.T) {
 	h.keyStraight(pattern)
 	require.True(t, d.result.Correct)
 
-	assert.Contains(t, h.cfg.Progress.Modes["send"].Rhythms, keyer.Straight, "a right answer teaches the straight key's rhythm")
+	assert.Contains(t, h.cfg.Progress.Profile().Rhythms, keyer.Straight, "a right answer teaches the straight key's rhythm")
 	assert.Equal(t, 1, h.saves)
 
 	h = newHarness(t, seen(2, drill.Send))
 	d = h.start(sendCharacters)
 	h.keyStraight(wrongPattern(d.prompt.Symbol.Pattern))
 	require.False(t, d.result.Correct)
-	assert.NotContains(t, h.cfg.Progress.Modes["send"].Rhythms, keyer.Straight, "the drill learns against the character asked for")
+	assert.NotContains(t, h.cfg.Progress.Profile().Rhythms, keyer.Straight, "the drill learns against the character asked for")
 }
 
 func TestSendPressAfterTheGapEndsTheCharacter(t *testing.T) {
@@ -246,8 +246,8 @@ func TestSendReleaseOutsidePromptStopsSidetone(t *testing.T) {
 
 func TestSendStraightKeyResumesTheSavedDit(t *testing.T) {
 	progress := seen(2, drill.Send)
-	record := progress.Modes["send"]
-	record.StraightDit = 100 * ms
+	profile := progress.Profile()
+	profile.StraightDit = 100 * ms
 	h := newHarness(t, progress)
 	d := h.start(sendCharacters)
 	require.Equal(t, phasePrompt, d.phase)
@@ -256,7 +256,7 @@ func TestSendStraightKeyResumesTheSavedDit(t *testing.T) {
 
 	require.Equal(t, phaseFeedback, d.phase)
 	assert.True(t, d.result.Correct, "120 ms dits read as dits from the saved 100 ms, where 20 WPM's 60 ms makes them dahs")
-	assert.Greater(t, record.StraightDit, 100*ms, "the estimate moved toward the 120 ms keyed")
+	assert.Greater(t, profile.StraightDit, 100*ms, "the estimate moved toward the 120 ms keyed")
 	assert.Equal(t, 1, h.saves, "the answer saved the new estimate")
 }
 
@@ -319,7 +319,7 @@ func TestSendTapPaddle(t *testing.T) {
 	assert.False(t, queued, "the answer drops a press the paddle had yet to send")
 	assert.Equal(t, 250*ms, d.result.Response)
 	assert.NotContains(t, h.view(), "dah/dit", "keyer timing is exact, so no timing summary")
-	assert.Zero(t, h.cfg.Progress.Modes["send"].StraightDit, "a paddle saves no straight key dit")
+	assert.Zero(t, h.cfg.Progress.Profile().StraightDit, "a paddle saves no straight key dit")
 }
 
 func TestSendIambicKeysOnPaddleReleases(t *testing.T) {
@@ -473,7 +473,7 @@ func TestKeyedTimingUsesTheLearnedDahRatio(t *testing.T) {
 	progress := seen(2, drill.Send)
 	rhythm := keyer.Textbook()
 	rhythm.Dah = 4
-	progress.Modes["send"].Rhythms = map[keyer.Kind]keyer.Rhythm{keyer.Straight: rhythm}
+	progress.Profile().Rhythms = map[keyer.Kind]keyer.Rhythm{keyer.Straight: rhythm}
 	h := newHarness(t, progress)
 	d := h.start(sendCharacters)
 	require.Equal(t, phasePrompt, d.phase)

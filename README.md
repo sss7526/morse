@@ -324,9 +324,9 @@ settings:
 
 You can bind the keys to any others in the settings, the arrow keys included.
 
-The learned speed and rhythm belong to the Send characters course and serve
-every Send material. Resetting Send characters, or all Send progress, forgets
-them; resetting any other Send material keeps them.
+The learned speed and rhythm belong to you and serve every Send material.
+Resetting all Send progress forgets them; resetting one Send material keeps
+them.
 
 ### Sending more than one character
 

@@ -1,7 +1,7 @@
 # Architecture
 
-Status: in progress. Parts 1 to 5 are done and passed their checks by
-hand; parts 6 to 13 are planned.
+Status: in progress. Parts 1 to 6 are done and passed their checks by
+hand; parts 7 to 13 are planned.
 
 A review of the whole tree found the package graph sound: no import
 cycle, no package importing one above it, interfaces declared beside the
@@ -533,7 +533,7 @@ place of its notes on which versions open which files.
 - README and PLAN.md: the underline in the groups panel; PLAN.md: the
   dark lamp's shade.
 
-## Part 6: Keying in keyer
+## Part 6: Keying in keyer (done)
 
 - `keyer`: `Profile` and `Keying` as D6 gives them, with tests that
   drive `Keying` with exact times for the rules M6 names: the starting
@@ -554,11 +554,17 @@ place of its notes on which versions open which files.
 
 ## Part 7: The keying profile's home
 
-- `store`: `File.Keying`, `Clear` and `ClearAll` as D7 gives them;
-  tests for each reset, and for a file written before this part, which
-  loads with no profile.
+- `store`: `File.Keying`, `Clear` and `ClearAll` as D7 gives them.
+  `File.Profile()` returns the profile and starts an empty one when the
+  file has none, and `check` validates it for `Load` and `Save` alike.
+  Tests cover each reset, a bad profile in either direction, and a file
+  written before this part, which loads with no profile and saves
+  without the old fields.
 - `drill`: `Record` drops the profile, and the import of `keyer` goes.
-- README and PLAN.md: what each reset clears.
+- `tui`: the Send drill passes `Progress.Profile()` to `newKeyState`.
+  The settings tests reset one Send material, which keeps the profile,
+  and all of Send, which clears it.
+- README, PLAN.md and `morse reset -h`: what each reset clears.
 
 ## Part 8: Sessions in store
 

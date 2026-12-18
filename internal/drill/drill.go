@@ -12,7 +12,6 @@ import (
 	"unicode/utf8"
 
 	"github.com/sss7526/morse/internal/code"
-	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/koch"
 	"github.com/sss7526/morse/internal/running"
 )
@@ -58,9 +57,6 @@ type Record struct {
 	Course koch.Progress `json:"course"`
 	// Stats is keyed by character.
 	Stats map[string]*CharStats `json:"stats"`
-	// Profile is the learner's keying, which the Send characters record
-	// keeps for every Send material.
-	keyer.Profile
 }
 
 // NewRecord starts a record for a course in order.
@@ -68,14 +64,10 @@ func NewRecord(order string) *Record {
 	return &Record{Course: koch.NewProgress(order), Stats: map[string]*CharStats{}}
 }
 
-// Validate checks the course, the keying profile, and that every stats key
-// is a character.
+// Validate checks the course, and that every stats key is a character.
 func (r *Record) Validate() error {
 	if err := r.Course.Validate(); err != nil {
 		return err
-	}
-	if err := r.Profile.Validate(); err != nil {
-		return fmt.Errorf("drill: %w", err)
 	}
 	for key, stats := range r.Stats {
 		if utf8.RuneCountInString(key) != 1 || stats == nil {

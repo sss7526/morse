@@ -356,10 +356,12 @@ func TestSettingsResetNeedsConfirmation(t *testing.T) {
 	assert.Equal(t, 1, h.saves)
 	assert.Contains(t, h.view(), "Send progress reset.")
 
+	progress.Profile().StraightDit = 100 * ms
 	h.selectRow("Reset all progress")
 	h.press("enter")
 	h.press("y")
 	assert.Empty(t, progress.Modes)
+	assert.Nil(t, progress.Keying)
 	assert.Contains(t, h.view(), "All progress reset.")
 
 	h.press("esc")
@@ -454,20 +456,34 @@ func TestSettingsResetListenWords(t *testing.T) {
 	assert.Contains(t, h.view(), "Listen words progress reset.")
 }
 
-func TestSettingsResetSendWordsKeepsTheRhythm(t *testing.T) {
+func TestSettingsResetOfOneSendCourseKeepsTheKeying(t *testing.T) {
 	progress := seenCourses(8, sendCharacters, sendWords)
-	progress.Modes["send"].Rhythms = map[keyer.Kind]keyer.Rhythm{keyer.Straight: keyer.Textbook()}
-	progress.Modes["send"].StraightDit = 100 * ms
+	profile := progress.Profile()
+	profile.StraightDit = 100 * ms
 	h, _ := openSettings(t, progress)
 	h.selectRow("Reset send progress")
-	h.selectScope("Words")
+	h.selectScope("Characters")
 	h.press("enter")
-	assert.Contains(t, h.view(), "Reset send words progress? Y resets")
+	assert.Contains(t, h.view(), "Reset send characters progress? Y resets")
 	h.press("y")
 
-	assert.Equal(t, []string{"send"}, slices.Collect(maps.Keys(progress.Modes)))
-	assert.Contains(t, progress.Modes["send"].Rhythms, keyer.Straight, "the rhythm lives on the characters course")
-	assert.Equal(t, 100*ms, progress.Modes["send"].StraightDit)
+	assert.Equal(t, []string{"send:words"}, slices.Collect(maps.Keys(progress.Modes)))
+	assert.Same(t, profile, progress.Keying, "the keying belongs to the learner")
+	assert.Equal(t, 100*ms, progress.Keying.StraightDit)
+}
+
+func TestSettingsResetOfAllSendForgetsTheKeying(t *testing.T) {
+	progress := seenCourses(8, sendCharacters, sendWords, listenCharacters)
+	progress.Profile().StraightDit = 100 * ms
+	h, _ := openSettings(t, progress)
+	h.selectRow("Reset send progress")
+	h.press("enter")
+	assert.Contains(t, h.view(), "Reset send progress? Y resets")
+	h.press("y")
+
+	assert.Equal(t, []string{"listen"}, slices.Collect(maps.Keys(progress.Modes)))
+	assert.Nil(t, progress.Keying)
+	assert.Equal(t, 1, h.saves)
 }
 
 func TestResetScopesFollowTheMenu(t *testing.T) {

@@ -197,11 +197,13 @@ so it follows the learner's speed as it changes. A mark of two dits or more is
 a dah. The decoder ends a character after a silence its caller sets: two dits
 for a stream of characters, the midpoint between the element gap and the
 character gap, and three in the send drill, which asks for one character at a
-time. The send course saves the estimate after each answer, and the next
-send session starts its straight key decoder from it. A course with no saved
-estimate starts from the character speed. A learner who keys slower than the
-character speed then has the course's first marks read against a short dit.
-The course opens with K and M, which both start with a dah: a slow dah still
+time. The progress file keeps the estimate apart from any course: Send
+characters saves it after each answer, the other Send materials move it part
+of the way toward each right item's dit, and the next Send session reads the
+straight key from it. With no saved estimate the session starts from the
+character speed. A learner who keys slower than the character speed then
+has the first marks read against a short dit. The Send characters course
+opens with K and M, which both start with a dah: a slow dah still
 reads as a dah against a short dit, and moves the estimate toward the
 learner's speed.
 
@@ -358,8 +360,9 @@ courses or one material's. `morse reset [MODE...]` does the same from the
 command line, where a mode is a skill alone or a skill and material such as
 `listen:groups`. Both take their materials from the menu rows, so the
 command refuses a material its skill never plays, such as `read:words`. It
-asks before clearing, and takes `-y` to skip the question. Resetting send's
-characters also clears the saved straight key dit length. Resetting all
+asks before clearing, and takes `-y` to skip the question. Resetting all of
+send also clears the learned keying, the straight key dit length and each
+keyer's rhythm; resetting one send material keeps it. Resetting all
 from the command line keeps the old file as `progress.json.bak`. A reset
 leaves the settings alone.
 
@@ -399,9 +402,9 @@ The drill engine and the decoder take timestamps as input and never read the
 clock, and a paddle keyer advances only when asked for its next element, so
 tests drive them with exact times. `keyer.Keying` holds a Send session's
 keying the same way: it takes key and paddle times, reads characters and
-items, and learns the dit and rhythm into a `keyer.Profile`, which the Send
-characters record keeps. Frontends turn key events and timers into engine
-calls and render what the engine returns.
+items, and learns the dit and rhythm into a `keyer.Profile`, which the
+progress file keeps beside the courses. Frontends turn key events and timers
+into engine calls and render what the engine returns.
 
 ## Local CI
 
@@ -872,8 +875,8 @@ step with its tests.
   characters reach level 8.
 - 8.2 Send groups and Send words, read against a rhythm the decoder learns for
   each learner and keyer. Done: the keyer learns a log-normal rhythm per keyer
-  from every answer whose elements match the prompt and keeps it on the Send
-  characters record; the character drill ends characters at that rhythm; Send
+  from every answer whose elements match the prompt and keeps it in the
+  progress file; the character drill ends characters at that rhythm; Send
   offers Groups and Words, which end on their own when they read right and on
   Enter otherwise, and whose feedback stays up until Enter and spells out the
   wrong characters' dots and dashes.
@@ -959,7 +962,7 @@ screens; each bound and flag has one home; a log records what happened;
 and the tests run on every platform the releases build for.
 
 `docs/plans/architecture.md` holds the plan: thirteen parts in the order
-they run. Parts 1 to 5 are done.
+they run. Parts 1 to 6 are done.
 
 ### Milestone 11: QSO phrases
 

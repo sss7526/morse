@@ -7,6 +7,7 @@ import (
 
 	"github.com/sss7526/morse/internal/configfile"
 	"github.com/sss7526/morse/internal/drill"
+	"github.com/sss7526/morse/internal/keyer"
 )
 
 // Version is the progress file format that Load accepts and Save writes.
@@ -17,6 +18,18 @@ type File struct {
 	Version int `json:"version"`
 	// Modes is keyed by drill.Course.Key.
 	Modes map[string]*drill.Record `json:"modes"`
+	// Keying is what the Send drills learned of the learner's keying, for
+	// every Send material, or nil until a Send drill starts.
+	Keying *keyer.Profile `json:"keying,omitempty"`
+}
+
+// Profile returns the keying profile, starting an empty one when the file
+// has none.
+func (f *File) Profile() *keyer.Profile {
+	if f.Keying == nil {
+		f.Keying = &keyer.Profile{}
+	}
+	return f.Keying
 }
 
 // Record returns the record for c, creating one over the base order when the
@@ -37,11 +50,15 @@ func (f *File) Find(c drill.Course) *drill.Record {
 }
 
 // Clear deletes the progress of course c, or of every course of c's mode
-// when c has no material.
+// when c has no material. Clearing all of Send clears the keying profile
+// too; clearing one Send course keeps it.
 func (f *File) Clear(c drill.Course) {
 	if c.Material != "" {
 		delete(f.Modes, c.Key())
 		return
+	}
+	if c.Kind == drill.Send {
+		f.Keying = nil
 	}
 	for key := range f.Modes {
 		// Load accepts only keys that parse.
@@ -51,8 +68,11 @@ func (f *File) Clear(c drill.Course) {
 	}
 }
 
-// ClearAll deletes all progress.
-func (f *File) ClearAll() { clear(f.Modes) }
+// ClearAll deletes all progress, the keying profile included.
+func (f *File) ClearAll() {
+	clear(f.Modes)
+	f.Keying = nil
+}
 
 // DefaultPath returns morse/progress.json under os.UserConfigDir.
 func DefaultPath() (string, error) {
@@ -89,8 +109,9 @@ func Load(path string) (*File, error) {
 
 // check refuses a file that is not this build's format: another format
 // version, a course key that does not parse, a course its mode does not
-// offer, a key with no record, or a record that fails its own checks. Load reads, and Save
-// writes, only a file check passes.
+// offer, a key with no record, a record that fails its own checks, or a
+// keying profile that fails its own. Load reads, and Save writes, only a
+// file check passes.
 func (f *File) check(path string) error {
 	if err := checkVersion(path, f.Version, Version); err != nil {
 		return err
@@ -108,6 +129,11 @@ func (f *File) check(path string) error {
 		}
 		if err := r.Validate(); err != nil {
 			return fmt.Errorf("store: %s: mode %q: %w", path, key, err)
+		}
+	}
+	if f.Keying != nil {
+		if err := f.Keying.Validate(); err != nil {
+			return fmt.Errorf("store: %s: keying: %w", path, err)
 		}
 	}
 	return nil

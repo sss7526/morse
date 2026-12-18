@@ -23,6 +23,7 @@ var resetUsage = "usage: morse reset [flags] [MODE...]\n\n" + ansi.Wordwrap(fmt.
 		"A mode alone clears every material's course in it, and a mode and material "+
 		"such as listen:groups or listen:characters clears one. "+
 		"Read holds only %s, and flash only %s. "+
+		"Send alone also forgets the speed and rhythm the Send drills learned from your keying. "+
 		"With no MODE, or with all, reset starts over and keeps the old progress file "+
 		"with .bak added to its name. Settings stay as they are.",
 	enum.Series(append(enum.Strings(drill.Kinds), "all"), "or"),

@@ -57,10 +57,10 @@ func TestSaveAndLoadRoundTrip(t *testing.T) {
 	prosigns := f.Record(listenProsigns, koch.LCWO)
 	prosigns.Course.Level = 4
 	prosigns.Stats[string(code.SK)] = &drill.CharStats{Results: []bool{false}}
-	f.Record(send, koch.LCWO).StraightDit = 98 * time.Millisecond
+	f.Profile().StraightDit = 98 * time.Millisecond
 	rhythm := keyer.Textbook()
 	rhythm.Between[1] = keyer.Spread{Mean: 1.9, Var: 0.04, N: 12}
-	f.Record(send, koch.LCWO).Rhythms = map[keyer.Kind]keyer.Rhythm{keyer.Straight: rhythm}
+	f.Profile().Rhythms = map[keyer.Kind]keyer.Rhythm{keyer.Straight: rhythm}
 
 	require.NoError(t, Save(path, f))
 	loaded, err := Load(path)
@@ -164,9 +164,10 @@ func TestLoadRejectsBadFiles(t *testing.T) {
 		"null record": `{"version": 1, "modes": {"listen": null}}`,
 		"bad level":   `{"version": 1, "modes": {"listen": {"course": {"order": "KMU", "level": 9}}}}`,
 		"bad order":   `{"version": 1, "modes": {"listen": {"course": {"order": "K#", "level": 2}}}}`,
-		"bad rhythm":  `{"version": 1, "modes": {"send": {"course": {"order": "KMU", "level": 2}, "rhythms": {"straight": {"dah": 0}}}}}`,
-		"zero dah variance": `{"version": 1, "modes": {"send": {"course": {"order": "KMU", "level": 2}, "rhythms": {"straight": {"dah": 3, "dah_var": 0,
-			"inside": [{"mean": 0, "var": 0.05}, {"mean": 0, "var": 0.05}], "between": [{"mean": 1.1, "var": 0.09}, {"mean": 1.1, "var": 0.09}]}}}}}`,
+		"bad rhythm":  `{"version": 1, "modes": {}, "keying": {"rhythms": {"straight": {"dah": 0}}}}`,
+		"zero dah variance": `{"version": 1, "modes": {}, "keying": {"rhythms": {"straight": {"dah": 3, "dah_var": 0,
+			"inside": [{"mean": 0, "var": 0.05}, {"mean": 0, "var": 0.05}], "between": [{"mean": 1.1, "var": 0.09}, {"mean": 1.1, "var": 0.09}]}}}}`,
+		"negative dit":     `{"version": 1, "modes": {}, "keying": {"straight_dit": -1}}`,
 		"unknown mode":     `{"version": 1, "modes": {"copy": {"course": {"order": "KMU", "level": 2}}}}`,
 		"unknown material": `{"version": 1, "modes": {"listen:poetry": {"course": {"order": "KMU", "level": 2}}}}`,
 		"characters key":   `{"version": 1, "modes": {"listen:characters": {"course": {"order": "KMU", "level": 2}}}}`,
@@ -182,12 +183,28 @@ func TestLoadRejectsBadFiles(t *testing.T) {
 }
 
 func TestLoadRefusesARhythmWithoutDahVar(t *testing.T) {
-	path := writeFile(t, `{"version": 1, "modes": {"send": {"course": {"order": "KMU", "level": 2}, "rhythms": {"straight": {"dah": 3,
-		"inside": [{"mean": 0, "var": 0.05}, {"mean": 0, "var": 0.05}], "between": [{"mean": 1.1, "var": 0.09}, {"mean": 1.1, "var": 0.09}]}}}}}`)
+	path := writeFile(t, `{"version": 1, "modes": {}, "keying": {"rhythms": {"straight": {"dah": 3,
+		"inside": [{"mean": 0, "var": 0.05}, {"mean": 0, "var": 0.05}], "between": [{"mean": 1.1, "var": 0.09}, {"mean": 1.1, "var": 0.09}]}}}}`)
 
 	_, err := Load(path)
 
+	require.ErrorContains(t, err, path+": keying: straight rhythm: ")
 	require.ErrorContains(t, err, "rhythm dah variance 0")
+}
+
+func TestLoadLeavesOutKeyingOnACourseRecord(t *testing.T) {
+	path := writeFile(t, `{"version": 1, "modes": {"send": {"course": {"order": "KMU", "level": 2},
+		"straight_dit": 98000000, "rhythms": {"straight": {"dah": 0}}}}}`)
+
+	f, err := Load(path)
+
+	require.NoError(t, err, "the course record has no keying fields to check")
+	assert.Nil(t, f.Keying, "the Send drills start over from the set speed and the textbook rhythm")
+	require.NoError(t, Save(path, f))
+	data, err := os.ReadFile(path) // #nosec G304 -- the path is the test's own temporary file.
+	require.NoError(t, err)
+	assert.NotContains(t, string(data), "straight_dit", "the next save drops the old fields")
+	assert.NotContains(t, string(data), "keying")
 }
 
 func TestSaveRefusesWhatLoadRefuses(t *testing.T) {
@@ -203,6 +220,7 @@ func TestSaveRefusesWhatLoadRefuses(t *testing.T) {
 		"an invalid record": {Version: Version, Modes: map[string]*drill.Record{
 			"listen": {Course: koch.Progress{Order: "KMU", Level: 9}},
 		}},
+		"an invalid keying": {Version: Version, Modes: map[string]*drill.Record{}, Keying: &keyer.Profile{StraightDit: -1}},
 	} {
 		path := filepath.Join(t.TempDir(), "p.json")
 
@@ -254,11 +272,45 @@ func TestClearACourseClearsItAlone(t *testing.T) {
 
 func TestClearAll(t *testing.T) {
 	f := everyCourse()
+	f.Profile().StraightDit = 98 * time.Millisecond
 
 	f.ClearAll()
 
 	assert.Empty(t, f.Modes)
 	assert.NotNil(t, f.Modes, "a cleared file still takes new records")
+	assert.Nil(t, f.Keying)
+}
+
+func TestClearKeepsTheKeyingUnlessItClearsAllOfSend(t *testing.T) {
+	for c, kept := range map[drill.Course]bool{
+		{Kind: drill.Send}:   false,
+		send:                 true,
+		{Kind: drill.Listen}: true,
+		listenGroups:         true,
+	} {
+		f := everyCourse()
+		profile := f.Profile()
+		profile.StraightDit = 98 * time.Millisecond
+
+		f.Clear(c)
+
+		if kept {
+			assert.Same(t, profile, f.Keying, c.Name())
+		} else {
+			assert.Nil(t, f.Keying, c.Name())
+		}
+	}
+}
+
+func TestProfileStartsOnce(t *testing.T) {
+	f := everyCourse()
+	require.Nil(t, f.Keying)
+
+	p := f.Profile()
+
+	assert.Equal(t, &keyer.Profile{}, p)
+	assert.Same(t, p, f.Keying)
+	assert.Same(t, p, f.Profile())
 }
 
 func TestDefaultPath(t *testing.T) {

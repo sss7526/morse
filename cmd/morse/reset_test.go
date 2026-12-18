@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -147,6 +148,31 @@ func TestResetOneMaterial(t *testing.T) {
 		assert.Equal(t, 0, code, arg)
 		assert.Equal(t, "Reset "+want.what+" progress.\n", stdout.String(), arg)
 		assert.ElementsMatch(t, want.left, modes(t, path), arg)
+	}
+}
+
+func TestResetKeepsTheKeyingUnlessItClearsAllOfSend(t *testing.T) {
+	for arg, kept := range map[string]bool{
+		"send":            false,
+		"send:characters": true,
+		"listen":          true,
+	} {
+		path := saveProgress(t, func(f *store.File) {
+			f.Record(drill.Course{Kind: drill.Send, Material: drill.Characters}, koch.LCWO)
+			f.Record(drill.Course{Kind: drill.Listen, Material: drill.Characters}, koch.LCWO)
+			f.Profile().StraightDit = 100 * time.Millisecond
+		})
+
+		require.Equal(t, 0, run([]string{"reset", "-y", "-progress", path, arg}, &bytes.Buffer{}, &bytes.Buffer{}), arg)
+
+		f, err := store.Load(path)
+		require.NoError(t, err, arg)
+		if kept {
+			require.NotNil(t, f.Keying, arg)
+			assert.Equal(t, 100*time.Millisecond, f.Keying.StraightDit, arg)
+		} else {
+			assert.Nil(t, f.Keying, arg)
+		}
 	}
 }
 
@@ -345,9 +371,10 @@ func TestResetUsage(t *testing.T) {
 	assert.Contains(t, stderr.String(), `Clears saved progress after asking for confirmation. MODE is listen, read,
 flash, send or all. A mode alone clears every material's course in it, and
 a mode and material such as listen:groups or listen:characters clears one.
-Read holds only characters, and flash only characters and groups. With no
-MODE, or with all, reset starts over and keeps the old progress file with
-.bak added to its name. Settings stay as they are.`)
+Read holds only characters, and flash only characters and groups. Send
+alone also forgets the speed and rhythm the Send drills learned from your
+keying. With no MODE, or with all, reset starts over and keeps the old
+progress file with .bak added to its name. Settings stay as they are.`)
 }
 
 func TestResetRefusesACourseTheModeNeverPlays(t *testing.T) {

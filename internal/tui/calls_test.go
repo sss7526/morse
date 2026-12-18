@@ -364,7 +364,7 @@ func TestSendMyCallsRun(t *testing.T) {
 	progress := h.cfg.Progress
 	assert.Equal(t, []bool{true}, progress.Modes["send:mycalls"].Course.Recent)
 	assert.Empty(t, progress.Modes["send"].Course.Recent)
-	assert.Contains(t, progress.Modes["send"].Rhythms, keyer.Straight, "the rhythm lives on the characters course")
+	assert.Contains(t, progress.Profile().Rhythms, keyer.Straight, "a Send callsign teaches the learner's rhythm")
 }
 
 func TestMyCallsResults(t *testing.T) {
