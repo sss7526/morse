@@ -516,14 +516,6 @@ func (s *Session) Summary() Summary {
 	return sum
 }
 
-// Percent formats correct out of total as a whole percentage.
-func Percent(correct, total int) string {
-	if total == 0 {
-		return "-"
-	}
-	return fmt.Sprintf("%d%%", correct*100/total)
-}
-
 // Label returns the mode's display name.
 func (k Kind) Label() string {
 	return strings.ToUpper(string(k[:1])) + string(k[1:])

@@ -745,6 +745,12 @@ func TestPluralsMatchEveryNoun(t *testing.T) {
 	assert.Equal(t, "1200 answers", count(1200, "answer"), "the number stays plain, as the drill header writes it")
 }
 
+func TestPercent(t *testing.T) {
+	assert.Equal(t, "-", percent(0, 0))
+	assert.Equal(t, "66%", percent(2, 3), "it rounds down")
+	assert.Equal(t, "100%", percent(5, 5))
+}
+
 func TestEveryMenuRowHasADescription(t *testing.T) {
 	require.Len(t, menuItems, len(drill.Kinds))
 	choices := 0

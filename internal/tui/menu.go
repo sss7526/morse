@@ -310,7 +310,7 @@ func progressLine(c koch.Progress) string {
 
 // windowText gives the accuracy over a course's recent answers.
 func windowText(right, total int) string {
-	return fmt.Sprintf("last %d: %s", total, drill.Percent(right, total))
+	return fmt.Sprintf("last %d: %s", total, percent(right, total))
 }
 
 func unlockedLine(chars []rune) string {

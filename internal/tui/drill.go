@@ -504,7 +504,7 @@ func (d *drillScreen) view() string {
 		level = ""
 	}
 	header := fmt.Sprintf("%-6s   %s%s %3d/%d   correct %4s",
-		name, level, counted, answered, d.session.Length(), drill.Percent(right, answered))
+		name, level, counted, answered, d.session.Length(), percent(right, answered))
 	header = titleStyle.Render(header[:len(name)]) + header[len(name):]
 
 	rows := []string{header, "", panelStyle.Render(d.panel()), "", d.grid(course)}

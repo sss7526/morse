@@ -389,9 +389,7 @@ func TestRecordValidate(t *testing.T) {
 	require.ErrorIs(t, r.Validate(), koch.ErrProgress)
 }
 
-func TestPercentAndLabel(t *testing.T) {
-	assert.Equal(t, "-", Percent(0, 0))
-	assert.Equal(t, "66%", Percent(2, 3))
+func TestLabel(t *testing.T) {
 	assert.Equal(t, "Listen", Listen.Label())
 	assert.Equal(t, "Read", Read.Label())
 	assert.Equal(t, "Send", Send.Label())

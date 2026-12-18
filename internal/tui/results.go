@@ -46,11 +46,11 @@ func (r *results) view() string {
 	rows := []string{
 		titleStyle.Render(title(s.Kind, r.material) + " session"),
 		"",
-		fmt.Sprintf("%s, %d correct (%s)", count(s.Answers, "answer"), s.Correct, drill.Percent(s.Correct, s.Answers)),
+		fmt.Sprintf("%s, %d correct (%s)", count(s.Answers, "answer"), s.Correct, percent(s.Correct, s.Answers)),
 	}
 	switch {
 	case r.material.Whole():
-		rows[2] = fmt.Sprintf("%s, %d %s right (%s)", count(s.Answers, r.material.Noun()), s.Correct, answered(s.Kind), drill.Percent(s.Correct, s.Answers))
+		rows[2] = fmt.Sprintf("%s, %d %s right (%s)", count(s.Answers, r.material.Noun()), s.Correct, answered(s.Kind), percent(s.Correct, s.Answers))
 	case s.Items > 0:
 		rows = append(rows, fmt.Sprintf("%s, %d %s without an error", count(s.Items, "group"), s.FullItems, answered(s.Kind)))
 	case s.Correct > 0:
@@ -75,6 +75,15 @@ func (r *results) view() string {
 // stays plain, as the drill header writes it.
 func count(n int, noun string) string {
 	return fmt.Sprintf("%d %s", n, english.PluralWord(n, noun, ""))
+}
+
+// percent writes correct out of total as a whole percentage, rounded down,
+// or "-" before any answer.
+func percent(correct, total int) string {
+	if total == 0 {
+		return "-"
+	}
+	return fmt.Sprintf("%d%%", correct*100/total)
 }
 
 // responseFrom says where a drill's response time starts.
