@@ -418,7 +418,14 @@ files exits with `morse: <file> is open in another morse`, and `morse reset`
 exits with `morse reset: <file> is open in another morse; quit it first`.
 Each hold is a lock on a `.lock` file beside the file it guards, which the
 system frees when morse exits, even after a crash. When morse cannot take a
-lock, as on a `.lock` file another user owns, it says so and runs without it.
+lock, as on a `.lock` file another user owns, it runs without it and says so:
+the trainer on its menu, and `morse reset` on the terminal.
+
+A setting `settings.json` holds that morse does not know, such as a misspelled
+name, changes nothing. The trainer's menu names the first such setting at
+start, as `<file>: unknown setting "updatecheck", ignored`, and so does
+`morse play`. When the trainer stops before its menu, it prints these
+warnings after the error.
 
 Until version 1, a new version of morse can refuse the files an older one
 wrote, and an older version can refuse a newer one's. When morse cannot read

@@ -285,6 +285,20 @@ func TestTrainOffersNoResetForAFileItCannotOpen(t *testing.T) {
 	assert.NotContains(t, stderr.String(), "morse reset", "a reset does not mend a directory")
 }
 
+func TestResetWarnsOfALockItCannotTake(t *testing.T) {
+	path := savedProgress(t)
+	require.NoError(t, os.Mkdir(path+".lock", 0o700))
+	_, lockErr := configfile.Lock(path)
+	require.Error(t, lockErr)
+	var stderr bytes.Buffer
+
+	code := run([]string{"reset", "-y", "-progress", path, "send"}, &bytes.Buffer{}, &stderr)
+
+	assert.Equal(t, 0, code, "the reset runs without the lock")
+	assert.Equal(t, "morse reset: "+lockErr.Error()+"; another morse could change the file too\n", stderr.String())
+	assert.ElementsMatch(t, without("send"), modes(t, path))
+}
+
 // without returns the courses of savedProgress but those named.
 func without(keys ...string) []string {
 	all := []string{"listen", "listen:groups", "listen:words", "listen:callsigns", "listen:mycalls", "read", "flash", "flash:groups", "send"}

@@ -1,15 +1,21 @@
 package store
 
 import (
+	"bytes"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
+	"strconv"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/sss7526/morse/internal/configfile"
 	"github.com/sss7526/morse/internal/content"
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
@@ -24,9 +30,10 @@ func TestDefaultSettingsAreValid(t *testing.T) {
 }
 
 func TestLoadSettingsMissingFile(t *testing.T) {
-	s, err := LoadSettings(filepath.Join(t.TempDir(), "none.json"))
+	s, warnings, err := LoadSettings(filepath.Join(t.TempDir(), "none.json"))
 	require.NoError(t, err)
 	assert.Equal(t, DefaultSettings(), s)
+	assert.Empty(t, warnings)
 }
 
 func TestSettingsRoundTrip(t *testing.T) {
@@ -38,10 +45,11 @@ func TestSettingsRoundTrip(t *testing.T) {
 	s.UpdateCheck = false
 
 	require.NoError(t, SaveSettings(path, s))
-	got, err := LoadSettings(path)
+	got, warnings, err := LoadSettings(path)
 
 	require.NoError(t, err)
 	assert.Equal(t, s, got)
+	assert.Empty(t, warnings, "a saved file holds no setting the build does not know")
 	entries, err := os.ReadDir(filepath.Dir(path))
 	require.NoError(t, err)
 	assert.Len(t, entries, 1, "no temporary file left behind")
@@ -50,13 +58,54 @@ func TestSettingsRoundTrip(t *testing.T) {
 func TestLoadSettingsFillsMissingFields(t *testing.T) {
 	path := writeFile(t, `{"version": 1, "wpm": 25}`)
 
-	s, err := LoadSettings(path)
+	s, warnings, err := LoadSettings(path)
 
 	require.NoError(t, err)
+	assert.Empty(t, warnings)
 	want := DefaultSettings()
 	want.WPM = 25
 	assert.Equal(t, want, s)
 	assert.True(t, s.UpdateCheck, "a file from before the update check loads with it on")
+}
+
+// FuzzUnknownAgreesWithRead checks configfile.Unknown against
+// encoding/json's own refusal of the members Read leaves out of Settings.
+func FuzzUnknownAgreesWithRead(f *testing.F) {
+	for _, seed := range []string{
+		`{"version": 1, "wpm": 25}`,
+		`{"version": 1, "updatecheck": false}`,
+		`{"Update_Check": false, "update-check": true}`,
+		`{"materials": {"Listen": "groups", "lisen": "words"}}`,
+		`{"WPM": 20, "wpm": 25, "contacts": ["K2ABC"], "x": null}`,
+		`{"": 1}`,
+		`{"a.b": {"c": 1}}`,
+		`null`,
+	} {
+		f.Add([]byte(seed))
+	}
+	f.Fuzz(func(t *testing.T, data []byte) {
+		if json.Unmarshal(data, new(Settings)) != nil {
+			return
+		}
+		path := filepath.Join(t.TempDir(), "s.json")
+		require.NoError(t, os.WriteFile(path, data, 0o600))
+		strict := json.NewDecoder(bytes.NewReader(data))
+		strict.DisallowUnknownFields()
+
+		name, found := configfile.Unknown[Settings](path)
+		strictErr := strict.Decode(new(Settings))
+
+		if !found {
+			require.NoError(t, strictErr)
+			return
+		}
+		require.Error(t, strictErr)
+		quoted, ok := strings.CutPrefix(strictErr.Error(), "json: unknown field ")
+		require.True(t, ok, strictErr.Error())
+		member, err := strconv.Unquote(quoted)
+		require.NoError(t, err)
+		assert.Regexp(t, `(^|\.)`+regexp.QuoteMeta(member)+`$`, name)
+	})
 }
 
 func TestMaterialsFor(t *testing.T) {
@@ -71,10 +120,35 @@ func TestMaterialsFor(t *testing.T) {
 func TestLoadSettingsReadsMaterials(t *testing.T) {
 	path := writeFile(t, `{"version": 1, "materials": {"listen": "groups"}}`)
 
-	s, err := LoadSettings(path)
+	s, _, err := LoadSettings(path)
 
 	require.NoError(t, err)
 	assert.Equal(t, Materials{Listen: drill.Groups}, s.Materials, "rows the file leaves out stay empty")
+}
+
+func TestLoadSettingsWarnsOfAnUnknownSetting(t *testing.T) {
+	path := writeFile(t, `{"version": 1, "WPM": 25, "updatecheck": false}`)
+
+	s, warnings, err := LoadSettings(path)
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{path + `: unknown setting "updatecheck", ignored`}, warnings)
+	assert.True(t, s.UpdateCheck, "the unknown setting changes nothing")
+	assert.InDelta(t, 25, s.WPM, 0, "a name differing only by case is known")
+}
+
+func TestLoadSettingsWarnsAlongsideAnError(t *testing.T) {
+	for name, content := range map[string]string{
+		"misspelled version": `{"versoin": 1}`,
+		"invalid speed":      `{"version": 1, "wmp": 30, "fwpm": 25}`,
+	} {
+		path := writeFile(t, content)
+
+		_, warnings, err := LoadSettings(path)
+
+		require.Error(t, err, name)
+		assert.Len(t, warnings, 1, name)
+	}
 }
 
 func TestValidateReturnsABindingError(t *testing.T) {
@@ -129,8 +203,9 @@ func TestLoadSettingsRejectsBadFiles(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			path := writeFile(t, content)
-			_, err := LoadSettings(path)
+			_, warnings, err := LoadSettings(path)
 			require.Error(t, err)
+			assert.Empty(t, warnings)
 			assert.Contains(t, err.Error(), path)
 		})
 	}

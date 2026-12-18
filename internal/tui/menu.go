@@ -239,11 +239,14 @@ func (m *menu) view() string {
 		speed += fmt.Sprintf(", Farnsworth %g WPM", s.FWPM)
 	}
 	rows = append(rows, dimStyle.Render(fmt.Sprintf("%s   %s per session", speed, count(s.Session, "answer"))))
+	// A warning names a file or an error, which can run wider than the
+	// rows above and past the window's edge.
+	warning := badStyle.Width(lipgloss.Width(lipgloss.JoinVertical(lipgloss.Left, rows...)))
 	if m.cfg.Sound == nil {
-		rows = append(rows, badStyle.Render(fmt.Sprintf("No audio: %v", m.cfg.SoundError)))
+		rows = append(rows, warning.Render(fmt.Sprintf("No audio: %v", m.cfg.SoundError)))
 	}
 	if m.notice != "" {
-		rows = append(rows, badStyle.Render(m.notice))
+		rows = append(rows, warning.Render(m.notice))
 	}
 	if m.cfg.Settings.UpdateCheck && m.cfg.newerVersion != "" {
 		rows = append(rows, goodStyle.Render(fmt.Sprintf("morse %s is out: %s", m.cfg.newerVersion, update.PageURL)))

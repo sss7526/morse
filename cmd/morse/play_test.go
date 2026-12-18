@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"errors"
+	"os"
 	"path/filepath"
 	"sync"
 	"testing"
@@ -117,6 +118,29 @@ func TestParsePlayErrors(t *testing.T) {
 func TestParsePlayChecksTheSettingsBeforeTheText(t *testing.T) {
 	_, err := parsePlay([]string{"-wpm", "0", "CQ#"}, &bytes.Buffer{})
 	require.ErrorIs(t, err, timing.ErrSpeed)
+}
+
+func TestParsePlayWarnsOfAnUnknownSetting(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "settings.json")
+	require.NoError(t, os.WriteFile(path, []byte(`{"version": 1, "wpm": 15, "fwpm ": 10}`), 0o600))
+	var stderr bytes.Buffer
+
+	cfg, err := parsePlay([]string{"-settings", path, "e"}, &stderr)
+
+	require.NoError(t, err)
+	assert.Equal(t, "morse play: "+path+`: unknown setting "fwpm ", ignored`+"\n", stderr.String())
+	assert.Equal(t, testutil.Timeline(t, "e", timing.Speed{WPM: 15}), cfg.spans)
+}
+
+func TestParsePlayWarnsBeforeASettingsError(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "settings.json")
+	require.NoError(t, os.WriteFile(path, []byte(`{"version": 1, "wmp": 30, "fwpm": 25}`), 0o600))
+	var stderr bytes.Buffer
+
+	_, err := parsePlay([]string{"-settings", path, "e"}, &stderr)
+
+	require.Error(t, err)
+	assert.Equal(t, "morse play: "+path+`: unknown setting "wmp", ignored`+"\n", stderr.String())
 }
 
 func TestPlayRendersWholeTimeline(t *testing.T) {

@@ -82,6 +82,9 @@ type Config struct {
 	NewerRelease func() string
 	// newerVersion is the version NewerRelease returned.
 	newerVersion string
+	// Notice holds warnings from start, one per line, which the first menu
+	// shows until another notice replaces them or the learner leaves it.
+	Notice string
 }
 
 // noteReleases returns true once msg or an earlier message, its result in
@@ -161,7 +164,9 @@ type App struct {
 
 // New returns the app on its menu screen.
 func New(cfg *Config) App {
-	return App{cfg: cfg, current: newMenu(cfg)}
+	m := newMenu(cfg)
+	m.notice = cfg.Notice
+	return App{cfg: cfg, current: m}
 }
 
 func (a App) Init() tea.Cmd {

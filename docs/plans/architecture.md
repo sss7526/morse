@@ -90,8 +90,9 @@ when they are missing. A lock another process holds returns
 `configfile.ErrLocked`. A system or filesystem without locks
 (`errors.ErrUnsupported` or `ENOLCK`) returns an unlock that does nothing
 and no error. Any other failure, as a `.lock` file another user owns,
-returns an unlock that does nothing and the error, which `train` and
-`reset` print as a warning before they go on without the lock.
+returns an unlock that does nothing and the error, which `train` shows
+on its menu (D4) and `reset` prints as a warning before they go on
+without the lock.
 
 `train` resolves both paths, refuses `-progress` and `-settings` naming
 one file (a usage error), locks the progress file and the settings file
@@ -131,23 +132,40 @@ stays.
   `Load` would refuse; the drill shows that error as it shows any save
   error. `Load` and `Save` share one `(*File).check` method.
 
-**D4. Settings report a key they do not know.** `configfile.Unknown(path
-string, v any) (string, error)` returns the first member of the JSON
-object at path that v's type has no field for, or "". It decodes a fresh
-value of v's type with `encoding/json/v2`,
-`json.RejectUnknownMembers(true)` and
-`json.MatchCaseInsensitiveNames(true)`, so it matches names as the
-`encoding/json` decode in `Read` does, and returns the member from the
-`json.ErrUnknownName` error's `JSONPointer`, written with dots:
-`materials.lisen`. `LoadSettings` returns `(Settings, []string, error)`,
-whose strings are warnings such as `<path>: unknown setting
-"updatecheck", ignored`. `train` passes them to `Config.Notice`, one per
-line, which the menu shows until the first key, together with a lock
-`train` could not take (D2), and `morse play` prints each to stderr
-after `morse play: ` and plays. The progress file stays
-lenient: learners do not edit it by hand, and D15 keeps the format
-version for a field a build stops reading, which a strict read would
-refuse.
+**D4. Settings report a key they do not know.**
+`configfile.Unknown[T any](path string) (name string, found bool)`
+returns the first member of the JSON object at path that `Read` leaves
+out of a `T`. It decodes into a fresh `T` with `encoding/json/v2`,
+passing `json.DefaultOptionsV1()`,
+`json.ReportErrorsWithLegacySemantics(false)` and
+`jsonv2.RejectUnknownMembers(true)`, and returns the member from the
+`jsonv2.ErrUnknownName` error's `JSONPointer`, written with dots:
+`materials.lisen`. `found` tells a member named "" from none. The v1
+options match names as `Read` does, across case alone; `encoding/json/v2`
+matches exactly, or under `MatchCaseInsensitiveNames` across underscores
+and dashes too, so `updatecheck` would fill `update_check` and no warning
+would name it. Turning legacy error reporting off keeps the error's
+`JSONPointer`. A file `Unknown` cannot read or decode holds no member
+for it: `Read` reports a broken file, and a type the v1 options decode
+with an error, such as one with two fields whose names differ by case
+alone, gives no warning rather than a failure. A fuzz test holds
+`Unknown` to `encoding/json`'s `DisallowUnknownFields` over `Settings`.
+
+`LoadSettings` returns `(Settings, []string, error)`. It calls `Unknown`
+right after `Read`, so its warnings, such as `<path>: unknown setting
+"updatecheck", ignored`, come with an error from the version check or
+`Validate`, which a misspelled name can explain. `train` joins them with
+a lock it could not take (D2) into `Config.Notice`, one per line, which
+the first menu shows until another notice replaces it or the learner
+leaves the menu; `cmd/morse`'s `lock` returns its warning instead of
+printing it. When `train` stops before the menu, it prints each warning
+after `morse: `, following the error. The menu wraps the notice and the
+`No audio` line to the width of its rows, since a path or an error can
+run past the window's edge. `morse reset` prints its lock warning after
+`morse reset: `, and `morse play` prints each settings warning after
+`morse play: ` before any error. The progress file stays lenient:
+learners do not edit it by hand, and D15 keeps the format version for a
+field a build stops reading, which a strict read would refuse.
 
 **D5. Right, wrong, lit and dark differ in shape as well as color.** The
 dark lamp draws `░` where the lit lamp draws `█`, so the two differ
@@ -326,8 +344,11 @@ place of its notes on which versions open which files.
   a settings file naming phrases made `morse play K` exit 2.
 - **M4. Unknown settings.** `{"updatecheck": false}` loads with no error
   and leaves the update check on. `encoding/json/v2` ships with Go 1.27
-  and needs no experiment setting; it matches names by case unless told
-  otherwise.
+  and needs no experiment setting. Its `MatchCaseInsensitiveNames`
+  ignores underscores and dashes, so with that option alone
+  `updatecheck` fills `update_check`, while `encoding/json` leaves it
+  out; the v1 options (`json.DefaultOptionsV1()`) match as
+  `encoding/json` does.
 - **M5. Color.** `lamp` (`tui/styles.go:107`) and the panel's marks
   (`tui/items.go:163`) differ by color alone; under the ASCII profile
   that `NO_COLOR` selects, the lit and dark lamps render byte for byte
@@ -468,11 +489,23 @@ place of its notes on which versions open which files.
 
 ## Part 4: Unknown settings keys
 
-- `configfile.Unknown` as D4 gives it, with tests for a top-level key,
-  a nested key, a key differing only by case, and a file with none.
-- `store.LoadSettings` returns the warnings; `settingFlags.load` passes
-  them on; `Config.Notice` and the menu show them; `morse play` prints
-  them.
+- `configfile.Unknown` as D4 gives it, with tests for a top-level key, a
+  nested key, keys differing only by case, keys differing by an
+  underscore or a dash, a name with `/` and `~`, an empty name, a file
+  with none, a file `Read` refuses, and a type the v1 options cannot
+  decode; the fuzz test against `DisallowUnknownFields`.
+- `store.LoadSettings` returns the warnings, with an error too;
+  `settingFlags.load` passes them on; `train` joins them with its lock
+  warning in `Config.Notice`, or prints them when it stops before the
+  menu; the first menu shows the notice, wrapped; `morse play` and `morse
+  reset` print theirs.
+- Tests: the warning text from `LoadSettings`, none for a file
+  `SaveSettings` wrote, and a warning alongside an error; `train`'s
+  notice holding both warnings and nothing on stderr, and both printed
+  after the error when the settings fail; `morse reset` printing its lock
+  warning; `morse play` printing the settings warning, also before a
+  settings error; the first menu showing the notice, a later menu leaving
+  it out, and wide warnings wrapping to the menu's width.
 
 ## Part 5: Marks beyond color
 

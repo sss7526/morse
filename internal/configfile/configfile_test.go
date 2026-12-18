@@ -72,6 +72,71 @@ func TestReadFillsOnlyTheFieldsTheFileHolds(t *testing.T) {
 	assert.Equal(t, sample{Name: "kept", Count: 3}, v)
 }
 
+func TestUnknownNamesWhatReadLeavesOut(t *testing.T) {
+	type settings struct {
+		Name      string `json:"name"`
+		LeadIn    int    `json:"lead_in"`
+		Materials struct {
+			Listen string `json:"listen"`
+		} `json:"materials"`
+	}
+	for content, want := range map[string]string{
+		`{"name": "a", "volume": 2}`:         "volume",
+		`{"leadin": 2}`:                      "leadin",
+		`{"lead-in": 2}`:                     "lead-in",
+		`{"materials": {"lisen": "groups"}}`: "materials.lisen",
+		`{"a/b~c": 1}`:                       "a/b~c",
+		`{"": 1, "volume": 2}`:               "",
+		`{"volume": 2, "tone": 700}`:         "volume",
+	} {
+		path := filepath.Join(t.TempDir(), "s.json")
+		require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
+
+		got, found := Unknown[settings](path)
+
+		assert.True(t, found, content)
+		assert.Equal(t, want, got, content)
+	}
+	for _, content := range []string{
+		`{"name": "a", "lead_in": 2, "materials": {"listen": "groups"}}`,
+		`{}`,
+		`{"NAME": "a", "Lead_In": 2}`,
+		`{"materials": {"LISTEN": "groups"}}`,
+	} {
+		path := filepath.Join(t.TempDir(), "s.json")
+		require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
+
+		got, found := Unknown[settings](path)
+
+		assert.False(t, found, content)
+		assert.Empty(t, got, content)
+	}
+}
+
+func TestUnknownFindsNoneInAFileItCannotDecode(t *testing.T) {
+	dir := t.TempDir()
+	bad := filepath.Join(dir, "bad.json")
+	require.NoError(t, os.WriteFile(bad, []byte(`{"name": `), 0o600))
+	_, found := Unknown[sample](bad)
+	assert.False(t, found, "Read reports the broken file")
+
+	_, found = Unknown[sample](filepath.Join(dir, "none.json"))
+	assert.False(t, found, "a missing file holds no member")
+
+	type twoCases struct {
+		Name  string `json:"name"`
+		NAME  string `json:"NAME"`
+		Count int    `json:"count"`
+	}
+	odd := filepath.Join(dir, "odd.json")
+	require.NoError(t, os.WriteFile(odd, []byte(`{"Name": "a", "volume": 2}`), 0o600))
+	var v twoCases
+	_, err := Read(odd, &v)
+	require.NoError(t, err)
+	_, found = Unknown[twoCases](odd)
+	assert.False(t, found, "a type the v1 options cannot match a name to without ambiguity")
+}
+
 func TestWriteRoundTrip(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "new", "file.json")
 	require.NoError(t, Write(path, sample{Name: "a", Count: 2}))

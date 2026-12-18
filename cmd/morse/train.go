@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime/debug"
+	"strings"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -38,6 +39,8 @@ type trainConfig struct {
 	settingsPath string
 	latency      time.Duration
 	progress     string
+	// notices holds the warnings the menu shows at start.
+	notices []string
 }
 
 func parseTrain(args []string, stderr io.Writer) (trainConfig, error) {
@@ -75,8 +78,10 @@ func parseTrain(args []string, stderr io.Writer) (trainConfig, error) {
 // loadSettings reads the settings file and applies the flags. train calls
 // it once it holds the file, so another morse cannot change the file
 // between the read and the lock.
-func (cfg *trainConfig) loadSettings() (err error) {
-	cfg.settings, cfg.saved, err = cfg.flags.load(cfg.settingsPath)
+func (cfg *trainConfig) loadSettings() error {
+	settings, saved, warnings, err := cfg.flags.load(cfg.settingsPath)
+	cfg.settings, cfg.saved = settings, saved
+	cfg.notices = append(cfg.notices, warnings...)
 	return err
 }
 
@@ -98,13 +103,24 @@ func train(args []string, stderr io.Writer) int {
 	if err != nil {
 		return argFailure(stderr, "morse", err)
 	}
+	menu := false
+	defer func() {
+		if !menu {
+			for _, n := range cfg.notices {
+				_, _ = fmt.Fprintln(stderr, "morse:", n)
+			}
+		}
+	}()
 	for _, path := range []string{cfg.progress, cfg.settingsPath} {
-		unlock, err := lock(stderr, "morse", path)
+		unlock, warning, err := lock(path)
 		if err != nil {
 			_, _ = fmt.Fprintln(stderr, "morse:", err)
 			return 1
 		}
 		defer unlock()
+		if warning != "" {
+			cfg.notices = append(cfg.notices, warning)
+		}
 	}
 	if err := cfg.loadSettings(); err != nil {
 		return argFailure(stderr, "morse", err)
@@ -127,6 +143,7 @@ func train(args []string, stderr io.Writer) int {
 		SaveSettings: func(s store.Settings) error { return store.SaveSettings(cfg.settingsPath, s) },
 		Progress:     progress,
 		Save:         func(f *store.File) error { return store.Save(cfg.progress, f) },
+		Notice:       strings.Join(cfg.notices, "\n"),
 	}
 	c.Rand = rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())) // #nosec G404 -- drill order needs no cryptographic randomness.
 	c.Now = time.Now
@@ -145,6 +162,7 @@ func train(args []string, stderr io.Writer) int {
 		c.Output = stream
 	}
 
+	menu = true
 	if err := runProgram(&c); err != nil {
 		_, _ = fmt.Fprintln(stderr, "morse:", err)
 		return 1

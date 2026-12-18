@@ -53,10 +53,11 @@ func (f *settingFlags) path() (string, error) {
 }
 
 // load reads the settings file at path and applies the flags given on the
-// command line. It returns the settings in effect and the file's own.
-func (f *settingFlags) load(path string) (effective, saved store.Settings, err error) {
-	if saved, err = store.LoadSettings(path); err != nil {
-		return effective, saved, err
+// command line. It returns the settings in effect, the file's own, and
+// LoadSettings' warnings, which come with an error too.
+func (f *settingFlags) load(path string) (effective, saved store.Settings, warnings []string, err error) {
+	if saved, warnings, err = store.LoadSettings(path); err != nil {
+		return effective, saved, warnings, err
 	}
 	effective = saved
 	f.fs.Visit(func(fl *flag.Flag) {
@@ -83,5 +84,5 @@ func (f *settingFlags) load(path string) (effective, saved store.Settings, err e
 			effective.DahKey = f.v.DahKey
 		}
 	})
-	return effective, saved, effective.Validate()
+	return effective, saved, warnings, effective.Validate()
 }

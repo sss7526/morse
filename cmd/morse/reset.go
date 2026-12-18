@@ -69,10 +69,13 @@ func reset(args []string, stdout, stderr io.Writer) int {
 		_, _ = fmt.Fprintf(stderr, "morse reset: %s is not a progress file\n", path)
 		return 1
 	}
-	unlock, err := lock(stderr, "morse reset", path)
+	unlock, warning, err := lock(path)
 	if err != nil {
 		_, _ = fmt.Fprintf(stderr, "morse reset: %v; quit it first\n", err)
 		return 1
+	}
+	if warning != "" {
+		_, _ = fmt.Fprintln(stderr, "morse reset:", warning)
 	}
 	defer unlock()
 	// A reset of all progress reads nothing, so it also starts over from a

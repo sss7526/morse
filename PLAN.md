@@ -315,12 +315,18 @@ the data file would not survive the rename. `train` reads the settings
 only once it holds them. A second trainer, or a reset, exits naming the
 file. On a system or filesystem without locks morse runs without them;
 when a lock fails for any other reason, it warns and runs without it.
+`train` shows its warnings on the first menu, through `tui.Config.Notice`,
+since the menu covers a line written to the terminal before it.
 
 `settings.json` holds character and Farnsworth speed, tone frequency and
 volume, answers per session, the pause after a correct answer, the keyer, the
 three key bindings, the learner's callsign and their contacts', and whether
-to check for updates. A
-missing file means the defaults, and a missing field keeps its default. The
+to check for updates. A missing file means the defaults, and a missing
+field keeps its default. `store.LoadSettings` warns of the first member
+the file holds that no field takes, found by `configfile.Unknown`, and
+returns the warning with any error from its later checks. `train` shows
+the warning on the menu, or on stderr when it stops before the menu, and
+`morse play` on stderr. The progress file takes no such check. The
 command-line flags of `morse train` and `morse play` override the saved
 settings for one run; `-settings PATH` names another file.
 

@@ -47,7 +47,10 @@ func parsePlay(args []string, stderr io.Writer) (playConfig, error) {
 	if err != nil {
 		return cfg, err
 	}
-	settings, _, err := sf.load(path)
+	settings, _, warnings, err := sf.load(path)
+	for _, w := range warnings {
+		_, _ = fmt.Fprintln(stderr, "morse play:", w)
+	}
 	if err != nil {
 		return cfg, err
 	}

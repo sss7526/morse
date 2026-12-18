@@ -196,7 +196,7 @@ func TestTrainSavesSettingsToTheSettingsFile(t *testing.T) {
 	saved := (*got).Saved
 	saved.Volume = 0.25
 	require.NoError(t, (*got).SaveSettings(saved))
-	reloaded, err := store.LoadSettings(path)
+	reloaded, _, err := store.LoadSettings(path)
 	require.NoError(t, err)
 	assert.Equal(t, saved, reloaded)
 	assert.InDelta(t, 20, reloaded.WPM, 0)
@@ -336,12 +336,55 @@ func TestTrainWarnsOfALockItCannotTake(t *testing.T) {
 	dir := t.TempDir()
 	progress := filepath.Join(dir, "p.json")
 	require.NoError(t, os.Mkdir(progress+".lock", 0o700))
+	_, lockErr := configfile.Lock(progress)
+	require.Error(t, lockErr)
 	var stderr bytes.Buffer
 
 	code := run([]string{"-progress", progress, "-settings", filepath.Join(dir, "s.json")}, &bytes.Buffer{}, &stderr)
 
 	assert.Equal(t, 0, code, "the trainer runs without the lock")
-	assert.NotNil(t, *got)
-	assert.Contains(t, stderr.String(), "morse: cannot lock "+progress+": ")
-	assert.Contains(t, stderr.String(), "; another morse could change the file too\n")
+	require.NotNil(t, *got)
+	assert.Equal(t, lockErr.Error()+"; another morse could change the file too", (*got).Notice)
+	assert.Empty(t, stderr.String(), "the menu would cover a line on stderr")
+}
+
+func TestTrainPrintsItsWarningsWhenItStopsBeforeTheMenu(t *testing.T) {
+	fakeOutput(t)
+	got := fakeProgram(t)
+	dir := t.TempDir()
+	progress, settings := filepath.Join(dir, "p.json"), filepath.Join(dir, "s.json")
+	require.NoError(t, os.Mkdir(progress+".lock", 0o700))
+	_, lockErr := configfile.Lock(progress)
+	require.Error(t, lockErr)
+	require.NoError(t, os.WriteFile(settings, []byte(`{"version": 1, "wmp": 30, "fwpm": 25}`), 0o600))
+	_, _, settingsErr := store.LoadSettings(settings)
+	require.Error(t, settingsErr)
+	var stderr bytes.Buffer
+
+	code := run([]string{"-progress", progress, "-settings", settings}, &bytes.Buffer{}, &stderr)
+
+	assert.Equal(t, 2, code)
+	assert.Nil(t, *got)
+	assert.Equal(t, "morse: "+settingsErr.Error()+"\n"+
+		"morse: "+lockErr.Error()+"; another morse could change the file too\n"+
+		"morse: "+settings+`: unknown setting "wmp", ignored`+"\n", stderr.String())
+}
+
+func TestTrainShowsItsWarningsOnTheMenu(t *testing.T) {
+	fakeOutput(t)
+	got := fakeProgram(t)
+	dir := t.TempDir()
+	progress, settings := filepath.Join(dir, "p.json"), filepath.Join(dir, "s.json")
+	require.NoError(t, os.Mkdir(progress+".lock", 0o700))
+	_, lockErr := configfile.Lock(progress)
+	require.Error(t, lockErr)
+	require.NoError(t, os.WriteFile(settings, []byte(`{"version": 1, "updatecheck": false}`), 0o600))
+
+	code := run([]string{"-progress", progress, "-settings", settings}, &bytes.Buffer{}, &bytes.Buffer{})
+
+	require.Equal(t, 0, code)
+	require.NotNil(t, *got)
+	assert.Equal(t, lockErr.Error()+"; another morse could change the file too\n"+
+		settings+`: unknown setting "updatecheck", ignored`, (*got).Notice)
+	assert.True(t, (*got).Settings.UpdateCheck)
 }

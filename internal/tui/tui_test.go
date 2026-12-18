@@ -156,6 +156,32 @@ func newHarness(t *testing.T, progress *store.File) *harness {
 	return h
 }
 
+func TestTheFirstMenuShowsTheNotice(t *testing.T) {
+	h := newHarness(t, nil)
+	h.cfg.Notice = "first warning\nsecond warning"
+	h.app = New(h.cfg)
+
+	assert.Contains(t, h.view(), "first warning")
+	assert.Contains(t, h.view(), "second warning")
+
+	h.press("o")
+	h.press("esc")
+	require.IsType(t, &menu{}, h.app.current)
+	assert.NotContains(t, h.view(), "first warning", "a later menu leaves the notice out")
+}
+
+func TestTheMenuWrapsAWideNotice(t *testing.T) {
+	h := newHarness(t, nil)
+	width := lipgloss.Width(h.view())
+	h.cfg.Sound, h.cfg.SoundError = nil, errors.New("no device at /run/user/1000/pulse/native "+strings.Repeat("x", 120))
+	h.cfg.Notice = "/home/learner/.config/morse/settings.json: unknown setting " + strings.Repeat("y", 120)
+	h.app = New(h.cfg)
+
+	assert.Equal(t, width, lipgloss.Width(h.view()), "the warnings wrap to the menu's width")
+	assert.Contains(t, h.view(), "unknown setting")
+	assert.Contains(t, strings.ReplaceAll(h.view(), "\n", ""), strings.Repeat("x", 30), "the audio error wraps too")
+}
+
 // rowKey returns the key that opens k's menu row.
 func rowKey(t *testing.T, k drill.Kind) string {
 	t.Helper()

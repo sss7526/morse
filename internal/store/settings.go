@@ -227,24 +227,30 @@ func DefaultSettingsPath() (string, error) {
 }
 
 // LoadSettings reads the settings file at path. A missing file loads as the
-// defaults, and so does each setting the file leaves out.
-func LoadSettings(path string) (Settings, error) {
-	s := DefaultSettings()
+// defaults, and so does each setting the file leaves out. The warnings name
+// a setting in the file that this build does not know and ignores, and
+// come with an error from a later check, which a misspelled name can
+// explain.
+func LoadSettings(path string) (s Settings, warnings []string, err error) {
+	s = DefaultSettings()
 	s.Version = 0
 	found, err := configfile.Read(path, &s)
 	if err != nil {
-		return s, fmt.Errorf("store: %w", err)
+		return s, nil, fmt.Errorf("store: %w", err)
 	}
 	if !found {
-		return DefaultSettings(), nil
+		return DefaultSettings(), nil, nil
+	}
+	if name, ok := configfile.Unknown[Settings](path); ok {
+		warnings = append(warnings, fmt.Sprintf("%s: unknown setting %q, ignored", path, name))
 	}
 	if err := checkVersion(path, s.Version, SettingsVersion); err != nil {
-		return s, err
+		return s, warnings, err
 	}
 	if err := s.Validate(); err != nil {
-		return s, fmt.Errorf("store: %s: %w", path, err)
+		return s, warnings, fmt.Errorf("store: %s: %w", path, err)
 	}
-	return s, nil
+	return s, warnings, nil
 }
 
 // SaveSettings writes s to path the way Save writes progress.

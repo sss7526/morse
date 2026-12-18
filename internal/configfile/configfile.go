@@ -4,11 +4,14 @@ package configfile
 
 import (
 	"encoding/json"
+	jsonv2 "encoding/json/v2"
 	"errors"
 	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 )
 
 // Path returns morse/name under os.UserConfigDir.
@@ -40,6 +43,26 @@ func Read(path string, v any) (found bool, err error) {
 		return true, fmt.Errorf("%s: %w", path, err)
 	}
 	return true, nil
+}
+
+// Unknown returns the first member of the JSON object in the file at path
+// that Read leaves out of a T, with a dot between nested names, as
+// materials.lisen. It finds none in a file it cannot read or decode, which
+// Read reports.
+func Unknown[T any](path string) (name string, found bool) {
+	data, err := os.ReadFile(path) // #nosec G304 -- the path is the user's own file.
+	if err != nil {
+		return "", false
+	}
+	// The v1 options match names as Read does, across case alone, where
+	// encoding/json/v2 matches exactly or, told to ignore case, across
+	// underscores and dashes as well. Legacy errors carry no JSONPointer.
+	err = jsonv2.Unmarshal(data, new(T), json.DefaultOptionsV1(),
+		json.ReportErrorsWithLegacySemantics(false), jsonv2.RejectUnknownMembers(true))
+	if serr, ok := errors.AsType[*jsonv2.SemanticError](err); ok && errors.Is(serr.Err, jsonv2.ErrUnknownName) {
+		return strings.Join(slices.Collect(serr.JSONPointer.Tokens()), "."), true
+	}
+	return "", false
 }
 
 // Write writes v to path as indented JSON through a temporary file in the
