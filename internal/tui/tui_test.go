@@ -1005,7 +1005,7 @@ func TestBarsFitThePanel(t *testing.T) {
 // order, each with fewer right than the one before.
 func everyCharacter() []drill.CharSummary {
 	var chars []drill.CharSummary
-	for i, r := range koch.LCWO {
+	for i, r := range koch.Order {
 		chars = append(chars, drill.CharSummary{Text: string(r), Answers: 50, Correct: 50 - i})
 	}
 	return chars
@@ -1014,7 +1014,7 @@ func everyCharacter() []drill.CharSummary {
 func TestResultsFitEveryCharacter(t *testing.T) {
 	h := newHarness(t, nil)
 	sum := drill.Summary{Kind: drill.Listen, Answers: 500, Correct: 480, Chars: everyCharacter(), Unlocked: []rune("0X")}
-	sum.Course = koch.Progress{Order: koch.LCWO, Level: 41}
+	sum.Course = koch.Progress{Order: koch.Order, Level: 41}
 
 	lines := strings.Split(ansi.Strip(newResults(h.cfg, sum, drill.Characters, "").view()), "\n")
 
@@ -1051,7 +1051,7 @@ func TestResultsPadProsigns(t *testing.T) {
 func TestResultsBalanceTheColumns(t *testing.T) {
 	h := newHarness(t, nil)
 	sum := drill.Summary{Kind: drill.Listen, Answers: 50, Correct: 40, Chars: everyCharacter()[:charRows+1]}
-	sum.Course = koch.Progress{Order: koch.LCWO, Level: 15}
+	sum.Course = koch.Progress{Order: koch.Order, Level: 15}
 
 	var rows []string
 	for line := range strings.SplitSeq(ansi.Strip(newResults(h.cfg, sum, drill.Characters, "").view()), "\n") {
@@ -1065,7 +1065,7 @@ func TestResultsBalanceTheColumns(t *testing.T) {
 func TestResultsOneColumnKeepsLongBars(t *testing.T) {
 	h := newHarness(t, nil)
 	sum := drill.Summary{Kind: drill.Listen, Answers: 50, Correct: 40, Chars: everyCharacter()[:charRows]}
-	sum.Course = koch.Progress{Order: koch.LCWO, Level: 14}
+	sum.Course = koch.Progress{Order: koch.Order, Level: 14}
 
 	var rows []string
 	for line := range strings.SplitSeq(ansi.Strip(newResults(h.cfg, sum, drill.Characters, "").view()), "\n") {
@@ -1083,9 +1083,9 @@ func TestProgressLineListsTheNewestCharacters(t *testing.T) {
 		11: "level 11 of 41  … M U R E S N A P T L",
 		41: "level 41 of 41  … B ? 4 7 C 1 D 6 0 X  (course complete)",
 	} {
-		assert.Equal(t, want, progressLine(koch.Progress{Order: koch.LCWO, Level: level}, true), level)
+		assert.Equal(t, want, progressLine(koch.Progress{Order: koch.Order, Level: level}, true), level)
 	}
-	full := koch.Progress{Order: koch.LCWO, Level: 41}
+	full := koch.Progress{Order: koch.Order, Level: 41}
 	testutil.Fill(&full, koch.Window)
 	assert.Equal(t, "level 41 of 41  … B ? 4 7 C 1 D 6 0 X  (last 50: 100%, course complete)", progressLine(full, true))
 	assert.Equal(t, "level 11 of 11  … AS SN CL HH CT SOS  (course complete)", progressLine(koch.Progress{Order: koch.Prosigns, Level: 11}, true),
@@ -1094,9 +1094,9 @@ func TestProgressLineListsTheNewestCharacters(t *testing.T) {
 
 func TestProgressLineShowsAccuracyOnceAnswered(t *testing.T) {
 	assert.Equal(t, "level 2 of 11  AR SK  (not started)", progressLine(koch.Progress{Order: koch.Prosigns, Level: 2}, false))
-	assert.Equal(t, "level 5 of 41  K M U R E", progressLine(koch.Progress{Order: koch.LCWO, Level: 5}, true),
+	assert.Equal(t, "level 5 of 41  K M U R E", progressLine(koch.Progress{Order: koch.Order, Level: 5}, true),
 		"a new level")
-	p := koch.Progress{Order: koch.LCWO, Level: 5, Recent: []bool{true, true, false}}
+	p := koch.Progress{Order: koch.Order, Level: 5, Recent: []bool{true, true, false}}
 	assert.Equal(t, "level 5 of 41  K M U R E  (last 3: 66%)", progressLine(p, true))
 }
 

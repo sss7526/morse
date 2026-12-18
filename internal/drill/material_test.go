@@ -20,39 +20,39 @@ const (
 )
 
 func TestMaterialOrder(t *testing.T) {
-	assert.Equal(t, letterOrder, Words.order(koch.LCWO))
-	assert.Equal(t, callsignOrder, Callsigns.order(koch.LCWO))
-	assert.Equal(t, koch.LCWO, Characters.order(koch.LCWO))
-	assert.Equal(t, koch.LCWO, Material("").order(koch.LCWO), "a Course's empty material is Characters")
-	assert.Equal(t, koch.Prosigns, Prosigns.order(koch.LCWO))
+	assert.Equal(t, letterOrder, Words.order(koch.Order))
+	assert.Equal(t, callsignOrder, Callsigns.order(koch.Order))
+	assert.Equal(t, koch.Order, Characters.order(koch.Order))
+	assert.Equal(t, koch.Order, Material("").order(koch.Order), "a Course's empty material is Characters")
+	assert.Equal(t, koch.Prosigns, Prosigns.order(koch.Order))
 	assert.Equal(t, koch.Prosigns, Prosigns.order("KM"), "the prosigns keep their own order")
-	assert.Equal(t, koch.LCWO, Groups.order(koch.LCWO))
-	assert.Equal(t, koch.LCWO, MyCalls.order(koch.LCWO), "a session narrows it to the learner's callsigns")
-	assert.Equal(t, qcodeOrder, QCodes.order(koch.LCWO))
-	assert.Equal(t, abbreviationOrder, Abbreviations.order(koch.LCWO))
+	assert.Equal(t, koch.Order, Groups.order(koch.Order))
+	assert.Equal(t, koch.Order, MyCalls.order(koch.Order), "a session narrows it to the learner's callsigns")
+	assert.Equal(t, qcodeOrder, QCodes.order(koch.Order))
+	assert.Equal(t, abbreviationOrder, Abbreviations.order(koch.Order))
 }
 
 func TestMaterialStartLevel(t *testing.T) {
-	assert.Equal(t, 8, Words.startLevel(koch.LCWO))
-	assert.Equal(t, 21, Callsigns.startLevel(koch.LCWO), "G and 5")
-	assert.Equal(t, koch.StartLevel, Characters.startLevel(koch.LCWO))
-	assert.Equal(t, koch.StartLevel, Groups.startLevel(koch.LCWO))
-	assert.Equal(t, koch.StartLevel, Prosigns.startLevel(koch.LCWO))
-	assert.Equal(t, 41, MyCalls.startLevel(koch.LCWO), "every character unlocked")
-	assert.Equal(t, 15, QCodes.startLevel(koch.LCWO), "Q, the 15th character the Q-codes use")
-	assert.Equal(t, 10, Abbreviations.startLevel(koch.LCWO))
+	assert.Equal(t, 8, Words.startLevel(koch.Order))
+	assert.Equal(t, 21, Callsigns.startLevel(koch.Order), "G and 5")
+	assert.Equal(t, koch.StartLevel, Characters.startLevel(koch.Order))
+	assert.Equal(t, koch.StartLevel, Groups.startLevel(koch.Order))
+	assert.Equal(t, koch.StartLevel, Prosigns.startLevel(koch.Order))
+	assert.Equal(t, 41, MyCalls.startLevel(koch.Order), "every character unlocked")
+	assert.Equal(t, 15, QCodes.startLevel(koch.Order), "Q, the 15th character the Q-codes use")
+	assert.Equal(t, 10, Abbreviations.startLevel(koch.Order))
 }
 
 func TestMaterialOpens(t *testing.T) {
-	assert.Equal(t, 8, Words.Opens(koch.LCWO), "A is the eighth character of the base order")
+	assert.Equal(t, 8, Words.Opens(koch.Order), "A is the eighth character of the base order")
 	assert.Equal(t, 9, Words.Opens("KM.URESNAPTLWIJZFOYVGQHBCDX"), "the base order puts . before A")
-	assert.Equal(t, 24, Callsigns.Opens(koch.LCWO), "5 is the 24th character of the base order")
-	assert.Zero(t, Characters.Opens(koch.LCWO))
-	assert.Zero(t, Groups.Opens(koch.LCWO))
-	assert.Zero(t, Prosigns.Opens(koch.LCWO), "open from the start")
-	assert.Zero(t, MyCalls.Opens(koch.LCWO))
-	assert.Equal(t, 26, QCodes.Opens(koch.LCWO), "Q is the 26th character of the base order")
-	assert.Equal(t, 10, Abbreviations.Opens(koch.LCWO), "T is the tenth")
+	assert.Equal(t, 24, Callsigns.Opens(koch.Order), "5 is the 24th character of the base order")
+	assert.Zero(t, Characters.Opens(koch.Order))
+	assert.Zero(t, Groups.Opens(koch.Order))
+	assert.Zero(t, Prosigns.Opens(koch.Order), "open from the start")
+	assert.Zero(t, MyCalls.Opens(koch.Order))
+	assert.Equal(t, 26, QCodes.Opens(koch.Order), "Q is the 26th character of the base order")
+	assert.Equal(t, 10, Abbreviations.Opens(koch.Order), "T is the tenth")
 }
 
 func TestMaterialShape(t *testing.T) {
@@ -78,23 +78,23 @@ func TestMaterialShape(t *testing.T) {
 }
 
 func TestNewCourseRecord(t *testing.T) {
-	words := NewCourseRecord(Course{Kind: Listen, Material: Words}, koch.LCWO)
-	callsigns := NewCourseRecord(Course{Kind: Send, Material: Callsigns}, koch.LCWO)
-	chars := NewCourseRecord(Course{Kind: Listen}, koch.LCWO)
-	calls := NewCourseRecord(Course{Kind: Listen, Material: MyCalls}, koch.LCWO)
-	prosigns := NewCourseRecord(Course{Kind: Send, Material: Prosigns}, koch.LCWO)
-	qcodes := NewCourseRecord(Course{Kind: Listen, Material: QCodes}, koch.LCWO)
-	abbreviations := NewCourseRecord(Course{Kind: Send, Material: Abbreviations}, koch.LCWO)
+	words := NewCourseRecord(Course{Kind: Listen, Material: Words}, koch.Order)
+	callsigns := NewCourseRecord(Course{Kind: Send, Material: Callsigns}, koch.Order)
+	chars := NewCourseRecord(Course{Kind: Listen}, koch.Order)
+	calls := NewCourseRecord(Course{Kind: Listen, Material: MyCalls}, koch.Order)
+	prosigns := NewCourseRecord(Course{Kind: Send, Material: Prosigns}, koch.Order)
+	qcodes := NewCourseRecord(Course{Kind: Listen, Material: QCodes}, koch.Order)
+	abbreviations := NewCourseRecord(Course{Kind: Send, Material: Abbreviations}, koch.Order)
 
 	assert.Equal(t, koch.Progress{Order: letterOrder, Level: 8}, words.Course)
 	require.NoError(t, words.Validate())
 	assert.Equal(t, koch.Progress{Order: callsignOrder, Level: 21}, callsigns.Course)
 	require.NoError(t, callsigns.Validate())
-	assert.Equal(t, NewRecord(koch.LCWO), chars)
+	assert.Equal(t, NewRecord(koch.Order), chars)
 	assert.Equal(t, koch.Progress{Order: koch.Prosigns, Level: 2}, prosigns.Course)
 	assert.Equal(t, 11, utf8.RuneCountInString(prosigns.Course.Order))
 	require.NoError(t, prosigns.Validate())
-	assert.Equal(t, koch.Progress{Order: koch.LCWO, Level: 41}, calls.Course)
+	assert.Equal(t, koch.Progress{Order: koch.Order, Level: 41}, calls.Course)
 	require.NoError(t, calls.Validate())
 	assert.Equal(t, koch.Progress{Order: qcodeOrder, Level: 15}, qcodes.Course)
 	require.NoError(t, qcodes.Validate())
@@ -120,7 +120,7 @@ func TestMaterialMeaning(t *testing.T) {
 func TestVocabularySessionDrawsItsItems(t *testing.T) {
 	for _, m := range []Material{QCodes, Abbreviations} {
 		c := Course{Kind: Listen, Material: m}
-		s := NewSession(c, seen(c, m.startLevel(koch.LCWO)), 20, testutil.Rand(1, 2))
+		s := NewSession(c, seen(c, m.startLevel(koch.Order)), 20, testutil.Rand(1, 2))
 		for range 20 {
 			p, ok := s.Next()
 			require.True(t, ok, m)

@@ -54,9 +54,9 @@ columns, with prosigns at their label width (M2).
 - `{CALL}` and `{MY}` always differ.
 
 **D4. Phrases keep a Koch course of their own.** The course runs over the
-42 characters the phrases use: LCWO's course without `.`, `,` and `=`, plus
+42 characters the phrases use: `koch.Order` without `.`, `,` and `=`, plus
 AR, SK, KN and BK. Its order follows the rule of `content.Vocabulary.Order`
-over the base `koch.LCWO + koch.Prosigns`: base order up to the start
+over the base `koch.Order + koch.Prosigns`: base order up to the start
 level, then at each level the earliest character left that lets another
 template draw. The course starts at the first level where `minItems` (10)
 templates can draw: level 29. It opens on the menu once the skill's
@@ -149,7 +149,8 @@ Go figure stands, and the plan takes it.
   - Order: `K M U R E S N A P T L W I J Z F O Y V G 5 / Q 9 2 H 3 8 B 7 X C D
     ? AR SK KN BK 4 1 6 0`.
   - Start level: 29, where 11 templates draw. The first lesson ends at B,
-    LCWO's 32nd character, so the course opens at character level 32.
+    the 32nd character of `koch.Order`, so the course opens at character
+    level 32.
   - Templates that draw at each level from 29 to 38: 11, 12, 15, 18, 20,
     21, 24, 28, 29, 30. Every template draws from level 38. 4, 1, 6 and 0
     come last: only fillers and callsigns hold them.

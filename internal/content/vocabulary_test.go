@@ -14,8 +14,8 @@ import (
 	"github.com/sss7526/morse/internal/testutil"
 )
 
-// usedOrder returns the characters of LCWO that src uses, in its order.
-func usedOrder(src interface{ Uses(rune) bool }) string { return Usable(koch.LCWO, src.Uses) }
+// usedOrder returns the characters of koch.Order that src uses, in its order.
+func usedOrder(src interface{ Uses(rune) bool }) string { return Usable(koch.Order, src.Uses) }
 
 func TestVocabularyLists(t *testing.T) {
 	item := regexp.MustCompile(`^[A-Z0-9]+$`)
@@ -30,7 +30,7 @@ func TestVocabularyLists(t *testing.T) {
 			seen[w] = true
 			assert.NotEmpty(t, v.Meaning(w), w)
 			for _, r := range w {
-				assert.Contains(t, koch.LCWO, string(r), "%s holds %c, outside the course", w, r)
+				assert.Contains(t, koch.Order, string(r), "%s holds %c, outside the course", w, r)
 			}
 			// The feedback's sent row: the label, the item spaced out, three
 			// spaces and the meaning, inside the panel's 42 columns.
@@ -56,13 +56,13 @@ func TestVocabularyStart(t *testing.T) {
 }
 
 func TestVocabularyOrder(t *testing.T) {
-	assert.Equal(t, "KMURSNPTLZOYVGQHBX", QCodes.Order(koch.LCWO), "every Q-code level brings a character an item uses")
-	order := Abbreviations.Order(koch.LCWO)
+	assert.Equal(t, "KMURSNPTLZOYVGQHBX", QCodes.Order(koch.Order), "every Q-code level brings a character an item uses")
+	order := Abbreviations.Order(koch.Order)
 	assert.Equal(t, "KMURESNAPTWIFOGLYV5H8BCQDX37", order)
 	assert.Equal(t, 10, Abbreviations.Start(order))
 
 	for _, v := range []Vocabulary{QCodes, Abbreviations} {
-		order := []rune(v.Order(koch.LCWO))
+		order := []rune(v.Order(koch.Order))
 		for n := v.Start(string(order)) + 1; n <= len(order); n++ {
 			r := order[n-1]
 			if r == '3' {
@@ -86,7 +86,7 @@ func TestVocabularyUses(t *testing.T) {
 }
 
 func TestVocabularyDraw(t *testing.T) {
-	chars := []rune(Abbreviations.Order(koch.LCWO)[:10])
+	chars := []rune(Abbreviations.Order(koch.Order)[:10])
 	rng := testutil.Rand(1, 2)
 	var drawn []string
 	for range 200 {

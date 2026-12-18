@@ -22,7 +22,7 @@ func record(p *Progress, correct, wrong int) (promotions int) {
 }
 
 func TestNewProgress(t *testing.T) {
-	p := NewProgress(LCWO)
+	p := NewProgress(Order)
 
 	require.NoError(t, p.Validate())
 	assert.Equal(t, []rune("KM"), p.Characters())
@@ -31,7 +31,7 @@ func TestNewProgress(t *testing.T) {
 }
 
 func TestPromotionNeedsAFullWindow(t *testing.T) {
-	p := NewProgress(LCWO)
+	p := NewProgress(Order)
 
 	assert.Zero(t, record(&p, Window-1, 0))
 	assert.Equal(t, StartLevel, p.Level)
@@ -43,14 +43,14 @@ func TestPromotionNeedsAFullWindow(t *testing.T) {
 }
 
 func TestPromotionAtExactlyPassPercent(t *testing.T) {
-	p := NewProgress(LCWO)
+	p := NewProgress(Order)
 	wrong := Window * (100 - passPercent) / 100
 
 	assert.Equal(t, 1, record(&p, Window-wrong, wrong))
 }
 
 func TestNoPromotionBelowPassPercent(t *testing.T) {
-	p := NewProgress(LCWO)
+	p := NewProgress(Order)
 	wrong := Window*(100-passPercent)/100 + 1
 
 	assert.Zero(t, record(&p, Window-wrong, wrong))
@@ -59,7 +59,7 @@ func TestNoPromotionBelowPassPercent(t *testing.T) {
 }
 
 func TestWindowSlides(t *testing.T) {
-	p := NewProgress(LCWO)
+	p := NewProgress(Order)
 	record(&p, 0, Window)
 
 	// Each correct answer pushes out one wrong one; the window passes once

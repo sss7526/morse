@@ -498,7 +498,7 @@ func TestResultsNameWhereResponseStarts(t *testing.T) {
 
 func TestResultsFollowTheSummarysMode(t *testing.T) {
 	h := newHarness(t, nil)
-	course := koch.Progress{Order: koch.LCWO, Level: 2}
+	course := koch.Progress{Order: koch.Order, Level: 2}
 	read := drill.Summary{Kind: drill.Read, Answers: 10, Correct: 9, MeanResponse: 800 * ms, Course: course}
 	view := ansi.Strip(newResults(h.cfg, read, drill.Characters, "").view())
 	assert.Contains(t, view, "Read session")

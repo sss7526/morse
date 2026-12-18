@@ -73,7 +73,7 @@ func keyCourse(wpm int, seed uint64) []paddleEvent {
 
 func TestDecoderReadsTheWholeCourse(t *testing.T) {
 	require.Equal(t, "textbook 20", rhythms[0].name)
-	require.Equal(t, koch.LCWO, strings.ReplaceAll(courseText, " ", ""))
+	require.Equal(t, koch.Order, strings.ReplaceAll(courseText, " ", ""))
 	for _, wpm := range []int{15, 20, 25} {
 		for seed := range uint64(100) {
 			// Every run starts from a 20 WPM estimate, whatever its speed.

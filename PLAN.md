@@ -113,9 +113,8 @@ phrases (milestone 11).
   (see Materials).
 - Character speed stays fixed (default 20 WPM). Farnsworth spacing lowers the
   effective speed when the learner sets one.
-- The default order follows LCWO:
+- The default order is `koch.Order`:
   `K M U R E S N A P T L W I . J Z = F O Y , V G 5 / Q 9 2 H 3 8 B ? 4 7 C 1 D 6 0 X`.
-  `internal/koch` copies it from `$kochchar` in LCWO's `inc/functions.php`.
   The progress file stores each course's order; the program offers no way to
   choose another order yet.
 - The prosigns course has an order of its own (see Materials). Each prosign

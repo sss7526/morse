@@ -466,7 +466,7 @@ as before.
   order. The test that walks every Listen scope in both directions keeps
   its presses.
 - `letterOrder` and `callsignOrder` in the content tests derive from
-  `koch.LCWO` through `usedOrder`, which `vocabularyOrder` becomes.
+  `koch.Order` through `usedOrder`, which `vocabularyOrder` becomes.
 - Tests move to the file of what they test:
   `TestListenWordsMoveOnWithoutEnter` to `words_test.go`;
   `TestFeedbackHolds` and `TestLetterFeedbackMovesOn` to `tui_test.go`;

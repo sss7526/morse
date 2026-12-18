@@ -31,7 +31,7 @@ eleven prosigns in this order: AR, SK, KN, BT, BK, AS, SN, CL, HH, CT, SOS.
 The prosigns of an ordinary contact come first, by how often operators send
 them, then the rest. The course is open from the start, begins with two
 prosigns and adds one at 90% over the window, as the character course does.
-The character course keeps LCWO's 41 characters.
+The character course keeps the 41 characters of `koch.Order`.
 
 **D2. A prosign is one character to the drill engine.** Course orders and
 statistics key characters by rune, so each prosign gets a rune of its own
@@ -49,8 +49,8 @@ own with `=`'s pattern.
 
 **D4. An answer is right when its pattern matches the prompt's.** Typing `+`
 for AR or `=` for BT scores right, since each sends the same signal, and so
-does keying a prosign's pattern. No two characters of LCWO's course share a
-pattern, so in the character course only the prompt's own key scores right.
+does keying a prosign's pattern. No two characters of the character course
+share a pattern, so there only the prompt's own key scores right.
 
 **D5. A Listen prosign takes its letters typed.** A letter that continues a
 prosign's name joins the answer, and the panel shows the letters so far
@@ -78,8 +78,8 @@ the prosigns courses, `listen:prosigns` and `send:prosigns`, and v0.3.0
 refuses a file holding either key, as it refuses the other new materials'.
 
 **D9. No other material holds prosigns.** Groups keep the 41 characters of
-LCWO. Words, callsigns, My calls, Q-codes and abbreviations draw from the
-characters their items use.
+`koch.Order`. Words, callsigns, My calls, Q-codes and abbreviations draw from
+the characters their items use.
 
 **D10. Screens measure characters by label width.**
 
@@ -99,12 +99,12 @@ characters their items use.
 
 **D11. Q-codes and abbreviations are two materials on the Listen and Send
 rows.** Each runs as the words course does. Its course covers the characters
-of LCWO that its list uses, starts at the first level that spells at least
-`content.MinItems` = 10 of its items, and opens once the same skill's
+of `koch.Order` that its list uses, starts at the first level that spells at
+least `content.MinItems` = 10 of its items, and opens once the same skill's
 character course unlocks that level's last character. Q-codes open at
 character level 26, where Q joins, and Abbreviations at level 10 (M1). Past
-the start level, each level takes the earliest character left in LCWO's
-order that completes an item with the characters before it, so a new
+the start level, each level takes the earliest character left in
+`koch.Order` that completes an item with the characters before it, so a new
 character arrives with an item that asks it; Abbreviations then hold L back
 until after G, and Q until after C (M1). A favored character that no item
 at the level holds comes alone. One item is one answer, right only when
@@ -140,7 +140,7 @@ shipped.
 ## Measured
 
 - **M1. Vocabulary courses**, from a script over the appendix lists and
-  LCWO:
+  `koch.Order`:
 
   | list | order | start | items there | opens at |
   |---|---|---|---|---|
@@ -148,8 +148,8 @@ shipped.
   | Abbreviations | `KMURESNAPTWIFOGLYV5H8BCQDX37` (28) | 10 | 10 of 47 | 10 |
 
   Any minimum from 5 to 12 leaves Q-codes where they are. A minimum of 10
-  moves Abbreviations from level 7, with 5 items, to level 10. In LCWO's own
-  order the abbreviations would unlock L at 11 with no item until YL at 16,
+  moves Abbreviations from level 7, with 5 items, to level 10. In `koch.Order`
+  itself the abbreviations would unlock L at 11 with no item until YL at 16,
   Q at 20 with none until CQ at 26, and 3 at 22 with none until 73 at 25.
   The order above leaves one such level: 3 and 7 appear only in 73, so 3
   joins at 27 a level before 7. M has no item from level 10 to 13, before O
@@ -161,7 +161,7 @@ shipped.
   unlock), so at that size the panel grows on that answer. At 48 by 13 it
   holds 42 by 9. Pattern widths at two cells a dit: AR 26, AS 22, BK 38,
   CL 42, CT 30, HH 30, KN 30, SK 30, SN 22, SOS 46, BT 26; the widest
-  character of LCWO, 0, takes 38. SOS's gaps line, `gaps` and eight
+  character of `koch.Order`, 0, takes 38. SOS's gaps line, `gaps` and eight
   one-decimal gaps and `dits`, takes 41 columns. Send item feedback on a
   straight key takes 8 lines with two wrong characters (sent, keyed, blank,
   verdict, two wrong lines, two timing lines), and 10 with a blank line and
@@ -350,8 +350,9 @@ character course reads `of 41`, and `=` shows BT's meaning.
    `Meaning(item)`. `Start` and `Draw` share their logic with `WordList`'s;
    `Material.Order` asks a vocabulary for its order.
 3. Tests: `TestVocabularyLists` (20 and 47 items, uppercase, no repeats, no
-   item in both lists, no BK or CL, every item spelled with LCWO's
-   characters, every sent row with its meaning within 42 columns);
+   item in both lists, no BK or CL, every item spelled with the
+   characters of `koch.Order`, every sent row with its meaning within 42
+   columns);
    `TestVocabularyStart` (15 and 10 over their orders, M1);
    `TestVocabularyOrder` (M1's orders, and an item for each level's new
    character but 3); `TestVocabularyUses`; `TestVocabularyDraw`;

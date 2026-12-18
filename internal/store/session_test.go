@@ -128,7 +128,7 @@ func TestStartRefusesMyCallsWithNoCallsigns(t *testing.T) {
 func TestCourseAddsNoRecord(t *testing.T) {
 	f := emptyFile()
 
-	assert.Equal(t, koch.NewProgress(koch.LCWO), f.Course(listen))
+	assert.Equal(t, koch.NewProgress(koch.Order), f.Course(listen))
 	assert.Equal(t, koch.Progress{Order: "KMURESNAPTLWIJZFOYVGQHBCDX", Level: 8}, f.Course(listenWords))
 	assert.Empty(t, f.Modes)
 

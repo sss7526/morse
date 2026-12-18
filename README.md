@@ -12,7 +12,7 @@ contact.
 The Koch method plays every character at full speed from the first lesson, so
 you learn each one as a single sound at the speed you will hear on the air.
 You start with two characters, K and M. When you answer 90% of your last 50
-correctly, the next character joins, in the same order LCWO.net uses.
+correctly, the next character joins, always in the same order.
 Characters you miss or answer slowly come up more often. Listen, Read, Flash
 and Send each keep their own progress, and every other material keeps its
 own apart from single characters.

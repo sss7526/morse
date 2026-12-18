@@ -476,7 +476,7 @@ callsigns, one per answer, from the first day.
 3. Tests, `internal/drill`:
    - `TestParseMaterial`, `TestMaterialShape` (My calls: whole, sequence,
      noun `callsign`, label `My calls`), `TestMaterialOpens` (0),
-     `TestMaterialStartLevel` (41 over `koch.LCWO`), `TestNewCourseRecord`.
+     `TestMaterialStartLevel` (41 over `koch.Order`), `TestNewCourseRecord`.
    - `TestNewCallsSessionSetsTheCourse`: a record over the whole order with
      two recent answers ends over the list's characters in course order,
      complete, with the two answers kept.
@@ -526,7 +526,7 @@ callsigns, one per answer, from the first day.
 3. `menu.start` refuses My calls with an empty list before any record
    exists: `Add your callsign or a contact in settings first: press O.`
    `newDrill` starts a My calls session with `NewCallsSession` over
-   `koch.LCWO`, then calls `Know` as for any material other than
+   `koch.Order`, then calls `Know` as for any material other than
    characters.
 4. The drill header leaves out `level N of M` for My calls.
    `waitsForEnter` holds for Listen with Callsigns or My calls.

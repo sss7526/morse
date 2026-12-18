@@ -534,10 +534,10 @@ A rename and a counting change; group copy behaves as before.
    `s.unlocks`.
 
 5. Tests, `internal/drill/material_test.go` and `item_test.go`:
-   - `TestMaterialOrder`: Words over `koch.LCWO` is the 26-letter order;
+   - `TestMaterialOrder`: Words over `koch.Order` is the 26-letter order;
      Characters and Groups return the base.
    - `TestMaterialStartLevel`: 8 for Words, 2 for Characters and Groups.
-   - `TestMaterialOpens`: 8 for Words over `koch.LCWO`, 0 for Characters and
+   - `TestMaterialOpens`: 8 for Words over `koch.Order`, 0 for Characters and
      Groups.
    - `TestNewCourseRecord`: a Words record has the letter order at level 8.
    - `TestParseMaterial`: accepts words; rejects callsigns until slice 8.3.
@@ -564,7 +564,7 @@ A rename and a counting change; group copy behaves as before.
 
 1. `store.File.Record(c drill.Course, base string)` creates
    `drill.NewCourseRecord(c, base)` when the file has none. Callers already
-   pass `koch.LCWO`.
+   pass `koch.Order`.
 2. Tests: `TestRecordStartsAMaterialAtItsLevel` (listen:words has the
    letter order at level 8); the round trip includes a listen:words record.
 
@@ -573,7 +573,7 @@ A rename and a counting change; group copy behaves as before.
 1. `menuItems`: Listen's materials become Characters, Groups and Words
    (`"hear a word, type it"`).
 2. Add `func (m *menu) opens(item menuItem, mat drill.Material) (level int,
-   open bool)`: `level` is `mat.Opens(koch.LCWO)`; `open` is true when
+   open bool)`: `level` is `mat.Opens(koch.Order)`; `open` is true when
    `level` is 0 or the skill's character course (found with
    `Progress.Find`) has reached it. A skill with no character course counts
    as level `koch.StartLevel`, the level a new course starts at, and the
@@ -581,7 +581,7 @@ A rename and a counting change; group copy behaves as before.
 3. View: a locked choice renders its label with `dimStyle`, its description
    as `opens at Listen level 8`, and its progress line as
    `locked until characters reach level 8 (now 3)`. An open choice with no
-   record shows the course `drill.NewCourseRecord(c, koch.LCWO)` would
+   record shows the course `drill.NewCourseRecord(c, koch.Order)` would
    start, so Words reads `level 8 of 26` before its first session.
 4. `start`: a locked choice sets the notice `Words open when Listen
    characters reach level 8.` and starts nothing.
@@ -823,7 +823,7 @@ Files: `internal/keyer/rhythm.go`, `internal/keyer/item.go`, and tests in
    `TestDecoderCharGapsByElement`.
 2. `newDrill` passes the `send` character record,
    `cfg.Progress.Record(drill.Course{Kind: drill.Send, Material:
-   drill.Characters}, koch.LCWO)`, to `newKeyState` for every Send
+   drill.Characters}, koch.Order)`, to `newKeyState` for every Send
    material.
 3. `keyState` gains `rhythm keyer.Rhythm`: the record's `Rhythms[kind]`, or
    `keyer.Textbook()` when it has none. `newKeyState` sets the decoder's

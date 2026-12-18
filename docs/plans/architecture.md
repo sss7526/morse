@@ -232,7 +232,7 @@ them, so the menu's lock line and notice name no course of their own.
 new course's when the file has none, without adding a record.
 `(f *File) Profile() *keyer.Profile` returns the profile `NewKeying`
 takes, creating it when the file has none. Only `store` passes
-`koch.LCWO`; `tui`'s `characterLevel`, `opens`, the menu's throwaway
+`koch.Order`; `tui`'s `characterLevel`, `opens`, the menu's throwaway
 record and `newDrill`'s session code go.
 
 **D9. A session hands out one kind of prompt.**
@@ -372,7 +372,7 @@ place of its notes on which versions open which files.
   screen.
 - **M7. Sessions in the screens.** `newDrill` (`tui/drill.go:92`)
   chooses the session constructor, calls `Know` and finds the keying
-  record, passing `koch.LCWO` three times; `characterLevel` and `opens`
+  record, passing `koch.Order` three times; `characterLevel` and `opens`
   (`tui/menu.go:159`) hold the open rule; the menu builds a throwaway
   record to draw a course with none (`menu.go:213`).
 - **M8. Save cost.** A progress file holding all 19 courses takes 191 KB;
@@ -570,7 +570,7 @@ place of its notes on which versions open which files.
 
 - `store`: `Start`, `Opens` and `Course` as D8 gives them, in
   `session.go`; `Profile` came with part 7. A `base` constant names
-  `koch.LCWO` once, `Record` drops its order argument, and `Find` goes.
+  `koch.Order` once, `Record` drops its order argument, and `Find` goes.
   `Start` adds a course's record only when the session starts, so a
   refused My calls start leaves the file as it was. Tests cover each
   material's session, a resumed record, the characters a session knows

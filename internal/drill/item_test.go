@@ -93,7 +93,7 @@ func TestNextGroupDrawsFromTheUnlockedSet(t *testing.T) {
 }
 
 func TestNextGroupIntroducesUnseenCharactersFirst(t *testing.T) {
-	s := NewSession(Course{Kind: Listen, Material: Groups}, NewRecord(koch.LCWO), 50, testutil.Rand(1, 2))
+	s := NewSession(Course{Kind: Listen, Material: Groups}, NewRecord(koch.Order), 50, testutil.Rand(1, 2))
 
 	k := next(t, s)
 	m := next(t, s)
@@ -107,7 +107,7 @@ func TestNextGroupIntroducesUnseenCharactersFirst(t *testing.T) {
 }
 
 func TestIntroGroupTakesNoAnswer(t *testing.T) {
-	s := NewSession(Course{Kind: Listen, Material: Groups}, NewRecord(koch.LCWO), 50, testutil.Rand(1, 2))
+	s := NewSession(Course{Kind: Listen, Material: Groups}, NewRecord(koch.Order), 50, testutil.Rand(1, 2))
 	next(t, s)
 
 	_, ok := s.AnswerItem("K")
@@ -287,7 +287,7 @@ func TestWordSessionBelowItsStartLevelPlaysACharacter(t *testing.T) {
 
 func TestCallsignSessionDrawsCallsigns(t *testing.T) {
 	course := Course{Kind: Listen, Material: Callsigns}
-	record := seen(course, Callsigns.startLevel(koch.LCWO))
+	record := seen(course, Callsigns.startLevel(koch.Order))
 	s := NewSession(course, record, 500, testutil.Rand(1, 2))
 	for range 200 {
 		call := next(t, s).Word.Text()

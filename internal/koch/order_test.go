@@ -9,12 +9,12 @@ import (
 	"github.com/sss7526/morse/internal/code"
 )
 
-func TestLCWOOrder(t *testing.T) {
-	assert.Len(t, LCWO, 41)
-	assert.Equal(t, "KM", LCWO[:2])
+func TestOrder(t *testing.T) {
+	assert.Len(t, Order, 41)
+	assert.Equal(t, "KM", Order[:2])
 
 	seen := map[rune]bool{}
-	for _, r := range LCWO {
+	for _, r := range Order {
 		assert.False(t, seen[r], "%c appears twice", r)
 		seen[r] = true
 		_, ok := code.Character(r)

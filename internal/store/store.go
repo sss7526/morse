@@ -17,7 +17,7 @@ const Version = 1
 
 // base is the order the courses take their characters from, all but
 // Prosigns, whose material has an order of its own.
-const base = koch.LCWO
+const base = koch.Order
 
 // File is the whole progress file.
 type File struct {

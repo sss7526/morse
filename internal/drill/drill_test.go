@@ -20,7 +20,7 @@ var (
 // seen returns c's record at level, with an answer for each character
 // unlocked, so sessions skip the introductions.
 func seen(c Course, level int) *Record {
-	r := NewCourseRecord(c, koch.LCWO)
+	r := NewCourseRecord(c, koch.Order)
 	r.Course.Level = level
 	for _, ch := range r.Course.Characters() {
 		r.Stats[string(ch)] = &CharStats{Results: []bool{true}}
@@ -36,7 +36,7 @@ func next(t *testing.T, s *Session) Prompt {
 }
 
 func TestIntroducesUnseenCharacters(t *testing.T) {
-	s := NewSession(Course{Kind: Listen}, NewRecord(koch.LCWO), 5, testutil.Rand(1, 2))
+	s := NewSession(Course{Kind: Listen}, NewRecord(koch.Order), 5, testutil.Rand(1, 2))
 
 	k := next(t, s)
 	m := next(t, s)
@@ -49,7 +49,7 @@ func TestIntroducesUnseenCharacters(t *testing.T) {
 }
 
 func TestIntroTakesNoAnswer(t *testing.T) {
-	s := NewSession(Course{Kind: Listen}, NewRecord(koch.LCWO), 5, testutil.Rand(1, 2))
+	s := NewSession(Course{Kind: Listen}, NewRecord(koch.Order), 5, testutil.Rand(1, 2))
 	next(t, s)
 
 	_, ok := s.Answer("K", testutil.T0)
@@ -365,7 +365,7 @@ func TestSummary(t *testing.T) {
 }
 
 func indexIn(text string) int {
-	for i, r := range koch.LCWO {
+	for i, r := range koch.Order {
 		if string(r) == text {
 			return i
 		}
@@ -374,17 +374,17 @@ func indexIn(text string) int {
 }
 
 func TestRecordValidate(t *testing.T) {
-	r := NewRecord(koch.LCWO)
+	r := NewRecord(koch.Order)
 	require.NoError(t, r.Validate())
 
 	r.Stats["KM"] = &CharStats{}
 	require.Error(t, r.Validate())
 
-	r = NewRecord(koch.LCWO)
+	r = NewRecord(koch.Order)
 	r.Stats["K"] = nil
 	require.Error(t, r.Validate())
 
-	r = NewRecord(koch.LCWO)
+	r = NewRecord(koch.Order)
 	r.Course.Level = 99
 	require.ErrorIs(t, r.Validate(), koch.ErrProgress)
 }
