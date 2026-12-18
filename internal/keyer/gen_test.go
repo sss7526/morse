@@ -20,7 +20,7 @@ type rhythmGen struct {
 // rhythms covers textbook keying to a beginner's: long gaps after dahs, short
 // dahs, and spacing whose classes overlap (sloppy). Each test draws its timing
 // from testutil.Rand with its own stream, and a change of seed or stream
-// changes the misread counts docs/plans/dah-ratio.md records.
+// changes the misread counts the rhythm tests log.
 var rhythms = []rhythmGen{
 	{"textbook 20", 60 * ms, [2]float64{2.7, 3.5}, [2]float64{0.7, 1.5}, [2]float64{0.7, 1.5}, [2]float64{2.8, 4.5}},
 	{"textbook 30", 40 * ms, [2]float64{2.7, 3.5}, [2]float64{0.7, 1.5}, [2]float64{0.7, 1.5}, [2]float64{2.8, 4.5}},

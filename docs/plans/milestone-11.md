@@ -75,11 +75,11 @@ statistics, as for every item. Scored whole, a phrase of 11.3 characters
 (M4) would need about 99% per character to reach 90% of phrases.
 
 **D6. A character reads as the course's character with its pattern,** as
-`Session.decode` reads a keyed pattern, and as milestone 10's D4 rules for
-prosigns. A typed `+`
-reads as AR, and a keyed `-.--.` reads as KN. A typed word that spells AR,
-SK, KN or BK reads as that prosign. No template word or filler spells a
-prosign name, and a callsign always holds a digit.
+`Session.decode` reads a keyed pattern, and as a prosign answer reads:
+right when its pattern matches the prompt's. A typed `+` reads as AR, and a
+keyed `-.--.` reads as KN. A typed word that spells AR, SK, KN or BK reads
+as that prosign. No template word or filler spells a prosign name, and a
+callsign always holds a digit.
 
 **D7. Listen plays the phrase and takes it typed.**
 
@@ -130,8 +130,8 @@ screen reads `52 words, 47 copied right (90%)` over
 
 **D13. The progress file stays at format 1.** The phrase courses and the
 Phrases material add to the files without changing what a file written
-before them holds, so under D15 of `docs/plans/architecture.md` the
-format keeps its version.
+before them holds, so under the format rule PLAN.md's Settings and
+progress section gives, the format keeps its version.
 
 **D14. A phrase's gloss travels with its prompt.** `drill.Prompt.Meaning`
 carries a phrase's gloss as it carries a vocabulary item's meaning, and

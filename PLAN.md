@@ -33,8 +33,7 @@ Four modes share one content source:
 
 Each mode keeps its own courses: reading a pattern on the screen and
 recognizing a lamp's flashes are separate skills, as copying and sending
-are. `docs/plans/flash-progress.md` holds the decisions that part Flash's
-courses from Read's. The lit lamp draws full blocks and the dark lamp a light
+are. The lit lamp draws full blocks and the dark lamp a light
 shade, so the two differ without color.
 
 Group copy (milestone 5) plays five-character groups by ear.
@@ -63,8 +62,7 @@ with enough items to drill: words at level 8 (KMURESNA), callsigns at level
 skill's character course has unlocked every character of its first lesson,
 words at level 8 and callsigns at level 24, so its first lesson holds only
 characters the learner has met one at a time. A word or a callsign is one
-answer, right only when copied exactly. `docs/plans/milestone-8.md` holds
-the details.
+answer, right only when copied exactly.
 
 My calls drills the callsigns the learner enters in the settings, on Listen
 and Send, outside the Koch progression. Its course's order holds the
@@ -72,8 +70,7 @@ characters those callsigns use, all unlocked, so it opens from the first day
 and unlocks nothing. Each character comes in just before the first callsign
 that uses it, unless the same skill's character course or an earlier My
 calls session has answers for it. With two or more contacts, the own
-callsign takes about a third of the prompts. `docs/plans/milestone-9.md`
-holds the details.
+callsign takes about a third of the prompts.
 
 Prosigns, on Listen and Send, keep a course of their own over eleven
 prosigns, open from the start: AR, SK, KN, BT, BK, AS, SN, CL, HH, CT, SOS,
@@ -90,14 +87,13 @@ the earliest character left in the Koch order that completes an item, so a
 new character arrives with an item that asks it, and a favored character
 that no item at the level holds comes alone. Each item carries its meaning,
 which the Send prompt and the feedback in both skills show; Listen feedback
-for both waits for Enter. `docs/plans/milestone-10.md` holds the details.
+for both waits for Enter.
 
 Flash offers Groups as well as Characters. The lamp keys the five characters
 as one timeline, the learner types them as in Listen groups, and Tab flashes
-them again. Flash groups keep the `flash:groups` course
-(`docs/plans/flash-progress.md`). A missed group plays nothing and stays up
-for the group's length, the 0.4 s gap Listen leaves before a replay, and the
-pause after a correct answer.
+them again. Flash groups keep the `flash:groups` course. A missed group
+plays nothing and stays up for the group's length, the 0.4 s gap Listen
+leaves before a replay, and the pause after a correct answer.
 
 Content sources, in build order: Koch characters, five-character groups,
 words and callsigns (milestone 8), the learner's own callsigns (milestone
@@ -349,8 +345,7 @@ the menu names a newer release. `internal/update` compares versions with
 under the user cache directory for a day; a failure gives no notice and
 asks again at the next start. `make` links a version into a build only at
 a tag on a clean tree; elsewhere Go's pseudo-version stamp names it, which
-sorts after the tag before it. `docs/plans/update-check.md` holds the
-decisions.
+sorts after the tag before it.
 
 Progress resets by skill: listen, read, flash, send, or all, and within a
 skill by material. The settings screen has a row for each
@@ -865,10 +860,6 @@ never opens another at full difficulty.
 each on a course of its own, with Words and Callsigns locked until the
 character course has unlocked their first lesson.
 
-`docs/plans/milestone-8.md` holds the slice plan: its decisions, the word
-list's source and measurements, the predictions still to settle, and each
-step with its tests.
-
 - 8.1 Listen words, the material model, and locked materials. Done:
   `internal/content` embeds the 1,770-word list with its CC BY-SA 4.0 notice;
   the drill engine plays groups and words through one item path; a words
@@ -887,14 +878,27 @@ step with its tests.
   and Send offer Callsigns from character level 24, and a Listen callsign's
   feedback waits for Enter.
 
+These claims stay open until learners have run full sessions:
+
+- A learner can reach 90% over the last 50 words at the words course's
+  levels, though whole-word scoring is stricter than per-character scoring.
+- A learner can reach 90% over the last 50 callsigns. A callsign averages
+  about five characters, so 90% of callsigns whole takes about 98% of
+  characters.
+- Real learners key within the range the generated rhythms cover. A learner
+  who reports a misread sends a `morse keytest` recording, kept outside the
+  repository, to trace it.
+- A learner who reaches Words through the character course starts them with
+  few misreads. The prototype misread 0.2% to 7% of the first five words for
+  every generated rhythm but the sloppy one.
+- At levels 14, 15 and 21 the newest letter has two to seven words, so those
+  words repeat often; this stands unless learners find it grates.
+
 ### Milestone 9: Your callsigns ✓
 
 **Goal:** a learner enters their own callsign and their contacts' on the
 settings screen, and Listen and Send drill them as the My calls material,
 open from the first day and outside the Koch progression.
-
-`docs/plans/milestone-9.md` holds the slice plan: its decisions, the
-measurements behind them, and each step with its tests.
 
 - 9.1 The callsign rules, the settings fields and the callsign editor.
   Done: `settings.json` holds the own callsign and up to 100 contacts,
@@ -910,9 +914,6 @@ measurements behind them, and each step with its tests.
 
 **Goal:** Listen and Send offer Prosigns, Q-codes and Abbreviations, each
 item shown with its meaning and on a course of its own; Flash offers Groups.
-
-`docs/plans/milestone-10.md` holds the slice plan: its decisions, the
-measurements behind them, the item lists, and each step with its tests.
 
 - 10.1 The Prosigns material in Listen and Send. Done: Listen and Send
   offer eleven prosigns on a course of their own, open from the start,
@@ -932,16 +933,10 @@ drill screen's repeated pieces, the test helpers, the build and release
 definitions, the tone defaults, the audio flags, the moving averages and
 the rolling windows.
 
-`docs/plans/consolidation.md` holds the plan: seven parts, each run by
-hand before the next starts.
-
 ### Dah ratio learning ✓
 
 **Goal:** one far-off answer moves the learned dah ratio no further than
 one far-off gap moves a gap class.
-
-`docs/plans/dah-ratio.md` holds the plan: one step, run by hand before
-consolidation part 5.
 
 ### Optimization ✓
 
@@ -951,19 +946,12 @@ name parsing, symbol and timing helpers, material facts, config files,
 resets and key binding rules, subcommand errors, test setup, the build
 files, and keys that carry their help text.
 
-`docs/plans/optimization.md` holds the plan: the scan of the whole tree,
-then fourteen parts, whose checks by hand ran together after the last.
-
 ### Architecture ✓
 
 **Goal:** the trainer survives a stopped audio output, a second copy of
 itself and a file it cannot read; settings report what they ignore; no
 screen relies on color alone; keying and session rules live below the
 screens; and each bound and flag has one home.
-
-`docs/plans/architecture.md` holds the plan: the review of the whole
-tree, its decisions, then eleven parts in the order they ran. Its D12,
-D13 and D14 wait for the steps after milestone 11.
 
 ### Milestone 11: QSO phrases
 
@@ -981,41 +969,69 @@ measurements behind them, the phrase lists, and each step with its tests.
 
 ### After milestone 11
 
-- **`keyer` as a module of its own.** Architecture D14 keeps every
-  package in `internal/` until milestone 11.2 has changed `keyer`, then
-  asks again whether `keyer`, with `code`, `timing` and `audio`, becomes
-  a module of its own.
+- **`keyer` as a module of its own.** Every package stays in `internal/`
+  until milestone 11.2 has changed `keyer`; then the question comes back.
+  `keyer` has the strongest case for a module of its own, since no Go
+  library offers iambic keying or an adaptive straight key decoder, and
+  the nearest Go project is GPL. Milestones 11.2 and 13 change it, and
+  each change would cross two repositories. `code`, `timing` and `audio`
+  would go with it as one module.
 - **Milestone 12: Progress and statistics.** Per-character accuracy and
   response-time history, kept in an embedded database (bbolt, or SQLite
-  through a cgo-free driver) or an append-only log, chosen when the
-  milestone is planned.
-- **A diagnostic log.** Architecture D12 gives the records and keeps the
-  callsign and the contacts out of them.
-  - `cmd/morse`: `-log` on `train` and `play`.
-  - `tui`, `update`: `Config.Log` and `Checker.Log`, and the records
-    D12 lists.
-  - Tests: a session through the harness writes the records D12 lists,
-    and none holds the callsign or a contact.
-  - README: `-log` and `TEA_TRACE`.
-  - Check by hand: a session with `-log` writes the records D12 lists,
-    without the callsign.
-- **Tests and builds on every platform.** Architecture D13 gives the
-  changes.
-  - `Makefile`: `make test` runs with `-race`.
-  - `.github/workflows/ci.yml`: the macOS and Windows test job.
-  - `.goreleaser.yaml`: `mod_timestamp`.
-  - `.github/workflows/release.yml`: `cache: false`.
-  - Both workflows: the actions pinned by SHA, as D13 gives them.
-  - `.github/dependabot.yml`, as D13 gives it.
+  through a cgo-free driver such as `modernc.org/sqlite`) or an
+  append-only log beside `progress.json`, chosen when the milestone is
+  planned. The trainer writes the whole progress file after every answer,
+  which rules out keeping the history in it. The milestone also moves
+  saving off the update loop.
+- **A diagnostic log.** `train` and `play` take `-log FILE`, which appends
+  `log/slog` text records to FILE (mode 0600). `tui.Config.Log` carries
+  the logger; nil discards. The records: the start (version, platform,
+  whether the terminal sends key releases, the audio output's result and
+  latency), each latency query and audio error, each Send key event with
+  its binding and time, each character the decoder reads with its pattern
+  and dit, the profile after each learn, each save error, each session's
+  start and end, and the update check's answer or error, which
+  `update.Checker` reports through a `Log` field. The log never holds the
+  callsign or the contacts.
+  - Tests: a session through the harness writes those records, and none
+    holds the callsign or a contact.
+  - README: `-log`, and `TEA_TRACE`, which makes Bubble Tea record the
+    terminal's input and output.
+  - Check by hand: a session with `-log` writes the records, without the
+    callsign.
+  - The drill stamps a paddle element when its message arrives, up to one
+    audio render call (5.3 ms on Linux) after the synthesizer started it,
+    and the rhythm's spread floor covers that much. If the log shows a
+    larger call on macOS or Windows, paddle elements take their times
+    from the audio clock.
+- **Tests and builds on every platform.** `make test` runs with `-race`;
+  the release builds stay `CGO_ENABLED=0`. `ci.yml` gains a job that runs
+  `go test ./...` on `macos-latest` and `windows-latest`, which needs no
+  audio device since the tests use fakes. A test that checks Unix file
+  modes checks them only where the platform has them. `.goreleaser.yaml`
+  sets `mod_timestamp` to the commit time, so a rebuild of a tag gives
+  the same archives. `release.yml` sets `cache: false` on its Go setup,
+  so a release builds from nothing another run saved. Both workflows pin
+  each action by commit SHA, with its tag in a comment, and
+  `.github/dependabot.yml` asks once a month for updates to the actions
+  and to the Go modules, each ecosystem's updates grouped into one pull
+  request. The Makefile's tool versions stay manual, since Dependabot
+  reads no Makefile.
   - Check: `make ci` passes, and `GOOS=windows go vet ./...` and
     `GOOS=darwin go vet ./...` compile every test. The GitHub runs show
     the new job's result after the next push.
 - **Milestone 13: Hardware keying** through serial port control lines,
   given a cgo-free serial library on all three platforms.
-- **Milestone 14: A pure Go ALSA backend.**
+- **Milestone 14: A pure Go ALSA backend.** oto's next release adds a
+  PulseAudio driver but still links its ALSA fallback through purego on
+  Linux, which breaks the static build. A build tag in oto that leaves
+  the fallback out would let `audio/output` use oto everywhere.
 
 ## Open decisions
 
+- A screen reader front end: a linear text mode would suit blind
+  operators, and the engine has no screen code in its way. It would be a
+  milestone of its own.
 - Paddle speed: the paddle keyers send at the character speed, which the
   listening drills share. A learner who keys slower than they copy would need
   a separate keying speed setting.
