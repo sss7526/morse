@@ -14,7 +14,6 @@ import (
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/koch"
 	"github.com/sss7526/morse/internal/store"
-	"github.com/sss7526/morse/internal/update"
 )
 
 type menuItem struct {
@@ -227,7 +226,7 @@ func (m *menu) view() string {
 		rows = append(rows, warning.Render(m.notice))
 	}
 	if m.cfg.Settings.UpdateCheck && m.cfg.newerVersion != "" {
-		rows = append(rows, goodStyle.Render(fmt.Sprintf("morse %s is out: %s", m.cfg.newerVersion, update.PageURL)))
+		rows = append(rows, goodStyle.Render(fmt.Sprintf("morse %s is out: %s", m.cfg.newerVersion, m.cfg.ReleasePage)))
 	}
 	rows = append(rows, "", helpLine(menuKeys.start, upKey, menuKeys.previous, menuKeys.settings, menuKeys.quit))
 	return lipgloss.JoinVertical(lipgloss.Left, rows...)

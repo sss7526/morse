@@ -1105,6 +1105,7 @@ func TestAppShowsANewerRelease(t *testing.T) {
 	h := newHarness(t, nil)
 	calls := 0
 	h.cfg.NewerRelease = func() string { calls++; return "v9.0.0" }
+	h.cfg.ReleasePage = "https://github.com/sss7526/morse/releases/latest"
 
 	cmd := h.app.Init()
 	assert.Zero(t, calls, "Init leaves the request to its command, off the update loop")

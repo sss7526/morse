@@ -184,6 +184,7 @@ func TestTrainChecksForUpdates(t *testing.T) {
 	require.Equal(t, 0, code)
 	require.NotNil(t, (*got).NewerRelease)
 	assert.Equal(t, "v0.3.0", (*got).NewerRelease())
+	assert.Equal(t, "https://github.com/sss7526/morse/releases/latest", (*got).ReleasePage)
 	assert.FileExists(t, state)
 }
 

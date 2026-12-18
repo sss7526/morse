@@ -80,6 +80,8 @@ type Config struct {
 	// command at start, and only while Settings.UpdateCheck is on. Nil
 	// skips the check.
 	NewerRelease func() string
+	// ReleasePage is the web page the menu names beside a newer release.
+	ReleasePage string
 	// newerVersion is the version NewerRelease returned.
 	newerVersion string
 	// Notice holds warnings from start, one per line, which the first menu

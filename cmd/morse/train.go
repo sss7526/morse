@@ -151,7 +151,7 @@ func train(args []string, stderr io.Writer) int {
 	if path, err := updateState(); err == nil {
 		checker.StatePath = path
 	}
-	c.NewerRelease = checker.Newer
+	c.NewerRelease, c.ReleasePage = checker.Newer, update.PageURL
 
 	stream, err := openAudio(synth.Render, cfg.latency)
 	if err != nil {
