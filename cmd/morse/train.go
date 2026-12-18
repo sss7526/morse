@@ -117,7 +117,7 @@ func train(args []string, stderr io.Writer) int {
 	}
 	progress, err := store.Load(cfg.progress)
 	if err != nil {
-		_, _ = fmt.Fprintln(stderr, "morse:", err)
+		loadFailure(stderr, "morse", cfg.progress, err)
 		return 1
 	}
 

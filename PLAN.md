@@ -299,7 +299,13 @@ no sound server.
 
 `internal/store` keeps two JSON files in `morse/` under the user config
 directory that `os.UserConfigDir` returns: `settings.json` and
-`progress.json`. Each carries a format version. `internal/configfile`
+`progress.json`. Each carries a format version. Before v1 no build migrates
+a file or keeps a field it does not know: a change older files still
+satisfy keeps the version, any other change raises it, and a build reads
+only its own format. `store.Load` and `store.Save` run one check, so the
+trainer never writes a file it would refuse to read. A progress file that
+fails to load names `morse reset all`, which reads nothing and renames the
+file to `progress.json.bak`. `internal/configfile`
 finds, reads and writes them and the update check's `update.json`; its
 writes go to a temporary file renamed over the old one. `train` locks
 `progress.json` and `settings.json` for its whole run, and `morse reset`
@@ -345,8 +351,10 @@ courses or one material's. `morse reset [MODE...]` does the same from the
 command line, where a mode is a skill alone or a skill and material such as
 `listen:groups`. Both take their materials from the menu rows, so the
 command refuses a material its skill never plays, such as `read:words`. It
-asks before clearing, and takes `-y` to skip the question. Resetting send's characters also clears the saved straight key dit
-length. A reset leaves the settings alone.
+asks before clearing, and takes `-y` to skip the question. Resetting send's
+characters also clears the saved straight key dit length. Resetting all
+from the command line keeps the old file as `progress.json.bak`. A reset
+leaves the settings alone.
 
 ## Frontend
 

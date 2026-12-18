@@ -1,7 +1,6 @@
 package keyer
 
 import (
-	"encoding/json"
 	"fmt"
 	"math"
 	"strings"
@@ -80,18 +79,6 @@ type Rhythm struct {
 	DahVar  float64   `json:"dah_var"`
 	Inside  [2]Spread `json:"inside"`
 	Between [2]Spread `json:"between"`
-}
-
-// UnmarshalJSON gives a rhythm saved without dah_var the variance a learner
-// starts with.
-func (r *Rhythm) UnmarshalJSON(data []byte) error {
-	type rhythm Rhythm
-	p := rhythm{DahVar: startSpread * startSpread}
-	if err := json.Unmarshal(data, &p); err != nil {
-		return err
-	}
-	*r = Rhythm(p)
-	return nil
 }
 
 // Textbook returns the rhythm a learner starts from: a dah of 3 dits, gaps

@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/sss7526/morse/internal/code"
+	"github.com/sss7526/morse/internal/configfile"
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/koch"
@@ -118,34 +119,23 @@ func TestLoadReadsAFileWithoutMaterials(t *testing.T) {
 	assert.Nil(t, f.Find(listenGroups))
 }
 
-func TestLoadMovesReadGroupsToFlash(t *testing.T) {
-	content := `{"version": 1, "modes": {
-		"read": {"course": {"order": "KMU", "level": 3}},
-		"read:groups": {"course": {"order": "KMU", "level": 2, "recent": [true, false]}, "stats": {"K": {"results": [true], "response": 0}}}}}`
-	path := writeFile(t, content)
+func TestLoadRefusesACourseItsModeDoesNotOffer(t *testing.T) {
+	for key, want := range map[string]string{
+		"read:groups": "read has no groups course; want characters",
+		"flash:words": "flash has no words course; want characters or groups",
+	} {
+		path := writeFile(t, `{"version": 1, "modes": {"`+key+`": {"course": {"order": "KMU", "level": 2}}}}`)
 
-	f, err := Load(path)
+		_, err := Load(path)
 
-	require.NoError(t, err)
-	assert.NotContains(t, f.Modes, "read:groups")
-	moved := f.Find(drill.Course{Kind: drill.Flash, Material: drill.Groups})
-	require.NotNil(t, moved)
-	assert.Equal(t, koch.Progress{Order: "KMU", Level: 2, Recent: []bool{true, false}}, moved.Course)
-	assert.Equal(t, map[string]*drill.CharStats{"K": {Results: []bool{true}}}, moved.Stats)
-	assert.Equal(t, 3, f.Find(read).Course.Level, "Read keeps its characters")
-	assert.Nil(t, f.Find(drill.Course{Kind: drill.Flash, Material: drill.Characters}), "Flash characters start fresh")
-
-	require.NoError(t, Save(path, f))
-	saved, err := os.ReadFile(path) // #nosec G304 -- the path is the test's own temporary file.
-	require.NoError(t, err)
-	assert.Contains(t, string(saved), `"flash:groups"`)
-	assert.NotContains(t, string(saved), `"read:groups"`)
+		require.EqualError(t, err, "store: "+path+": "+want, key)
+	}
 }
 
 func TestLoadNamesTheFilesOwnKey(t *testing.T) {
 	for content, want := range map[string]string{
-		`{"version": 1, "modes": {"read:groups": null}}`:                                     `mode "read:groups" has no record`,
-		`{"version": 1, "modes": {"read:groups": {"course": {"order": "KMU", "level": 9}}}}`: `mode "read:groups": koch: invalid progress`,
+		`{"version": 1, "modes": {"flash:groups": null}}`:                                     `mode "flash:groups" has no record`,
+		`{"version": 1, "modes": {"flash:groups": {"course": {"order": "KMU", "level": 9}}}}`: `mode "flash:groups": koch: invalid progress`,
 	} {
 		path := writeFile(t, content)
 
@@ -153,19 +143,6 @@ func TestLoadNamesTheFilesOwnKey(t *testing.T) {
 
 		assert.ErrorContains(t, err, want, content)
 	}
-}
-
-func TestLoadKeepsBothGroupCourses(t *testing.T) {
-	content := `{"version": 1, "modes": {
-		"read:groups": {"course": {"order": "KMU", "level": 2}},
-		"flash:groups": {"course": {"order": "KMU", "level": 3}}}}`
-	path := writeFile(t, content)
-
-	f, err := Load(path)
-
-	require.NoError(t, err)
-	assert.Equal(t, 2, f.Modes["read:groups"].Course.Level)
-	assert.Equal(t, 3, f.Modes["flash:groups"].Course.Level)
 }
 
 func TestLoadRejectsANewerOrMissingFormat(t *testing.T) {
@@ -204,18 +181,40 @@ func TestLoadRejectsBadFiles(t *testing.T) {
 	}
 }
 
-func TestLoadReadsARhythmWithoutDahVar(t *testing.T) {
-	content := `{"version": 1, "modes": {"send": {"course": {"order": "KMU", "level": 2}, "rhythms": {"straight": {"dah": 3.14,
-		"inside": [{"mean": 0, "var": 0.05, "n": 9}, {"mean": 0, "var": 0.05, "n": 7}],
-		"between": [{"mean": 1.1, "var": 0.09, "n": 0}, {"mean": 1.1, "var": 0.09, "n": 0}]}}}}}`
-	path := writeFile(t, content)
+func TestLoadRefusesARhythmWithoutDahVar(t *testing.T) {
+	path := writeFile(t, `{"version": 1, "modes": {"send": {"course": {"order": "KMU", "level": 2}, "rhythms": {"straight": {"dah": 3,
+		"inside": [{"mean": 0, "var": 0.05}, {"mean": 0, "var": 0.05}], "between": [{"mean": 1.1, "var": 0.09}, {"mean": 1.1, "var": 0.09}]}}}}}`)
 
-	f, err := Load(path)
+	_, err := Load(path)
 
-	require.NoError(t, err)
-	rhythm := f.Modes["send"].Rhythms[keyer.Straight]
-	assert.InDelta(t, 3.14, rhythm.Dah, 0)
-	assert.InDelta(t, keyer.Textbook().DahVar, rhythm.DahVar, 0)
+	require.ErrorContains(t, err, "rhythm dah variance 0")
+}
+
+func TestSaveRefusesWhatLoadRefuses(t *testing.T) {
+	for name, f := range map[string]*File{
+		"another format": {Version: Version + 1, Modes: map[string]*drill.Record{}},
+		"a key that is no course": {Version: Version, Modes: map[string]*drill.Record{
+			"copy": {Course: koch.Progress{Order: "KMU", Level: 2}},
+		}},
+		"no record": {Version: Version, Modes: map[string]*drill.Record{"listen": nil}},
+		"a course not offered": {Version: Version, Modes: map[string]*drill.Record{
+			"read:groups": {Course: koch.Progress{Order: "KMU", Level: 2}},
+		}},
+		"an invalid record": {Version: Version, Modes: map[string]*drill.Record{
+			"listen": {Course: koch.Progress{Order: "KMU", Level: 9}},
+		}},
+	} {
+		path := filepath.Join(t.TempDir(), "p.json")
+
+		saveErr := Save(path, f)
+
+		require.Error(t, saveErr, name)
+		assert.NoFileExists(t, path, name)
+		require.NoError(t, configfile.Write(path, f))
+		_, loadErr := Load(path)
+		require.Error(t, loadErr, name)
+		assert.Equal(t, loadErr.Error(), saveErr.Error(), "%s: Save refuses with Load's error", name)
+	}
 }
 
 func TestLoadFillsMissingMaps(t *testing.T) {

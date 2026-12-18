@@ -73,46 +73,52 @@ func Load(path string) (*File, error) {
 	if !found {
 		return &File{Version: Version, Modes: map[string]*drill.Record{}}, nil
 	}
-	if err := checkVersion(path, f.Version, Version); err != nil {
-		return nil, err
-	}
 	if f.Modes == nil {
 		f.Modes = map[string]*drill.Record{}
 	}
-	for kind, r := range f.Modes {
-		if _, err := drill.ParseCourse(kind); err != nil {
-			return nil, fmt.Errorf("store: %s: %w", path, err)
-		}
-		if r == nil {
-			return nil, fmt.Errorf("store: %s: mode %q has no record", path, kind)
-		}
-		if r.Stats == nil {
+	for _, r := range f.Modes {
+		if r != nil && r.Stats == nil {
 			r.Stats = map[string]*drill.CharStats{}
 		}
-		if err := r.Validate(); err != nil {
-			return nil, fmt.Errorf("store: %s: mode %q: %w", path, kind, err)
-		}
 	}
-	moveFlashGroups(f.Modes)
+	if err := f.check(path); err != nil {
+		return nil, err
+	}
 	return &f, nil
 }
 
-// moveFlashGroups moves the read:groups course, which only the Flash row
-// plays, to flash:groups, unless modes already holds a flash:groups course.
-func moveFlashGroups(modes map[string]*drill.Record) {
-	from := drill.Course{Kind: drill.Read, Material: drill.Groups}.Key()
-	to := drill.Course{Kind: drill.Flash, Material: drill.Groups}.Key()
-	r, ok := modes[from]
-	if _, taken := modes[to]; !ok || taken {
-		return
+// check refuses a file that is not this build's format: another format
+// version, a course key that does not parse, a course its mode does not
+// offer, a key with no record, or a record that fails its own checks. Load reads, and Save
+// writes, only a file check passes.
+func (f *File) check(path string) error {
+	if err := checkVersion(path, f.Version, Version); err != nil {
+		return err
 	}
-	modes[to] = r
-	delete(modes, from)
+	for key, r := range f.Modes {
+		c, err := drill.ParseCourse(key)
+		if err != nil {
+			return fmt.Errorf("store: %s: %w", path, err)
+		}
+		if err := drill.CheckOffered(c.Kind, c.Material, func(m drill.Material) string { return string(m) }); err != nil {
+			return fmt.Errorf("store: %s: %w", path, err)
+		}
+		if r == nil {
+			return fmt.Errorf("store: %s: mode %q has no record", path, key)
+		}
+		if err := r.Validate(); err != nil {
+			return fmt.Errorf("store: %s: mode %q: %w", path, key, err)
+		}
+	}
+	return nil
 }
 
 // Save writes f to path through configfile.Write, so a crash mid-write
-// leaves the previous file intact.
+// leaves the previous file intact. It refuses a file Load would refuse.
 func Save(path string, f *File) error {
+	if err := f.check(path); err != nil {
+		return err
+	}
 	if err := configfile.Write(path, f); err != nil {
 		return fmt.Errorf("store: %w", err)
 	}

@@ -23,7 +23,8 @@ var resetUsage = "usage: morse reset [flags] [MODE...]\n\n" + ansi.Wordwrap(fmt.
 		"A mode alone clears every material's course in it, and a mode and material "+
 		"such as listen:groups or listen:characters clears one. "+
 		"Read holds only %s, and flash only %s. "+
-		"With no MODE, reset clears all progress. Settings stay as they are.",
+		"With no MODE, or with all, reset starts over and keeps the old progress file "+
+		"with .bak added to its name. Settings stay as they are.",
 	enum.Series(append(enum.Strings(drill.Kinds), "all"), "or"),
 	offerNames(drill.Read), offerNames(drill.Flash),
 ), 75, "") + "\n\nflags:\n"
@@ -59,9 +60,14 @@ func reset(args []string, stdout, stderr io.Writer) int {
 		_, _ = fmt.Fprintln(stderr, "morse reset:", err)
 		return 1
 	}
-	if _, err := os.Stat(path); errors.Is(err, fs.ErrNotExist) {
+	info, err := os.Stat(path)
+	if errors.Is(err, fs.ErrNotExist) {
 		_, _ = fmt.Fprintf(stdout, "No progress saved at %s.\n", path)
 		return 0
+	}
+	if err == nil && !info.Mode().IsRegular() {
+		_, _ = fmt.Fprintf(stderr, "morse reset: %s is not a progress file\n", path)
+		return 1
 	}
 	unlock, err := lock(stderr, "morse reset", path)
 	if err != nil {
@@ -69,13 +75,19 @@ func reset(args []string, stdout, stderr io.Writer) int {
 		return 1
 	}
 	defer unlock()
-	progress, err := store.Load(path)
-	if err != nil {
-		_, _ = fmt.Fprintln(stderr, "morse reset:", err)
+	// A reset of all progress reads nothing, so it also starts over from a
+	// file this build cannot load.
+	question := fmt.Sprintf("Reset %s in %s?", what, path)
+	backup := kept(path)
+	var progress *store.File
+	if targets == nil {
+		question += backup
+	} else if progress, err = store.Load(path); err != nil {
+		loadFailure(stderr, "morse reset", path, err)
 		return 1
 	}
 	if !*yes {
-		_, _ = fmt.Fprintf(stdout, "Reset %s in %s? [y/N] ", what, path)
+		_, _ = fmt.Fprintf(stdout, "%s [y/N] ", question)
 		line, _ := bufio.NewReader(stdin).ReadString('\n')
 		if answer := strings.ToLower(strings.TrimSpace(line)); answer != "y" && answer != "yes" {
 			_, _ = fmt.Fprintln(stdout, "Nothing reset.")
@@ -83,7 +95,12 @@ func reset(args []string, stdout, stderr io.Writer) int {
 		}
 	}
 	if targets == nil {
-		progress.ClearAll()
+		if err := os.Rename(path, path+".bak"); err != nil {
+			_, _ = fmt.Fprintln(stderr, "morse reset:", err)
+			return 1
+		}
+		_, _ = fmt.Fprintf(stdout, "Reset all progress.%s\n", backup)
+		return 0
 	}
 	for _, t := range targets {
 		progress.Clear(t)
@@ -94,6 +111,15 @@ func reset(args []string, stdout, stderr io.Writer) int {
 	}
 	_, _ = fmt.Fprintf(stdout, "Reset %s.\n", what)
 	return 0
+}
+
+// kept tells where reset all keeps the file at path, and that it replaces
+// the backup an earlier reset left there.
+func kept(path string) string {
+	if _, err := os.Lstat(path + ".bak"); err == nil {
+		return fmt.Sprintf(" The file stays as %s.bak, in place of the backup there.", path)
+	}
+	return fmt.Sprintf(" The file stays as %s.bak.", path)
 }
 
 // resetTargets returns the courses named in args, or nil for all progress,

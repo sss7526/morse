@@ -79,7 +79,7 @@ func TestResetDeclined(t *testing.T) {
 		var stdout bytes.Buffer
 		code := run([]string{"reset", "-progress", path}, &stdout, &bytes.Buffer{})
 		assert.Equal(t, 1, code, "answer %q", answer)
-		assert.Contains(t, stdout.String(), "Reset all progress in "+path+"? [y/N] Nothing reset.")
+		assert.Contains(t, stdout.String(), "Reset all progress in "+path+"? The file stays as "+path+".bak. [y/N] Nothing reset.")
 		assert.ElementsMatch(t, without(), modes(t, path), "answer %q", answer)
 	}
 }
@@ -87,13 +87,33 @@ func TestResetDeclined(t *testing.T) {
 func TestResetAllWithoutAsking(t *testing.T) {
 	for _, args := range [][]string{{}, {"all"}, {"listen", "all"}} {
 		path := savedProgress(t)
+		old, err := os.ReadFile(path) // #nosec G304 -- the path is the test's own temporary file.
+		require.NoError(t, err)
 		withStdin(t, "")
 		var stdout bytes.Buffer
 		code := run(append([]string{"reset", "-y", "-progress", path}, args...), &stdout, &bytes.Buffer{})
 		assert.Equal(t, 0, code, "args %q", args)
-		assert.Equal(t, "Reset all progress.\n", stdout.String())
-		assert.Empty(t, modes(t, path))
+		assert.Equal(t, "Reset all progress. The file stays as "+path+".bak.\n", stdout.String())
+		assert.NoFileExists(t, path, "a missing file is empty progress")
+		kept, err := os.ReadFile(path + ".bak") // #nosec G304 -- the path is the test's own temporary file.
+		require.NoError(t, err)
+		assert.Equal(t, old, kept)
 	}
+}
+
+func TestResetAllReplacesAnOlderBackup(t *testing.T) {
+	path := savedProgress(t)
+	require.NoError(t, os.WriteFile(path+".bak", []byte("older"), 0o600))
+	withStdin(t, "y\n")
+	var stdout bytes.Buffer
+
+	require.Equal(t, 0, run([]string{"reset", "-progress", path}, &stdout, &bytes.Buffer{}))
+
+	kept := " The file stays as " + path + ".bak, in place of the backup there."
+	assert.Equal(t, "Reset all progress in "+path+"?"+kept+" [y/N] Reset all progress."+kept+"\n", stdout.String())
+
+	_, err := store.Load(path + ".bak")
+	require.NoError(t, err, "the backup holds the file reset all replaced")
 }
 
 func TestResetSeveralModes(t *testing.T) {
@@ -170,22 +190,99 @@ func TestResetNamesEachCourseOfAMixedList(t *testing.T) {
 	assert.ElementsMatch(t, without("read", "flash:groups"), modes(t, path))
 }
 
-func TestResetAFileWhereFlashGroupsWereRead(t *testing.T) {
-	for arg, left := range map[string][]string{
-		"flash:groups": {"read"},
-		"flash":        {"read"},
-		"read":         {"flash:groups"},
-	} {
-		path := filepath.Join(t.TempDir(), "p.json")
-		content := `{"version": 1, "modes": {"read": {"course": {"order": "KMU", "level": 3}}, "read:groups": {"course": {"order": "KMU", "level": 2}}}}`
+// unloadable holds progress files this build refuses.
+var unloadable = map[string]string{
+	"cut off":                  `{"version": 1, "modes": {"read": {"cour`,
+	"a course no longer there": `{"version": 1, "modes": {"read:groups": {"course": {"order": "KMU", "level": 2}}}}`,
+}
+
+func TestAFileThatFailsToLoadNamesTheWayOut(t *testing.T) {
+	fakeProgram(t)
+	for name, content := range unloadable {
+		fakeOutput(t)
+		path := filepath.Join(t.TempDir(), "my progress.json")
 		require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
+		hint := "morse reset -progress '" + path + "' all starts over and keeps the file as " + path + ".bak.\n"
+		_, loadErr := store.Load(path)
+		require.Error(t, loadErr)
+
+		for prefix, args := range map[string][]string{
+			"morse":       {"-progress", path},
+			"morse reset": {"reset", "-y", "-progress", path, "send"},
+		} {
+			var stderr bytes.Buffer
+			code := run(args, &bytes.Buffer{}, &stderr)
+			assert.Equal(t, 1, code, name, prefix)
+			assert.Equal(t, prefix+": "+loadErr.Error()+"\n"+hint, stderr.String(), name, prefix)
+		}
+
 		var stdout bytes.Buffer
-
-		code := run([]string{"reset", "-y", "-progress", path, arg}, &stdout, &bytes.Buffer{})
-
-		assert.Equal(t, 0, code, arg)
-		assert.ElementsMatch(t, left, modes(t, path), arg)
+		require.Equal(t, 0, run([]string{"reset", "-y", "-progress", path, "all"}, &stdout, &bytes.Buffer{}), name)
+		assert.Equal(t, "Reset all progress. The file stays as "+path+".bak.\n", stdout.String(), name)
+		kept, err := os.ReadFile(path + ".bak") // #nosec G304 -- the path is the test's own temporary file.
+		require.NoError(t, err)
+		assert.Equal(t, content, string(kept), name)
+		assert.Equal(t, 0, run([]string{"-progress", path}, &bytes.Buffer{}, &bytes.Buffer{}), "%s: the trainer starts over", name)
 	}
+}
+
+func TestTheWayOutOfTheDefaultFileNeedsNoPath(t *testing.T) {
+	fakeOutput(t)
+	fakeProgram(t)
+	path, err := store.DefaultPath()
+	require.NoError(t, err)
+	require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o700))
+	require.NoError(t, os.WriteFile(path, []byte("{"), 0o600))
+	t.Cleanup(func() { _ = os.Remove(path) })
+	var stderr bytes.Buffer
+
+	assert.Equal(t, 1, run(nil, &bytes.Buffer{}, &stderr))
+
+	assert.Contains(t, stderr.String(), "\nmorse reset all starts over and keeps the file as "+path+".bak.\n")
+}
+
+func TestCommandArg(t *testing.T) {
+	for in, want := range map[string]string{
+		"/home/a/.config/morse/progress.json": "/home/a/.config/morse/progress.json",
+		"/tmp/my progress.json":               "'/tmp/my progress.json'",
+		"/tmp/it's.json":                      `'/tmp/it'\''s.json'`,
+		"/tmp/$HOME.json":                     "'/tmp/$HOME.json'",
+		"":                                    "''",
+	} {
+		assert.Equal(t, want, commandArg("linux", in), in)
+	}
+	for in, want := range map[string]string{
+		`C:\Users\a\progress.json`:     `C:\Users\a\progress.json`,
+		`C:\Users\a b\progress.json`:   `"C:\Users\a b\progress.json"`,
+		`D:\morse (old)\progress.json`: `"D:\morse (old)\progress.json"`,
+	} {
+		assert.Equal(t, want, commandArg("windows", in), in)
+	}
+}
+
+func TestResetRefusesADirectory(t *testing.T) {
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "settings.json"), []byte("{}"), 0o600))
+	var stderr bytes.Buffer
+
+	code := run([]string{"reset", "-y", "-progress", dir, "all"}, &bytes.Buffer{}, &stderr)
+
+	assert.Equal(t, 1, code)
+	assert.Equal(t, "morse reset: "+dir+" is not a progress file\n", stderr.String())
+	assert.DirExists(t, dir)
+	assert.NoDirExists(t, dir+".bak")
+}
+
+func TestTrainOffersNoResetForAFileItCannotOpen(t *testing.T) {
+	fakeProgram(t)
+	dir := t.TempDir()
+	var stderr bytes.Buffer
+
+	code := run([]string{"-progress", dir}, &bytes.Buffer{}, &stderr)
+
+	assert.Equal(t, 1, code)
+	assert.Contains(t, stderr.String(), "morse: store: ")
+	assert.NotContains(t, stderr.String(), "morse reset", "a reset does not mend a directory")
 }
 
 // without returns the courses of savedProgress but those named.
@@ -235,7 +332,8 @@ func TestResetUsage(t *testing.T) {
 flash, send or all. A mode alone clears every material's course in it, and
 a mode and material such as listen:groups or listen:characters clears one.
 Read holds only characters, and flash only characters and groups. With no
-MODE, reset clears all progress. Settings stay as they are.`)
+MODE, or with all, reset starts over and keeps the old progress file with
+.bak added to its name. Settings stay as they are.`)
 }
 
 func TestResetRefusesACourseTheModeNeverPlays(t *testing.T) {

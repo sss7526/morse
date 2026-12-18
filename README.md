@@ -420,13 +420,12 @@ Each hold is a lock on a `.lock` file beside the file it guards, which the
 system frees when morse exits, even after a crash. When morse cannot take a
 lock, as on a `.lock` file another user owns, it says so and runs without it.
 
-A `progress.json` from v0.4.0 or earlier opens with its `read` course on
-Read and its `read:groups` course on Flash groups; Flash characters start at
-K and M. v0.4.0 and earlier cannot
-open a `progress.json` that holds a Flash course. v0.3.0 and earlier also
-cannot open one that holds a course of prosigns, Q-codes or abbreviations,
-and refuse a `settings.json` that chooses one of those on a menu row. If you
-upgrade from one of them and might go back, copy both files first.
+Until version 1, a new version of morse can refuse the files an older one
+wrote, and an older version can refuse a newer one's. When morse cannot read
+your progress, it says why and names `morse reset all`, which starts over and
+keeps the old file as `progress.json.bak`, or replaces the backup an earlier
+reset left. To keep the choice of going back, copy both files before you
+upgrade.
 
 ## Commands
 
@@ -440,12 +439,13 @@ morse version              print the version
 ```
 
 `morse play` writes prosigns as `<AR>`. `morse reset` asks before it clears
-anything, and with nothing named it clears every course. A material is
-characters, groups, prosigns, words, callsigns, mycalls, qcodes or
-abbreviations: `morse reset listen:words` clears the words course alone. Read
-holds only characters, and flash only characters and groups; `morse reset`
-refuses any other material for them. Flags change a setting for one run
-without saving it: `morse train -h` and `morse play -h` list them.
+anything, and with nothing named it clears every course and keeps the old file
+as `progress.json.bak`. A material is characters, groups, prosigns, words,
+callsigns, mycalls, qcodes or abbreviations: `morse reset listen:words` clears
+the words course alone. Read holds only characters, and flash only characters
+and groups; `morse reset` refuses any other material for them. Flags change a
+setting for one run without saving it: `morse train -h` and `morse play -h`
+list them.
 
 ## License
 

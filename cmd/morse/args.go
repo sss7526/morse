@@ -5,6 +5,11 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"io/fs"
+	"runtime"
+	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/sss7526/morse/internal/configfile"
 	"github.com/sss7526/morse/internal/store"
@@ -71,4 +76,44 @@ func lock(stderr io.Writer, prefix, path string) (unlock func(), err error) {
 		return unlock, nil
 	}
 	return unlock, err
+}
+
+// loadFailure reports a progress file at path that failed to load and, for
+// a file this build cannot read, the command that starts over from it. A
+// file the system will not open, as a directory, is past what a reset
+// mends.
+func loadFailure(stderr io.Writer, prefix, path string, err error) {
+	_, _ = fmt.Fprintf(stderr, "%s: %v\n", prefix, err)
+	if _, ok := errors.AsType[*fs.PathError](err); ok {
+		return
+	}
+	_, _ = fmt.Fprintf(stderr, "%s starts over and keeps the file as %s.bak.\n", resetAllCommand(path), path)
+}
+
+// resetAllCommand returns the command that resets all progress in path.
+func resetAllCommand(path string) string {
+	if def, err := store.DefaultPath(); err == nil && def == path {
+		return "morse reset all"
+	}
+	return "morse reset -progress " + commandArg(runtime.GOOS, path) + " all"
+}
+
+// commandArg quotes s as an argument for a shell on goos when the shell
+// would read a character of it. On Windows, where a path holds no quote
+// mark, double quotes around a path with a space serve both cmd.exe and
+// PowerShell; elsewhere single quotes serve a POSIX shell.
+func commandArg(goos, s string) string {
+	if goos == "windows" {
+		if strings.Contains(s, " ") {
+			return `"` + s + `"`
+		}
+		return s
+	}
+	plain := func(r rune) bool {
+		return r < utf8.RuneSelf && (unicode.IsLetter(r) || unicode.IsDigit(r) || strings.ContainsRune("/._-+:,@%=", r))
+	}
+	if s != "" && strings.IndexFunc(s, func(r rune) bool { return !plain(r) }) < 0 {
+		return s
+	}
+	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 }

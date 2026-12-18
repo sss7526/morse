@@ -177,15 +177,6 @@ func TestRhythmJSON(t *testing.T) {
 	var back Rhythm
 	require.NoError(t, json.Unmarshal(data, &back))
 	assert.Equal(t, Textbook(), back)
-
-	saved := `{"dah": 3.2, "inside": [{"mean": 0, "var": 0.05, "n": 4}, {"mean": 0, "var": 0.05, "n": 2}],
-		"between": [{"mean": 1.1, "var": 0.09, "n": 0}, {"mean": 1.1, "var": 0.09, "n": 0}]}`
-	var old Rhythm
-	require.NoError(t, json.Unmarshal([]byte(saved), &old))
-	assert.InDelta(t, 3.2, old.Dah, 0)
-	assert.InDelta(t, startSpread*startSpread, old.DahVar, 0, "a rhythm saved without dah_var gets the starting variance")
-	assert.Equal(t, Spread{Mean: 0, Var: 0.05, N: 4}, old.Inside[0])
-	assert.NoError(t, old.Validate())
 }
 
 func TestLearnKeepsTheDahRatioAboveOne(t *testing.T) {

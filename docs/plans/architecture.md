@@ -107,16 +107,26 @@ stays.
 
 **D3. A file that fails to load has a way out.**
 
-- `morse reset` with no mode, or with `all`, reads nothing. After
-  confirmation it renames the file to `<path>.bak`, replacing an older
-  backup, and writes empty progress. Its question names the backup:
-  `Reset all progress in <path>? The file stays as <path>.bak. [y/N]`.
-  A reset of a mode or a course loads the file as it does now.
+- `morse reset` with no mode, or with `all`, reads nothing. It refuses
+  a path that is not a regular file (`<path> is not a progress file`).
+  After confirmation it renames the file to `<path>.bak`, replacing an
+  older backup; a missing file is empty progress, and the trainer writes
+  a new one at its first save. The question and the closing line name
+  the backup: `Reset all progress in <path>? The file stays as
+  <path>.bak. [y/N]` and `Reset all progress. The file stays as
+  <path>.bak.`, with `, in place of the backup there` when one exists.
+  `morse reset -h` says the same. A reset of a mode or a course loads
+  the file as it does now.
 - `Load` refuses a course its mode does not offer, as `Settings.Validate`
-  refuses such a material.
-- When `train`, or `morse reset` of a mode, cannot load the progress
-  file, its error gains a second line:
-  `morse reset all starts over and keeps the file as <path>.bak.`
+  refuses such a material: `read has no groups course; want characters`.
+- When `train`, or `morse reset` of a mode, cannot read the progress
+  file's contents, its error gains a second line:
+  `morse reset all starts over and keeps the file as <path>.bak.` For a
+  file other than the default, the command carries `-progress <path>`,
+  with the path in single quotes when a POSIX shell would read a
+  character of it, or on Windows in double quotes when it holds a
+  space. A file the system will not open, as a directory, gets no second
+  line, since a reset does not mend it.
 - `store.Save` checks the file as `Load` does and refuses to write one
   `Load` would refuse; the drill shows that error as it shows any save
   error. `Load` and `Save` share one `(*File).check` method.
@@ -447,10 +457,14 @@ place of its notes on which versions open which files.
 - D15's removals: `moveFlashGroups`, `Rhythm.UnmarshalJSON` and their
   tests.
 - README: the rule D15 states, in place of the paragraph on files from
-  older versions.
+  older versions. PLAN.md: the rule and the backup.
 - Tests: a cut-off file and a file holding `read:groups`, through
-  `train`, `reset all` and a mode reset; `Save` refusing an invalid
-  record; a rhythm without `dah_var` failing to load.
+  `train`, `reset all` and a mode reset, and the trainer starting over
+  after `reset all`; the hint for the default file and its quoting on
+  each system; no hint for a directory, and `reset all` refusing one;
+  `Save` refusing each kind of file `Load` refuses with `Load`'s error;
+  `reset all` replacing an older backup and saying so; a rhythm without
+  `dah_var` failing to load.
 
 ## Part 4: Unknown settings keys
 
