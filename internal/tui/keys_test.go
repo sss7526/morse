@@ -1,10 +1,15 @@
 package tui
 
 import (
+	"maps"
+	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
+	"charm.land/bubbles/v2/key"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
@@ -150,4 +155,50 @@ func TestEveryKeyOfABindingActs(t *testing.T) {
 		h.press("space")
 		current[*menu](h)
 	})
+}
+
+// ownBindings returns every binding of k but the learner's keyer keys.
+func ownBindings(k drillKeyMap) []key.Binding {
+	return []key.Binding{k.resume, k.next, k.done, k.submit, k.erase, k.replay, k.end, k.pause}
+}
+
+func TestOwnBindingsListsEveryBinding(t *testing.T) {
+	n := 0
+	for f := range reflect.TypeFor[drillKeyMap]().Fields() {
+		if f.Type == reflect.TypeFor[key.Binding]() {
+			n++
+		}
+	}
+	assert.Len(t, ownBindings(drillKeys), n)
+}
+
+// TestBindingsRefuseTheDrillsOwnKeys checks that a key the drill acts on
+// while it reads the learner's key or paddle cannot become the key or a
+// paddle: the drill would take the press for itself.
+func TestBindingsRefuseTheDrillsOwnKeys(t *testing.T) {
+	keys := map[string]bool{}
+	for _, name := range interruptKey.Keys() {
+		keys[name] = true
+	}
+	for _, c := range []drill.Course{sendCharacters, sendWords} {
+		h := newHarness(t, seenCourses(8, sendCharacters, sendWords))
+		d := h.start(c)
+		require.Equal(t, phasePrompt, d.phase, c.Material)
+		for _, b := range ownBindings(d.bindings()) {
+			if b.Enabled() {
+				for _, name := range b.Keys() {
+					keys[name] = true
+				}
+			}
+		}
+	}
+
+	require.Contains(t, keys, "enter", "a Send item takes Enter as done")
+	for _, name := range slices.Sorted(maps.Keys(keys)) {
+		s := store.DefaultSettings()
+		s.StraightKey = name
+		var refused *store.BindingError
+		require.ErrorAs(t, s.Validate(), &refused, name)
+		assert.True(t, refused.Reserved, name)
+	}
 }

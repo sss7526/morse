@@ -15,10 +15,25 @@ import (
 // SaveSettings writes.
 const SettingsVersion = 1
 
-// Tone limits, in hertz.
+// The bounds the settings screen steps within. Validate holds the tone and
+// the volume within theirs too, but lets a flag set the speeds, the session and the
+// pause past theirs, where a drill still runs: -session 1000 plays a
+// thousand answers.
 const (
+	// MinTone and MaxTone bound the tone, in hertz.
 	MinTone = 100
 	MaxTone = 3000
+	// MaxVolume bounds the volume, a share of full scale from none up.
+	MaxVolume = 1
+	// MinWPM and MaxWPM bound the character speed, in words per minute, and
+	// MinWPM the Farnsworth speed when it is on.
+	MinWPM = 5
+	MaxWPM = 60
+	// MinSession and MaxSession bound the answers per session.
+	MinSession = 5
+	MaxSession = 500
+	// MaxPause bounds the pause after a correct answer, which may be none.
+	MaxPause = 3 * time.Second
 )
 
 // MaxContacts is the most contacts the settings hold.
@@ -141,8 +156,8 @@ func (s Settings) Validate() error {
 	if !(s.Tone >= MinTone && s.Tone <= MaxTone) {
 		return fmt.Errorf("tone %v Hz, want %d to %d", s.Tone, MinTone, MaxTone)
 	}
-	if !(s.Volume >= 0 && s.Volume <= 1) {
-		return fmt.Errorf("volume %v, want 0 to 1", s.Volume)
+	if !(s.Volume >= 0 && s.Volume <= MaxVolume) {
+		return fmt.Errorf("volume %v, want 0 to %d", s.Volume, MaxVolume)
 	}
 	if s.Session < 1 {
 		return fmt.Errorf("session %d, want at least 1", s.Session)

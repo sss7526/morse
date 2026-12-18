@@ -1,7 +1,7 @@
 # Architecture
 
-Status: in progress. Parts 1 to 8 are done and passed their checks by
-hand; parts 9 to 13 are planned.
+Status: in progress. Parts 1 to 9 are done and passed their checks by
+hand; parts 10 to 13 are planned.
 
 A review of the whole tree found the package graph sound: no import
 cycle, no package importing one above it, interfaces declared beside the
@@ -251,10 +251,10 @@ characters and one for items, chosen by `Material.Sequence`. Milestone
 
 - `store` holds every bound a setting has, beside `MinTone` and
   `MaxTone`: `MinWPM` and `MaxWPM` (5 and 60), `MinSession` and
-  `MaxSession` (5 and 500) and `MaxPause` (3 s), which the settings
-  screen steps within. `Validate` keeps refusing only what no drill can
-  run, since flags may set a run past the screen's ranges, as
-  `-session 1000` does in a test. The decoder's dit limits stay in
+  `MaxSession` (5 and 500), `MaxPause` (3 s) and `MaxVolume` (1), which
+  the settings screen steps within. `Validate` keeps refusing only what
+  no drill can run, since flags may set a run past the screen's ranges,
+  as `-session 1000` does in a test. The decoder's dit limits stay in
   `keyer`: they bound an estimate, not a setting.
 - `settingFlags` registers each flag with the function that applies it
   to the effective settings, in a map `load` reads for each flag given.
@@ -584,7 +584,7 @@ place of its notes on which versions open which files.
   and `Course`.
 - Milestone 11's step 11.1.3 starts Phrases in `File.Start`.
 
-## Part 9: One prompt
+## Part 9: One prompt (done)
 
 - `drill`: `Prompt` and `Next` as D9 gives them. `Next` picks the
   character or the item by `Material.Sequence`, and a private `nextItem`
@@ -604,9 +604,22 @@ place of its notes on which versions open which files.
 
 ## Part 10: Bounds and flags
 
-- `store`: the bounds D10 gives; `tui/settings.go` steps within them.
-- `cmd/morse/settings.go`: the flag registration and its test.
-- `tui`: the reserved key test.
+- `store`: the bounds D10 gives, beside `MinTone` and `MaxTone`.
+  `Validate` and the `-volume` usage read `MaxVolume`. `tui/settings.go`
+  keeps only its steps and steps within the bounds, and
+  `TestSettingsSteps` pins each end of each range by its number.
+- `cmd/morse/settings.go`: a generic `override` registers each flag with
+  the function that sets its value, in `settingFlags.apply`, and `load`
+  calls the function of each flag given. `TestEverySettingFlagApplies`
+  checks that every flag but `-settings` has one, and a test runs
+  `-wpm 80 -fwpm 2 -session 1000 -pause 5s`, then `-wpm 4 -session 1`,
+  past the screen's ranges.
+- `tui`: `TestBindingsRefuseTheDrillsOwnKeys` collects the keys a Send
+  characters and a Send words prompt enable, beside `interruptKey`, and
+  checks that `Validate` refuses each as reserved. It reads the
+  bindings through `ownBindings`, which
+  `TestOwnBindingsListsEveryBinding` holds to `drillKeyMap`'s fields, so
+  a binding without help text still reaches it.
 
 ## Part 11: Small moves
 

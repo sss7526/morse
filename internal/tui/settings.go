@@ -105,31 +105,31 @@ func keyerValue(c *Config) string {
 	return k.Label()
 }
 
+// The settings screen's steps, within the bounds store gives.
 const (
-	minWPM, maxWPM         = 5, 60
-	minSession, maxSession = 5, 500
-	sessionStep            = 5
-	maxPauseMS, pauseStep  = 3000, 100
-	toneStep               = 10
-	volumeSteps            = 20 // 5% each
+	sessionStep = 5
+	pauseStep   = 100 // milliseconds
+	toneStep    = 10
+	volumeSteps = 20 // 5% each
 )
 
 func stepWPM(s *store.Settings, dir int) {
-	s.WPM = clamp(math.Round(s.WPM)+float64(dir), minWPM, maxWPM)
+	s.WPM = clamp(math.Round(s.WPM)+float64(dir), store.MinWPM, store.MaxWPM)
 	if !s.Speed().Farnsworth() {
 		s.FWPM = 0
 	}
 }
 
-// stepFWPM moves through off and minWPM up to one below the character speed.
+// stepFWPM moves through off and store.MinWPM up to one below the character
+// speed.
 func stepFWPM(s *store.Settings, dir int) {
 	f := math.Round(s.FWPM)
 	switch {
-	case dir > 0 && f < minWPM:
-		f = minWPM
+	case dir > 0 && f < store.MinWPM:
+		f = store.MinWPM
 	case dir > 0:
 		f++
-	case f <= minWPM:
+	case f <= store.MinWPM:
 		f = 0
 	default:
 		f--
@@ -144,15 +144,15 @@ func stepTone(s *store.Settings, dir int) {
 }
 
 func stepVolume(s *store.Settings, dir int) {
-	s.Volume = clamp(math.Round(s.Volume*volumeSteps+float64(dir))/volumeSteps, 0, 1)
+	s.Volume = clamp(math.Round(s.Volume*volumeSteps+float64(dir))/volumeSteps, 0, store.MaxVolume)
 }
 
 func stepSession(s *store.Settings, dir int) {
-	s.Session = int(clamp(float64(snap(s.Session, sessionStep, dir)), minSession, maxSession))
+	s.Session = int(clamp(float64(snap(s.Session, sessionStep, dir)), store.MinSession, store.MaxSession))
 }
 
 func stepPause(s *store.Settings, dir int) {
-	s.PauseMS = int(clamp(float64(snap(s.PauseMS, pauseStep, dir)), 0, maxPauseMS))
+	s.PauseMS = int(clamp(float64(snap(s.PauseMS, pauseStep, dir)), 0, float64(store.MaxPause.Milliseconds())))
 }
 
 func toggleUpdateCheck(s *store.Settings, _ int) { s.UpdateCheck = !s.UpdateCheck }

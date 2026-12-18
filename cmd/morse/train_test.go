@@ -68,6 +68,20 @@ func TestParseTrainFlags(t *testing.T) {
 	assert.Equal(t, store.DefaultSettings(), cfg.saved, "flags leave the saved settings alone")
 }
 
+func TestParseTrainFlagsGoPastTheSettingsScreen(t *testing.T) {
+	cfg, err := parseAndLoad([]string{"-wpm", "80", "-fwpm", "2", "-session", "1000", "-pause", "5s"})
+	require.NoError(t, err)
+	assert.InDelta(t, 80, cfg.settings.WPM, 0)
+	assert.InDelta(t, 2, cfg.settings.FWPM, 0)
+	assert.Equal(t, 1000, cfg.settings.Session)
+	assert.Equal(t, 5000, cfg.settings.PauseMS)
+
+	cfg, err = parseAndLoad([]string{"-wpm", "4", "-session", "1"})
+	require.NoError(t, err)
+	assert.InDelta(t, 4, cfg.settings.WPM, 0)
+	assert.Equal(t, 1, cfg.settings.Session)
+}
+
 func TestParseTrainReadsSavedSettings(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "settings.json")
 	saved := store.DefaultSettings()

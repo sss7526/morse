@@ -231,6 +231,8 @@ func TestSettingsSteps(t *testing.T) {
 	assert.Zero(t, s.FWPM)
 	stepFWPM(&s, 1)
 	assert.InDelta(t, 5, s.FWPM, 0)
+	stepFWPM(&s, -1)
+	assert.Zero(t, s.FWPM, "a step down from 5 WPM turns Farnsworth off")
 	s.FWPM = 19
 	stepFWPM(&s, 1)
 	assert.InDelta(t, 19, s.FWPM, 0, "Farnsworth stays below the character speed")
@@ -240,10 +242,16 @@ func TestSettingsSteps(t *testing.T) {
 	s.WPM = 60
 	stepWPM(&s, 1)
 	assert.InDelta(t, 60, s.WPM, 0)
+	s.WPM, s.FWPM = 5, 0
+	stepWPM(&s, -1)
+	assert.InDelta(t, 5, s.WPM, 0)
 
-	s.Tone = store.MaxTone
+	s.Tone = 3000
 	stepTone(&s, 1)
-	assert.InDelta(t, store.MaxTone, s.Tone, 0)
+	assert.InDelta(t, 3000, s.Tone, 0)
+	s.Tone = 100
+	stepTone(&s, -1)
+	assert.InDelta(t, 100, s.Tone, 0)
 	s.Tone = 605
 	stepTone(&s, -1)
 	assert.InDelta(t, 600, s.Tone, 0)
@@ -264,6 +272,12 @@ func TestSettingsSteps(t *testing.T) {
 	assert.Equal(t, 50, s.Session)
 	stepSession(&s, 1)
 	assert.Equal(t, 55, s.Session)
+	s.Session = 500
+	stepSession(&s, 1)
+	assert.Equal(t, 500, s.Session)
+	s.Session = 5
+	stepSession(&s, -1)
+	assert.Equal(t, 5, s.Session)
 
 	s.PauseMS = 0
 	stepPause(&s, -1)
@@ -271,6 +285,9 @@ func TestSettingsSteps(t *testing.T) {
 	s.PauseMS = 250
 	stepPause(&s, 1)
 	assert.Equal(t, 300, s.PauseMS)
+	s.PauseMS = 3000
+	stepPause(&s, 1)
+	assert.Equal(t, 3000, s.PauseMS)
 
 	s.Keyer = keyer.Tap
 	stepKeyer(&s, 1)
