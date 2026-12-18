@@ -955,16 +955,16 @@ files, and keys that carry their help text.
 `docs/plans/optimization.md` holds the plan: the scan of the whole tree,
 then fourteen parts, whose checks by hand ran together after the last.
 
-### Architecture
+### Architecture ✓
 
 **Goal:** the trainer survives a stopped audio output, a second copy of
 itself and a file it cannot read; settings report what they ignore; no
 screen relies on color alone; keying and session rules live below the
-screens; each bound and flag has one home; a log records what happened;
-and the tests run on every platform the releases build for.
+screens; and each bound and flag has one home.
 
-`docs/plans/architecture.md` holds the plan: thirteen parts in the order
-they run. Parts 1 to 11 are done.
+`docs/plans/architecture.md` holds the plan: the review of the whole
+tree, its decisions, then eleven parts in the order they ran. Its D12,
+D13 and D14 wait for the steps after milestone 11.
 
 ### Milestone 11: QSO phrases
 
@@ -982,13 +982,38 @@ measurements behind them, the phrase lists, and each step with its tests.
 
 ### After milestone 11
 
-12. Progress and statistics: per-character accuracy and response-time
-    history, kept in an embedded database (bbolt, or SQLite through a
-    cgo-free driver) or an append-only log, chosen when the milestone is
-    planned.
-13. Hardware keying through serial port control lines, given a cgo-free
-    serial library on all three platforms.
-14. A pure Go ALSA backend.
+- **`keyer` as a module of its own.** Architecture D14 keeps every
+  package in `internal/` until milestone 11.2 has changed `keyer`, then
+  asks again whether `keyer`, with `code`, `timing` and `audio`, becomes
+  a module of its own.
+- **Milestone 12: Progress and statistics.** Per-character accuracy and
+  response-time history, kept in an embedded database (bbolt, or SQLite
+  through a cgo-free driver) or an append-only log, chosen when the
+  milestone is planned.
+- **A diagnostic log.** Architecture D12 gives the records and keeps the
+  callsign and the contacts out of them.
+  - `cmd/morse`: `-log` on `train` and `play`.
+  - `tui`, `update`: `Config.Log` and `Checker.Log`, and the records
+    D12 lists.
+  - Tests: a session through the harness writes the records D12 lists,
+    and none holds the callsign or a contact.
+  - README: `-log` and `TEA_TRACE`.
+  - Check by hand: a session with `-log` writes the records D12 lists,
+    without the callsign.
+- **Tests and builds on every platform.** Architecture D13 gives the
+  changes.
+  - `Makefile`: `make test` runs with `-race`.
+  - `.github/workflows/ci.yml`: the macOS and Windows test job.
+  - `.goreleaser.yaml`: `mod_timestamp`.
+  - `.github/workflows/release.yml`: `cache: false`.
+  - Both workflows: the actions pinned by SHA, as D13 gives them.
+  - `.github/dependabot.yml`, as D13 gives it.
+  - Check: `make ci` passes, and `GOOS=windows go vet ./...` and
+    `GOOS=darwin go vet ./...` compile every test. The GitHub runs show
+    the new job's result after the next push.
+- **Milestone 13: Hardware keying** through serial port control lines,
+  given a cgo-free serial library on all three platforms.
+- **Milestone 14: A pure Go ALSA backend.**
 
 ## Open decisions
 

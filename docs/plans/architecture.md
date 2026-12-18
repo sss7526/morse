@@ -1,7 +1,8 @@
 # Architecture
 
-Status: in progress. Parts 1 to 11 are done and passed their checks by
-hand; parts 12 and 13 are planned.
+Status: done. Parts 1 to 11 passed their checks by hand. PLAN.md places
+the decisions still to build: D14 after milestone 11, and D12 and D13
+after milestone 12.
 
 A review of the whole tree found the package graph sound: no import
 cycle, no package importing one above it, interfaces declared beside the
@@ -9,8 +10,8 @@ code that calls them, and time, randomness, audio and the network
 entering from `cmd/morse`. It found reliability gaps around the audio
 output and the saved files, keying and session rules that live in the
 screens, setting bounds and flags written twice, and gaps in diagnostics
-and in the platforms the tests run on. Each part below closes one of
-them.
+and in the platforms the tests run on. Parts 1 to 11 close all but the
+last two, which D12 and D13 address.
 
 | part | changes | check by hand |
 |---|---|---|
@@ -25,8 +26,6 @@ them.
 | 9 | one prompt type | each drill's prompts, introductions and meanings |
 | 10 | setting bounds and flags in one place each | the settings screen's steps; flags past its ranges |
 | 11 | small moves and standard library use | the callsign editor's paste; each screen |
-| 12 | a diagnostic log | a session with `-log` |
-| 13 | tests and builds on every platform | `make ci`; the GitHub runs |
 
 Parts 1 to 5 come first: they fix failures a learner can meet today.
 Part 6 comes before milestone 11.2, which adds to the keying code it
@@ -395,8 +394,8 @@ place of its notes on which versions open which files.
 - **Paddle element times from the audio clock.** The drill stamps a
   paddle element when its message arrives, up to one render call
   (5.3 ms, M9) after the synthesizer started it. The rhythm's spread
-  floor covers that much. Part 12's log shows the call size on macOS
-  and Windows; a larger one brings this back.
+  floor covers that much. D12's log shows the call size on macOS and
+  Windows; a larger one brings this back.
 - **Package prefixes in errors.** `morse reset: store: <path>: drill:
   ...` names each layer a failure passed through, which a bug report
   needs. The settings screen already shows `store`'s validation
@@ -645,27 +644,6 @@ Each item of D11, one commit per package group:
   contacts field's `CopySelection`, and a test checks that Ctrl+V and
   the copy key return no command.
 
-## Part 12: The log
-
-- `cmd/morse`: `-log` on `train` and `play`.
-- `tui`, `update`: `Config.Log` and `Checker.Log`, and the records D12
-  lists.
-- Tests: a session through the harness writes the records D12 lists,
-  and none holds the callsign or a contact.
-- README: `-log` and `TEA_TRACE`.
-
-## Part 13: Tests and builds
-
-- `Makefile`: `make test` runs with `-race`.
-- `.github/workflows/ci.yml`: the macOS and Windows test job.
-- `.goreleaser.yaml`: `mod_timestamp`.
-- `.github/workflows/release.yml`: `cache: false`.
-- Both workflows: the actions pinned by SHA, as D13 gives them.
-- `.github/dependabot.yml`, as D13 gives it.
-- Check: `make ci` passes, and `GOOS=windows go vet ./...` and
-  `GOOS=darwin go vet ./...` compile every test. The GitHub runs show
-  the new job's result after the next push.
-
 ## Check by hand
 
 On copies of the settings and progress files, after the part named:
@@ -694,9 +672,6 @@ On copies of the settings and progress files, after the part named:
   `-session 1000` still runs.
 - 11: Ctrl+V in the callsign editor does nothing, the terminal's paste
   works, and each screen reads as before.
-- 12: a session with `-log` writes the records D12 lists, without the
-  callsign.
-- 13: none.
 
 ## Do not
 
@@ -706,6 +681,5 @@ On copies of the settings and progress files, after the part named:
 - Change a stored value, beyond D7, whose first save drops the old
   keying fields.
 - Drop a test's assertion while moving a test.
-- Write the callsign or the contacts to the log.
 - Add a dependency beyond `github.com/gofrs/flock`.
 - Use a known station's callsign in tests or documentation.
