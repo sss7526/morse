@@ -335,10 +335,12 @@ Add the list and its draw to `internal/content`.
    `{drill.Listen, drill.Phrases}: "hear a QSO phrase, type it"`. The
    Listen row, the settings reset scopes and `morse reset listen:phrases`
    follow from `drill.Offers`.
-2. `internal/tui/drill.go`, `newDrill`:
-   - Phrases starts `drill.NewPhraseSession` with `cfg.Settings.Callsign`.
+2. `internal/store/session.go`, `File.Start`:
+   - Phrases starts `drill.NewPhraseSession` with the settings'
+     `Callsign`.
    - It calls `Know` with the skill's characters record and its Prosigns
      record.
+   - A test starts Listen phrases and checks both records reach `Know`.
 3. `internal/tui/items.go`:
    - `nextItem` builds `d.spans` from `p.Words` and keeps `p.Meaning` in a
      new `d.meaning`.

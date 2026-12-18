@@ -16,7 +16,6 @@ import (
 
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
-	"github.com/sss7526/morse/internal/koch"
 	"github.com/sss7526/morse/internal/store"
 )
 
@@ -271,12 +270,12 @@ func TestMenuMyCallsWithoutCallsigns(t *testing.T) {
 
 	current[*menu](h)
 	assert.Contains(t, h.view(), "Add your callsign or a contact in settings first: press O.")
-	assert.Nil(t, h.cfg.Progress.Find(listenMyCalls))
+	assert.NotContains(t, h.cfg.Progress.Modes, listenMyCalls.Key(), "an empty list starts no record")
 }
 
 func TestMenuMyCallsProgress(t *testing.T) {
 	progress := seenCourses(2)
-	progress.Record(listenMyCalls, koch.LCWO).Course.Recent = []bool{true, true, false}
+	progress.Record(listenMyCalls).Course.Recent = []bool{true, true, false}
 	h := newHarness(t, progress)
 	h.cfg.Settings = withCallsigns("W1XYZ", "K2ABC")
 	h.cfg.Settings.Materials.Listen = drill.MyCalls

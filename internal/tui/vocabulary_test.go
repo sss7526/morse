@@ -20,7 +20,7 @@ import (
 // every character seen.
 func vocabularyProgress(c drill.Course) *store.File {
 	f := seenCourses(26, drill.Course{Kind: c.Kind, Material: drill.Characters})
-	answer(f.Record(c, koch.LCWO))
+	answer(f.Record(c))
 	return f
 }
 

@@ -1,7 +1,7 @@
 # Architecture
 
-Status: in progress. Parts 1 to 6 are done and passed their checks by
-hand; parts 7 to 13 are planned.
+Status: in progress. Parts 1 to 7 are done and passed their checks by
+hand; parts 8 to 13 are planned.
 
 A review of the whole tree found the package graph sound: no import
 cycle, no package importing one above it, interfaces declared beside the
@@ -226,14 +226,15 @@ speed and the textbook rhythm, and the next save drops the old fields.
 (*drill.Session, error)` makes the session for c: the my calls session
 from the settings' callsigns, or the material's session, which knows
 the characters of the mode's character course. `(f *File) Opens(c
-drill.Course) (level int, open bool)` gives the character level at which
-c opens and whether the mode's character course has reached it.
+drill.Course) Opening` gives the level of the mode's character course at
+which c opens and that course's level now, and `Opening.Open` compares
+them, so the menu's lock line and notice name no course of their own.
 `(f *File) Course(c drill.Course) koch.Progress` returns c's progress, a
 new course's when the file has none, without adding a record.
 `(f *File) Profile() *keyer.Profile` returns the profile `NewKeying`
 takes, creating it when the file has none. Only `store` passes
-`koch.LCWO`; `tui`'s `newDrill`, `characterLevel`, `opens` and the
-menu's throwaway record go.
+`koch.LCWO`; `tui`'s `characterLevel`, `opens`, the menu's throwaway
+record and `newDrill`'s session code go.
 
 **D9. A session hands out one kind of prompt.**
 `drill.Prompt{Word code.Word; Intro bool; Meaning string}`, and
@@ -552,7 +553,7 @@ place of its notes on which versions open which files.
   test's learning assertions, move to the `keyer` tests. The tap paddle
   tests check that an answer drops a press the paddle had yet to send.
 
-## Part 7: The keying profile's home
+## Part 7: The keying profile's home (done)
 
 - `store`: `File.Keying`, `Clear` and `ClearAll` as D7 gives them.
   `File.Profile()` returns the profile and starts an empty one when the
@@ -568,11 +569,20 @@ place of its notes on which versions open which files.
 
 ## Part 8: Sessions in store
 
-- `store`: `Start`, `Opens`, `Course` and `Profile` as D8 gives them, with
-  tests for each material, the my calls refusal on an empty list, and
-  the open level of each material.
+- `store`: `Start`, `Opens` and `Course` as D8 gives them, in
+  `session.go`; `Profile` came with part 7. A `base` constant names
+  `koch.LCWO` once, `Record` drops its order argument, and `Find` goes.
+  `Start` adds a course's record only when the session starts, so a
+  refused My calls start leaves the file as it was. Tests cover each
+  material's session, a resumed record, the characters a session knows
+  from its own mode's character course, the my calls list and its
+  refusal on an empty list, a course with no record, and the open level
+  of each material against its own mode. `File.Record` stays exported
+  under D11 of the optimization plan, since the `tui` and `cmd/morse`
+  tests build their progress with it.
 - `tui`: `newDrill` calls `Start` and `Profile`; the menu calls `Opens`
   and `Course`.
+- Milestone 11's step 11.1.3 starts Phrases in `File.Start`.
 
 ## Part 9: One prompt
 

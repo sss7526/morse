@@ -48,13 +48,13 @@ func TestSaveAndLoadRoundTrip(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "nested", "progress.json")
 	f, err := Load(path)
 	require.NoError(t, err)
-	r := f.Record(listen, koch.LCWO)
+	r := f.Record(listen)
 	r.Course.Level = 5
 	r.Course.Recent = []bool{true, false, true}
 	r.Stats["K"] = &drill.CharStats{Results: []bool{true, true}, Response: 420 * time.Millisecond}
-	f.Record(listenGroups, koch.LCWO).Course.Level = 3
-	f.Record(listenWords, koch.LCWO).Course.Recent = []bool{true}
-	prosigns := f.Record(listenProsigns, koch.LCWO)
+	f.Record(listenGroups).Course.Level = 3
+	f.Record(listenWords).Course.Recent = []bool{true}
+	prosigns := f.Record(listenProsigns)
 	prosigns.Course.Level = 4
 	prosigns.Stats[string(code.SK)] = &drill.CharStats{Results: []bool{false}}
 	f.Profile().StraightDit = 98 * time.Millisecond
@@ -67,7 +67,7 @@ func TestSaveAndLoadRoundTrip(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, f, loaded)
-	assert.Same(t, loaded.Modes["listen"], loaded.Record(listen, koch.LCWO))
+	assert.Same(t, loaded.Modes["listen"], loaded.Record(listen))
 	assert.Equal(t, 3, loaded.Modes["listen:groups"].Course.Level)
 	assert.Equal(t, 8, loaded.Modes["listen:words"].Course.Level)
 	assert.Equal(t, koch.Prosigns, loaded.Modes["listen:prosigns"].Course.Order)
@@ -80,9 +80,9 @@ func TestSaveAndLoadRoundTrip(t *testing.T) {
 func TestRecordCreatesPerCourse(t *testing.T) {
 	f := &File{Version: Version, Modes: map[string]*drill.Record{}}
 
-	chars := f.Record(listen, koch.LCWO)
-	groups := f.Record(listenGroups, koch.LCWO)
-	other := f.Record(read, koch.LCWO)
+	chars := f.Record(listen)
+	groups := f.Record(listenGroups)
+	other := f.Record(read)
 
 	assert.NotSame(t, chars, groups)
 	assert.NotSame(t, chars, other)
@@ -93,19 +93,10 @@ func TestRecordCreatesPerCourse(t *testing.T) {
 func TestRecordStartsAMaterialAtItsLevel(t *testing.T) {
 	f := &File{Version: Version, Modes: map[string]*drill.Record{}}
 
-	words := f.Record(listenWords, koch.LCWO)
+	words := f.Record(listenWords)
 
 	assert.Equal(t, koch.Progress{Order: "KMURESNAPTLWIJZFOYVGQHBCDX", Level: 8}, words.Course)
 	assert.Same(t, words, f.Modes["listen:words"])
-}
-
-func TestFindLeavesTheFileAlone(t *testing.T) {
-	f := &File{Version: Version, Modes: map[string]*drill.Record{}}
-
-	assert.Nil(t, f.Find(listenGroups))
-	assert.Empty(t, f.Modes)
-	r := f.Record(listenGroups, koch.LCWO)
-	assert.Same(t, r, f.Find(listenGroups))
 }
 
 func TestLoadReadsAFileWithoutMaterials(t *testing.T) {
@@ -115,8 +106,8 @@ func TestLoadReadsAFileWithoutMaterials(t *testing.T) {
 	f, err := Load(path)
 
 	require.NoError(t, err)
-	assert.Equal(t, 3, f.Record(listen, koch.LCWO).Course.Level)
-	assert.Nil(t, f.Find(listenGroups))
+	assert.Equal(t, 3, f.Record(listen).Course.Level)
+	assert.NotContains(t, f.Modes, listenGroups.Key())
 }
 
 func TestLoadRefusesACourseItsModeDoesNotOffer(t *testing.T) {
@@ -247,7 +238,7 @@ func TestLoadFillsMissingMaps(t *testing.T) {
 func everyCourse() *File {
 	f := &File{Version: Version, Modes: map[string]*drill.Record{}}
 	for _, c := range []drill.Course{listen, listenGroups, read, send} {
-		f.Record(c, koch.LCWO)
+		f.Record(c)
 	}
 	return f
 }

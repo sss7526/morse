@@ -96,23 +96,16 @@ func newDrill(cfg *Config, kind drill.Kind, material drill.Material) (*drillScre
 	if err != nil {
 		return nil, err
 	}
-	course := drill.Course{Kind: kind, Material: material}
-	record := cfg.Progress.Record(course, koch.LCWO)
+	session, err := cfg.Progress.Start(drill.Course{Kind: kind, Material: material}, cfg.Settings, cfg.Rand)
+	if err != nil {
+		return nil, err
+	}
 	d := &drillScreen{
 		cfg:       cfg,
 		kind:      kind,
 		material:  material,
 		durations: durations,
-	}
-	if material == drill.MyCalls {
-		if d.session, err = drill.NewCallsSession(course.Kind, cfg.Settings.Calls(), record, koch.LCWO, cfg.Settings.Session, cfg.Rand); err != nil {
-			return nil, err
-		}
-	} else {
-		d.session = drill.NewSession(course, record, cfg.Settings.Session, cfg.Rand)
-	}
-	if material != drill.Characters {
-		d.session.Know(cfg.Progress.Find(drill.Course{Kind: kind, Material: drill.Characters}))
+		session:   session,
 	}
 	if kind == drill.Send {
 		if d.keys, err = newKeyState(cfg.Settings, cfg.keyer(), durations, cfg.Progress.Profile(), material.Sequence()); err != nil {

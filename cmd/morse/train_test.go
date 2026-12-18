@@ -219,7 +219,7 @@ func TestTrainLoadsAndSavesProgress(t *testing.T) {
 	fakeOutput(t)
 	got := fakeProgram(t)
 	path := saveProgress(t, func(f *store.File) {
-		f.Record(drill.Course{Kind: drill.Read, Material: drill.Characters}, "KMU").Course.Level = 3
+		f.Record(drill.Course{Kind: drill.Read, Material: drill.Characters}).Course.Level = 3
 	})
 
 	code := run([]string{"train", "-progress", path}, &bytes.Buffer{}, &bytes.Buffer{})

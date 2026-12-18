@@ -27,13 +27,13 @@ func savedProgress(t *testing.T) string {
 	t.Helper()
 	return saveProgress(t, func(f *store.File) {
 		for _, k := range drill.Kinds {
-			f.Record(drill.Course{Kind: k, Material: drill.Characters}, koch.LCWO).Course.Level = 5
+			f.Record(drill.Course{Kind: k, Material: drill.Characters}).Course.Level = 5
 		}
-		f.Record(drill.Course{Kind: drill.Listen, Material: drill.Groups}, koch.LCWO).Course.Level = 3
-		f.Record(drill.Course{Kind: drill.Flash, Material: drill.Groups}, koch.LCWO).Course.Level = 4
-		f.Record(drill.Course{Kind: drill.Listen, Material: drill.Words}, koch.LCWO).Course.Level = 9
-		f.Record(drill.Course{Kind: drill.Listen, Material: drill.Callsigns}, koch.LCWO)
-		f.Record(drill.Course{Kind: drill.Listen, Material: drill.MyCalls}, koch.LCWO).Course = koch.Progress{Order: "KMW1", Level: 4}
+		f.Record(drill.Course{Kind: drill.Listen, Material: drill.Groups}).Course.Level = 3
+		f.Record(drill.Course{Kind: drill.Flash, Material: drill.Groups}).Course.Level = 4
+		f.Record(drill.Course{Kind: drill.Listen, Material: drill.Words}).Course.Level = 9
+		f.Record(drill.Course{Kind: drill.Listen, Material: drill.Callsigns})
+		f.Record(drill.Course{Kind: drill.Listen, Material: drill.MyCalls}).Course = koch.Progress{Order: "KMW1", Level: 4}
 	})
 }
 
@@ -158,8 +158,8 @@ func TestResetKeepsTheKeyingUnlessItClearsAllOfSend(t *testing.T) {
 		"listen":          true,
 	} {
 		path := saveProgress(t, func(f *store.File) {
-			f.Record(drill.Course{Kind: drill.Send, Material: drill.Characters}, koch.LCWO)
-			f.Record(drill.Course{Kind: drill.Listen, Material: drill.Characters}, koch.LCWO)
+			f.Record(drill.Course{Kind: drill.Send, Material: drill.Characters})
+			f.Record(drill.Course{Kind: drill.Listen, Material: drill.Characters})
 			f.Profile().StraightDit = 100 * time.Millisecond
 		})
 
@@ -178,8 +178,8 @@ func TestResetKeepsTheKeyingUnlessItClearsAllOfSend(t *testing.T) {
 
 func TestResetVocabulary(t *testing.T) {
 	path := saveProgress(t, func(f *store.File) {
-		f.Record(drill.Course{Kind: drill.Listen, Material: drill.QCodes}, koch.LCWO)
-		f.Record(drill.Course{Kind: drill.Send, Material: drill.Abbreviations}, koch.LCWO)
+		f.Record(drill.Course{Kind: drill.Listen, Material: drill.QCodes})
+		f.Record(drill.Course{Kind: drill.Send, Material: drill.Abbreviations})
 	})
 
 	var stdout bytes.Buffer
@@ -192,9 +192,9 @@ func TestResetVocabulary(t *testing.T) {
 
 func TestResetProsigns(t *testing.T) {
 	path := saveProgress(t, func(f *store.File) {
-		f.Record(drill.Course{Kind: drill.Send, Material: drill.Characters}, koch.LCWO)
-		f.Record(drill.Course{Kind: drill.Send, Material: drill.Prosigns}, koch.LCWO)
-		f.Record(drill.Course{Kind: drill.Listen, Material: drill.Prosigns}, koch.LCWO)
+		f.Record(drill.Course{Kind: drill.Send, Material: drill.Characters})
+		f.Record(drill.Course{Kind: drill.Send, Material: drill.Prosigns})
+		f.Record(drill.Course{Kind: drill.Listen, Material: drill.Prosigns})
 	})
 
 	var stdout bytes.Buffer

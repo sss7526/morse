@@ -374,7 +374,9 @@ keying as the keyer table describes.
 A graphical frontend would use a native toolkit such as Gio, Fyne or
 Ebitengine. On Linux each of them needs cgo or loads system libraries at
 runtime, so a GUI waits on a change to the static-binary constraint. The drill
-engine and keyers carry no frontend code, so a GUI would reuse them unchanged.
+engine, keyers and store carry no frontend code, so a GUI would reuse them
+unchanged: `store.File` starts a course's session, says when a course opens,
+and gives its progress for the menu.
 
 ## Layout
 
@@ -391,7 +393,7 @@ internal/keyer/        decoder, iambic and tap keyers, Send keying and learning
 internal/audio/        synthesizer
 internal/audio/output/ platform output: pulse on Linux, oto on Windows and macOS
 internal/configfile/   finding, reading and writing the JSON files
-internal/store/        settings and progress files
+internal/store/        settings and progress files; starts sessions, says when a course opens
 internal/update/       update check against GitHub's latest release
 internal/tui/          terminal frontend
 internal/testutil/     test setup several packages' tests share
@@ -962,7 +964,7 @@ screens; each bound and flag has one home; a log records what happened;
 and the tests run on every platform the releases build for.
 
 `docs/plans/architecture.md` holds the plan: thirteen parts in the order
-they run. Parts 1 to 6 are done.
+they run. Parts 1 to 7 are done.
 
 ### Milestone 11: QSO phrases
 

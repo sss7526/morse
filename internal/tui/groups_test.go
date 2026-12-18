@@ -190,7 +190,7 @@ func TestGroupsUnlockShowsAndIntroducesTheCharacter(t *testing.T) {
 
 func TestGroupsLeaveTheCharacterCourseAlone(t *testing.T) {
 	progress := seenCourses(2, listenGroups)
-	chars := progress.Record(listenCharacters, koch.LCWO)
+	chars := progress.Record(listenCharacters)
 	chars.Course.Level = 10
 	h := newHarness(t, progress)
 	d := h.start(listenGroups)

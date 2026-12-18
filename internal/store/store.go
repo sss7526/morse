@@ -1,5 +1,6 @@
 // Package store saves settings and training progress as JSON in the user's
-// config directory.
+// config directory, starts drill sessions from that progress, and says when
+// a course opens.
 package store
 
 import (
@@ -8,10 +9,15 @@ import (
 	"github.com/sss7526/morse/internal/configfile"
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
+	"github.com/sss7526/morse/internal/koch"
 )
 
 // Version is the progress file format that Load accepts and Save writes.
 const Version = 1
+
+// base is the order the courses take their characters from, all but
+// Prosigns, whose material has an order of its own.
+const base = koch.LCWO
 
 // File is the whole progress file.
 type File struct {
@@ -32,21 +38,23 @@ func (f *File) Profile() *keyer.Profile {
 	return f.Keying
 }
 
-// Record returns the record for c, creating one over the base order when the
-// file has none: drill.NewCourseRecord picks the characters of base that c's
-// material uses and the level its course starts at.
-func (f *File) Record(c drill.Course, base string) *drill.Record {
-	if r, ok := f.Modes[c.Key()]; ok {
-		return r
-	}
-	r := drill.NewCourseRecord(c, base)
+// Record returns the record for c, adding a new one when the file has none.
+// A frontend starts a session with Start and reads a course with Course,
+// which adds nothing.
+func (f *File) Record(c drill.Course) *drill.Record {
+	r := f.record(c)
 	f.Modes[c.Key()] = r
 	return r
 }
 
-// Find returns the record for c, or nil when the file has none.
-func (f *File) Find(c drill.Course) *drill.Record {
-	return f.Modes[c.Key()]
+// record returns the record for c, or a new one it does not add:
+// drill.NewCourseRecord gives the order c's material takes from base and the
+// level its course starts at.
+func (f *File) record(c drill.Course) *drill.Record {
+	if r, ok := f.Modes[c.Key()]; ok {
+		return r
+	}
+	return drill.NewCourseRecord(c, base)
 }
 
 // Clear deletes the progress of course c, or of every course of c's mode

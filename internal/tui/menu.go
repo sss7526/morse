@@ -154,28 +154,10 @@ func (m *menu) cycle(forward bool) {
 	m.notice, _ = m.cfg.change(func(s *store.Settings) { *s.Materials.For(item.kind) = next })
 }
 
-// characterLevel returns the level of item's character course: the level a
-// new course starts at when the file has none.
-func (m *menu) characterLevel(item menuItem) int {
-	r := m.cfg.Progress.Find(drill.Course{Kind: item.kind, Material: drill.Characters})
-	if r == nil {
-		return koch.StartLevel
-	}
-	return r.Course.Level
-}
-
-// opens returns the level of item's character course at which mat opens, and
-// whether that course has reached it. A material that is always open returns
-// level 0.
-func (m *menu) opens(item menuItem, mat drill.Material) (level int, open bool) {
-	level = mat.Opens(koch.LCWO)
-	return level, level == 0 || m.characterLevel(item) >= level
-}
-
 func (m *menu) start(item menuItem) (screen, tea.Cmd) {
 	material := item.materials[m.choice(item)].material
-	if level, open := m.opens(item, material); !open {
-		m.notice = fmt.Sprintf("%s open when %s characters reach level %d.", material.Label(), item.kind.Label(), level)
+	if o := m.cfg.Progress.Opens(drill.Course{Kind: item.kind, Material: material}); !o.Open() {
+		m.notice = fmt.Sprintf("%s open when %s characters reach level %d.", material.Label(), item.kind.Label(), o.Level)
 		return m, nil
 	}
 	if material == drill.MyCalls && m.cfg.Settings.Calls().Empty() {
@@ -207,21 +189,17 @@ func (m *menu) view() string {
 		}
 		c := item.materials[m.choice(item)]
 		course := drill.Course{Kind: item.kind, Material: c.material}
-		rec := m.cfg.Progress.Find(course)
-		if rec == nil {
-			rec = drill.NewCourseRecord(course, koch.LCWO)
-		}
 		left, right := " ", " "
 		if i == m.selected && len(item.materials) > 1 {
 			left, right = titleStyle.Render("‹"), titleStyle.Render("›")
 		}
 		label := c.material.Label()
 		pad := strings.Repeat(" ", max(0, materialWidth-len(label)))
-		desc, progress := c.about, courseLine(m.cfg, c.material, rec.Course)
-		if level, open := m.opens(item, c.material); !open {
+		desc, progress := c.about, courseLine(m.cfg, c.material, m.cfg.Progress.Course(course))
+		if o := m.cfg.Progress.Opens(course); !o.Open() {
 			label = dimStyle.Render(label)
-			desc = fmt.Sprintf("opens at %s level %d", item.kind.Label(), level)
-			progress = fmt.Sprintf("locked until characters reach level %d (now %d)", level, m.characterLevel(item))
+			desc = fmt.Sprintf("opens at %s level %d", item.kind.Label(), o.Level)
+			progress = fmt.Sprintf("locked until characters reach level %d (now %d)", o.Level, o.Now)
 		}
 		line := fmt.Sprintf("%s%s  %-7s %s %s %s%s  %s", cursor, keyStyle.Render(strings.ToUpper(item.key)), item.kind.Label(),
 			left, label, right, pad, dimStyle.Render(desc))

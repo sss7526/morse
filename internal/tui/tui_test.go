@@ -232,7 +232,7 @@ func seen(level int, kinds ...drill.Kind) *store.File {
 func seenCourses(level int, courses ...drill.Course) *store.File {
 	f := &store.File{Version: store.Version, Modes: map[string]*drill.Record{}}
 	for _, c := range courses {
-		r := f.Record(c, koch.LCWO)
+		r := f.Record(c)
 		r.Course.Level = level
 		answer(r)
 	}
@@ -874,7 +874,7 @@ func TestMenuLocksMaterialsBelowTheirLevel(t *testing.T) {
 
 			current[*menu](h, "the menu stays open")
 			assert.Contains(t, h.view(), tc.notice)
-			assert.Nil(t, h.cfg.Progress.Find(tc.course))
+			assert.NotContains(t, h.cfg.Progress.Modes, tc.course.Key(), "a locked course starts no record")
 		})
 	}
 }
@@ -931,7 +931,7 @@ func TestMenuStartsTheSavedMaterial(t *testing.T) {
 
 func TestMenuProgressFollowsTheMaterial(t *testing.T) {
 	progress := seen(10, drill.Listen)
-	progress.Record(listenGroups, koch.LCWO).Course.Level = 3
+	progress.Record(listenGroups).Course.Level = 3
 	h := newHarness(t, progress)
 	assert.Contains(t, h.view(), "level 10 of 41")
 
