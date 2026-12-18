@@ -915,8 +915,7 @@ screens; each bound and flag has one home; a log records what happened;
 and the tests run on every platform the releases build for.
 
 `docs/plans/architecture.md` holds the plan: thirteen parts in the order
-they run, and four questions whose answers the parts they touch wait
-on.
+they run.
 
 ### Milestone 11: QSO phrases
 
@@ -935,7 +934,9 @@ measurements behind them, the phrase lists, and each step with its tests.
 ### After milestone 11
 
 12. Progress and statistics: per-character accuracy and response-time
-    history.
+    history, kept in an embedded database (bbolt, or SQLite through a
+    cgo-free driver) or an append-only log, chosen when the milestone is
+    planned.
 13. Hardware keying through serial port control lines, given a cgo-free
     serial library on all three platforms.
 14. A pure Go ALSA backend.

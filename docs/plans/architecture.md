@@ -1,6 +1,6 @@
 # Architecture
 
-Status: planned. Two questions wait on answers.
+Status: planned.
 
 A review of the whole tree found the package graph sound: no import
 cycle, no package importing one above it, interfaces declared beside the
@@ -31,24 +31,6 @@ Parts 1 to 5 come first: they fix failures a learner can meet today.
 Part 6 comes before milestone 11.2, which adds to the keying code it
 moves, and part 9 before milestone 11.1.2, which adds a meaning to the
 prompt it merges.
-
-## Questions for review
-
-The plan takes the first answer to each question. Another answer changes
-the decisions and parts named.
-
-1. **Storage for milestone 12's history.** progress.json stays the
-   snapshot of each course, and an append-only answer log beside it,
-   one JSON line per answer, holds the history. Or a bbolt database
-   replaces both files. Or milestone 12 decides. A full progress file
-   takes 8.2 ms to write after every answer (M8); history in the same
-   file would grow that each session. Nothing in this plan builds the
-   answer; PLAN.md's milestone 12 entry records it.
-2. **The release workflow's actions.** The workflows pin each action by
-   commit SHA with its tag in a comment, and `.github/dependabot.yml`
-   asks for updates to the actions and the Go modules once a month
-   (part 13). Or the workflows pin the actions, and updates come by
-   hand. Or the tags stay.
 
 ## Decisions
 
@@ -251,7 +233,11 @@ A test that checks Unix file modes checks them only where the platform
 has them. `.goreleaser.yaml` sets `mod_timestamp` to the commit time, so
 a rebuild of a tag gives the same archives. `release.yml` sets `cache:
 false` on its Go setup, so a release builds from nothing another run
-saved. Q2 decides how the workflows pin their actions.
+saved. Both workflows pin each action by commit SHA, with its tag in a
+comment, and `.github/dependabot.yml` asks once a month for updates to
+the actions and to the Go modules, each ecosystem's updates grouped into
+one pull request. The Makefile's tool versions stay manual, since
+Dependabot reads no Makefile.
 
 **D14. Every package stays in `internal/`.** `keyer` has the strongest
 case for a module of its own: no Go library offers iambic keying or an
@@ -368,8 +354,13 @@ place of its notes on which versions open which files.
 - **`testing/synctest`.** The tests replace `tick` and `Now` already,
   and the update check's timeout test uses loopback sockets, which
   synctest does not count as blocked.
-- **Saving off the update loop.** It belongs with Q1's storage, in
-  milestone 12.
+- **Storage for the answer history.** Milestone 12 chooses it, leaning
+  toward an embedded database: bbolt, or SQLite through a cgo-free
+  driver such as `modernc.org/sqlite`. An append-only log beside
+  progress.json is the other candidate. Writing the whole file after
+  every answer (M8) rules out keeping the history in progress.json.
+- **Saving off the update loop.** It belongs with milestone 12's
+  storage.
 
 ## Part 1: Audio that stops
 
@@ -488,8 +479,8 @@ place of its notes on which versions open which files.
 - `.github/workflows/ci.yml`: the macOS and Windows test job.
 - `.goreleaser.yaml`: `mod_timestamp`.
 - `.github/workflows/release.yml`: `cache: false`.
-- With Q2's first answer: the actions pinned by SHA in both workflows,
-  and `.github/dependabot.yml`.
+- Both workflows: the actions pinned by SHA, as D13 gives them.
+- `.github/dependabot.yml`, as D13 gives it.
 - Check: `make ci` passes, and `GOOS=windows go vet ./...` and
   `GOOS=darwin go vet ./...` compile every test. The GitHub runs show
   the new job's result after the next push.
