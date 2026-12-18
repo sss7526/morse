@@ -243,14 +243,15 @@ session's start and end, and the update check's answer or error, which
 callsign or the contacts. The README documents `-log`, and `TEA_TRACE`,
 which makes Bubble Tea record the terminal's input and output.
 
-**D13. Tests run on every platform the releases build for.** `make
-test` runs with `-race`; the release builds stay `CGO_ENABLED=0`.
-`ci.yml` gains a job that runs `go test ./...` on `macos-latest` and
-`windows-latest`, which needs no audio device since the tests use
-fakes. A test that checks Unix file modes checks them only where the
-platform has them. `.goreleaser.yaml` sets `mod_timestamp` to the
-commit time, so a rebuild of a tag gives the same archives. Q2 decides
-how the workflows pin their actions.
+**D13. Tests run on every platform the releases build for.** `make test`
+runs with `-race`; the release builds stay `CGO_ENABLED=0`. `ci.yml`
+gains a job that runs `go test ./...` on `macos-latest` and
+`windows-latest`, which needs no audio device since the tests use fakes.
+A test that checks Unix file modes checks them only where the platform
+has them. `.goreleaser.yaml` sets `mod_timestamp` to the commit time, so
+a rebuild of a tag gives the same archives. `release.yml` sets `cache:
+false` on its Go setup, so a release builds from nothing another run
+saved. Q2 decides how the workflows pin their actions.
 
 **D14. Every package stays in `internal/`.** `keyer` has the strongest
 case for a module of its own: no Go library offers iambic keying or an
@@ -486,6 +487,7 @@ place of its notes on which versions open which files.
 - `Makefile`: `make test` runs with `-race`.
 - `.github/workflows/ci.yml`: the macOS and Windows test job.
 - `.goreleaser.yaml`: `mod_timestamp`.
+- `.github/workflows/release.yml`: `cache: false`.
 - With Q2's first answer: the actions pinned by SHA in both workflows,
   and `.github/dependabot.yml`.
 - Check: `make ci` passes, and `GOOS=windows go vet ./...` and
