@@ -425,7 +425,7 @@ func (s *settingsScreen) view() string {
 	width := 0
 	for _, r := range settingRows {
 		if !r.isReset() {
-			width = max(width, len(r.label))
+			width = max(width, lipgloss.Width(r.label))
 		}
 	}
 	for i, r := range settingRows {
@@ -441,7 +441,7 @@ func (s *settingsScreen) view() string {
 			line += "  " + titleStyle.Render("‹") + " " + scopeLabel(scopes[s.scope]) + " " + titleStyle.Render("›")
 		}
 		if !r.isReset() {
-			line = fmt.Sprintf("%s%-*s  %s", cursor, width, r.label, r.value(s.cfg))
+			line = cursor + lipgloss.PlaceHorizontal(width, lipgloss.Left, r.label) + "  " + r.value(s.cfg)
 		}
 		rows = append(rows, line)
 	}

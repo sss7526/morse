@@ -3,7 +3,6 @@ package tui
 import (
 	"strings"
 	"time"
-	"unicode/utf8"
 
 	"charm.land/lipgloss/v2"
 
@@ -67,10 +66,10 @@ func strip(rows [][]timing.Span, dit time.Duration, maxCells int) []string {
 	width := 0
 	for i, r := range rows {
 		out[i] = draw(r, cell)
-		width = max(width, utf8.RuneCountInString(out[i]))
+		width = max(width, lipgloss.Width(out[i]))
 	}
 	for i := range out {
-		out[i] += strings.Repeat(" ", width-utf8.RuneCountInString(out[i]))
+		out[i] = lipgloss.PlaceHorizontal(width, lipgloss.Left, out[i])
 	}
 	return out
 }

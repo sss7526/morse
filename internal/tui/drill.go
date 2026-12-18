@@ -503,9 +503,8 @@ func (d *drillScreen) view() string {
 	if d.material == drill.MyCalls {
 		level = ""
 	}
-	header := fmt.Sprintf("%-6s   %s%s %3d/%d   correct %4s",
-		name, level, counted, answered, d.session.Length(), percent(right, answered))
-	header = titleStyle.Render(header[:len(name)]) + header[len(name):]
+	header := lipgloss.PlaceHorizontal(6, lipgloss.Left, titleStyle.Render(name)) +
+		fmt.Sprintf("   %s%s %3d/%d   correct %4s", level, counted, answered, d.session.Length(), percent(right, answered))
 
 	rows := []string{header, "", panelStyle.Render(d.panel()), "", d.grid(course)}
 	if d.status != "" {

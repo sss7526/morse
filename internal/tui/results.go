@@ -117,7 +117,7 @@ func charColumns(chars []drill.CharSummary) string {
 	for column := range slices.Chunk(chars, perColumn) {
 		labelWidth := 0
 		for _, c := range column {
-			labelWidth = max(labelWidth, len(code.Label(c.Text)))
+			labelWidth = max(labelWidth, lipgloss.Width(code.Label(c.Text)))
 		}
 		lines := make([]string, len(column))
 		for i, c := range column {
@@ -136,6 +136,6 @@ func charColumns(chars []drill.CharSummary) string {
 func charRow(c drill.CharSummary, labelWidth, width int) string {
 	filled := width * c.Correct / c.Answers
 	bar := goodStyle.Render(strings.Repeat("█", filled)) + dimStyle.Render(strings.Repeat("░", width-filled))
-	label := fmt.Sprintf("%-*s", labelWidth, code.Label(c.Text))
+	label := lipgloss.PlaceHorizontal(labelWidth, lipgloss.Left, code.Label(c.Text))
 	return fmt.Sprintf("%s  %s  %d/%d", keyStyle.Render(label), bar, c.Correct, c.Answers)
 }

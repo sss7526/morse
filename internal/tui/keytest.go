@@ -7,6 +7,7 @@ import (
 
 	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 )
 
 // Keytest prints each key event the terminal delivers, one line per event,
@@ -61,7 +62,7 @@ func (k *Keytest) line(event, key, extra string) string {
 	if k.start.IsZero() {
 		k.start = now
 	}
-	return fmt.Sprintf("%8.3f  %-7s  %s%s", now.Sub(k.start).Seconds(), event, key, extra)
+	return fmt.Sprintf("%8.3f  %s  %s%s", now.Sub(k.start).Seconds(), lipgloss.PlaceHorizontal(7, lipgloss.Left, event), key, extra)
 }
 
 func (k *Keytest) View() tea.View {

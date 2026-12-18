@@ -745,6 +745,14 @@ func TestPluralsMatchEveryNoun(t *testing.T) {
 	assert.Equal(t, "1200 answers", count(1200, "answer"), "the number stays plain, as the drill header writes it")
 }
 
+func TestDrillHeaderPadsAShortName(t *testing.T) {
+	h := newHarness(t, seen(2, drill.Read))
+	h.press("r")
+	h.advance()
+
+	assert.Equal(t, "Read     level  2 of 41   answers   0/50   correct    -", strings.Split(h.view(), "\n")[0])
+}
+
 func TestPercent(t *testing.T) {
 	assert.Equal(t, "-", percent(0, 0))
 	assert.Equal(t, "66%", percent(2, 3), "it rounds down")

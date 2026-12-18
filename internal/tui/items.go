@@ -169,7 +169,7 @@ func (d *drillScreen) itemPanel() string {
 	// row past the panel moves the meaning to the line under the rows.
 	under := ""
 	if m := d.prompt.Meaning; m != "" {
-		if w := lipgloss.Width(sentRow) + len(meaningGap) + lipgloss.Width(m); w <= panelInner {
+		if w := lipgloss.Width(sentRow) + lipgloss.Width(meaningGap) + lipgloss.Width(m); w <= panelInner {
 			sentRow += dimStyle.Render(meaningGap + m)
 			answerRow += strings.Repeat(" ", w-lipgloss.Width(answerRow))
 		} else {
@@ -209,14 +209,15 @@ func wrongPatterns(pairs []drill.Pair, keyed []string) []string {
 		}
 		s := "extra"
 		if sym, ok := code.Character(p.Sent); ok {
-			s = sym.Text + " " + sym.Pattern
+			s = sym.Label() + " " + sym.Pattern
 		}
 		sent, read = append(sent, s), append(read, r)
 	}
 	sentWidth, readWidth := widest(sent), widest(read)
 	lines := make([]string, len(sent))
 	for i := range sent {
-		lines[i] = fmt.Sprintf("%-*s   keyed %-*s", sentWidth, sent[i], readWidth, read[i])
+		lines[i] = lipgloss.PlaceHorizontal(sentWidth, lipgloss.Left, sent[i]) + "   keyed " +
+			lipgloss.PlaceHorizontal(readWidth, lipgloss.Left, read[i])
 	}
 	return lines
 }
@@ -224,7 +225,7 @@ func wrongPatterns(pairs []drill.Pair, keyed []string) []string {
 func widest(texts []string) int {
 	n := 0
 	for _, t := range texts {
-		n = max(n, len(t))
+		n = max(n, lipgloss.Width(t))
 	}
 	return n
 }

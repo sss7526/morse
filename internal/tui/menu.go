@@ -25,7 +25,15 @@ type menuItem struct {
 }
 
 // materialWidth fits the longest material label, so the descriptions line up.
-const materialWidth = len("Abbreviations")
+var materialWidth = func() int {
+	w := 0
+	for _, k := range drill.Kinds {
+		for _, m := range drill.Offers(k) {
+			w = max(w, lipgloss.Width(m.Label()))
+		}
+	}
+	return w
+}()
 
 type materialChoice struct {
 	material drill.Material
@@ -194,15 +202,15 @@ func (m *menu) view() string {
 			left, right = titleStyle.Render("‹"), titleStyle.Render("›")
 		}
 		label := c.material.Label()
-		pad := strings.Repeat(" ", max(0, materialWidth-len(label)))
+		pad := strings.Repeat(" ", max(0, materialWidth-lipgloss.Width(label)))
 		desc, progress := c.about, courseLine(m.cfg, c.material, m.cfg.Progress.Course(course))
 		if o := m.cfg.Progress.Opens(course); !o.Open() {
 			label = dimStyle.Render(label)
 			desc = fmt.Sprintf("opens at %s level %d", item.kind.Label(), o.Level)
 			progress = fmt.Sprintf("locked until characters reach level %d (now %d)", o.Level, o.Now)
 		}
-		line := fmt.Sprintf("%s%s  %-7s %s %s %s%s  %s", cursor, keyStyle.Render(strings.ToUpper(item.key)), item.kind.Label(),
-			left, label, right, pad, dimStyle.Render(desc))
+		line := fmt.Sprintf("%s%s  %s %s %s %s%s  %s", cursor, keyStyle.Render(strings.ToUpper(item.key)),
+			lipgloss.PlaceHorizontal(7, lipgloss.Left, item.kind.Label()), left, label, right, pad, dimStyle.Render(desc))
 		rows = append(rows, line, "      "+dimStyle.Render(progress))
 		if item.kind == drill.Send {
 			for _, l := range keyerLines(m.cfg) {
@@ -284,10 +292,10 @@ func progressLine(c koch.Progress) string {
 	width := -1
 	for _, r := range slices.Backward(unlocked) {
 		label := code.Label(string(r))
-		if width+1+len(label) > progressWidth {
+		if width+1+lipgloss.Width(label) > progressWidth {
 			break
 		}
-		width += 1 + len(label)
+		width += 1 + lipgloss.Width(label)
 		newest = append(newest, label)
 	}
 	slices.Reverse(newest)

@@ -515,6 +515,9 @@ func TestWrongPatterns(t *testing.T) {
 	assert.Equal(t, []string{"K -.-   keyed ........"},
 		wrongPatterns([]drill.Pair{{Sent: 'K', Typed: code.Unreadable}}, []string{"........"}),
 		"an unreadable pattern")
+	assert.Equal(t, []string{"AR .-.-.   keyed .-."},
+		wrongPatterns([]drill.Pair{{Sent: code.AR, Typed: 'R'}}, []string{".-."}),
+		"a prosign by name")
 
 	var five []drill.Pair
 	for _, r := range "KMRSA" {
