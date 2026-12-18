@@ -1,5 +1,8 @@
 bin/
 dist/
+# go build ./cmd/morse at the top of the tree writes these.
+/morse
+/morse.exe
 coverage/
 .claude/
 # Recordings of a person's own keying (morse keytest output). Tests generate
