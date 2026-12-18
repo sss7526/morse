@@ -83,9 +83,8 @@ type drillScreen struct {
 	entry   string
 	entryAt time.Time
 
-	// Item copy only: the item playing, the answer typed so far, whether
-	// the item has finished playing, and the scored item.
-	sent   code.Word
+	// Item copy only: the answer typed so far, whether the item has finished
+	// playing, and the scored item.
 	typed  []rune
 	played bool
 	item   *drill.ItemResult
@@ -328,16 +327,12 @@ func (d *drillScreen) next() (screen, tea.Cmd) {
 	if d.kind == drill.Listen || d.kind == drill.Send {
 		d.cfg.measureLatency()
 	}
-	if d.material.Sequence() {
-		return d.nextItem()
-	}
 	p, ok := d.session.Next()
 	if !ok {
 		return d.finish()
 	}
-	d.prompt = p
-	d.result = nil
-	d.spans = timing.Timeline([]code.Word{{p.Symbol}}, d.durations)
+	d.prompt, d.result, d.typed, d.item = p, nil, nil, nil
+	d.spans = timing.Timeline([]code.Word{p.Word}, d.durations)
 	if d.keys != nil {
 		d.resetKeys()
 	}
@@ -528,10 +523,10 @@ func (d *drillScreen) panel() string {
 		return "Paused"
 	case phaseIntro:
 		heading := "New character"
-		if prosign(d.prompt.Symbol) {
+		if prosign(d.prompt.Word[0]) {
 			heading = "New prosign"
 		}
-		lines := []string{dimStyle.Render(heading), "", symbolLine(d.prompt.Symbol, goodStyle)}
+		lines := []string{dimStyle.Render(heading), "", d.promptLine(goodStyle)}
 		if d.kind != drill.Listen {
 			lines = append(lines, "", bars(d.spans, d.durations))
 		}
@@ -553,10 +548,10 @@ func (d *drillScreen) panel() string {
 	}
 	if d.kind == drill.Send {
 		hint := "key the character shown"
-		if prosign(d.prompt.Symbol) {
+		if prosign(d.prompt.Word[0]) {
 			hint = "key it as one character"
 		}
-		return symbolLine(d.prompt.Symbol, keyStyle) + "\n\n" + dimStyle.Render(hint)
+		return d.promptLine(keyStyle) + "\n\n" + dimStyle.Render(hint)
 	}
 	var shown, hint string
 	switch d.kind {
@@ -582,16 +577,12 @@ func (d *drillScreen) panel() string {
 // prosign reports whether sym is a prosign that shows by name.
 func prosign(sym code.Symbol) bool { return sym.Label() != sym.Text }
 
-// hasMeaning reports whether sym is a prosign or =, whose meaning shows with
-// it.
-func hasMeaning(sym code.Symbol) bool { return code.Meaning(sym.Text) != "" }
-
-// symbolLine shows a symbol's label in style, with its meaning beside it
-// when it has one.
-func symbolLine(sym code.Symbol, style lipgloss.Style) string {
-	line := style.Render(sym.Label())
-	if meaning := code.Meaning(sym.Text); meaning != "" {
-		line += "  " + dimStyle.Render(meaning)
+// promptLine shows the label of the prompt's one character in style, with
+// the prompt's meaning beside it when it has one.
+func (d *drillScreen) promptLine(style lipgloss.Style) string {
+	line := style.Render(d.prompt.Word[0].Label())
+	if d.prompt.Meaning != "" {
+		line += "  " + dimStyle.Render(d.prompt.Meaning)
 	}
 	return line
 }
@@ -603,7 +594,7 @@ func (d *drillScreen) feedbackPanel() string {
 		if res.Response < 0 {
 			when = "before the end"
 		}
-		lines := []string{symbolLine(res.Prompt, goodStyle), "", dimStyle.Render("correct, " + when)}
+		lines := []string{d.promptLine(goodStyle), "", dimStyle.Render("correct, " + when)}
 		if d.kind != drill.Listen {
 			lines = append(lines, "", bars(d.spans, d.durations))
 		}
@@ -612,7 +603,7 @@ func (d *drillScreen) feedbackPanel() string {
 		}
 		return strings.Join(lines, "\n")
 	}
-	lines := []string{symbolLine(res.Prompt, badStyle)}
+	lines := []string{d.promptLine(badStyle)}
 	if d.kind == drill.Listen {
 		pressed := "you pressed "
 		if d.material == drill.Prosigns {
@@ -659,14 +650,13 @@ func (d *drillScreen) keyingItem() bool { return d.keys != nil && d.material.Seq
 
 // waitsForEnter reports whether the feedback on screen stays up until Enter:
 // a Send item's does; in Listen, a callsign's, generated or from the
-// learner's list, a Q-code's and an abbreviation's; and in every skill, a
-// prosign's and ='s, whose meanings show.
+// learner's list, a Q-code's and an abbreviation's; and in every skill, that
+// of a prompt with a meaning, such as a prosign or =.
 func (d *drillScreen) waitsForEnter() bool {
 	if d.phase != phaseFeedback {
 		return false
 	}
-	meaning := !d.material.Sequence() && d.result != nil && hasMeaning(d.result.Prompt)
-	return d.keyingItem() || d.kind == drill.Listen && d.material.ListenWaits() || meaning
+	return d.keyingItem() || d.kind == drill.Listen && d.material.ListenWaits() || d.prompt.Meaning != ""
 }
 
 // bindings returns the drill's bindings, each enabled in the phases that take

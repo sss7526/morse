@@ -35,7 +35,7 @@ func TestStoppedOutputEndsWhatNeedsSound(t *testing.T) {
 			h.send(m)
 		}},
 		"listen, on a key": {listenCharacters, keyer.Straight, nil, func(h *harness) {
-			h.typeAnswer(current[*drillScreen](h).prompt.Symbol)
+			h.typeAnswer(current[*drillScreen](h).prompt.Word[0])
 		}},
 		"listen, on resuming": {listenCharacters, keyer.Straight, pause, resume},
 		"send on a paddle, on a paddle press": {sendCharacters, keyer.IambicB, nil, func(h *harness) {
@@ -96,13 +96,13 @@ func TestStoppedOutputLeavesSilentDrillsRunning(t *testing.T) {
 		answer func(h *harness, d *drillScreen)
 	}{
 		"read": {readCharacters, func(h *harness, d *drillScreen) {
-			h.typeAnswer(d.prompt.Symbol)
+			h.typeAnswer(d.prompt.Word[0])
 		}},
 		"flash": {flashCharacters, func(h *harness, d *drillScreen) {
-			h.typeAnswer(d.prompt.Symbol)
+			h.typeAnswer(d.prompt.Word[0])
 		}},
 		"send, straight key": {sendCharacters, func(h *harness, d *drillScreen) {
-			h.keyStraight(d.prompt.Symbol.Pattern)
+			h.keyStraight(d.prompt.Word[0].Pattern)
 		}},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -140,7 +140,7 @@ func TestLatencyIsMeasuredForEachPrompt(t *testing.T) {
 	queries := h.output.queries
 
 	h.output.latency = 80 * time.Millisecond
-	h.typeAnswer(d.prompt.Symbol)
+	h.typeAnswer(d.prompt.Word[0])
 	h.advance()
 	assert.Equal(t, queries+1, h.output.queries)
 	assert.Equal(t, h.now.Add(300*time.Millisecond+80*time.Millisecond+soundSlack), ended(),
@@ -148,7 +148,7 @@ func TestLatencyIsMeasuredForEachPrompt(t *testing.T) {
 
 	h.output.latency = 0
 	h.output.latencyErr = errors.New("pulseaudio: timeout")
-	h.typeAnswer(d.prompt.Symbol)
+	h.typeAnswer(d.prompt.Word[0])
 	h.advance()
 	assert.Equal(t, h.now.Add(300*time.Millisecond+80*time.Millisecond+soundSlack), ended(),
 		"a query that fails keeps the last latency")
@@ -159,7 +159,7 @@ func TestSilentDrillsMeasureNoLatency(t *testing.T) {
 	for _, course := range []drill.Course{readCharacters, flashCharacters} {
 		h := newHarness(t, seen(2, course.Kind))
 		d := h.start(course)
-		h.typeAnswer(d.prompt.Symbol)
+		h.typeAnswer(d.prompt.Word[0])
 		h.advance()
 		assert.Zero(t, h.output.queries, course.Kind)
 	}

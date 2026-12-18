@@ -293,12 +293,12 @@ func TestListenMyCallsRun(t *testing.T) {
 	d := h.start(listenMyCalls)
 	var intros string
 	for d.phase == phaseIntro {
-		intros += d.prompt.Symbol.Text
+		intros += d.prompt.Word[0].Text
 		h.advance()
 	}
 	assert.Equal(t, "W1XYZ", intros, "each character comes in before the callsign")
 	require.Equal(t, phasePrompt, d.phase)
-	assert.Equal(t, "W1XYZ", d.sent.Text())
+	assert.Equal(t, "W1XYZ", d.prompt.Word.Text())
 	view := h.view()
 	assert.Contains(t, view, "Listen · My calls   callsigns   0/50")
 	assert.NotContains(t, view, "level")
@@ -326,11 +326,11 @@ func TestListenMyCallsIntroducesMidSession(t *testing.T) {
 	calls := map[string]bool{}
 	for range 12 {
 		for d.phase == phaseIntro {
-			intros += d.prompt.Symbol.Text
+			intros += d.prompt.Word[0].Text
 			h.advance()
 		}
 		require.Equal(t, phasePrompt, d.phase)
-		call := d.sent.Text()
+		call := d.prompt.Word.Text()
 		for _, r := range call {
 			assert.Contains(t, intros, string(r), "%c comes in before %s", r, call)
 		}
@@ -352,7 +352,7 @@ func TestSendMyCallsRun(t *testing.T) {
 	h.cfg.Settings.Callsign = "W1XYZ"
 	d := h.start(sendMyCalls)
 	require.Equal(t, phasePrompt, d.phase, "the send characters course met every character")
-	require.Equal(t, "W1XYZ", d.sent.Text())
+	require.Equal(t, "W1XYZ", d.prompt.Word.Text())
 	assert.Contains(t, h.view(), "key the callsign shown")
 
 	h.keyItem("W1XYZ", 60*ms, 3)

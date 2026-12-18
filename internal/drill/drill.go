@@ -77,12 +77,17 @@ func (r *Record) Validate() error {
 	return nil
 }
 
-// Prompt is one character to present.
+// Prompt is what a session presents next: one character in a session of
+// Characters or Prosigns, an item of any other material, or a new character
+// to introduce.
 type Prompt struct {
-	Symbol code.Symbol
-	// Intro marks a new character to show and play without asking for an
-	// answer.
+	Word code.Word
+	// Intro marks a new character, alone in Word, to show and play without
+	// asking for an answer.
 	Intro bool
+	// Meaning holds what the prompt stands for, or "": a prosign's or ='s
+	// meaning for a character, a Q-code's or an abbreviation's for an item.
+	Meaning string
 }
 
 // Result is one scored answer.
@@ -106,10 +111,13 @@ type Session struct {
 	length   int
 	results  []Result
 	intros   []rune
-	current  *Prompt
-	end      time.Time
-	waiting  bool
 	last     []rune
+
+	// current is the character awaiting an answer while waiting is set. Its
+	// response time runs from end, which Expect sets.
+	current code.Symbol
+	end     time.Time
+	waiting bool
 
 	// known is another record whose characters need no introduction, or nil.
 	known *Record
@@ -202,23 +210,38 @@ func (s *Session) Score() (right, answered int) { return s.right, s.answered }
 // Length returns the number of answers the session asks for.
 func (s *Session) Length() int { return s.length }
 
-// Next chooses the next prompt. Introductions come first; after that each
-// unlocked character is drawn with a weight from its stats. Next returns
-// false once the session is done.
+// Next chooses the next prompt, or returns false once the session is done.
+// Introductions come first. After them a session of Characters or Prosigns
+// asks for one unlocked character, drawn with a weight from its stats. A
+// session of Groups asks for GroupLength characters drawn with the same
+// weights, with no character three times in a row across groups. A session
+// of a whole material asks for an item from the material's source, holding a
+// character drawn with the same weights, that differs from the item before
+// it when the source can manage that in three draws. A My calls callsign
+// first brings the introductions of its characters the learner has not met.
+//
+// A session of Characters or Prosigns takes its answers through Answer,
+// AnswerName and AnswerPattern, and a session of any other material through
+// AnswerItem and AnswerKeyed.
 func (s *Session) Next() (Prompt, bool) {
-	if s.done() {
-		s.current, s.waiting = nil, false
+	s.waiting, s.item = false, nil
+	switch {
+	case s.done():
 		return Prompt{}, false
+	case len(s.intros) > 0:
+		return s.intro(), true
+	case s.material.Sequence():
+		return s.nextItem(), true
 	}
-	var p Prompt
-	if len(s.intros) > 0 {
-		p = Prompt{Symbol: symbol(s.intros[0]), Intro: true}
-		s.intros = s.intros[1:]
-	} else {
-		p = Prompt{Symbol: symbol(s.pick())}
-	}
-	s.current, s.end, s.waiting = &p, time.Time{}, !p.Intro
-	return p, true
+	s.current, s.end, s.waiting = symbol(s.pick()), time.Time{}, true
+	return Prompt{Word: code.Word{s.current}, Meaning: code.Meaning(s.current.Text)}, true
+}
+
+// intro returns the introduction of the first character waiting for one.
+func (s *Session) intro() Prompt {
+	sym := symbol(s.intros[0])
+	s.intros = s.intros[1:]
+	return Prompt{Word: code.Word{sym}, Intro: true, Meaning: code.Meaning(sym.Text)}
 }
 
 // Expect sets when the current prompt finishes presenting. Callers set it
@@ -291,9 +314,9 @@ func (s *Session) decode(pattern string) code.Symbol {
 func (s *Session) score(answer code.Symbol, now time.Time) Result {
 	s.waiting = false
 	res := Result{
-		Prompt:   s.current.Symbol,
+		Prompt:   s.current,
 		Answer:   answer,
-		Correct:  answer.Pattern == s.current.Symbol.Pattern,
+		Correct:  answer.Pattern == s.current.Pattern,
 		Response: now.Sub(s.end),
 	}
 	s.stats(res.Prompt.Text).add(res.Correct, res.Response)

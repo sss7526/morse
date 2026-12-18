@@ -42,9 +42,9 @@ func TestFlashGroupsRun(t *testing.T) {
 	h := newHarness(t, seenCourses(4, flashCharacters, flashGroups))
 	h.mute()
 	d := h.start(flashGroups)
-	group := d.sent.Text()
+	group := d.prompt.Word.Text()
 	require.Len(t, group, drill.GroupLength)
-	spans := timing.Timeline([]code.Word{d.sent}, d.durations)
+	spans := timing.Timeline([]code.Word{d.prompt.Word}, d.durations)
 	edges := lampEdges(h, 0)
 	require.Len(t, edges, len(spans)+1, "an edge per span, then the lamp goes dark")
 	lit := 0
@@ -54,7 +54,7 @@ func TestFlashGroupsRun(t *testing.T) {
 		}
 	}
 	elements := 0
-	for _, sym := range d.sent {
+	for _, sym := range d.prompt.Word {
 		elements += len(sym.Pattern)
 	}
 	assert.Equal(t, elements, lit, "the lamp lights once per element of the five characters")
@@ -93,15 +93,15 @@ func TestFlashGroupsMissHoldsAsLongAsAReplay(t *testing.T) {
 	h := newHarness(t, seenCourses(4, flashCharacters, flashGroups))
 	h.mute()
 	d := h.start(flashGroups)
-	spans := timing.Timeline([]code.Word{d.sent}, d.durations)
-	require.NotEqual(t, "KKKKK", d.sent.Text())
+	spans := timing.Timeline([]code.Word{d.prompt.Word}, d.durations)
+	require.NotEqual(t, "KKKKK", d.prompt.Word.Text())
 	h.typeText("KKKKK")
 	h.ended()
 	h.press("enter")
 
 	require.Equal(t, phaseFeedback, d.phase)
 	require.False(t, d.item.Full())
-	assert.Contains(t, h.view(), "sent  "+strings.Join(strings.Split(d.sent.Text(), ""), " "))
+	assert.Contains(t, h.view(), "sent  "+strings.Join(strings.Split(d.prompt.Word.Text(), ""), " "))
 	_, due, ok := lastTick[nextMsg](h)
 	require.True(t, ok)
 	assert.Equal(t, h.now.Add(compareGap+timing.Total(spans)+h.cfg.Settings.Pause()), due)
@@ -125,7 +125,7 @@ func TestFlashGroupsReplay(t *testing.T) {
 	assert.False(t, d.played, "Enter waits for the new flash")
 	assert.False(t, d.lit, "the lamp starts the group dark")
 	assert.Equal(t, []rune("KM"), d.typed, "the typed characters stay")
-	spans := timing.Timeline([]code.Word{d.sent}, d.durations)
+	spans := timing.Timeline([]code.Word{d.prompt.Word}, d.durations)
 	assert.Len(t, lampEdges(h, before), len(spans)+1, "the lamp keys the group again")
 	h.send(lampMsg{token, true})
 	assert.False(t, d.lit, "an edge of the first flash is stale")
@@ -136,7 +136,7 @@ func TestFlashGroupsReplay(t *testing.T) {
 func TestFlashGroupsPlayNoSound(t *testing.T) {
 	h := newHarness(t, seenCourses(4, flashCharacters, flashGroups))
 	d := h.start(flashGroups)
-	require.NotEqual(t, "KKKKK", d.sent.Text())
+	require.NotEqual(t, "KKKKK", d.prompt.Word.Text())
 	h.typeText("KKKKK")
 	h.ended()
 	h.press("enter")
@@ -152,7 +152,7 @@ func TestFlashGroupsIntroduceUnseenCharacters(t *testing.T) {
 
 	d := h.start(flashGroups)
 	assert.Equal(t, phaseIntro, d.phase)
-	assert.Equal(t, "K", d.prompt.Symbol.Text)
+	assert.Equal(t, "K", d.prompt.Word[0].Text)
 	assert.Contains(t, h.view(), "New character")
 	_, due, ok := lastTick[nextMsg](h)
 	require.True(t, ok)
@@ -174,7 +174,7 @@ func TestFlashGroupsPauseClearsTheAnswerAndResumeFlashes(t *testing.T) {
 	h.press("enter")
 
 	assert.Equal(t, phasePrompt, d.phase)
-	spans := timing.Timeline([]code.Word{d.sent}, d.durations)
+	spans := timing.Timeline([]code.Word{d.prompt.Word}, d.durations)
 	assert.Len(t, lampEdges(h, before), len(spans)+1, "resuming flashes the group again")
 }
 
@@ -184,7 +184,7 @@ func TestFlashGroupsSessionRunsToResults(t *testing.T) {
 	h.mute()
 	h.cfg.Settings.Session = 10
 	d := h.start(flashGroups)
-	h.typeText(d.sent.Text())
+	h.typeText(d.prompt.Word.Text())
 	for range 2 {
 		h.ended()
 		h.press("enter")
@@ -258,13 +258,13 @@ func TestFlashKeepsItsOwnCourse(t *testing.T) {
 	d := h.start(flashCharacters)
 	var intros string
 	for d.phase == phaseIntro {
-		intros += d.prompt.Symbol.Text
+		intros += d.prompt.Word[0].Text
 		h.advance()
 	}
 	assert.Equal(t, "KM", intros, "Read's answers introduce nothing in Flash")
 	require.Equal(t, phasePrompt, d.phase)
 
-	h.press(d.prompt.Symbol.Text)
+	h.press(d.prompt.Word[0].Text)
 
 	require.Contains(t, progress.Modes, "flash")
 	assert.Equal(t, []bool{true}, progress.Modes["flash"].Course.Recent)

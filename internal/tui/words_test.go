@@ -25,10 +25,10 @@ func TestWordsPlayAWordAsOneWord(t *testing.T) {
 	h := newHarness(t, seenWords())
 	d := h.start(listenWords)
 
-	assert.Regexp(t, `^[KMURESNA]+$`, d.sent.Text())
-	assert.Contains(t, content.Words.All(), d.sent.Text())
+	assert.Regexp(t, `^[KMURESNA]+$`, d.prompt.Word.Text())
+	assert.Contains(t, content.Words.All(), d.prompt.Word.Text())
 	require.Len(t, h.sound.plays, 1)
-	assert.Equal(t, timing.Timeline([]code.Word{d.sent}, d.durations), h.sound.plays[0].spans)
+	assert.Equal(t, timing.Timeline([]code.Word{d.prompt.Word}, d.durations), h.sound.plays[0].spans)
 	view := h.view()
 	assert.Contains(t, view, "Listen · Words")
 	assert.Contains(t, view, "words   0/50")
@@ -51,7 +51,7 @@ func TestWordsRightCopyCountsOneAnswer(t *testing.T) {
 	progress := seenWords()
 	h := newHarness(t, progress)
 	d := h.start(listenWords)
-	h.typeText(d.sent.Text())
+	h.typeText(d.prompt.Word.Text())
 	h.ended()
 
 	h.press("enter")
@@ -68,7 +68,7 @@ func TestWordsRightCopyCountsOneAnswer(t *testing.T) {
 func TestWordsMissReplaysTheWord(t *testing.T) {
 	h := newHarness(t, seenWords())
 	d := h.start(listenWords)
-	sent := d.sent.Text()
+	sent := d.prompt.Word.Text()
 	h.typeText(sent[:len(sent)-1])
 	h.ended()
 
@@ -98,7 +98,7 @@ func TestWordsSkipIntroductionsTheCharacterCourseGave(t *testing.T) {
 	d := h.start(listenWords)
 
 	assert.Equal(t, koch.Progress{Order: "KMURESNAPTLWIJZFOYVGQHBCDX", Level: 8}, d.session.Course())
-	assert.Regexp(t, `^[KMURESNA]+$`, d.sent.Text())
+	assert.Regexp(t, `^[KMURESNA]+$`, d.prompt.Word.Text())
 	assert.Equal(t, 10, progress.Modes["listen"].Course.Level)
 }
 
@@ -106,12 +106,12 @@ func TestWordsSessionRunsToResults(t *testing.T) {
 	h := newHarness(t, seenWords())
 	h.cfg.Settings.Session = 2
 	d := h.start(listenWords)
-	letters := len(d.sent)
-	h.typeText(d.sent.Text())
+	letters := len(d.prompt.Word)
+	h.typeText(d.prompt.Word.Text())
 	h.ended()
 	h.press("enter")
 	h.advance()
-	letters += len(d.sent)
+	letters += len(d.prompt.Word)
 	h.ended()
 	h.press("enter")
 
@@ -135,7 +135,7 @@ func TestWordsUnlockShowsAndIntroducesTheLetter(t *testing.T) {
 	testutil.Fill(&progress.Modes["listen:words"].Course, koch.Window-1)
 	h := newHarness(t, progress)
 	d := h.start(listenWords)
-	h.typeText(d.sent.Text())
+	h.typeText(d.prompt.Word.Text())
 	h.ended()
 
 	h.press("enter")
@@ -144,13 +144,13 @@ func TestWordsUnlockShowsAndIntroducesTheLetter(t *testing.T) {
 	assert.Contains(t, h.view(), "Unlocked P")
 	h.advance()
 	assert.Equal(t, phaseIntro, d.phase, "the character course has not met P")
-	assert.Equal(t, "P", d.prompt.Symbol.Text)
+	assert.Equal(t, "P", d.prompt.Word[0].Text)
 }
 
 func TestListenWordsMoveOnWithoutEnter(t *testing.T) {
 	h := newHarness(t, seenWords())
 	d := h.start(listenWords)
-	h.typeText(d.sent.Text())
+	h.typeText(d.prompt.Word.Text())
 	h.ended()
 
 	cmd := h.press("enter")

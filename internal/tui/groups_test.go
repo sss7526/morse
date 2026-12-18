@@ -32,9 +32,9 @@ func TestGroupsPlaysAGroupAsOneWord(t *testing.T) {
 	h := newHarness(t, seenCourses(4, listenGroups))
 	d := h.start(listenGroups)
 
-	require.Len(t, d.sent, drill.GroupLength)
+	require.Len(t, d.prompt.Word, drill.GroupLength)
 	require.Len(t, h.sound.plays, 1)
-	assert.Equal(t, timing.Timeline([]code.Word{d.sent}, d.durations), h.sound.plays[0].spans)
+	assert.Equal(t, timing.Timeline([]code.Word{d.prompt.Word}, d.durations), h.sound.plays[0].spans)
 	assert.Contains(t, h.view(), "Listen · Groups")
 	assert.Contains(t, h.view(), "type the group you hear")
 }
@@ -68,7 +68,7 @@ func TestGroupsIgnoreTextOfSeveralCharacters(t *testing.T) {
 func TestGroupsTypeDuringPlaybackAndSubmitAfter(t *testing.T) {
 	h := newHarness(t, seenCourses(2, listenGroups))
 	d := h.start(listenGroups)
-	sent := d.sent.Text()
+	sent := d.prompt.Word.Text()
 
 	h.typeText(strings.ToLower(sent))
 	assert.Equal(t, sent, string(d.typed), "typing during playback, folded to upper case")
@@ -100,7 +100,7 @@ func TestEachMismatchDiffersWithoutColor(t *testing.T) {
 	} {
 		h := newHarness(t, seenCourses(2, listenGroups))
 		d := h.start(listenGroups)
-		sent := d.sent.Text()
+		sent := d.prompt.Word.Text()
 		require.NotEqual(t, sent[0], sent[1], "a repeated first character leaves the missed column open")
 		typed, marks := answer(sent, h)
 
@@ -141,7 +141,7 @@ func TestGroupsBackspaceAndLengthLimit(t *testing.T) {
 func TestGroupsMissReplaysTheGroup(t *testing.T) {
 	h := newHarness(t, seenCourses(2, listenGroups))
 	d := h.start(listenGroups)
-	sent := d.sent.Text()
+	sent := d.prompt.Word.Text()
 
 	h.typeText(sent[:2] + sent[3:])
 	h.ended()
@@ -176,7 +176,7 @@ func TestGroupsUnlockShowsAndIntroducesTheCharacter(t *testing.T) {
 	testutil.Fill(&progress.Modes["listen:groups"].Course, koch.Window-2)
 	h := newHarness(t, progress)
 	d := h.start(listenGroups)
-	h.typeText(d.sent.Text())
+	h.typeText(d.prompt.Word.Text())
 	h.ended()
 
 	h.press("enter")
@@ -185,7 +185,7 @@ func TestGroupsUnlockShowsAndIntroducesTheCharacter(t *testing.T) {
 	assert.Contains(t, h.view(), "Unlocked U")
 	h.advance()
 	assert.Equal(t, phaseIntro, d.phase)
-	assert.Equal(t, "U", d.prompt.Symbol.Text)
+	assert.Equal(t, "U", d.prompt.Word[0].Text)
 }
 
 func TestGroupsLeaveTheCharacterCourseAlone(t *testing.T) {
@@ -194,7 +194,7 @@ func TestGroupsLeaveTheCharacterCourseAlone(t *testing.T) {
 	chars.Course.Level = 10
 	h := newHarness(t, progress)
 	d := h.start(listenGroups)
-	h.typeText(d.sent.Text())
+	h.typeText(d.prompt.Word.Text())
 	h.ended()
 
 	h.press("enter")
@@ -212,7 +212,7 @@ func TestGroupsStartAtTheBottomOfTheirCourse(t *testing.T) {
 	d := h.start(listenGroups)
 	assert.Equal(t, koch.StartLevel, d.session.Course().Level)
 	assert.NotEqual(t, phaseIntro, d.phase, "the character course introduced K and M")
-	for _, s := range d.sent {
+	for _, s := range d.prompt.Word {
 		assert.Contains(t, []string{"K", "M"}, s.Text)
 	}
 	assert.Equal(t, 10, progress.Modes["listen"].Course.Level)
@@ -223,7 +223,7 @@ func TestGroupsIntroduceUnseenCharacters(t *testing.T) {
 
 	d := h.start(listenGroups)
 	assert.Equal(t, phaseIntro, d.phase)
-	assert.Equal(t, "K", d.prompt.Symbol.Text)
+	assert.Equal(t, "K", d.prompt.Word[0].Text)
 	assert.Len(t, h.sound.plays, introRepeats)
 	assert.Contains(t, h.view(), "New character")
 }
@@ -232,7 +232,7 @@ func TestGroupsSessionRunsToResults(t *testing.T) {
 	h := newHarness(t, seenCourses(2, listenGroups))
 	h.cfg.Settings.Session = 10
 	d := h.start(listenGroups)
-	h.typeText(d.sent.Text())
+	h.typeText(d.prompt.Word.Text())
 	for range 2 {
 		h.ended()
 		h.press("enter")

@@ -69,23 +69,16 @@ func setGroup(s *Session, text string) {
 	}
 }
 
-func nextGroup(t *testing.T, s *Session) ItemPrompt {
-	t.Helper()
-	p, ok := s.NextItem()
-	require.True(t, ok)
-	return p
-}
-
 func TestNextGroupDrawsFromTheUnlockedSet(t *testing.T) {
 	s := NewSession(Course{Kind: Listen, Material: Groups}, seen(listenCharacters, 6), 500, testutil.Rand(1, 2))
 	unlocked := string(s.Course().Characters())
 
 	var stream []rune
 	for range 100 {
-		p := nextGroup(t, s)
+		p := next(t, s)
 		assert.False(t, p.Intro)
-		require.Len(t, p.Symbols, GroupLength)
-		for _, sym := range p.Symbols {
+		require.Len(t, p.Word, GroupLength)
+		for _, sym := range p.Word {
 			assert.Contains(t, unlocked, sym.Text)
 			stream = append(stream, sym.Rune())
 		}
@@ -102,12 +95,12 @@ func TestNextGroupDrawsFromTheUnlockedSet(t *testing.T) {
 func TestNextGroupIntroducesUnseenCharactersFirst(t *testing.T) {
 	s := NewSession(Course{Kind: Listen, Material: Groups}, NewRecord(koch.LCWO), 50, testutil.Rand(1, 2))
 
-	k := nextGroup(t, s)
-	m := nextGroup(t, s)
-	group := nextGroup(t, s)
+	k := next(t, s)
+	m := next(t, s)
+	group := next(t, s)
 
-	assert.Equal(t, ItemPrompt{Symbols: code.Word{symbol('K')}, Intro: true}, k)
-	assert.Equal(t, ItemPrompt{Symbols: code.Word{symbol('M')}, Intro: true}, m)
+	assert.Equal(t, Prompt{Word: code.Word{symbol('K')}, Intro: true}, k)
+	assert.Equal(t, Prompt{Word: code.Word{symbol('M')}, Intro: true}, m)
 	assert.False(t, group.Intro)
 	_, ok := s.AnswerItem("K")
 	assert.True(t, ok)
@@ -115,7 +108,7 @@ func TestNextGroupIntroducesUnseenCharactersFirst(t *testing.T) {
 
 func TestIntroGroupTakesNoAnswer(t *testing.T) {
 	s := NewSession(Course{Kind: Listen, Material: Groups}, NewRecord(koch.LCWO), 50, testutil.Rand(1, 2))
-	nextGroup(t, s)
+	next(t, s)
 
 	_, ok := s.AnswerItem("K")
 
@@ -127,7 +120,7 @@ func TestAnswerGroupRecordsEachSentCharacter(t *testing.T) {
 	record := seen(listenCharacters, 2)
 	record.Stats["K"].Response = 300 * time.Millisecond
 	s := NewSession(Course{Kind: Listen, Material: Groups}, record, 50, testutil.Rand(1, 2))
-	nextGroup(t, s)
+	next(t, s)
 	const sent = "KMKMK"
 	setGroup(s, sent)
 
@@ -159,7 +152,7 @@ func TestAnswerGroupRefusesBadAnswers(t *testing.T) {
 	_, ok := s.AnswerItem("KMKMK")
 	assert.False(t, ok, "no group drawn yet")
 
-	nextGroup(t, s)
+	next(t, s)
 	for _, typed := range []string{"KMKMKM", "KM#"} {
 		_, ok := s.AnswerItem(typed)
 		assert.False(t, ok, typed)
@@ -175,10 +168,10 @@ func TestAnswerGroupRefusesBadAnswers(t *testing.T) {
 func TestAnswerGroupCountsFullGroups(t *testing.T) {
 	s := NewSession(Course{Kind: Listen, Material: Groups}, seen(listenCharacters, 2), 10, testutil.Rand(1, 2))
 
-	g, ok := s.AnswerItem(nextGroup(t, s).Symbols.Text())
+	g, ok := s.AnswerItem(next(t, s).Word.Text())
 	require.True(t, ok)
 	assert.True(t, g.Full())
-	nextGroup(t, s)
+	next(t, s)
 	_, ok = s.AnswerItem("")
 	require.True(t, ok)
 
@@ -193,7 +186,7 @@ func TestUnlockMidGroupIntroducesBeforeTheNextGroup(t *testing.T) {
 	record := seen(listenCharacters, 2)
 	testutil.Fill(&record.Course, koch.Window-2)
 	s := NewSession(Course{Kind: Listen, Material: Groups}, record, 50, testutil.Rand(1, 2))
-	sent := nextGroup(t, s).Symbols.Text()
+	sent := next(t, s).Word.Text()
 
 	g, ok := s.AnswerItem(sent)
 
@@ -201,8 +194,8 @@ func TestUnlockMidGroupIntroducesBeforeTheNextGroup(t *testing.T) {
 	assert.Equal(t, 'U', g.Results[1].Unlocked, "the second character fills the window")
 	assert.Equal(t, []rune{'U'}, g.Unlocked)
 	assert.Len(t, record.Course.Recent, GroupLength-2, "the rest of the group starts the next window")
-	intro := nextGroup(t, s)
-	assert.Equal(t, ItemPrompt{Symbols: code.Word{symbol('U')}, Intro: true}, intro)
+	intro := next(t, s)
+	assert.Equal(t, Prompt{Word: code.Word{symbol('U')}, Intro: true}, intro)
 	assert.Equal(t, []rune{'U'}, s.Summary().Unlocked)
 }
 
@@ -211,7 +204,7 @@ func TestGroupSessionRunsTheFewestGroupsThatReachItsLength(t *testing.T) {
 		s := NewSession(Course{Kind: Listen, Material: Groups}, seen(listenCharacters, 4), tt.length, testutil.Rand(1, 2))
 		groups := 0
 		for {
-			p, ok := s.NextItem()
+			p, ok := s.Next()
 			if !ok {
 				break
 			}
@@ -219,7 +212,7 @@ func TestGroupSessionRunsTheFewestGroupsThatReachItsLength(t *testing.T) {
 				continue
 			}
 			groups++
-			_, ok = s.AnswerItem(p.Symbols.Text())
+			_, ok = s.AnswerItem(p.Word.Text())
 			require.True(t, ok)
 		}
 		assert.Equal(t, tt.groups, groups, "length %d", tt.length)
@@ -235,7 +228,7 @@ func TestNextGroupFavorsWeakCharacters(t *testing.T) {
 
 	counts := map[rune]int{}
 	for range 200 {
-		for _, sym := range nextGroup(t, s).Symbols {
+		for _, sym := range next(t, s).Word {
 			counts[sym.Rune()]++
 		}
 	}
@@ -249,7 +242,7 @@ func TestWordSessionDrawsSpellableWords(t *testing.T) {
 	s := NewSession(listenWords, seen(listenWords, 8), 500, testutil.Rand(1, 2))
 	list := content.Words.All()
 	for range 200 {
-		w := nextGroup(t, s).Symbols.Text()
+		w := next(t, s).Word.Text()
 
 		assert.Regexp(t, `^[KMURESNA]+$`, w)
 		assert.Contains(t, list, w)
@@ -262,7 +255,7 @@ func TestWordSessionRarelyRepeatsAnItem(t *testing.T) {
 	s := NewSession(listenWords, record, 5000, testutil.Rand(1, 2))
 	last, repeats := "", 0
 	for range 2000 {
-		w := nextGroup(t, s).Symbols.Text()
+		w := next(t, s).Word.Text()
 		if w == last {
 			repeats++
 		}
@@ -278,7 +271,7 @@ func TestWordSessionFavorsWeakLetters(t *testing.T) {
 	s := NewSession(listenWords, record, 1000, testutil.Rand(1, 2))
 	holding := 0
 	for range 500 {
-		if strings.ContainsRune(nextGroup(t, s).Symbols.Text(), 'J') {
+		if strings.ContainsRune(next(t, s).Word.Text(), 'J') {
 			holding++
 		}
 	}
@@ -289,7 +282,7 @@ func TestWordSessionFavorsWeakLetters(t *testing.T) {
 func TestWordSessionBelowItsStartLevelPlaysACharacter(t *testing.T) {
 	s := NewSession(listenWords, seen(listenWords, 2), 50, testutil.Rand(1, 2))
 
-	assert.Regexp(t, `^[KM]$`, nextGroup(t, s).Symbols.Text(), "K and M spell no word")
+	assert.Regexp(t, `^[KM]$`, next(t, s).Word.Text(), "K and M spell no word")
 }
 
 func TestCallsignSessionDrawsCallsigns(t *testing.T) {
@@ -297,7 +290,7 @@ func TestCallsignSessionDrawsCallsigns(t *testing.T) {
 	record := seen(course, Callsigns.startLevel(koch.LCWO))
 	s := NewSession(course, record, 500, testutil.Rand(1, 2))
 	for range 200 {
-		call := nextGroup(t, s).Symbols.Text()
+		call := next(t, s).Word.Text()
 
 		assert.Regexp(t, `^[KMURESNAPTLWIJZFOYVG]{1,2}5[KMURESNAPTLWIJZFOYVG]{1,3}$`, call)
 	}
@@ -307,10 +300,10 @@ func TestWordAnswerCountsOneAnswer(t *testing.T) {
 	record := seen(listenWords, 8)
 	s := NewSession(listenWords, record, 50, testutil.Rand(1, 2))
 
-	g, ok := s.AnswerItem(nextGroup(t, s).Symbols.Text())
+	g, ok := s.AnswerItem(next(t, s).Word.Text())
 	require.True(t, ok)
 	assert.True(t, g.Full())
-	nextGroup(t, s)
+	next(t, s)
 	_, ok = s.AnswerItem("Q")
 	require.True(t, ok)
 
@@ -365,14 +358,14 @@ func TestWordUnlockIntroducesTheLetter(t *testing.T) {
 			s := NewSession(listenWords, record, 50, testutil.Rand(1, 2))
 			s.Know(seen(listenCharacters, tc.known))
 
-			g, ok := s.AnswerItem(nextGroup(t, s).Symbols.Text())
+			g, ok := s.AnswerItem(next(t, s).Word.Text())
 
 			require.True(t, ok)
 			assert.Equal(t, []rune{'P'}, g.Unlocked)
 			assert.Equal(t, 9, s.Course().Level)
-			p := nextGroup(t, s)
+			p := next(t, s)
 			if tc.intro {
-				assert.Equal(t, ItemPrompt{Symbols: code.Word{symbol('P')}, Intro: true}, p)
+				assert.Equal(t, Prompt{Word: code.Word{symbol('P')}, Intro: true}, p)
 			} else {
 				assert.False(t, p.Intro)
 			}
@@ -410,7 +403,7 @@ func TestAnswerKeyedScoresAWord(t *testing.T) {
 	_, ok := s.AnswerKeyed([]string{"--"})
 	assert.False(t, ok, "no word drawn yet")
 
-	nextGroup(t, s)
+	next(t, s)
 	setGroup(s, "MAKE")
 	g, ok := s.AnswerKeyed([]string{"--", ".-", "-.-", "."})
 
@@ -452,7 +445,7 @@ func TestAnswerKeyedTakesAnyLength(t *testing.T) {
 func TestAnswerKeyedGroupCountsEachCharacter(t *testing.T) {
 	record := seen(listenCharacters, 2)
 	s := NewSession(Course{Kind: Send, Material: Groups}, record, 50, testutil.Rand(1, 2))
-	nextGroup(t, s)
+	next(t, s)
 	setGroup(s, "KMKMK")
 
 	g, ok := s.AnswerKeyed([]string{"-.-", "--", "-.-", "-.-", "-.-"})

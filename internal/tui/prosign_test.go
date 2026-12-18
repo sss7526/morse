@@ -54,10 +54,10 @@ func (h *harness) promptFor(text string) *drillScreen {
 	for range 20 {
 		d := current[*drillScreen](h)
 		require.Equal(h.t, phasePrompt, d.phase)
-		if d.prompt.Symbol.Text == text {
+		if d.prompt.Word[0].Text == text {
 			return d
 		}
-		h.typeAnswer(d.prompt.Symbol)
+		h.typeAnswer(d.prompt.Word[0])
 		if d.waitsForEnter() {
 			h.now = h.now.Add(enterGuard)
 			h.press("enter")
@@ -196,7 +196,7 @@ func TestCharactersIgnoreLessThan(t *testing.T) {
 
 	h.press("<")
 	assert.Equal(t, phasePrompt, d.phase, "< has no Morse code")
-	h.press(d.prompt.Symbol.Text)
+	h.press(d.prompt.Word[0].Text)
 
 	require.Equal(t, phaseFeedback, d.phase, "the next key answers on its own")
 	assert.True(t, d.result.Correct)
@@ -227,7 +227,7 @@ func TestWrongProsignShowsItsName(t *testing.T) {
 	h = newHarness(t, prosigns(drill.Send, 2))
 	d = h.start(sendProsigns)
 	wrong, name := ".-.-.", "AR"
-	if d.prompt.Symbol.Text == ar {
+	if d.prompt.Word[0].Text == ar {
 		wrong, name = "...-.-", "SK"
 	}
 	h.keyStraight(wrong)
@@ -241,7 +241,7 @@ func TestFeedbackNamesAnUnlockedProsign(t *testing.T) {
 	h := newHarness(t, progress)
 	d := h.start(listenProsigns)
 
-	h.typeAnswer(d.prompt.Symbol)
+	h.typeAnswer(d.prompt.Word[0])
 
 	require.Equal(t, code.KN, d.result.Unlocked)
 	assert.Contains(t, h.view(), "Unlocked KN")
@@ -264,12 +264,12 @@ func TestSendKeysAProsign(t *testing.T) {
 	h := newHarness(t, prosigns(drill.Send, 2))
 	d := h.start(sendProsigns)
 	require.Equal(t, phasePrompt, d.phase)
-	meaning := d.prompt.Symbol.Label() + "  " + code.Meaning(d.prompt.Symbol.Text)
+	meaning := d.prompt.Word[0].Label() + "  " + code.Meaning(d.prompt.Word[0].Text)
 	view := h.view()
 	assert.Contains(t, view, meaning)
 	assert.Contains(t, view, "key it as one character")
 
-	h.keyStraight(d.prompt.Symbol.Pattern)
+	h.keyStraight(d.prompt.Word[0].Pattern)
 
 	require.Equal(t, phaseFeedback, d.phase)
 	assert.True(t, d.result.Correct)
@@ -278,7 +278,7 @@ func TestSendKeysAProsign(t *testing.T) {
 	h.now = h.now.Add(enterGuard)
 	h.press("enter")
 	require.Equal(t, phasePrompt, d.phase)
-	first := map[string]string{ar: ".-", sk: "..."}[d.prompt.Symbol.Text]
+	first := map[string]string{ar: ".-", sk: "..."}[d.prompt.Word[0].Text]
 
 	h.keyStraight(first)
 
@@ -296,9 +296,9 @@ func TestProsignFeedbackWaitsForEnter(t *testing.T) {
 		h.ticks = nil
 
 		if key == drill.Send {
-			h.keyStraight(d.prompt.Symbol.Pattern)
+			h.keyStraight(d.prompt.Word[0].Pattern)
 		} else {
-			h.typeAnswer(d.prompt.Symbol)
+			h.typeAnswer(d.prompt.Word[0])
 		}
 
 		require.Equal(t, phaseFeedback, d.phase, key)

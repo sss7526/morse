@@ -5,14 +5,6 @@ import "github.com/sss7526/morse/internal/code"
 // GroupLength is the number of characters in a group.
 const GroupLength = 5
 
-// ItemPrompt is one item to play, or one new character to introduce.
-type ItemPrompt struct {
-	Symbols code.Word
-	// Intro marks a new character, alone in Symbols, to play without asking
-	// for an answer.
-	Intro bool
-}
-
 // ItemResult is one scored item.
 type ItemResult struct {
 	// Pairs aligns the typed answer with the item, in order.
@@ -44,48 +36,31 @@ func (g ItemResult) Correct() int {
 	return n
 }
 
-// NextItem chooses the next item: introductions first, then an item of the
-// session's material. A group is GroupLength characters drawn with the
-// weights Next uses, with no character three times in a row across groups. A
-// whole item comes from the material's source, holding a character drawn
-// with the same weights, and differs from the item before it when the source
-// can manage that in three draws. A My calls callsign first brings the
-// introductions of its characters the learner has not met. NextItem returns
-// false once the session is done. A session uses either Next and Answer or
-// NextItem and AnswerItem.
-func (s *Session) NextItem() (ItemPrompt, bool) {
-	s.item = nil
-	if s.done() {
-		return ItemPrompt{}, false
-	}
-	if len(s.intros) > 0 {
-		r := s.intros[0]
-		s.intros = s.intros[1:]
-		return ItemPrompt{Symbols: code.Word{symbol(r)}, Intro: true}, true
-	}
-	if s.pending != "" {
+// nextItem chooses the next item of a Sequence material as Next describes,
+// with its meaning from the material, or the first introduction a My calls
+// callsign brings.
+func (s *Session) nextItem() Prompt {
+	switch {
+	case s.pending != "":
 		s.item, s.pending = symbols(s.pending), ""
-		return ItemPrompt{Symbols: s.item}, true
-	}
-	if s.src != nil {
+	case s.src != nil:
 		item := s.drawItem(s.src)
 		if s.material == MyCalls {
 			if fresh := s.unmet(item); len(fresh) > 0 {
 				s.intros, s.pending = fresh, item
-				return s.NextItem()
+				return s.intro()
 			}
 		}
 		s.item = symbols(item)
-		return ItemPrompt{Symbols: s.item}, true
+	default:
+		s.item = make(code.Word, GroupLength)
+		for i := range s.item {
+			r := s.pick()
+			s.remember(r)
+			s.item[i] = symbol(r)
+		}
 	}
-	group := make(code.Word, GroupLength)
-	for i := range group {
-		r := s.pick()
-		s.remember(r)
-		group[i] = symbol(r)
-	}
-	s.item = group
-	return ItemPrompt{Symbols: group}, true
+	return Prompt{Word: s.item, Meaning: s.material.Meaning(s.item.Text())}
 }
 
 // drawItem draws a whole item from src. When the source spells nothing at

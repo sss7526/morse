@@ -25,28 +25,6 @@ const meaningGap = "   "
 // fit the panel above the straight key's two timing lines.
 const maxWrongLines = 2
 
-func (d *drillScreen) nextItem() (screen, tea.Cmd) {
-	p, ok := d.session.NextItem()
-	if !ok {
-		return d.finish()
-	}
-	d.typed, d.item, d.result = nil, nil, nil
-	d.spans = timing.Timeline([]code.Word{p.Symbols}, d.durations)
-	if d.keys != nil {
-		d.resetKeys()
-	}
-	if p.Intro {
-		d.prompt = drill.Prompt{Symbol: p.Symbols[0], Intro: true}
-		d.sent = nil
-		d.phase = phaseIntro
-		return d, d.intro()
-	}
-	d.prompt = drill.Prompt{}
-	d.sent = p.Symbols
-	d.phase = phasePrompt
-	return d, d.presentPrompt()
-}
-
 // itemKey edits and submits the typed answer. Enter and Space submit only
 // once the item has finished playing, so an early press cannot cut it short.
 func (d *drillScreen) itemKey(msg tea.KeyPressMsg) (screen, tea.Cmd) {
@@ -114,7 +92,7 @@ func (d *drillScreen) typingPanel() string {
 		return keyStyle.Render(string(d.typed)) + dimStyle.Render("_") + "\n\n" +
 			dimStyle.Render("type the "+noun+" you hear")
 	}
-	cells := make([]string, len(d.sent))
+	cells := make([]string, len(d.prompt.Word))
 	for i := range cells {
 		if i < len(d.typed) {
 			cells[i] = keyStyle.Render(string(d.typed[i]))
@@ -132,8 +110,8 @@ func (d *drillScreen) typingPanel() string {
 // when it has one, and the marks keyed so far, a space between the
 // characters they read as.
 func (d *drillScreen) keyingPanel() string {
-	text := make([]string, len(d.sent))
-	for i, sym := range d.sent {
+	text := make([]string, len(d.prompt.Word))
+	for i, sym := range d.prompt.Word {
 		text[i] = sym.Text
 	}
 	noun := d.material.Noun()
@@ -141,8 +119,8 @@ func (d *drillScreen) keyingPanel() string {
 		noun = "group"
 	}
 	shown := keyStyle.Render(strings.Join(text, " "))
-	if meaning := d.material.Meaning(d.sent.Text()); meaning != "" {
-		shown += "\n" + dimStyle.Render(meaning)
+	if d.prompt.Meaning != "" {
+		shown += "\n" + dimStyle.Render(d.prompt.Meaning)
 	}
 	return shown + "\n\n" +
 		dimStyle.Render(strings.Join(d.keys.keying.Item().Patterns(), " ")) + "\n\n" +
@@ -190,7 +168,7 @@ func (d *drillScreen) itemPanel() string {
 	// the centered rows keep their columns. An answer long enough to push the
 	// row past the panel moves the meaning to the line under the rows.
 	under := ""
-	if m := d.material.Meaning(d.sent.Text()); m != "" {
+	if m := d.prompt.Meaning; m != "" {
 		if w := lipgloss.Width(sentRow) + len(meaningGap) + lipgloss.Width(m); w <= panelInner {
 			sentRow += dimStyle.Render(meaningGap + m)
 			answerRow += strings.Repeat(" ", w-lipgloss.Width(answerRow))

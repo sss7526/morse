@@ -76,10 +76,10 @@ func TestStartIntroducesWhatTheModesCharacterCourseHasNotMet(t *testing.T) {
 		s, err := f.Start(sendGroups, DefaultSettings(), testutil.Rand(1, 2))
 
 		require.NoError(t, err)
-		p, ok := s.NextItem()
+		p, ok := s.Next()
 		require.True(t, ok)
 		assert.True(t, p.Intro, met.Name())
-		assert.Equal(t, first, p.Symbols.Text(), "%s met K, M and U", met.Name())
+		assert.Equal(t, first, p.Word.Text(), "%s met K, M and U", met.Name())
 	}
 }
 
@@ -110,7 +110,7 @@ func TestStartIntroducesTheCallsignCharactersTheModeHasNotMet(t *testing.T) {
 		s, err := f.Start(listenMyCalls, settings, testutil.Rand(1, 2))
 
 		require.NoError(t, err)
-		p, ok := s.NextItem()
+		p, ok := s.Next()
 		require.True(t, ok)
 		assert.Equal(t, intro, p.Intro, "Listen characters met %q", met)
 	}

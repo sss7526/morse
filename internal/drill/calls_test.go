@@ -30,11 +30,11 @@ func callsSession(t *testing.T, list content.CallList, known *Record, length int
 // nextCall returns the next callsign, passing over introductions.
 func nextCall(t *testing.T, s *Session) string {
 	t.Helper()
-	p := nextGroup(t, s)
+	p := next(t, s)
 	for p.Intro {
-		p = nextGroup(t, s)
+		p = next(t, s)
 	}
-	return p.Symbols.Text()
+	return p.Word.Text()
 }
 
 func TestNewCallsSessionSetsTheCourse(t *testing.T) {
@@ -76,13 +76,13 @@ func TestCallsSessionFollowsAnEditedList(t *testing.T) {
 	var intros []string
 	calls := map[string]bool{}
 	for range 20 {
-		p := nextGroup(t, s)
+		p := next(t, s)
 		if p.Intro {
-			intros = append(intros, p.Symbols.Text())
+			intros = append(intros, p.Word.Text())
 			continue
 		}
-		calls[p.Symbols.Text()] = true
-		_, ok := s.AnswerItem(p.Symbols.Text())
+		calls[p.Word.Text()] = true
+		_, ok := s.AnswerItem(p.Word.Text())
 		require.True(t, ok)
 	}
 	assert.Equal(t, map[string]bool{"W1XYZ": true, "N3DEF": true}, calls)
@@ -120,19 +120,19 @@ func TestCallsSessionIntroducesBeforeFirstUse(t *testing.T) {
 	s, _ := callsSession(t, content.CallList{Own: "W1XYZ"}, known, 50)
 
 	var intros []string
-	p := nextGroup(t, s)
+	p := next(t, s)
 	for p.Intro {
-		intros = append(intros, p.Symbols.Text())
-		p = nextGroup(t, s)
+		intros = append(intros, p.Word.Text())
+		p = next(t, s)
 	}
 
 	assert.Equal(t, []string{"1", "X", "Y", "Z"}, intros)
-	assert.Equal(t, "W1XYZ", p.Symbols.Text())
+	assert.Equal(t, "W1XYZ", p.Word.Text())
 	_, ok := s.AnswerItem("W1XYZ")
 	require.True(t, ok)
-	p = nextGroup(t, s)
+	p = next(t, s)
 	assert.False(t, p.Intro)
-	assert.Equal(t, "W1XYZ", p.Symbols.Text())
+	assert.Equal(t, "W1XYZ", p.Word.Text())
 }
 
 func TestCallsSessionIntroducesEachCharacterOnce(t *testing.T) {
@@ -142,13 +142,13 @@ func TestCallsSessionIntroducesEachCharacterOnce(t *testing.T) {
 		var intros, since []string
 		calls := map[string]bool{}
 		for range 40 {
-			p := nextGroup(t, s)
+			p := next(t, s)
 			if p.Intro {
-				intros = append(intros, p.Symbols.Text())
-				since = append(since, p.Symbols.Text())
+				intros = append(intros, p.Word.Text())
+				since = append(since, p.Word.Text())
 				continue
 			}
-			call := p.Symbols.Text()
+			call := p.Word.Text()
 			for _, r := range call {
 				assert.Contains(t, intros, string(r), "%c comes in before %s", r, call)
 			}
@@ -182,20 +182,20 @@ func TestCallsSessionSkipsCharactersAnEarlierSessionAnswered(t *testing.T) {
 
 	second, err := NewCallsSession(Listen, list, record, koch.LCWO, 50, testutil.Rand(1, 2))
 	require.NoError(t, err)
-	p := nextGroup(t, second)
+	p := next(t, second)
 
 	assert.False(t, p.Intro)
-	assert.Equal(t, "W1XYZ", p.Symbols.Text())
+	assert.Equal(t, "W1XYZ", p.Word.Text())
 }
 
 func TestCallsSessionIntroducesOnceWithoutAnAnswer(t *testing.T) {
 	s, _ := callsSession(t, content.CallList{Own: "W1XYZ"}, nil, 50)
 	require.Equal(t, "W1XYZ", nextCall(t, s))
 
-	p := nextGroup(t, s)
+	p := next(t, s)
 
 	assert.False(t, p.Intro, "a character comes in once, answered or not")
-	assert.Equal(t, "W1XYZ", p.Symbols.Text())
+	assert.Equal(t, "W1XYZ", p.Word.Text())
 }
 
 func TestCallsSessionCountsWholeCallsigns(t *testing.T) {

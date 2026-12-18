@@ -133,9 +133,9 @@ Phrases material add to the files without changing what a file written
 before them holds, so under D15 of `docs/plans/architecture.md` the
 format keeps its version.
 
-**D14. An item's meaning travels with its prompt.** `ItemPrompt.Meaning`
-carries a vocabulary item's meaning or a phrase's gloss, and the screens
-read it there instead of looking the item up.
+**D14. A phrase's gloss travels with its prompt.** `drill.Prompt.Meaning`
+carries a phrase's gloss as it carries a vocabulary item's meaning, and
+the screens read it there.
 
 ## Measured
 
@@ -281,17 +281,17 @@ Add the list and its draw to `internal/content`.
    - `Opens` returns the position in `base` of the first lesson's last
      character, as it does for the whole materials.
 2. `internal/drill/item.go`:
-   - `ItemPrompt` gains `Words []code.Word`, one word for every material
-     but Phrases, and `Meaning string` (D14). `Symbols` keeps every
-     character of the item in order, with no word boundary.
+   - `Prompt`, in `internal/drill/drill.go`, gains `Words []code.Word`:
+     a phrase's words for Phrases, and `Word` alone for every other
+     prompt. `Word` keeps every character of a phrase in order, with no
+     word boundary.
    - `ItemResult` gains `Words []bool`, one per sent word, for Phrases.
    - `MaxPhraseTyped = 40`. `Session.MaxTyped` returns it for Phrases.
    - `NewPhraseSession(c Course, own string, record *Record, length int,
-     rng *rand.Rand) *Session` keeps `own` for `Draw`. `NextItem` draws a
+     rng *rand.Rand) *Session` keeps `own` for `Draw`. `nextItem` draws a
      phrase, up to three times while it equals the phrase before it, as
      `drawItem` does. It sets `Words` by `code.Encode` of the phrase's text
-     and `Meaning` to its gloss. A vocabulary item's `Meaning` comes from
-     `Material.Meaning`.
+     and `Meaning` to its gloss (D14).
    - `AnswerItem` for Phrases:
      - It splits `typed` at spaces. A word that spells a prosign name
        becomes the prosign (D6).
@@ -342,8 +342,7 @@ Add the list and its draw to `internal/content`.
      record.
    - A test starts Listen phrases and checks both records reach `Know`.
 3. `internal/tui/items.go`:
-   - `nextItem` builds `d.spans` from `p.Words` and keeps `p.Meaning` in a
-     new `d.meaning`.
+   - `next`, in `internal/tui/drill.go`, builds `d.spans` from `p.Words`.
    - `itemKey` for Phrases:
      - Space types a space, except first or after another space.
      - Enter submits once the phrase has played.
@@ -352,8 +351,6 @@ Add the list and its draw to `internal/content`.
      cursor, over `type the phrase you hear`.
    - `itemPanel` lays Phrases out as D10 says. Its verdict reads
      `copied right`, or `3 of 4 words right`.
-   - `keyingPanel` and `itemPanel` read the meaning from `d.meaning`
-     (D14).
 4. `waitsForEnter` holds for Listen Phrases through `ListenWaits`. The
    header counts `words` (D12).
 5. `internal/tui/results.go`: Phrases reads as D12 says.

@@ -122,12 +122,13 @@ func TestVocabularySessionDrawsItsItems(t *testing.T) {
 		c := Course{Kind: Listen, Material: m}
 		s := NewSession(c, seen(c, m.startLevel(koch.LCWO)), 20, testutil.Rand(1, 2))
 		for range 20 {
-			p, ok := s.NextItem()
+			p, ok := s.Next()
 			require.True(t, ok, m)
 			require.False(t, p.Intro, m)
-			text := p.Symbols.Text()
-			if len(p.Symbols) == 1 && m.Meaning(text) == "" {
-				assert.Equal(t, 'M', p.Symbols[0].Rune(), "%s has no item holding M at its start level, so M comes alone", m)
+			text := p.Word.Text()
+			assert.Equal(t, m.Meaning(text), p.Meaning, "%s gives %q the meaning from its list", m, text)
+			if len(p.Word) == 1 && m.Meaning(text) == "" {
+				assert.Equal(t, 'M', p.Word[0].Rune(), "%s has no item holding M at its start level, so M comes alone", m)
 			} else {
 				assert.NotEmpty(t, m.Meaning(text), "%s draws %q from its list", m, text)
 			}

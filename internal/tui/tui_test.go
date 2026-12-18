@@ -340,12 +340,12 @@ func TestListenIntroducesThenDrills(t *testing.T) {
 	h := newHarness(t, nil)
 	d := h.start(listenCharacters)
 	assert.Equal(t, phaseIntro, d.phase)
-	assert.Equal(t, "K", d.prompt.Symbol.Text)
+	assert.Equal(t, "K", d.prompt.Word[0].Text)
 	assert.Len(t, h.sound.plays, introRepeats)
 	assert.Contains(t, h.view(), "New character")
 
 	h.advance()
-	assert.Equal(t, "M", current[*drillScreen](h).prompt.Symbol.Text)
+	assert.Equal(t, "M", current[*drillScreen](h).prompt.Word[0].Text)
 
 	h.advance()
 	assert.Equal(t, phasePrompt, current[*drillScreen](h).phase)
@@ -362,10 +362,10 @@ func TestPausedIntroPlaysAgain(t *testing.T) {
 	h.press("enter")
 
 	assert.Equal(t, phaseIntro, d.phase)
-	assert.Equal(t, "K", d.prompt.Symbol.Text, "the paused character comes in again")
+	assert.Equal(t, "K", d.prompt.Word[0].Text, "the paused character comes in again")
 	assert.Len(t, h.sound.plays, 2*introRepeats)
 	h.advance()
-	assert.Equal(t, "M", d.prompt.Symbol.Text)
+	assert.Equal(t, "M", d.prompt.Word[0].Text)
 }
 
 func TestDrillGridWraps(t *testing.T) {
@@ -420,7 +420,7 @@ func TestReadTabKeepsTheResponseClock(t *testing.T) {
 	h.press("tab")
 	h.now = h.now.Add(200 * time.Millisecond)
 
-	h.press(d.prompt.Symbol.Text)
+	h.press(d.prompt.Word[0].Text)
 
 	require.NotNil(t, d.result)
 	assert.Equal(t, 3200*time.Millisecond, d.result.Response)
@@ -432,7 +432,7 @@ func TestCorrectFeedbackDrawsThePatternOutsideListen(t *testing.T) {
 		h.press(string(k[:1]))
 		h.advance()
 		d := current[*drillScreen](h)
-		d.phase, d.result = phaseFeedback, &drill.Result{Prompt: d.prompt.Symbol, Answer: d.prompt.Symbol, Correct: true}
+		d.phase, d.result = phaseFeedback, &drill.Result{Prompt: d.prompt.Word[0], Answer: d.prompt.Word[0], Correct: true}
 
 		assert.Equal(t, bars, strings.Contains(d.feedbackPanel(), "▄"), k)
 	}
@@ -444,7 +444,7 @@ func TestListenCorrectAnswer(t *testing.T) {
 	length := timing.Total(d.spans)
 	h.now = h.now.Add(length + testLatency + 300*time.Millisecond)
 
-	h.press(d.prompt.Symbol.Text)
+	h.press(d.prompt.Word[0].Text)
 
 	require.NotNil(t, d.result)
 	assert.True(t, d.result.Correct)
@@ -460,7 +460,7 @@ func TestDrillReportsAFailedProgressSave(t *testing.T) {
 	h.cfg.Save = func(*store.File) error { return errors.New("disk full") }
 	d := h.start(listenCharacters)
 
-	h.press(d.prompt.Symbol.Text)
+	h.press(d.prompt.Word[0].Text)
 
 	require.Equal(t, phaseFeedback, d.phase)
 	assert.Contains(t, h.view(), "progress not saved: disk full")
@@ -471,7 +471,7 @@ func TestListenAnswerDuringPlaybackScores(t *testing.T) {
 	d := h.start(listenCharacters)
 	h.now = h.now.Add(50 * time.Millisecond)
 
-	h.press(d.prompt.Symbol.Text)
+	h.press(d.prompt.Word[0].Text)
 
 	require.NotNil(t, d.result)
 	assert.True(t, d.result.Correct)
@@ -482,7 +482,7 @@ func TestListenAnswerDuringPlaybackScores(t *testing.T) {
 func TestListenWrongAnswerReplaysBoth(t *testing.T) {
 	h := newHarness(t, seen(2, drill.Listen))
 	d := h.start(listenCharacters)
-	wrong := h.other(d.prompt.Symbol.Text)
+	wrong := h.other(d.prompt.Word[0].Text)
 
 	h.press(wrong)
 
@@ -520,7 +520,7 @@ func TestTabReplaysAndIgnoresStaleEnd(t *testing.T) {
 	h.now = h.now.Add(10 * time.Second)
 	h.send(endedMsg{stale})
 	h.now = h.now.Add(-10*time.Second + 100*time.Millisecond)
-	h.press(d.prompt.Symbol.Text)
+	h.press(d.prompt.Word[0].Text)
 	assert.Negative(t, d.result.Response, "the stale end did not move the expected end")
 }
 
@@ -604,7 +604,7 @@ func TestSessionRunsToResults(t *testing.T) {
 	d := h.start(readCharacters)
 	for range 3 {
 		assert.Contains(t, h.view(), bars(d.spans, d.durations))
-		h.press(d.prompt.Symbol.Text)
+		h.press(d.prompt.Word[0].Text)
 		h.advance()
 	}
 
@@ -650,13 +650,13 @@ func TestUnlockShowsAndIntroduces(t *testing.T) {
 	h := newHarness(t, progress)
 	h.start(listenCharacters)
 
-	h.press(current[*drillScreen](h).prompt.Symbol.Text)
+	h.press(current[*drillScreen](h).prompt.Word[0].Text)
 
 	assert.Equal(t, 'U', current[*drillScreen](h).result.Unlocked)
 	assert.Contains(t, h.view(), "Unlocked U")
 	h.advance()
 	assert.Equal(t, phaseIntro, current[*drillScreen](h).phase)
-	assert.Equal(t, "U", current[*drillScreen](h).prompt.Symbol.Text)
+	assert.Equal(t, "U", current[*drillScreen](h).prompt.Word[0].Text)
 }
 
 func TestLevelSurvivesRestart(t *testing.T) {
@@ -666,7 +666,7 @@ func TestLevelSurvivesRestart(t *testing.T) {
 	h := newHarness(t, progress)
 	h.cfg.Save = func(f *store.File) error { return store.Save(path, f) }
 	h.start(listenCharacters)
-	h.press(current[*drillScreen](h).prompt.Symbol.Text)
+	h.press(current[*drillScreen](h).prompt.Word[0].Text)
 
 	loaded, err := store.Load(path)
 	require.NoError(t, err)
@@ -926,7 +926,7 @@ func TestMenuStartsTheSavedMaterial(t *testing.T) {
 
 	d := current[*drillScreen](h)
 	assert.Equal(t, drill.Groups, d.material)
-	assert.Len(t, d.sent, drill.GroupLength)
+	assert.Len(t, d.prompt.Word, drill.GroupLength)
 }
 
 func TestMenuProgressFollowsTheMaterial(t *testing.T) {
@@ -1157,20 +1157,20 @@ func TestMenuHidesTheReleaseWhenTheCheckIsOff(t *testing.T) {
 func TestFeedbackHolds(t *testing.T) {
 	h := newHarness(t, seen(2, drill.Read))
 	d := h.start(readCharacters)
-	h.typeAnswer(d.prompt.Symbol)
+	h.typeAnswer(d.prompt.Word[0])
 	_, due, ok := lastTick[nextMsg](h)
 	require.True(t, ok)
 	assert.Equal(t, h.now.Add(h.cfg.Settings.Pause()), due, "a right Read answer holds for the pause")
 
 	h.advance()
-	h.press(h.other(d.prompt.Symbol.Text))
+	h.press(h.other(d.prompt.Word[0].Text))
 	_, due, ok = lastTick[nextMsg](h)
 	require.True(t, ok)
 	assert.Equal(t, h.now.Add(wrongHold), due, "a wrong one holds for the correction")
 
 	h = newHarness(t, seen(2, drill.Send))
 	d = h.start(sendCharacters)
-	h.keyStraight(d.prompt.Symbol.Pattern)
+	h.keyStraight(d.prompt.Word[0].Pattern)
 	_, due, ok = lastTick[nextMsg](h)
 	require.True(t, ok)
 	assert.Equal(t, h.now.Add(sendHold), due, "a right Send answer holds to show its timing")
@@ -1178,7 +1178,7 @@ func TestFeedbackHolds(t *testing.T) {
 	h.advance()
 	h.ticks = nil
 	h.sound.pending = 300 * time.Millisecond
-	h.keyStraight(wrongPattern(d.prompt.Symbol.Pattern))
+	h.keyStraight(wrongPattern(d.prompt.Word[0].Pattern))
 	_, due, ok = lastTick[nextMsg](h)
 	require.True(t, ok)
 	assert.Equal(t, h.now.Add(300*time.Millisecond+testLatency+h.cfg.Settings.Pause()+soundSlack), due,
@@ -1187,7 +1187,7 @@ func TestFeedbackHolds(t *testing.T) {
 	h = newHarness(t, seen(2, drill.Send))
 	d = h.start(sendCharacters)
 	h.mute()
-	h.keyStraight(wrongPattern(d.prompt.Symbol.Pattern))
+	h.keyStraight(wrongPattern(d.prompt.Word[0].Pattern))
 	_, due, ok = lastTick[nextMsg](h)
 	require.True(t, ok)
 	assert.Equal(t, h.now.Add(wrongHold), due, "without sound a wrong Send answer holds for the correction")
@@ -1195,7 +1195,7 @@ func TestFeedbackHolds(t *testing.T) {
 	h = newHarness(t, seen(2, drill.Listen))
 	d = h.start(listenCharacters)
 	h.ticks = nil
-	h.typeAnswer(d.prompt.Symbol)
+	h.typeAnswer(d.prompt.Word[0])
 	_, due, ok = lastTick[nextMsg](h)
 	require.True(t, ok)
 	assert.Equal(t, h.now.Add(testLatency+h.cfg.Settings.Pause()+soundSlack), due,

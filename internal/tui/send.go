@@ -191,7 +191,7 @@ func (d *drillScreen) itemCheck(msg itemCheckMsg) (screen, tea.Cmd) {
 		return d, nil
 	}
 	k := ks.keying.Item()
-	if !slices.Equal(code.Spell(k.Patterns()), d.sent.Runes()) {
+	if !slices.Equal(code.Spell(k.Patterns()), d.prompt.Word.Runes()) {
 		return d, nil
 	}
 	return d.submitKeyed(k)
@@ -213,7 +213,7 @@ func (d *drillScreen) submitKeyed(k keyer.Keyed) (screen, tea.Cmd) {
 	if !ok {
 		return d, nil
 	}
-	ks.keying.LearnItem(k, d.sent.Patterns())
+	ks.keying.LearnItem(k, d.prompt.Word.Patterns())
 	ks.keyedItem = k
 	ks.resetPaddle()
 	d.cfg.sound().SetKey(false)
@@ -277,7 +277,7 @@ func (d *drillScreen) sendPanel() string {
 		style = badStyle
 	}
 	lines := []string{
-		symbolLine(res.Prompt, style),
+		d.promptLine(style),
 		"",
 		dimStyle.Render("code  " + rows[0]),
 		dimStyle.Render("sent  ") + rows[1],

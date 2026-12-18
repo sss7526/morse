@@ -33,7 +33,7 @@ func startItem(t *testing.T, progress func() *store.File, c drill.Course, want s
 		h.cfg.Rand = testutil.Rand(seed, 2)
 		d := h.start(c)
 		require.Equal(t, phasePrompt, d.phase)
-		if want == "" || d.sent.Text() == want {
+		if want == "" || d.prompt.Word.Text() == want {
 			return h, d
 		}
 	}
@@ -67,11 +67,28 @@ func TestMenuFitsTheVocabulary(t *testing.T) {
 	}
 }
 
+func TestItemPanelsShowThePromptsMeaning(t *testing.T) {
+	const meaning = "a meaning no list holds"
+
+	h := newHarness(t, seenWords())
+	d := h.start(listenWords)
+	d.prompt.Meaning = meaning
+	h.typeText(d.prompt.Word.Text())
+	h.ended()
+	h.press("enter")
+	require.Equal(t, phaseFeedback, d.phase)
+	assert.Contains(t, ansi.Strip(d.itemPanel()), meaning)
+
+	_, d = startSendWords(t)
+	d.prompt.Meaning = meaning
+	assert.Contains(t, ansi.Strip(d.keyingPanel()), meaning)
+}
+
 func TestListenVocabularyRun(t *testing.T) {
 	for _, m := range []drill.Material{drill.QCodes, drill.Abbreviations} {
 		c := drill.Course{Kind: drill.Listen, Material: m}
 		h, d := startItem(t, func() *store.File { return vocabularyProgress(c) }, c, "")
-		item := d.sent.Text()
+		item := d.prompt.Word.Text()
 		meaning := m.Meaning(item)
 		require.NotEmpty(t, meaning, item)
 		assert.NotContains(t, h.view(), meaning, "%s: the Listen prompt keeps the meaning back", item)
@@ -99,7 +116,7 @@ func TestListenVocabularyRun(t *testing.T) {
 func TestSendAbbreviationsRun(t *testing.T) {
 	progress := func() *store.File { return vocabularyProgress(sendAbbreviations) }
 	h, d := startItem(t, progress, sendAbbreviations, "")
-	item := d.sent.Text()
+	item := d.prompt.Word.Text()
 	meaning := drill.Abbreviations.Meaning(item)
 	require.NotEmpty(t, meaning, item)
 	panel := strings.Split(ansi.Strip(d.keyingPanel()), "\n")
@@ -172,7 +189,7 @@ func TestSendItemWithoutMeaning(t *testing.T) {
 	require.GreaterOrEqual(t, len(panel), 2)
 	assert.Empty(t, panel[1], "a word has no meaning line")
 
-	h.keyItem(d.sent.Text(), 60*ms, 3)
+	h.keyItem(d.prompt.Word.Text(), 60*ms, 3)
 	h.endItem()
 
 	box := panelBox(t, h.view())

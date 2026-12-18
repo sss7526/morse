@@ -91,11 +91,11 @@ func TestDrillHelpLines(t *testing.T) {
 		}, phasePrompt, "[ dit   ] dah   Enter done   Esc pause"},
 		"feedback": {listen, func(h *harness) {
 			d := h.start(listenCharacters)
-			h.press(d.prompt.Symbol.Text)
+			h.press(d.prompt.Word[0].Text)
 		}, phaseFeedback, "Esc pause"},
 		"feedback that waits": {seenCourses(24, listenCharacters, listenCallsigns), func(h *harness) {
 			d := h.start(listenCallsigns)
-			h.typeText(d.sent.Text())
+			h.typeText(d.prompt.Word.Text())
 			h.ended()
 			h.press("enter")
 		}, phaseFeedback, "Enter next   Esc pause"},

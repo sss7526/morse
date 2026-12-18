@@ -1,7 +1,7 @@
 # Architecture
 
-Status: in progress. Parts 1 to 7 are done and passed their checks by
-hand; parts 8 to 13 are planned.
+Status: in progress. Parts 1 to 8 are done and passed their checks by
+hand; parts 9 to 13 are planned.
 
 A review of the whole tree found the package graph sound: no import
 cycle, no package importing one above it, interfaces declared beside the
@@ -243,9 +243,9 @@ course's prompt holds one symbol. `ItemPrompt` and `NextItem` go. The
 session fills `Meaning` from `code.Meaning` for a character and from
 `Material.Meaning` for a vocabulary item, and the screens read it there.
 The answer methods stay as they are, since their inputs differ. The
-screen keeps one path for characters and one for items, chosen by
-`Material.Sequence` as now. Milestone 11's D14 then adds a phrase's
-gloss to `Prompt.Meaning`.
+screen starts every prompt the same way and answers it on one path for
+characters and one for items, chosen by `Material.Sequence`. Milestone
+11's D14 then adds a phrase's gloss to `Prompt.Meaning`.
 
 **D10. Each setting's bounds and each flag have one home.**
 
@@ -567,7 +567,7 @@ place of its notes on which versions open which files.
   and all of Send, which clears it.
 - README, PLAN.md and `morse reset -h`: what each reset clears.
 
-## Part 8: Sessions in store
+## Part 8: Sessions in store (done)
 
 - `store`: `Start`, `Opens` and `Course` as D8 gives them, in
   `session.go`; `Profile` came with part 7. A `base` constant names
@@ -586,11 +586,21 @@ place of its notes on which versions open which files.
 
 ## Part 9: One prompt
 
-- `drill`: `Prompt` and `Next` as D9 gives them; the tests of `NextItem`
-  move to `Next`.
-- `tui`: `d.prompt` holds the `Prompt`, `d.sent` goes, and the meanings
-  come from `Prompt.Meaning`.
-- Milestone 11's D14 and step 11.1.2 name `Prompt.Meaning`.
+- `drill`: `Prompt` and `Next` as D9 gives them. `Next` picks the
+  character or the item by `Material.Sequence`, and a private `nextItem`
+  draws the item. An answer method of the other kind refuses the prompt.
+  The tests of `NextItem` move to `Next`, and tests cover a prosign's
+  meaning, a vocabulary item's meaning, the refused answer methods and
+  an introduction after a prompt left unanswered.
+- `tui`: `d.prompt` holds the `Prompt` and `d.sent` goes. `next` serves
+  both paths, and `nextItem` goes. `promptLine` shows a character
+  prompt's label and `Prompt.Meaning`, and `keyingPanel` and `itemPanel`
+  read `Prompt.Meaning`, which a test pins with a meaning no list holds.
+  `waitsForEnter` holds for any prompt with a meaning; only Listen and
+  Send offer Q-codes and abbreviations, and both already held for them.
+  `symbolLine` and `hasMeaning` go.
+- Milestone 11's D14 and steps 11.1.2 and 11.1.3 name `Prompt.Meaning`
+  and `next`.
 
 ## Part 10: Bounds and flags
 

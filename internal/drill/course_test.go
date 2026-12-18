@@ -59,9 +59,9 @@ func TestKnowSkipsIntroductionsTheOtherCourseGave(t *testing.T) {
 
 	s.Know(chars)
 
-	assert.Equal(t, ItemPrompt{Symbols: code.Word{symbol('R')}, Intro: true}, nextGroup(t, s),
+	assert.Equal(t, Prompt{Word: code.Word{symbol('R')}, Intro: true}, next(t, s),
 		"K, M and U have answers in the character course")
-	assert.False(t, nextGroup(t, s).Intro)
+	assert.False(t, next(t, s).Intro)
 }
 
 func TestKnowWithoutAnotherCourseIntroducesEverything(t *testing.T) {
@@ -69,9 +69,9 @@ func TestKnowWithoutAnotherCourseIntroducesEverything(t *testing.T) {
 
 	s.Know(nil)
 
-	assert.True(t, nextGroup(t, s).Intro)
-	assert.True(t, nextGroup(t, s).Intro)
-	assert.False(t, nextGroup(t, s).Intro)
+	assert.True(t, next(t, s).Intro)
+	assert.True(t, next(t, s).Intro)
+	assert.False(t, next(t, s).Intro)
 }
 
 func TestKnowSkipsTheIntroductionOfAnUnlockedCharacter(t *testing.T) {
@@ -87,13 +87,13 @@ func TestKnowSkipsTheIntroductionOfAnUnlockedCharacter(t *testing.T) {
 			testutil.Fill(&record.Course, koch.Window-1)
 			s := NewSession(Course{Kind: Listen, Material: Groups}, record, 50, testutil.Rand(1, 2))
 			s.Know(seen(listenCharacters, tc.known))
-			sent := nextGroup(t, s).Symbols.Text()
+			sent := next(t, s).Word.Text()
 
 			g, ok := s.AnswerItem(sent)
 
 			require.True(t, ok)
 			assert.Equal(t, 'U', g.Results[0].Unlocked)
-			assert.Equal(t, tc.intro, nextGroup(t, s).Intro)
+			assert.Equal(t, tc.intro, next(t, s).Intro)
 		})
 	}
 }
