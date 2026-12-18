@@ -299,7 +299,7 @@ func TestMenuMyCallsProgress(t *testing.T) {
 	view := h.view()
 
 	assert.Contains(t, view, "W1XYZ and 1 contact  (last 3: 66%)")
-	assert.Contains(t, view, "W1XYZ and 1 contact  (no answers yet)", "Send keeps a course of its own")
+	assert.Contains(t, view, "W1XYZ and 1 contact  (not started)", "Send keeps a course of its own")
 }
 
 func TestListenMyCallsRun(t *testing.T) {

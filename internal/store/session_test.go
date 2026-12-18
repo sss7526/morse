@@ -136,6 +136,32 @@ func TestCourseAddsNoRecord(t *testing.T) {
 	assert.Equal(t, 9, f.Course(listenWords).Level)
 }
 
+func TestStartedNeedsAnAnswer(t *testing.T) {
+	f := emptyFile()
+	assert.False(t, f.Started(listen), "a new course")
+
+	s, err := f.Start(listen, DefaultSettings(), testutil.Rand(1, 2))
+	require.NoError(t, err)
+	assert.False(t, f.Started(listen), "a session with no answer")
+
+	p, ok := s.Next()
+	for ok && p.Intro {
+		p, ok = s.Next()
+	}
+	require.True(t, ok)
+	_, answered := s.Answer(p.Word[0].Text, testutil.T0)
+	require.True(t, answered)
+	assert.True(t, f.Started(listen))
+	assert.False(t, f.Started(listenWords), "another course")
+
+	f.Record(listen).Course.Level++
+	f.Record(listen).Course.Recent = nil
+	assert.True(t, f.Started(listen), "a new level with no answer")
+
+	f.Clear(listen)
+	assert.False(t, f.Started(listen), "a course reset")
+}
+
 func TestOpensFollowsTheModesCharacterCourse(t *testing.T) {
 	levels := map[drill.Material]int{
 		drill.Words:         8,

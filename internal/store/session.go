@@ -11,6 +11,10 @@ import (
 // when the file has none, without adding a record.
 func (f *File) Course(c drill.Course) koch.Progress { return f.record(c).Course }
 
+// Started reports whether course c holds an answer. Its progress cannot
+// say, since a new level empties the answers Accuracy counts.
+func (f *File) Started(c drill.Course) bool { return len(f.record(c).Stats) > 0 }
+
 // Opening says when a course opens: once the character course of its mode
 // reaches Level.
 type Opening struct {

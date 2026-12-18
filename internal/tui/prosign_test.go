@@ -214,7 +214,7 @@ func TestMenuOffersProsignsOnSend(t *testing.T) {
 	assert.Equal(t, drill.Prosigns, h.cfg.Settings.Materials.Send)
 	view := h.view()
 	assert.Contains(t, view, "Send    ‹ Prosigns ›       see a prosign, key it as one character")
-	assert.Contains(t, view, "level 2 of 11  AR SK  (no answers at this level)")
+	assert.Contains(t, view, "level 2 of 11  AR SK  (not started)")
 }
 
 func TestWrongProsignShowsItsName(t *testing.T) {

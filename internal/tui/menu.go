@@ -203,7 +203,7 @@ func (m *menu) view() string {
 		}
 		label := c.material.Label()
 		pad := strings.Repeat(" ", max(0, materialWidth-lipgloss.Width(label)))
-		desc, progress := c.about, courseLine(m.cfg, c.material, m.cfg.Progress.Course(course))
+		desc, progress := c.about, courseLine(m.cfg, course, m.cfg.Progress.Course(course))
 		if o := m.cfg.Progress.Opens(course); !o.Open() {
 			label = dimStyle.Render(label)
 			desc = fmt.Sprintf("opens at %s level %d", item.kind.Label(), o.Level)
@@ -275,18 +275,19 @@ func keyName(name string) string {
 // complete course's line fits an 80-column terminal under a menu row.
 const progressWidth = 19
 
-// courseLine summarizes the course of material m: the learner's callsigns
-// for My calls, and progressLine for the others.
-func courseLine(cfg *Config, m drill.Material, c koch.Progress) string {
-	if m == drill.MyCalls {
+// courseLine summarizes course, whose progress is c: the learner's
+// callsigns for My calls, and progressLine for the others.
+func courseLine(cfg *Config, course drill.Course, c koch.Progress) string {
+	if course.Material == drill.MyCalls {
 		return callsLine(cfg.Settings.Calls(), c)
 	}
-	return progressLine(c)
+	return progressLine(c, cfg.Progress.Started(course))
 }
 
 // progressLine summarizes a course: level, the newest characters, and
-// accuracy over the promotion window.
-func progressLine(c koch.Progress) string {
+// accuracy over the promotion window. A started course shows no accuracy
+// before the first answer at its level.
+func progressLine(c koch.Progress, started bool) string {
 	unlocked := c.Characters()
 	var newest []string
 	width := -1
@@ -303,6 +304,7 @@ func progressLine(c koch.Progress) string {
 	if len(newest) < len(unlocked) {
 		chars = "… " + chars
 	}
+	line := fmt.Sprintf("level %d of %d  %s", c.Level, utf8.RuneCountInString(c.Order), chars)
 	right, total := c.Accuracy()
 	window := windowText(right, total)
 	switch {
@@ -310,10 +312,12 @@ func progressLine(c koch.Progress) string {
 		window = "course complete"
 	case c.Complete():
 		window += ", course complete"
+	case total == 0 && started:
+		return line
 	case total == 0:
-		window = "no answers at this level"
+		window = "not started"
 	}
-	return fmt.Sprintf("level %d of %d  %s  (%s)", c.Level, utf8.RuneCountInString(c.Order), chars, window)
+	return line + "  (" + window + ")"
 }
 
 // windowText gives the accuracy over a course's recent answers.

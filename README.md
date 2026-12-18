@@ -118,7 +118,9 @@ courses start further in (see [Words](#words), [Callsigns](#callsigns) and
 [Q-codes and abbreviations](#q-codes-and-abbreviations)), and My calls has no
 levels (see [Your callsigns](#your-callsigns)). Answers in one course never
 count toward another. The progress line under each menu row shows the course
-of the material it plays.
+of the material it plays: its level, its newest characters and, in
+parentheses, your score over your last answers at that level, which the 90%
+rule reads. A course with no answers yet shows `(not started)`.
 
 A drill introduces each new character before asking for it: Listen plays it
 three times, Read and Flash show its pattern, and Send shows the pattern and

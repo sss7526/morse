@@ -753,6 +753,17 @@ func TestDrillHeaderPadsAShortName(t *testing.T) {
 	assert.Equal(t, "Read     level  2 of 41   answers   0/50   correct    -", strings.Split(h.view(), "\n")[0])
 }
 
+func TestResultsReadTheirOwnCourse(t *testing.T) {
+	h := newHarness(t, seen(5, drill.Read))
+	h.press("l")
+	h.advance()
+	h.press("esc")
+	h.press("esc")
+
+	current[*results](h)
+	assert.Contains(t, h.view(), "level 2 of 41  K M  (not started)", "Read's answers start no Listen course")
+}
+
 func TestPercent(t *testing.T) {
 	assert.Equal(t, "-", percent(0, 0))
 	assert.Equal(t, "66%", percent(2, 3), "it rounds down")
@@ -837,7 +848,7 @@ func TestMenuCyclesAndSavesListenMaterial(t *testing.T) {
 	assert.Equal(t, drill.Prosigns, h.cfg.Settings.Materials.Listen)
 	view = h.view()
 	assert.Contains(t, view, "Listen  ‹ Prosigns ›       hear a prosign, type its letters")
-	assert.Contains(t, view, "level 2 of 11  AR SK  (no answers at this level)", "open from the start")
+	assert.Contains(t, view, "level 2 of 11  AR SK  (not started)", "open from the start")
 	h.press("right")
 	assert.Equal(t, drill.Words, h.cfg.Settings.Materials.Listen)
 	h.press("right")
@@ -1067,19 +1078,26 @@ func TestResultsOneColumnKeepsLongBars(t *testing.T) {
 
 func TestProgressLineListsTheNewestCharacters(t *testing.T) {
 	for level, want := range map[int]string{
-		2:  "level 2 of 41  K M  (no answers at this level)",
-		10: "level 10 of 41  K M U R E S N A P T  (no answers at this level)",
-		11: "level 11 of 41  … M U R E S N A P T L  (no answers at this level)",
+		2:  "level 2 of 41  K M",
+		10: "level 10 of 41  K M U R E S N A P T",
+		11: "level 11 of 41  … M U R E S N A P T L",
 		41: "level 41 of 41  … B ? 4 7 C 1 D 6 0 X  (course complete)",
 	} {
-		assert.Equal(t, want, progressLine(koch.Progress{Order: koch.LCWO, Level: level}), level)
+		assert.Equal(t, want, progressLine(koch.Progress{Order: koch.LCWO, Level: level}, true), level)
 	}
 	full := koch.Progress{Order: koch.LCWO, Level: 41}
 	testutil.Fill(&full, koch.Window)
-	assert.Equal(t, "level 41 of 41  … B ? 4 7 C 1 D 6 0 X  (last 50: 100%, course complete)", progressLine(full))
-	assert.Equal(t, "level 2 of 11  AR SK  (no answers at this level)", progressLine(koch.Progress{Order: koch.Prosigns, Level: 2}))
-	assert.Equal(t, "level 11 of 11  … AS SN CL HH CT SOS  (course complete)", progressLine(koch.Progress{Order: koch.Prosigns, Level: 11}),
+	assert.Equal(t, "level 41 of 41  … B ? 4 7 C 1 D 6 0 X  (last 50: 100%, course complete)", progressLine(full, true))
+	assert.Equal(t, "level 11 of 11  … AS SN CL HH CT SOS  (course complete)", progressLine(koch.Progress{Order: koch.Prosigns, Level: 11}, true),
 		"six prosigns fit the 19 columns")
+}
+
+func TestProgressLineShowsAccuracyOnceAnswered(t *testing.T) {
+	assert.Equal(t, "level 2 of 11  AR SK  (not started)", progressLine(koch.Progress{Order: koch.Prosigns, Level: 2}, false))
+	assert.Equal(t, "level 5 of 41  K M U R E", progressLine(koch.Progress{Order: koch.LCWO, Level: 5}, true),
+		"a new level")
+	p := koch.Progress{Order: koch.LCWO, Level: 5, Recent: []bool{true, true, false}}
+	assert.Equal(t, "level 5 of 41  K M U R E  (last 3: 66%)", progressLine(p, true))
 }
 
 func TestMenuFitsACompleteCourse(t *testing.T) {

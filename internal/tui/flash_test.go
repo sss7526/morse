@@ -214,10 +214,10 @@ func TestFlashRowShowsItsOwnCourses(t *testing.T) {
 	progress.Modes["flash:groups"] = seenCourses(4, flashGroups).Modes["flash:groups"]
 	h := newHarness(t, progress)
 
-	assert.Equal(t, "level 5 of 41  K M U R E  (no answers at this level)", rowProgress(t, h, "R  Read"))
-	assert.Equal(t, "level 3 of 41  K M U  (no answers at this level)", rowProgress(t, h, "F  Flash"))
+	assert.Equal(t, "level 5 of 41  K M U R E", rowProgress(t, h, "R  Read"))
+	assert.Equal(t, "level 3 of 41  K M U", rowProgress(t, h, "F  Flash"))
 	h.cfg.Settings.Materials.Flash = drill.Groups
-	assert.Equal(t, "level 4 of 41  K M U R  (no answers at this level)", rowProgress(t, h, "F  Flash"))
+	assert.Equal(t, "level 4 of 41  K M U R", rowProgress(t, h, "F  Flash"))
 }
 
 func TestFlashGroupsKnowFlashCharacters(t *testing.T) {

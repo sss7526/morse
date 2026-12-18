@@ -171,7 +171,7 @@ func callsLine(list content.CallList, c koch.Progress) string {
 	right, total := c.Accuracy()
 	window := windowText(right, total)
 	if total == 0 {
-		window = "no answers yet"
+		window = "not started"
 	}
 	return fmt.Sprintf("%s  (%s)", callsSummary(list), window)
 }
