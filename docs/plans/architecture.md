@@ -1,6 +1,7 @@
 # Architecture
 
-Status: planned.
+Status: in progress. Parts 1 to 5 are done and passed their checks by
+hand; parts 6 to 13 are planned.
 
 A review of the whole tree found the package graph sound: no import
 cycle, no package importing one above it, interfaces declared beside the
@@ -434,7 +435,7 @@ place of its notes on which versions open which files.
 - **Saving off the update loop.** It belongs with milestone 12's
   storage.
 
-## Part 1: Audio that stops
+## Part 1: Audio that stops (done)
 
 - `audio`: `Synth.Pending`, with a test that it counts down to the last
   channel `Play` returned and drops to zero after `Stop`.
@@ -459,7 +460,7 @@ place of its notes on which versions open which files.
   seconds; `TestFeedbackHolds` pins the bound.
 - README and PLAN.md: what a stopped output does.
 
-## Part 2: One trainer per file
+## Part 2: One trainer per file (done)
 
 - `go.mod`: `github.com/gofrs/flock` at its latest release.
 - `configfile`: `Lock` and `ErrLocked` as D2 gives them, with tests for
@@ -474,7 +475,7 @@ place of its notes on which versions open which files.
 - The license bundle gains flock's license through `make licenses`.
 - README: a second trainer on the same files refuses to start.
 
-## Part 3: Files that fail to load
+## Part 3: Files that fail to load (done)
 
 - `cmd/morse/reset.go`: a reset of all progress renames the file to
   `.bak` without loading it, with the question D3 gives; the load error
@@ -493,7 +494,7 @@ place of its notes on which versions open which files.
   `reset all` replacing an older backup and saying so; a rhythm without
   `dah_var` failing to load.
 
-## Part 4: Unknown settings keys
+## Part 4: Unknown settings keys (done)
 
 - `configfile.Unknown` as D4 gives it, with tests for a top-level key, a
   nested key, keys differing only by case, keys differing by an
@@ -513,7 +514,7 @@ place of its notes on which versions open which files.
   settings error; the first menu showing the notice, a later menu leaving
   it out, and wide warnings wrapping to the menu's width.
 
-## Part 5: Marks beyond color
+## Part 5: Marks beyond color (done)
 
 - `tui/styles.go`: `lamp` and `wrongStyle` as D5 gives them.
 - `tui/items.go`: a mismatched character renders in `wrongStyle`.

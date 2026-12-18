@@ -956,7 +956,7 @@ screens; each bound and flag has one home; a log records what happened;
 and the tests run on every platform the releases build for.
 
 `docs/plans/architecture.md` holds the plan: thirteen parts in the order
-they run.
+they run. Parts 1 to 5 are done.
 
 ### Milestone 11: QSO phrases
 
