@@ -133,16 +133,6 @@ func newSender(d timing.Durations) sender {
 	return sender{d: d, sent: make(chan Element, sentBuffer)}
 }
 
-func (s *sender) emit(e Element) (time.Duration, time.Duration, bool) {
-	if !s.closed {
-		select {
-		case s.sent <- e:
-		default:
-		}
-	}
-	return s.d.Mark(e == Dah), s.d.ElementGap, true
-}
-
 func (s *sender) Sent() <-chan Element { return s.sent }
 
 func (s *sender) Close() {
@@ -152,4 +142,14 @@ func (s *sender) Close() {
 		s.closed = true
 		close(s.sent)
 	}
+}
+
+func (s *sender) emit(e Element) (time.Duration, time.Duration, bool) {
+	if !s.closed {
+		select {
+		case s.sent <- e:
+		default:
+		}
+	}
+	return s.d.Mark(e == Dah), s.d.ElementGap, true
 }

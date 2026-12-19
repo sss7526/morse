@@ -117,10 +117,6 @@ func (s *Synth) SetTone(frequency, volume float64) error {
 	return nil
 }
 
-func (s *Synth) samples(d time.Duration) int64 {
-	return int64(math.Round(d.Seconds() * s.rate))
-}
-
 // Play schedules spans to start delay after the later of the next sample
 // Render writes and the end of any timeline already scheduled. Span edges
 // land on the nearest sample to their cumulative time, so long timelines do
@@ -210,6 +206,10 @@ func (s *Synth) Render(out []float32) {
 		}
 	}
 	s.waiters = pending
+}
+
+func (s *Synth) samples(d time.Duration) int64 {
+	return int64(math.Round(d.Seconds() * s.rate))
 }
 
 // next advances one sample and returns it. The caller holds s.mu.

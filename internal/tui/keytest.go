@@ -57,14 +57,6 @@ func (k *Keytest) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return k, nil
 }
 
-func (k *Keytest) line(event, key, extra string) string {
-	now := k.now()
-	if k.start.IsZero() {
-		k.start = now
-	}
-	return fmt.Sprintf("%8.3f  %s  %s%s", now.Sub(k.start).Seconds(), lipgloss.PlaceHorizontal(7, lipgloss.Left, event), key, extra)
-}
-
 func (k *Keytest) View() tea.View {
 	protocol := "kitty keyboard protocol: no reply"
 	if k.answered {
@@ -83,4 +75,12 @@ func (k *Keytest) View() tea.View {
 	}, "\n"))
 	v.KeyboardEnhancements.ReportEventTypes = true
 	return v
+}
+
+func (k *Keytest) line(event, key, extra string) string {
+	now := k.now()
+	if k.start.IsZero() {
+		k.start = now
+	}
+	return fmt.Sprintf("%8.3f  %s  %s%s", now.Sub(k.start).Seconds(), lipgloss.PlaceHorizontal(7, lipgloss.Left, event), key, extra)
 }

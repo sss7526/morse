@@ -410,7 +410,7 @@ into engine calls and render what the engine returns.
 | `make verify` | fmt-check, test, lint, vuln, deps-check |
 | `make fmt-check`, `make fmt` | `gofmt -d`, `gofmt -w` |
 | `make test` | `github.com/rakyll/gotest` |
-| `make lint` | golangci-lint, installed to `bin/` and rebuilt for each Go version, once for each GOOS in `.goreleaser.yaml`. `.golangci.yml` enables errcheck, errorlint, govet, ineffassign, staticcheck, unused, gosec, modernize with every analyzer, and testifylint with every checker |
+| `make lint` | golangci-lint, installed to `bin/` and rebuilt for each Go version, once for each GOOS in `.goreleaser.yaml`. `.golangci.yml` enables errcheck, errorlint, govet, ineffassign, staticcheck, unused, gosec, funcorder, modernize with every analyzer, and testifylint with every checker |
 | `make vuln` | govulncheck |
 | `make deps-check` | fails when the Linux dependency graph contains purego |
 | `make build` | `go build ./...`, outside `make ci` |

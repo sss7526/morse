@@ -61,6 +61,14 @@ func (k *iambic) Next() (time.Duration, time.Duration, bool) {
 	return k.emit(e)
 }
 
+func (k *iambic) Reset() {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	k.down = [2]bool{}
+	k.memory = [2]bool{}
+	k.squeeze = false
+}
+
 func (k *iambic) wants(e Element) bool {
 	return k.down[e.index()] || k.memory[e.index()]
 }
@@ -88,14 +96,6 @@ func (k *iambic) choose() (Element, bool) {
 		return k.current, true
 	}
 	return 0, false
-}
-
-func (k *iambic) Reset() {
-	k.mu.Lock()
-	defer k.mu.Unlock()
-	k.down = [2]bool{}
-	k.memory = [2]bool{}
-	k.squeeze = false
 }
 
 // tapQueue caps the elements a tapPaddle holds. A terminal without release

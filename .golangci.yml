@@ -5,6 +5,7 @@ linters:
   enable:
     - errcheck
     - errorlint
+    - funcorder
     - gosec
     - govet
     - ineffassign
@@ -13,7 +14,8 @@ linters:
     - testifylint
     - unused
   settings:
-    # modernize runs every analyzer unless told otherwise, so it needs no
+    # modernize runs every analyzer unless told otherwise, and funcorder
+    # checks constructor and method order by default, so neither needs
     # settings. testifylint leaves some checkers off by default.
     testifylint:
       enable-all: true

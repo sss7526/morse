@@ -47,16 +47,6 @@ func (f *File) Record(c drill.Course) *drill.Record {
 	return r
 }
 
-// record returns the record for c, or a new one it does not add:
-// drill.NewCourseRecord gives the order c's material takes from base and the
-// level its course starts at.
-func (f *File) record(c drill.Course) *drill.Record {
-	if r, ok := f.Modes[c.Key()]; ok {
-		return r
-	}
-	return drill.NewCourseRecord(c, base)
-}
-
 // Clear deletes the progress of course c, or of every course of c's mode
 // when c has no material. Clearing all of Send clears the keying profile
 // too; clearing one Send course keeps it.
@@ -80,6 +70,16 @@ func (f *File) Clear(c drill.Course) {
 func (f *File) ClearAll() {
 	clear(f.Modes)
 	f.Keying = nil
+}
+
+// record returns the record for c, or a new one it does not add:
+// drill.NewCourseRecord gives the order c's material takes from base and the
+// level its course starts at.
+func (f *File) record(c drill.Course) *drill.Record {
+	if r, ok := f.Modes[c.Key()]; ok {
+		return r
+	}
+	return drill.NewCourseRecord(c, base)
 }
 
 // DefaultPath returns morse/progress.json under os.UserConfigDir.

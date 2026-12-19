@@ -79,10 +79,6 @@ func NewKeying(kind Kind, d timing.Durations, p *Profile, sequence bool) (*Keyin
 	return k, nil
 }
 
-func (k *Keying) setCharGaps() {
-	k.decoder.SetCharGaps(k.rhythm.LoneCharEnd(Dit), k.rhythm.LoneCharEnd(Dah))
-}
-
 // Kind returns the keyer the session keys on.
 func (k *Keying) Kind() Kind { return k.kind }
 
@@ -187,19 +183,6 @@ func (k *Keying) LearnItem(keyed Keyed, patterns []string) {
 	}
 }
 
-// learn teaches the rhythm from keyed and keeps it in the profile when it
-// learned.
-func (k *Keying) learn(keyed Keyed, target []string) bool {
-	if !k.rhythm.Learn(keyed, target) {
-		return false
-	}
-	if k.profile.Rhythms == nil {
-		k.profile.Rhythms = map[Kind]Rhythm{}
-	}
-	k.profile.Rhythms[k.kind] = k.rhythm
-	return true
-}
-
 // Reset forgets the keying of the current prompt: a partial character or
 // item, a key held, and the paddle's queued elements. It keeps what the
 // session learned.
@@ -213,4 +196,21 @@ func (k *Keying) Reset() {
 	if k.paddle != nil {
 		k.paddle.Reset()
 	}
+}
+
+func (k *Keying) setCharGaps() {
+	k.decoder.SetCharGaps(k.rhythm.LoneCharEnd(Dit), k.rhythm.LoneCharEnd(Dah))
+}
+
+// learn teaches the rhythm from keyed and keeps it in the profile when it
+// learned.
+func (k *Keying) learn(keyed Keyed, target []string) bool {
+	if !k.rhythm.Learn(keyed, target) {
+		return false
+	}
+	if k.profile.Rhythms == nil {
+		k.profile.Rhythms = map[Kind]Rhythm{}
+	}
+	k.profile.Rhythms[k.kind] = k.rhythm
+	return true
 }

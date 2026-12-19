@@ -100,14 +100,6 @@ func Offers(k Kind) []Material {
 	return nil
 }
 
-func (m Material) info() (materialInfo, bool) {
-	i := slices.IndexFunc(materials, func(r materialInfo) bool { return r.material == m })
-	if i < 0 {
-		return materialInfo{}, false
-	}
-	return materials[i], true
-}
-
 // CheckOffered returns an error when mode k does not offer m. The error
 // names each material k offers as name writes it, so a caller can name
 // them as its input spells them.
@@ -181,6 +173,27 @@ func (m Material) Meaning(item string) string {
 	return ""
 }
 
+// Opens returns the level of the skill's character course over base at which
+// m opens: the position in base of the last character of m's first lesson,
+// so the character course has unlocked every character that lesson plays. It
+// returns 0 for a material that is always open.
+func (m Material) Opens(base string) int {
+	if m.source() == nil {
+		return 0
+	}
+	order := []rune(m.order(base))
+	last := order[m.startLevel(base)-1]
+	return slices.Index([]rune(base), last) + 1
+}
+
+func (m Material) info() (materialInfo, bool) {
+	i := slices.IndexFunc(materials, func(r materialInfo) bool { return r.material == m })
+	if i < 0 {
+		return materialInfo{}, false
+	}
+	return materials[i], true
+}
+
 // order returns the characters of base that m's items use, in base's order;
 // Q-codes and Abbreviations order theirs as content.Vocabulary.Order says.
 // Prosigns returns koch.Prosigns whatever base is. Characters, Groups and
@@ -211,19 +224,6 @@ func (m Material) startLevel(base string) int {
 		return koch.StartLevel
 	}
 	return max(koch.StartLevel, src.Start(m.order(base)))
-}
-
-// Opens returns the level of the skill's character course over base at which
-// m opens: the position in base of the last character of m's first lesson,
-// so the character course has unlocked every character that lesson plays. It
-// returns 0 for a material that is always open.
-func (m Material) Opens(base string) int {
-	if m.source() == nil {
-		return 0
-	}
-	order := []rune(m.order(base))
-	last := order[m.startLevel(base)-1]
-	return slices.Index([]rune(base), last) + 1
 }
 
 func (m Material) source() itemSource {

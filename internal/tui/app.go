@@ -178,14 +178,6 @@ func (a App) Init() tea.Cmd {
 // releaseMsg carries NewerRelease's answer.
 type releaseMsg string
 
-func (a App) checkRelease() tea.Cmd {
-	newer := a.cfg.NewerRelease
-	if newer == nil || !a.cfg.Settings.UpdateCheck {
-		return nil
-	}
-	return func() tea.Msg { return releaseMsg(newer()) }
-}
-
 func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	a.cfg.releases = noteReleases(a.cfg.releases, msg)
 	a.cfg.checkSound()
@@ -220,6 +212,14 @@ func (a App) View() tea.View {
 	v.WindowTitle = "morse"
 	v.KeyboardEnhancements.ReportEventTypes = true
 	return v
+}
+
+func (a App) checkRelease() tea.Cmd {
+	newer := a.cfg.NewerRelease
+	if newer == nil || !a.cfg.Settings.UpdateCheck {
+		return nil
+	}
+	return func() tea.Msg { return releaseMsg(newer()) }
 }
 
 // answerText returns the printable text of a key press, or "" for repeats,

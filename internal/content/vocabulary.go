@@ -79,15 +79,6 @@ func (v Vocabulary) Order(base string) string {
 	return string(order)
 }
 
-// completes reports whether some item holds r and is spelled with chars and
-// r.
-func (v Vocabulary) completes(chars []rune, r rune) bool {
-	with := append(slices.Clone(chars), r)
-	return slices.ContainsFunc(v.items, func(w string) bool {
-		return strings.ContainsRune(w, r) && spelledWith(w, with)
-	})
-}
-
 // Draw returns an item spelled only with chars, chosen uniformly among those
 // holding favor. When no item chars spell holds favor, it returns favor
 // alone, so every unlocked character gets asked; Abbreviations has no item
@@ -99,4 +90,13 @@ func (v Vocabulary) Draw(chars []rune, favor rune, rng *rand.Rand) string {
 		return string(favor)
 	}
 	return item
+}
+
+// completes reports whether some item holds r and is spelled with chars and
+// r.
+func (v Vocabulary) completes(chars []rune, r rune) bool {
+	with := append(slices.Clone(chars), r)
+	return slices.ContainsFunc(v.items, func(w string) bool {
+		return strings.ContainsRune(w, r) && spelledWith(w, with)
+	})
 }

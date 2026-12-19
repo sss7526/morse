@@ -225,6 +225,19 @@ func (k Keyed) Dah() (float64, bool) {
 func (k Keyed) Inside() (float64, bool)  { return k.gapMean(false) }
 func (k Keyed) Between() (float64, bool) { return k.gapMean(true) }
 
+// Done returns when the item's last character ends if no mark follows: the
+// end of its last mark plus the rhythm's CharEnd for that mark's element, in
+// the item's dits. It returns false for an item with no mark.
+func (k Keyed) Done(r Rhythm) (time.Time, bool) {
+	if len(k.chars) == 0 {
+		return time.Time{}, false
+	}
+	marks := k.chars[len(k.chars)-1].Marks
+	last := marks[len(marks)-1]
+	wait := time.Duration(r.CharEnd(last.Element) * float64(k.Dit))
+	return last.Start.Add(last.Length + wait), true
+}
+
 func (k Keyed) gapMean(ends bool) (float64, bool) {
 	sum, n := 0.0, 0
 	for i, g := range k.gaps {
@@ -237,17 +250,4 @@ func (k Keyed) gapMean(ends bool) (float64, bool) {
 		return 0, false
 	}
 	return math.Exp(sum / float64(n)), true
-}
-
-// Done returns when the item's last character ends if no mark follows: the
-// end of its last mark plus the rhythm's CharEnd for that mark's element, in
-// the item's dits. It returns false for an item with no mark.
-func (k Keyed) Done(r Rhythm) (time.Time, bool) {
-	if len(k.chars) == 0 {
-		return time.Time{}, false
-	}
-	marks := k.chars[len(k.chars)-1].Marks
-	last := marks[len(marks)-1]
-	wait := time.Duration(r.CharEnd(last.Element) * float64(k.Dit))
-	return last.Start.Add(last.Length + wait), true
 }

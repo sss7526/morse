@@ -170,38 +170,8 @@ func (s *Session) Know(other *Record) {
 	s.intros = slices.DeleteFunc(s.intros, s.knows)
 }
 
-func (s *Session) knows(r rune) bool {
-	if s.known == nil {
-		return false
-	}
-	_, ok := s.known.Stats[string(r)]
-	return ok
-}
-
-// count records one answer toward the course. It returns the character the
-// answer unlocked, or zero, and queues that character's introduction unless
-// the record passed to Know has answers for it.
-func (s *Session) count(correct bool) rune {
-	s.answered++
-	if correct {
-		s.right++
-	}
-	if !s.record.Course.Record(correct) {
-		return 0
-	}
-	r := s.record.Course.Newest()
-	s.unlocks = append(s.unlocks, r)
-	if !s.knows(r) {
-		s.intros = append(s.intros, r)
-	}
-	return r
-}
-
 // Course returns the course as it stands now.
 func (s *Session) Course() koch.Progress { return s.record.Course }
-
-// done reports whether the session has its full count of answers.
-func (s *Session) done() bool { return s.answered >= s.length }
 
 // Score returns the answers toward the course so far, and how many were
 // right.
@@ -235,13 +205,6 @@ func (s *Session) Next() (Prompt, bool) {
 	}
 	s.current, s.end, s.waiting = symbol(s.pick()), time.Time{}, true
 	return Prompt{Word: code.Word{s.current}, Meaning: code.Meaning(s.current.Text)}, true
-}
-
-// intro returns the introduction of the first character waiting for one.
-func (s *Session) intro() Prompt {
-	sym := symbol(s.intros[0])
-	s.intros = s.intros[1:]
-	return Prompt{Word: code.Word{sym}, Intro: true, Meaning: code.Meaning(sym.Text)}
 }
 
 // Expect sets when the current prompt finishes presenting. Callers set it
@@ -294,50 +257,6 @@ func (s *Session) AnswerPattern(pattern string, now time.Time) (Result, bool) {
 		return Result{}, false
 	}
 	return s.score(s.decode(pattern), now), true
-}
-
-// decode reads a keyed pattern as a character of the course's order, locked
-// or not, so .-.-. reads as AR in the prosigns course, and otherwise as any
-// character. A pattern with neither has an empty Text.
-func (s *Session) decode(pattern string) code.Symbol {
-	for _, r := range s.record.Course.Order {
-		if sym, ok := code.Character(r); ok && sym.Pattern == pattern {
-			return sym
-		}
-	}
-	if sym, ok := code.Decode(pattern); ok {
-		return sym
-	}
-	return code.Symbol{Pattern: pattern}
-}
-
-func (s *Session) score(answer code.Symbol, now time.Time) Result {
-	s.waiting = false
-	res := Result{
-		Prompt:   s.current,
-		Answer:   answer,
-		Correct:  answer.Pattern == s.current.Pattern,
-		Response: now.Sub(s.end),
-	}
-	s.stats(res.Prompt.Text).add(res.Correct, res.Response)
-	res.Unlocked = s.count(res.Correct)
-	s.results = append(s.results, res)
-	s.remember(res.Prompt.Rune())
-	return res
-}
-
-// remember notes a character drawn, so pick can refuse a third in a row.
-func (s *Session) remember(r rune) {
-	s.last = running.Append(s.last, r, 2)
-}
-
-func (s *Session) stats(text string) *CharStats {
-	st, ok := s.record.Stats[text]
-	if !ok {
-		st = &CharStats{}
-		s.record.Stats[text] = st
-	}
-	return st
 }
 
 // responseWeight is the share a new response time takes in the moving
@@ -413,42 +332,6 @@ func weights(chars []rune, stats map[string]*CharStats, newest rune, last []rune
 	return w
 }
 
-// newest returns the character the weights favor while its accuracy trails
-// the others': the course's newest, or none in a My calls course, whose
-// order follows the learner's list.
-func (s *Session) newest() rune {
-	if s.material == MyCalls {
-		return 0
-	}
-	return s.record.Course.Newest()
-}
-
-// pick draws the next character to play alone or in a group.
-func (s *Session) pick() rune { return s.draw(s.last) }
-
-// favor draws the character a whole item should hold. It skips pick's rule
-// against a third repeat, which spaces out characters played one by one.
-func (s *Session) favor() rune { return s.draw(nil) }
-
-// draw chooses an unlocked character by weight, with last the characters
-// drawn most recently.
-func (s *Session) draw(last []rune) rune {
-	chars := s.record.Course.Characters()
-	w := weights(chars, s.record.Stats, s.newest(), last)
-	var total float64
-	for _, v := range w {
-		total += v
-	}
-	x := s.rng.Float64() * total
-	for i, v := range w {
-		if x < v {
-			return chars[i]
-		}
-		x -= v
-	}
-	return chars[len(chars)-1]
-}
-
 func symbol(r rune) code.Symbol {
 	sym, _ := code.Character(r)
 	return sym
@@ -514,6 +397,123 @@ func (s *Session) Summary() Summary {
 		}
 	}
 	return sum
+}
+
+func (s *Session) knows(r rune) bool {
+	if s.known == nil {
+		return false
+	}
+	_, ok := s.known.Stats[string(r)]
+	return ok
+}
+
+// count records one answer toward the course. It returns the character the
+// answer unlocked, or zero, and queues that character's introduction unless
+// the record passed to Know has answers for it.
+func (s *Session) count(correct bool) rune {
+	s.answered++
+	if correct {
+		s.right++
+	}
+	if !s.record.Course.Record(correct) {
+		return 0
+	}
+	r := s.record.Course.Newest()
+	s.unlocks = append(s.unlocks, r)
+	if !s.knows(r) {
+		s.intros = append(s.intros, r)
+	}
+	return r
+}
+
+// done reports whether the session has its full count of answers.
+func (s *Session) done() bool { return s.answered >= s.length }
+
+// intro returns the introduction of the first character waiting for one.
+func (s *Session) intro() Prompt {
+	sym := symbol(s.intros[0])
+	s.intros = s.intros[1:]
+	return Prompt{Word: code.Word{sym}, Intro: true, Meaning: code.Meaning(sym.Text)}
+}
+
+// decode reads a keyed pattern as a character of the course's order, locked
+// or not, so .-.-. reads as AR in the prosigns course, and otherwise as any
+// character. A pattern with neither has an empty Text.
+func (s *Session) decode(pattern string) code.Symbol {
+	for _, r := range s.record.Course.Order {
+		if sym, ok := code.Character(r); ok && sym.Pattern == pattern {
+			return sym
+		}
+	}
+	if sym, ok := code.Decode(pattern); ok {
+		return sym
+	}
+	return code.Symbol{Pattern: pattern}
+}
+
+func (s *Session) score(answer code.Symbol, now time.Time) Result {
+	s.waiting = false
+	res := Result{
+		Prompt:   s.current,
+		Answer:   answer,
+		Correct:  answer.Pattern == s.current.Pattern,
+		Response: now.Sub(s.end),
+	}
+	s.stats(res.Prompt.Text).add(res.Correct, res.Response)
+	res.Unlocked = s.count(res.Correct)
+	s.results = append(s.results, res)
+	s.remember(res.Prompt.Rune())
+	return res
+}
+
+// remember notes a character drawn, so pick can refuse a third in a row.
+func (s *Session) remember(r rune) {
+	s.last = running.Append(s.last, r, 2)
+}
+
+func (s *Session) stats(text string) *CharStats {
+	st, ok := s.record.Stats[text]
+	if !ok {
+		st = &CharStats{}
+		s.record.Stats[text] = st
+	}
+	return st
+}
+
+// newest returns the character the weights favor while its accuracy trails
+// the others': the course's newest, or none in a My calls course, whose
+// order follows the learner's list.
+func (s *Session) newest() rune {
+	if s.material == MyCalls {
+		return 0
+	}
+	return s.record.Course.Newest()
+}
+
+// pick draws the next character to play alone or in a group.
+func (s *Session) pick() rune { return s.draw(s.last) }
+
+// favor draws the character a whole item should hold. It skips pick's rule
+// against a third repeat, which spaces out characters played one by one.
+func (s *Session) favor() rune { return s.draw(nil) }
+
+// draw chooses an unlocked character by weight, with last the characters
+// drawn most recently.
+func (s *Session) draw(last []rune) rune {
+	chars := s.record.Course.Characters()
+	w := weights(chars, s.record.Stats, s.newest(), last)
+	var total float64
+	for _, v := range w {
+		total += v
+	}
+	x := s.rng.Float64() * total
+	for i, v := range w {
+		if x < v {
+			return chars[i]
+		}
+		x -= v
+	}
+	return chars[len(chars)-1]
 }
 
 // Label returns the mode's display name.
