@@ -230,15 +230,6 @@ func widest(texts []string) int {
 	return n
 }
 
-// answered names how a skill answers an item: Send keys it, the others copy
-// it.
-func answered(k drill.Kind) string {
-	if k == drill.Send {
-		return "keyed"
-	}
-	return "copied"
-}
-
 // itemTiming summarizes a keyed item against its own dit, in the layout of
 // keyedTiming: speedLine, then the mean gap inside and between characters,
 // leaving out what the item lacks.
@@ -255,6 +246,15 @@ func itemTiming(k keyer.Keyed) []string {
 		return []string{speed}
 	}
 	return []string{speed, strings.Join(gaps, "   ") + " dits"}
+}
+
+// answered names how a skill answers an item: Send keys it, the others copy
+// it.
+func answered(k drill.Kind) string {
+	if k == drill.Send {
+		return "keyed"
+	}
+	return "copied"
 }
 
 // speedLine gives the speed a keyed item's dit implies and, when the item

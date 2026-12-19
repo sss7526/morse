@@ -355,20 +355,24 @@ Add the list and its draw to `internal/content`.
 4. `waitsForEnter` holds for Listen Phrases through `ListenWaits`. The
    header counts `words` (D12).
 5. `internal/tui/results.go`: Phrases reads as D12 says.
-6. Tests (`internal/tui/phrases_test.go`):
-   - `TestMenuLocksPhrasesBelowTheirLevel` (31 locked, 32 open).
-   - `TestListenPhrasePlaysWords`: the spans hold word gaps.
-   - `TestPhraseTypingTakesSpaces`: Space types a space and no leading or
-     double space; Enter before the end does nothing.
-   - `TestPhraseFeedbackShowsGloss` and `TestPhraseFeedbackWaitsForEnter`.
-   - `TestPhraseFeedbackFits`: a phrase of `PhraseWidth`, answered with 8
-     extra characters, renders 48 columns wide and 13 lines high.
-   - `TestPhraseRowsMarkWords`: a space column at each word start in both
-     rows.
-   - `TestResultsCountPhrases`.
-   - `TestSettingsResetListenPhrases`.
-   - `TestResultsFitPhrases`: 42 characters with prosign labels fit 80
-     columns and 24 lines.
+6. Tests, each in the test file of the code it tests:
+   - `menu_test.go`: `TestMenuLocksPhrasesBelowTheirLevel` (31 locked,
+     32 open).
+   - `items_test.go`:
+     - `TestListenPhrasePlaysWords`: the spans hold word gaps.
+     - `TestPhraseTypingTakesSpaces`: Space types a space and no leading
+       or double space; Enter before the end does nothing.
+     - `TestPhraseFeedbackShowsGloss` and
+       `TestPhraseFeedbackWaitsForEnter`.
+     - `TestPhraseFeedbackFits`: a phrase of `PhraseWidth`, answered with
+       8 extra characters, renders 48 columns wide and 13 lines high.
+     - `TestPhraseRowsMarkWords`: a space column at each word start in
+       both rows.
+   - `results_test.go`:
+     - `TestResultsCountPhrases`.
+     - `TestResultsFitPhrases`: 42 characters with prosign labels fit 80
+       columns and 24 lines.
+   - `settings_test.go`: `TestSettingsResetListenPhrases`.
 
 ### Step 11.1.4: Documentation
 
@@ -427,14 +431,15 @@ feedback waits for Enter.
 4. `itemTiming` for Phrases takes `Spacing` and, when `ok`, prints the
    three means of D9. Otherwise it prints the inside and between means as
    for any item.
-5. Tests:
-   - `TestSendPhraseSubmitsOnSilence`: keyed with word gaps; KN keyed as
-     one character.
-   - `TestSendPhraseShowsReadText`.
-   - `TestSendPhraseFeedbackFits`: 9 lines with two wrong characters and
-     an unlock, at 48 by 13.
-   - `TestSendPhraseTimingShowsWords`.
-   - `TestSettingsResetSendPhrases`.
+5. Tests, each in the test file of the code it tests:
+   - `send_test.go`: `TestSendPhraseSubmitsOnSilence`: keyed with word
+     gaps; KN keyed as one character.
+   - `items_test.go`:
+     - `TestSendPhraseShowsReadText`.
+     - `TestSendPhraseFeedbackFits`: 9 lines with two wrong characters and
+       an unlock, at 48 by 13.
+     - `TestSendPhraseTimingShowsWords`.
+   - `settings_test.go`: `TestSettingsResetSendPhrases`.
 
 ### Step 11.2.3: Documentation
 

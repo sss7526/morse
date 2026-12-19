@@ -67,18 +67,6 @@ func (ks *keyState) resetPaddle() {
 	}
 }
 
-// waitElement delivers the paddle's next element, and nothing once the
-// paddle closes.
-func waitElement(p keyer.Paddle) tea.Cmd {
-	return func() tea.Msg {
-		e, ok := <-p.Sent()
-		if !ok {
-			return nil
-		}
-		return elementMsg{p, e}
-	}
-}
-
 // element returns the paddle element or straight key that msg's key is
 // bound to in the active keyer.
 func (ks *keyState) element(msg fmt.Stringer) (e keyer.Element, straight, ok bool) {
@@ -300,6 +288,18 @@ func (d *drillScreen) sendPanel() string {
 		lines = append(lines, unlockedLine([]rune{res.Unlocked}))
 	}
 	return strings.Join(lines, "\n")
+}
+
+// waitElement delivers the paddle's next element, and nothing once the
+// paddle closes.
+func waitElement(p keyer.Paddle) tea.Cmd {
+	return func() tea.Msg {
+		e, ok := <-p.Sent()
+		if !ok {
+			return nil
+		}
+		return elementMsg{p, e}
+	}
 }
 
 // charSpans returns a keyed character's marks and the gaps between them.

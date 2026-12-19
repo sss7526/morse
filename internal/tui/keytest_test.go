@@ -6,9 +6,10 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/sss7526/morse/internal/testutil"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/sss7526/morse/internal/testutil"
 )
 
 // assertPrints checks that cmd prints line above the view.

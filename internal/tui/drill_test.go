@@ -1,0 +1,1057 @@
+package tui
+
+import (
+	"errors"
+	"strings"
+	"testing"
+	"time"
+	"unicode/utf8"
+
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/sss7526/morse/internal/code"
+	"github.com/sss7526/morse/internal/drill"
+	"github.com/sss7526/morse/internal/keyer"
+	"github.com/sss7526/morse/internal/koch"
+	"github.com/sss7526/morse/internal/store"
+	"github.com/sss7526/morse/internal/testutil"
+	"github.com/sss7526/morse/internal/timing"
+)
+
+var errStreamClosed = errors.New("output: stream closed")
+
+// typeAnswer types the right answer to sym: a prosign as its letters.
+func (h *harness) typeAnswer(sym code.Symbol) {
+	h.t.Helper()
+	for _, r := range sym.Label() {
+		h.press(string(r))
+	}
+}
+
+// promptFor answers prompts right until the drill asks for text.
+func (h *harness) promptFor(text string) *drillScreen {
+	h.t.Helper()
+	for range 20 {
+		d := current[*drillScreen](h)
+		require.Equal(h.t, phasePrompt, d.phase)
+		if d.prompt.Word[0].Text == text {
+			return d
+		}
+		h.typeAnswer(d.prompt.Word[0])
+		if d.waitsForEnter() {
+			h.now = h.now.Add(enterGuard)
+			h.press("enter")
+		} else {
+			h.advance()
+		}
+	}
+	require.FailNow(h.t, "no prompt for "+text)
+	return nil
+}
+
+// progressOver returns progress whose course c runs over order with every
+// character unlocked, and answered unless listed in unseen.
+func progressOver(c drill.Course, order string, unseen ...rune) *store.File {
+	r := drill.NewRecord(order)
+	r.Course.Level = len([]rune(order))
+	answer(r, unseen...)
+	return &store.File{Version: store.Version, Modes: map[string]*drill.Record{c.Key(): r}}
+}
+
+// panelText returns the panel's lines without the border or padding.
+func panelText(t *testing.T, view string) []string {
+	t.Helper()
+	var inner []string
+	for _, line := range panelBox(t, view) {
+		inner = append(inner, strings.TrimSpace(strings.Trim(line, "│")))
+	}
+	return inner
+}
+
+func pause(h *harness)  { h.press("esc") }
+func resume(h *harness) { h.press("enter") }
+
+func receive(t *testing.T, ch <-chan tea.Msg) tea.Msg {
+	t.Helper()
+	select {
+	case m := <-ch:
+		return m
+	case <-time.After(time.Second):
+		require.FailNow(t, "no message within a second")
+		return nil
+	}
+}
+
+func TestControlKeysAreNotAnswers(t *testing.T) {
+	h := newHarness(t, seen(2, drill.Listen))
+	h.start(listenCharacters)
+
+	h.send(tea.KeyPressMsg{Code: 'k', Text: "k", Mod: tea.ModAlt})
+	h.press("#")
+	h.send(tea.KeyPressMsg{Code: tea.KeyF1})
+
+	assert.Nil(t, current[*drillScreen](h).result, "alt+k, # and F1 are no answers")
+	assert.Equal(t, phasePrompt, current[*drillScreen](h).phase)
+}
+
+func TestCharactersIgnoreLessThan(t *testing.T) {
+	h := newHarness(t, seen(41, drill.Listen))
+	d := h.start(listenCharacters)
+
+	h.press("<")
+	assert.Equal(t, phasePrompt, d.phase, "< has no Morse code")
+	h.press(d.prompt.Word[0].Text)
+
+	require.Equal(t, phaseFeedback, d.phase, "the next key answers on its own")
+	assert.True(t, d.result.Correct)
+}
+
+func TestTabReplaysAndIgnoresStaleEnd(t *testing.T) {
+	h := newHarness(t, seen(2, drill.Listen))
+	d := h.start(listenCharacters)
+	stale := d.token
+
+	h.press("tab")
+
+	assert.Len(t, h.sound.plays, 2)
+	assert.Positive(t, h.sound.stops)
+	assert.NotEqual(t, stale, d.token)
+	h.now = h.now.Add(10 * time.Second)
+	h.send(endedMsg{stale})
+	h.now = h.now.Add(-10*time.Second + 100*time.Millisecond)
+	h.press(d.prompt.Word[0].Text)
+	assert.Negative(t, d.result.Response, "the stale end did not move the expected end")
+}
+
+func TestReadTabKeepsTheResponseClock(t *testing.T) {
+	h := newHarness(t, seen(2, drill.Read))
+	d := h.start(readCharacters)
+	h.now = h.now.Add(3 * time.Second)
+	h.press("tab")
+	h.now = h.now.Add(200 * time.Millisecond)
+
+	h.press(d.prompt.Word[0].Text)
+
+	require.NotNil(t, d.result)
+	assert.Equal(t, 3200*time.Millisecond, d.result.Response)
+}
+
+func TestListenTypesAProsign(t *testing.T) {
+	h := newHarness(t, prosigns(drill.Listen, 2))
+	h.start(listenProsigns)
+	d := h.promptFor(ar)
+	view := h.view()
+	assert.Contains(t, view, "level  2 of 11", "the header counts prosigns, not bytes")
+	assert.Contains(t, view, "type the prosign you hear")
+	assert.Contains(t, view, "Tab replay   Esc pause")
+	assert.NotContains(t, view, "Backspace", "nothing typed yet")
+	assert.NotContains(t, view, "end of message", "the prompt holds the meaning back")
+	h.send(endedMsg{d.token})
+
+	h.now = h.now.Add(400 * time.Millisecond)
+	h.press("a")
+	assert.Equal(t, phasePrompt, d.phase)
+	assert.Contains(t, panelText(t, h.view()), "A", "the panel shows the letters so far")
+	assert.Contains(t, h.view(), "Backspace delete   Tab replay   Esc pause")
+	h.now = h.now.Add(time.Second)
+	h.press("r")
+
+	require.Equal(t, phaseFeedback, d.phase)
+	assert.True(t, d.result.Correct)
+	assert.Equal(t, 400*time.Millisecond, d.result.Response, "the time runs to the first letter")
+	assert.Contains(t, h.view(), "AR  end of message")
+}
+
+func TestProsignEntryEndsOnAStrayKey(t *testing.T) {
+	for _, tt := range []struct {
+		keys    string
+		answer  string
+		correct bool
+		plays   int
+	}{
+		{"x", "X", false, 2},
+		{"sq", "SQ", false, 1},
+		{"as", "AS", false, 2},
+		{"+", "+", true, 0},
+	} {
+		h := newHarness(t, prosigns(drill.Listen, 2))
+		h.start(listenProsigns)
+		d := h.promptFor(ar)
+		h.sound.plays = nil
+
+		for _, r := range tt.keys {
+			h.press(string(r))
+		}
+
+		require.Equal(t, phaseFeedback, d.phase, tt.keys)
+		assert.Equal(t, tt.answer, d.result.Answer.Label(), tt.keys)
+		assert.Equal(t, tt.correct, d.result.Correct, tt.keys)
+		assert.Len(t, h.sound.plays, tt.plays, "%s: the prompt again, then the answer when it has a pattern", tt.keys)
+		if !tt.correct {
+			assert.Contains(t, h.view(), "you typed "+tt.answer, tt.keys)
+		}
+	}
+}
+
+func TestProsignEntryIgnoresKeysWithoutMorse(t *testing.T) {
+	h := newHarness(t, prosigns(drill.Listen, 2))
+	d := h.start(listenProsigns)
+	for _, key := range []string{"#", "space", "enter", "s", "~"} {
+		h.press(key)
+	}
+	assert.Equal(t, phasePrompt, d.phase)
+	assert.Equal(t, "S", d.entry)
+}
+
+func TestProsignEntryBackspace(t *testing.T) {
+	h := newHarness(t, prosigns(drill.Listen, 2))
+	d := h.start(listenProsigns)
+	h.press("backspace")
+	assert.Empty(t, d.entry, "Backspace with nothing typed does nothing")
+	h.press("s")
+	h.press("o")
+	h.press("backspace")
+	assert.Equal(t, "S", d.entry)
+	h.press("backspace")
+	assert.Empty(t, d.entry)
+	assert.Contains(t, h.view(), "type the prosign you hear")
+
+	h.press("s")
+	h.press("k")
+
+	require.Equal(t, phaseFeedback, d.phase)
+	assert.Equal(t, sk, d.result.Answer.Text)
+}
+
+func TestTabClearsTheProsignEntry(t *testing.T) {
+	h := newHarness(t, prosigns(drill.Listen, 2))
+	d := h.start(listenProsigns)
+	h.press("s")
+	plays := len(h.sound.plays)
+
+	h.press("tab")
+
+	assert.Empty(t, d.entry, "the replay starts the answer again")
+	assert.Len(t, h.sound.plays, plays+1)
+	assert.Contains(t, h.view(), "type the prosign you hear")
+}
+
+func TestPauseDropsTheProsignEntry(t *testing.T) {
+	h := newHarness(t, prosigns(drill.Listen, 2))
+	d := h.start(listenProsigns)
+	h.press("s")
+
+	h.press("esc")
+	h.press("enter")
+
+	assert.Empty(t, d.entry)
+	assert.Equal(t, phasePrompt, d.phase)
+}
+
+func TestListenCorrectAnswer(t *testing.T) {
+	h := newHarness(t, seen(2, drill.Listen))
+	d := h.start(listenCharacters)
+	length := timing.Total(d.spans)
+	h.now = h.now.Add(length + testLatency + 300*time.Millisecond)
+
+	h.press(d.prompt.Word[0].Text)
+
+	require.NotNil(t, d.result)
+	assert.True(t, d.result.Correct)
+	assert.Equal(t, 300*time.Millisecond, d.result.Response)
+	assert.Equal(t, phaseFeedback, d.phase)
+	assert.Equal(t, 1, h.saves)
+	assert.Len(t, h.sound.plays, 1, "a correct answer replays nothing")
+	assert.Contains(t, h.view(), "correct, 0.30 s")
+}
+
+func TestListenAnswerDuringPlaybackScores(t *testing.T) {
+	h := newHarness(t, seen(2, drill.Listen))
+	d := h.start(listenCharacters)
+	h.now = h.now.Add(50 * time.Millisecond)
+
+	h.press(d.prompt.Word[0].Text)
+
+	require.NotNil(t, d.result)
+	assert.True(t, d.result.Correct)
+	assert.Negative(t, d.result.Response)
+	assert.Contains(t, h.view(), "before the end")
+}
+
+func TestListenIntroducesThenDrills(t *testing.T) {
+	h := newHarness(t, nil)
+	d := h.start(listenCharacters)
+	assert.Equal(t, phaseIntro, d.phase)
+	assert.Equal(t, "K", d.prompt.Word[0].Text)
+	assert.Len(t, h.sound.plays, introRepeats)
+	assert.Contains(t, h.view(), "New character")
+
+	h.advance()
+	assert.Equal(t, "M", current[*drillScreen](h).prompt.Word[0].Text)
+
+	h.advance()
+	assert.Equal(t, phasePrompt, current[*drillScreen](h).phase)
+	assert.Len(t, h.sound.plays, 2*introRepeats+1)
+}
+
+func TestSendIntroShowsAndPlaysTheCode(t *testing.T) {
+	h := newHarness(t, nil)
+	d := h.start(sendCharacters)
+	require.Equal(t, phaseIntro, d.phase)
+	assert.Contains(t, h.view(), "New character")
+	require.Len(t, h.sound.plays, 1)
+	assert.Equal(t, d.spans, h.sound.plays[0].spans)
+	h.sound.keys = nil
+	h.press("space")
+	assert.Empty(t, h.sound.keys, "keys do nothing during an introduction")
+}
+
+func TestGroupsIntroduceUnseenCharacters(t *testing.T) {
+	h := newHarness(t, nil)
+
+	d := h.start(listenGroups)
+	assert.Equal(t, phaseIntro, d.phase)
+	assert.Equal(t, "K", d.prompt.Word[0].Text)
+	assert.Len(t, h.sound.plays, introRepeats)
+	assert.Contains(t, h.view(), "New character")
+}
+
+func TestFlashGroupsIntroduceUnseenCharacters(t *testing.T) {
+	h := newHarness(t, nil)
+	h.mute()
+
+	d := h.start(flashGroups)
+	assert.Equal(t, phaseIntro, d.phase)
+	assert.Equal(t, "K", d.prompt.Word[0].Text)
+	assert.Contains(t, h.view(), "New character")
+	_, due, ok := lastTick[nextMsg](h)
+	require.True(t, ok)
+	assert.Equal(t, h.now.Add(introHold), due)
+}
+
+func TestFlashGroupsKnowFlashCharacters(t *testing.T) {
+	for name, tc := range map[string]struct {
+		progress *store.File
+		intro    bool
+	}{
+		"Read's answers": {seenCourses(2, readCharacters), true},
+		"Flash's":        {seenCourses(2, flashCharacters), false},
+	} {
+		h := newHarness(t, tc.progress)
+		h.mute()
+
+		assert.Equal(t, tc.intro, h.start(flashGroups).phase == phaseIntro, name)
+	}
+}
+
+func TestFlashKeepsItsOwnCourse(t *testing.T) {
+	progress := seenCourses(5, readCharacters)
+	h := newHarness(t, progress)
+	d := h.start(flashCharacters)
+	var intros string
+	for d.phase == phaseIntro {
+		intros += d.prompt.Word[0].Text
+		h.advance()
+	}
+	assert.Equal(t, "KM", intros, "Read's answers introduce nothing in Flash")
+	require.Equal(t, phasePrompt, d.phase)
+
+	h.press(d.prompt.Word[0].Text)
+
+	require.Contains(t, progress.Modes, "flash")
+	assert.Equal(t, []bool{true}, progress.Modes["flash"].Course.Recent)
+	assert.Equal(t, 2, progress.Modes["flash"].Course.Level, "Flash starts at K and M")
+	assert.Empty(t, progress.Modes["read"].Course.Recent, "the answer leaves Read's course alone")
+}
+
+func TestLatencyIsMeasuredForEachPrompt(t *testing.T) {
+	h := newHarness(t, seen(2, drill.Listen))
+	h.sound.pending = 300 * time.Millisecond
+	d := h.start(listenCharacters)
+	ended := func() time.Time {
+		_, due, ok := lastTick[endedMsg](h)
+		require.True(t, ok)
+		return due
+	}
+	assert.Equal(t, h.now.Add(300*time.Millisecond+testLatency+soundSlack), ended(),
+		"a Listen prompt waits for its sound and the output latency, and at most soundSlack more")
+	queries := h.output.queries
+
+	h.output.latency = 80 * time.Millisecond
+	h.typeAnswer(d.prompt.Word[0])
+	h.advance()
+	assert.Equal(t, queries+1, h.output.queries)
+	assert.Equal(t, h.now.Add(300*time.Millisecond+80*time.Millisecond+soundSlack), ended(),
+		"the next prompt uses the latency the output reports then")
+
+	h.output.latency = 0
+	h.output.latencyErr = errors.New("pulseaudio: timeout")
+	h.typeAnswer(d.prompt.Word[0])
+	h.advance()
+	assert.Equal(t, h.now.Add(300*time.Millisecond+80*time.Millisecond+soundSlack), ended(),
+		"a query that fails keeps the last latency")
+	assert.Same(t, h.sound, h.cfg.Sound, "a query that fails leaves the sound on")
+}
+
+func TestSilentDrillsMeasureNoLatency(t *testing.T) {
+	for _, course := range []drill.Course{readCharacters, flashCharacters} {
+		h := newHarness(t, seen(2, course.Kind))
+		d := h.start(course)
+		h.typeAnswer(d.prompt.Word[0])
+		h.advance()
+		assert.Zero(t, h.output.queries, course.Kind)
+	}
+}
+
+func TestFlashLamp(t *testing.T) {
+	h := newHarness(t, seen(2, drill.Flash))
+	d := h.start(flashCharacters)
+
+	h.send(lampMsg{d.token, true})
+	assert.True(t, d.lit)
+	lit := withoutColor(t, h.app.View().Content)
+	assert.Contains(t, lit, strings.Repeat("█", 12))
+	assert.NotContains(t, lit, "░")
+	h.send(lampMsg{d.token - 1, false})
+	assert.True(t, d.lit, "stale lamp edge ignored")
+	h.send(lampMsg{d.token, false})
+	assert.False(t, d.lit)
+	dark := withoutColor(t, h.app.View().Content)
+	assert.NotEqual(t, lit, dark, "the lamps differ under NO_COLOR")
+	assert.Contains(t, dark, strings.Repeat("░", 12))
+	assert.NotContains(t, dark, "█")
+}
+
+func TestFlashGroupsReplay(t *testing.T) {
+	h := newHarness(t, seenCourses(4, flashCharacters, flashGroups))
+	h.mute()
+	d := h.start(flashGroups)
+	h.typeText("KM")
+	h.ended()
+	h.send(lampMsg{d.token, true})
+	require.True(t, d.played)
+	require.True(t, d.lit)
+	before := len(h.ticks)
+	token := d.token
+
+	h.press("tab")
+
+	assert.Equal(t, phasePrompt, d.phase)
+	assert.False(t, d.played, "Enter waits for the new flash")
+	assert.False(t, d.lit, "the lamp starts the group dark")
+	assert.Equal(t, []rune("KM"), d.typed, "the typed characters stay")
+	spans := timing.Timeline([]code.Word{d.prompt.Word}, d.durations)
+	assert.Len(t, lampEdges(h, before), len(spans)+1, "the lamp keys the group again")
+	h.send(lampMsg{token, true})
+	assert.False(t, d.lit, "an edge of the first flash is stale")
+	h.press("enter")
+	assert.Equal(t, phasePrompt, d.phase, "Enter during the new flash does nothing")
+}
+
+func TestFeedbackHolds(t *testing.T) {
+	h := newHarness(t, seen(2, drill.Read))
+	d := h.start(readCharacters)
+	h.typeAnswer(d.prompt.Word[0])
+	_, due, ok := lastTick[nextMsg](h)
+	require.True(t, ok)
+	assert.Equal(t, h.now.Add(h.cfg.Settings.Pause()), due, "a right Read answer holds for the pause")
+
+	h.advance()
+	h.press(h.other(d.prompt.Word[0].Text))
+	_, due, ok = lastTick[nextMsg](h)
+	require.True(t, ok)
+	assert.Equal(t, h.now.Add(wrongHold), due, "a wrong one holds for the correction")
+
+	h = newHarness(t, seen(2, drill.Send))
+	d = h.start(sendCharacters)
+	h.keyStraight(d.prompt.Word[0].Pattern)
+	_, due, ok = lastTick[nextMsg](h)
+	require.True(t, ok)
+	assert.Equal(t, h.now.Add(sendHold), due, "a right Send answer holds to show its timing")
+
+	h.advance()
+	h.ticks = nil
+	h.sound.pending = 300 * time.Millisecond
+	h.keyStraight(wrongPattern(d.prompt.Word[0].Pattern))
+	_, due, ok = lastTick[nextMsg](h)
+	require.True(t, ok)
+	assert.Equal(t, h.now.Add(300*time.Millisecond+testLatency+h.cfg.Settings.Pause()+soundSlack), due,
+		"a wrong Send answer waits for the code to play again, and no longer than soundSlack past its end")
+
+	h = newHarness(t, seen(2, drill.Send))
+	d = h.start(sendCharacters)
+	h.mute()
+	h.keyStraight(wrongPattern(d.prompt.Word[0].Pattern))
+	_, due, ok = lastTick[nextMsg](h)
+	require.True(t, ok)
+	assert.Equal(t, h.now.Add(wrongHold), due, "without sound a wrong Send answer holds for the correction")
+
+	h = newHarness(t, seen(2, drill.Listen))
+	d = h.start(listenCharacters)
+	h.ticks = nil
+	h.typeAnswer(d.prompt.Word[0])
+	_, due, ok = lastTick[nextMsg](h)
+	require.True(t, ok)
+	assert.Equal(t, h.now.Add(testLatency+h.cfg.Settings.Pause()+soundSlack), due,
+		"a right Listen answer waits for the character to finish playing, and no longer than soundSlack past its end")
+}
+
+func TestSendCharactersMoveOnWithoutEnter(t *testing.T) {
+	h := newHarness(t, seen(2, drill.Send))
+	d := h.start(sendCharacters)
+	h.keyStraight(d.prompt.Word[0].Pattern)
+	require.Equal(t, phaseFeedback, d.phase)
+	msg, _, ok := lastTick[nextMsg](h)
+	require.True(t, ok, "the feedback schedules the next character")
+	assert.NotContains(t, h.view(), "Enter next")
+
+	h.now = h.now.Add(enterGuard)
+	h.press("enter")
+	assert.Equal(t, phaseFeedback, d.phase, "Enter leaves the feedback alone")
+
+	h.send(msg)
+	assert.Equal(t, phasePrompt, d.phase)
+}
+
+func TestProsignFeedbackWaitsForEnter(t *testing.T) {
+	for _, c := range []drill.Course{listenProsigns, sendProsigns} {
+		h := newHarness(t, prosigns(c.Kind, 2))
+		d := h.start(c)
+		key := c.Kind
+		require.Equal(t, phasePrompt, d.phase, key)
+		h.ticks = nil
+
+		if key == drill.Send {
+			h.keyStraight(d.prompt.Word[0].Pattern)
+		} else {
+			h.typeAnswer(d.prompt.Word[0])
+		}
+
+		require.Equal(t, phaseFeedback, d.phase, key)
+		_, _, scheduled := lastTick[nextMsg](h)
+		assert.False(t, scheduled, "nothing moves the drill on: %s", key)
+		assert.Contains(t, h.view(), "Enter next   Esc pause", key)
+		h.press("enter")
+		assert.Equal(t, phaseFeedback, d.phase, "Enter at once is a held key: %s", key)
+		h.now = h.now.Add(enterGuard)
+		h.press("enter")
+		assert.NotEqual(t, phaseFeedback, d.phase, key)
+	}
+}
+
+func TestWrongProsignWaitsForEnter(t *testing.T) {
+	h := newHarness(t, prosigns(drill.Listen, 2))
+	h.start(listenProsigns)
+	d := h.promptFor(ar)
+	h.ticks = nil
+
+	h.press("x")
+
+	require.Equal(t, phaseFeedback, d.phase)
+	assert.False(t, d.result.Correct)
+	_, _, scheduled := lastTick[nextMsg](h)
+	assert.False(t, scheduled, "the meaning stays up after a miss too")
+	assert.True(t, d.waitsForEnter())
+}
+
+func TestEqualsIsBT(t *testing.T) {
+	h := newHarness(t, progressOver(listenCharacters, "K=", '='))
+	d := h.start(listenCharacters)
+	require.Equal(t, phaseIntro, d.phase)
+	view := h.view()
+	assert.Contains(t, view, "New character")
+	assert.Contains(t, view, "=  BT, new section")
+	h.advance()
+
+	d = h.promptFor("=")
+	h.press("=")
+
+	require.Equal(t, phaseFeedback, d.phase)
+	assert.Contains(t, h.view(), "=  BT, new section")
+	assert.True(t, d.waitsForEnter())
+}
+
+func TestEqualsWaitsInEverySkill(t *testing.T) {
+	for _, c := range []drill.Course{readCharacters, flashCharacters, sendCharacters} {
+		h := newHarness(t, progressOver(c, "K="))
+		h.start(c)
+		d := h.promptFor("=")
+		key := c.Kind
+
+		if key == drill.Send {
+			h.keyStraight("-...-")
+		} else {
+			h.press("=")
+		}
+
+		require.Equal(t, phaseFeedback, d.phase, key)
+		assert.True(t, d.result.Correct, key)
+		assert.True(t, d.waitsForEnter(), key)
+		assert.Contains(t, h.view(), "=  BT, new section", key)
+	}
+}
+
+func TestLetterFeedbackMovesOn(t *testing.T) {
+	h := newHarness(t, progressOver(listenCharacters, "KM"))
+	h.start(listenCharacters)
+	d := h.promptFor("K")
+
+	h.press("K")
+
+	require.Equal(t, phaseFeedback, d.phase)
+	assert.False(t, d.waitsForEnter())
+}
+
+func TestSendWordsEnterEndsTheReplay(t *testing.T) {
+	h, d := startSendWords(t)
+	h.keyItem("EEEE", 60*ms, 3)
+	h.press("enter")
+	require.Equal(t, phaseFeedback, d.phase)
+	require.Len(t, h.sound.plays, 1)
+	stops := h.sound.stops
+
+	h.nextItem()
+
+	require.Equal(t, phasePrompt, d.phase)
+	assert.Equal(t, stops+1, h.sound.stops, "Enter stops the word playing")
+}
+
+func TestListenWrongAnswerReplaysBoth(t *testing.T) {
+	h := newHarness(t, seen(2, drill.Listen))
+	d := h.start(listenCharacters)
+	wrong := h.other(d.prompt.Word[0].Text)
+
+	h.press(wrong)
+
+	require.NotNil(t, d.result)
+	assert.False(t, d.result.Correct)
+	require.Len(t, h.sound.plays, 3)
+	assert.Equal(t, play{d.spans, compareGap}, h.sound.plays[1])
+	sym, _ := code.Character([]rune(wrong)[0])
+	assert.Equal(t, play{timing.Timeline([]code.Word{{sym}}, d.durations), compareGap}, h.sound.plays[2])
+	assert.Contains(t, h.view(), "you pressed "+wrong)
+}
+
+func TestPauseResumeAndEnd(t *testing.T) {
+	h := newHarness(t, seen(2, drill.Listen))
+	h.start(listenCharacters)
+
+	h.press("esc")
+	d := current[*drillScreen](h)
+	assert.Equal(t, phasePaused, d.phase)
+	assert.Contains(t, h.view(), "Paused")
+	h.press("k")
+	assert.Nil(t, d.result, "paused drills take no answers")
+
+	h.press("enter")
+	assert.Equal(t, phasePrompt, d.phase)
+	assert.Len(t, h.sound.plays, 2, "resuming replays the prompt")
+
+	h.press("esc")
+	h.press("esc")
+	current[*results](h)
+	assert.Contains(t, h.view(), "Listen session")
+
+	h.press("enter")
+	current[*menu](h)
+}
+
+func TestPausedIntroPlaysAgain(t *testing.T) {
+	h := newHarness(t, nil)
+	d := h.start(listenCharacters)
+	require.Equal(t, phaseIntro, d.phase)
+	h.press("esc")
+	require.Equal(t, phasePaused, d.phase)
+
+	h.press("enter")
+
+	assert.Equal(t, phaseIntro, d.phase)
+	assert.Equal(t, "K", d.prompt.Word[0].Text, "the paused character comes in again")
+	assert.Len(t, h.sound.plays, 2*introRepeats)
+	h.advance()
+	assert.Equal(t, "M", d.prompt.Word[0].Text)
+}
+
+func TestFlashGroupsPauseClearsTheAnswerAndResumeFlashes(t *testing.T) {
+	h := newHarness(t, seenCourses(4, flashCharacters, flashGroups))
+	h.mute()
+	d := h.start(flashGroups)
+	h.typeText("KM")
+	h.send(lampMsg{d.token, true})
+
+	h.press("esc")
+	assert.Equal(t, phasePaused, d.phase)
+	assert.Empty(t, d.typed)
+	assert.False(t, d.lit)
+	before := len(h.ticks)
+	h.press("enter")
+
+	assert.Equal(t, phasePrompt, d.phase)
+	spans := timing.Timeline([]code.Word{d.prompt.Word}, d.durations)
+	assert.Len(t, lampEdges(h, before), len(spans)+1, "resuming flashes the group again")
+}
+
+func TestStoppedOutputEndsWhatNeedsSound(t *testing.T) {
+	for name, tc := range map[string]struct {
+		course drill.Course
+		keyer  keyer.Kind
+		// before readies the drill, and then, with the output stopped,
+		// after sends the message that finds the output stopped.
+		before, after func(h *harness)
+	}{
+		"listen, when its prompt's sound runs out": {listenCharacters, keyer.Straight, nil, func(h *harness) {
+			m, _, ok := lastTick[endedMsg](h)
+			require.True(h.t, ok)
+			h.send(m)
+		}},
+		"listen, on a key": {listenCharacters, keyer.Straight, nil, func(h *harness) {
+			h.typeAnswer(current[*drillScreen](h).prompt.Word[0])
+		}},
+		"listen, on resuming": {listenCharacters, keyer.Straight, pause, resume},
+		"send on a paddle, on a paddle press": {sendCharacters, keyer.IambicB, nil, func(h *harness) {
+			h.press("[")
+		}},
+		"send on the tap paddle, on a press": {sendCharacters, keyer.Tap, nil, func(h *harness) {
+			h.press("[")
+		}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			h := newHarness(t, seen(2, tc.course.Kind))
+			h.useKeyer(tc.keyer)
+			d := h.start(tc.course)
+			if tc.before != nil {
+				tc.before(h)
+			}
+			saves, stops := h.saves, h.sound.stops
+			h.output.err = errStreamClosed
+
+			tc.after(h)
+
+			current[*results](h)
+			assert.Contains(t, h.view(), "Audio stopped: output: stream closed")
+			_, answered := d.session.Score()
+			assert.Zero(t, answered, "the message that found the output stopped answers nothing")
+			assert.Greater(t, h.saves, saves, "the session saves before it ends")
+			assert.Nil(t, h.cfg.Sound)
+			require.ErrorIs(t, h.cfg.SoundError, errStreamClosed)
+			assert.Nil(t, h.sound.keyer, "the synthesizer lets go of the paddle")
+			assert.Equal(t, stops+1, h.sound.stops, "stopping the synthesizer frees every wait on it")
+
+			h.press("enter")
+			current[*menu](h)
+			assert.Contains(t, h.view(), "No audio: output: stream closed")
+		})
+	}
+}
+
+func TestStoppedOutputKeepsASaveFailure(t *testing.T) {
+	h := newHarness(t, seen(2, drill.Listen))
+	h.start(listenCharacters)
+	h.cfg.Save = func(*store.File) error { return errors.New("disk full") }
+	h.output.err = errStreamClosed
+
+	h.press("esc")
+
+	current[*results](h)
+	view := h.view()
+	stopped, failed := strings.Index(view, "Audio stopped: output: stream closed"), strings.Index(view, "disk full")
+	require.NotEqual(t, -1, stopped)
+	require.NotEqual(t, -1, failed)
+	assert.Less(t, stopped, failed, "the notice shows above the save failure")
+}
+
+func TestStoppedOutputLeavesSilentDrillsRunning(t *testing.T) {
+	for name, tc := range map[string]struct {
+		course drill.Course
+		answer func(h *harness, d *drillScreen)
+	}{
+		"read": {readCharacters, func(h *harness, d *drillScreen) {
+			h.typeAnswer(d.prompt.Word[0])
+		}},
+		"flash": {flashCharacters, func(h *harness, d *drillScreen) {
+			h.typeAnswer(d.prompt.Word[0])
+		}},
+		"send, straight key": {sendCharacters, func(h *harness, d *drillScreen) {
+			h.keyStraight(d.prompt.Word[0].Pattern)
+		}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			h := newHarness(t, seen(2, tc.course.Kind))
+			d := h.start(tc.course)
+			h.output.err = errStreamClosed
+
+			pause(h)
+			resume(h)
+			require.Equal(t, phasePrompt, d.phase)
+			tc.answer(h, d)
+			h.advance()
+
+			assert.Same(t, d, current[*drillScreen](h))
+			assert.Equal(t, phasePrompt, d.phase, "the next prompt comes without sound")
+			_, answered := d.session.Score()
+			assert.Equal(t, 1, answered)
+			assert.Nil(t, h.cfg.Sound)
+			assert.Empty(t, d.status)
+		})
+	}
+}
+
+func TestDrillReportsAFailedProgressSave(t *testing.T) {
+	h := newHarness(t, seen(2, drill.Listen))
+	h.cfg.Save = func(*store.File) error { return errors.New("disk full") }
+	d := h.start(listenCharacters)
+
+	h.press(d.prompt.Word[0].Text)
+
+	require.Equal(t, phaseFeedback, d.phase)
+	assert.Contains(t, h.view(), "progress not saved: disk full")
+}
+
+func TestDrillHeaderPadsAShortName(t *testing.T) {
+	h := newHarness(t, seen(2, drill.Read))
+	h.press("r")
+	h.advance()
+
+	assert.Equal(t, "Read     level  2 of 41   answers   0/50   correct    -", strings.Split(h.view(), "\n")[0])
+}
+
+func TestProsignIntroShowsTheMeaning(t *testing.T) {
+	for _, c := range []drill.Course{listenProsigns, sendProsigns} {
+		h := newHarness(t, prosigns(c.Kind, 2, code.AR))
+		d := h.start(c)
+
+		require.Equal(t, phaseIntro, d.phase, c.Kind)
+		view := h.view()
+		assert.Contains(t, view, "New prosign", c.Kind)
+		assert.Contains(t, view, "AR  end of message", c.Kind)
+		assert.Equal(t, c.Kind == drill.Send, strings.Contains(view, "▄"), "Send shows the pattern: %s", c.Kind)
+	}
+}
+
+func TestUnlockShowsAndIntroduces(t *testing.T) {
+	progress := seen(2, drill.Listen)
+	testutil.Fill(&progress.Modes["listen"].Course, koch.Window-1)
+	h := newHarness(t, progress)
+	h.start(listenCharacters)
+
+	h.press(current[*drillScreen](h).prompt.Word[0].Text)
+
+	assert.Equal(t, 'U', current[*drillScreen](h).result.Unlocked)
+	assert.Contains(t, h.view(), "Unlocked U")
+	h.advance()
+	assert.Equal(t, phaseIntro, current[*drillScreen](h).phase)
+	assert.Equal(t, "U", current[*drillScreen](h).prompt.Word[0].Text)
+}
+
+func TestFeedbackNamesAnUnlockedProsign(t *testing.T) {
+	progress := prosigns(drill.Listen, 2)
+	testutil.Fill(&progress.Modes["listen:prosigns"].Course, koch.Window-1)
+	h := newHarness(t, progress)
+	d := h.start(listenProsigns)
+
+	h.typeAnswer(d.prompt.Word[0])
+
+	require.Equal(t, code.KN, d.result.Unlocked)
+	assert.Contains(t, h.view(), "Unlocked KN")
+}
+
+func TestWrongProsignShowsItsName(t *testing.T) {
+	h := newHarness(t, prosigns(drill.Listen, 2))
+	h.start(listenProsigns)
+	d := h.promptFor(ar)
+	h.typeAnswer(code.Symbol{Text: sk, Pattern: "...-.-"})
+	require.Equal(t, phaseFeedback, d.phase)
+	assert.Contains(t, h.view(), "you typed SK")
+
+	h = newHarness(t, prosigns(drill.Send, 2))
+	d = h.start(sendProsigns)
+	wrong, name := ".-.-.", "AR"
+	if d.prompt.Word[0].Text == ar {
+		wrong, name = "...-.-", "SK"
+	}
+	h.keyStraight(wrong)
+	require.Equal(t, phaseFeedback, d.phase)
+	assert.Contains(t, h.view(), "you sent "+name)
+}
+
+func TestCorrectFeedbackDrawsThePatternOutsideListen(t *testing.T) {
+	for k, bars := range map[drill.Kind]bool{drill.Listen: false, drill.Read: true, drill.Flash: true} {
+		h := newHarness(t, seen(2, k))
+		h.press(string(k[:1]))
+		h.advance()
+		d := current[*drillScreen](h)
+		d.phase, d.result = phaseFeedback, &drill.Result{Prompt: d.prompt.Word[0], Answer: d.prompt.Word[0], Correct: true}
+
+		assert.Equal(t, bars, strings.Contains(d.feedbackPanel(), "▄"), k)
+	}
+}
+
+func TestReadWrongAnswerDrawsOneScale(t *testing.T) {
+	h := newHarness(t, seen(41, drill.Read))
+	d := h.start(readCharacters)
+	zero, _ := code.Character('0')
+	e, _ := code.Character('E')
+	d.spans = timing.Timeline([]code.Word{{zero}}, d.durations)
+	d.phase, d.result = phaseFeedback, &drill.Result{Prompt: zero, Answer: e}
+
+	var drawn []string
+	for line := range strings.SplitSeq(ansi.Strip(d.feedbackPanel()), "\n") {
+		if strings.Contains(line, "▄") {
+			drawn = append(drawn, line)
+		}
+	}
+	require.Len(t, drawn, 2)
+	assert.Equal(t, 38, utf8.RuneCountInString(drawn[0]), "0 takes 19 dits at two cells a dit")
+	assert.Equal(t, 38, utf8.RuneCountInString(drawn[1]), "the answer pads to the prompt's width")
+	assert.Equal(t, "▄▄", strings.TrimSpace(drawn[1]), "E draws on the same scale")
+}
+
+func TestDrillGridWraps(t *testing.T) {
+	h := newHarness(t, seen(41, drill.Listen))
+	h.start(listenCharacters)
+
+	lines := strings.Split(h.view(), "\n")
+	assert.LessOrEqual(t, len(lines), 24)
+	var rows []string
+	for _, line := range lines {
+		assert.LessOrEqual(t, lipgloss.Width(line), 80, line)
+		rows = append(rows, strings.TrimSpace(line))
+	}
+
+	assert.Contains(t, rows, "K  M  U  R  E  S  N  A  P  T  L  W  I  .  J  Z  =  F  O  Y  ,  V  G  5  /  Q")
+	assert.Contains(t, rows, "9  2  H  3  8  B  ?  4  7  C  1  D  6  0  X")
+}
+
+func TestGridLightsTheAnswerByPattern(t *testing.T) {
+	h := newHarness(t, prosigns(drill.Listen, 2))
+	d := h.start(listenProsigns)
+	plus, _ := code.Character('+')
+	d.phase, d.result = phaseFeedback, &drill.Result{Answer: plus}
+
+	assert.Contains(t, d.grid(d.session.Course()), litCellStyle.Render("AR"), "+ sends AR's pattern")
+}
+
+func TestDrillHelpLines(t *testing.T) {
+	listen := seen(2, drill.Listen)
+	for name, tc := range map[string]struct {
+		progress *store.File
+		reach    func(h *harness)
+		phase    phase
+		want     string
+	}{
+		"ready":  {listen, func(h *harness) { h.press("l") }, phaseReady, "Esc pause"},
+		"intro":  {nil, func(h *harness) { h.press("l"); h.advance() }, phaseIntro, "Esc pause"},
+		"paused": {listen, func(h *harness) { h.start(listenCharacters); h.press("esc") }, phasePaused, "Enter resume   Esc end session"},
+		"listen": {listen, func(h *harness) { h.start(listenCharacters) }, phasePrompt, "Tab replay   Esc pause"},
+		"read":   {seen(2, drill.Read), func(h *harness) { h.start(readCharacters) }, phasePrompt, "Esc pause"},
+		"flash":  {seen(2, drill.Flash), func(h *harness) { h.start(flashCharacters) }, phasePrompt, "Tab replay   Esc pause"},
+		"prosign typed": {prosigns(drill.Listen, 2), func(h *harness) {
+			h.start(listenProsigns)
+			d := h.promptFor(ar)
+			h.send(endedMsg{d.token})
+			h.press("a")
+		}, phasePrompt, "Backspace delete   Tab replay   Esc pause"},
+		"listen groups": {seenCourses(2, listenCharacters, listenGroups), func(h *harness) { h.start(listenGroups) },
+			phasePrompt, "Enter submit   Backspace delete   Tab replay   Esc pause"},
+		"flash groups": {seenCourses(2, flashCharacters, flashGroups), func(h *harness) { h.start(flashGroups) },
+			phasePrompt, "Enter submit   Backspace delete   Tab replay   Esc pause"},
+		"send straight": {seen(2, drill.Send), func(h *harness) {
+			h.useKeyer(keyer.Straight)
+			h.start(sendCharacters)
+		}, phasePrompt, "Space key   Esc pause"},
+		"send iambic": {seen(2, drill.Send), func(h *harness) {
+			h.useKeyer(keyer.IambicB)
+			h.start(sendCharacters)
+		}, phasePrompt, "[ dit   ] dah   Esc pause"},
+		"send paused": {seen(2, drill.Send), func(h *harness) {
+			h.useKeyer(keyer.Straight)
+			h.start(sendCharacters)
+			h.press("esc")
+		}, phasePaused, "Enter resume   Esc end session"},
+		"send words straight": {seenCourses(8, sendCharacters, sendWords), func(h *harness) { h.start(sendWords) },
+			phasePrompt, "Space key   Enter done   Esc pause"},
+		"send words iambic": {seenCourses(8, sendCharacters, sendWords), func(h *harness) {
+			h.useKeyer(keyer.IambicA)
+			h.start(sendWords)
+		}, phasePrompt, "[ dit   ] dah   Enter done   Esc pause"},
+		"feedback": {listen, func(h *harness) {
+			d := h.start(listenCharacters)
+			h.press(d.prompt.Word[0].Text)
+		}, phaseFeedback, "Esc pause"},
+		"feedback that waits": {seenCourses(24, listenCharacters, listenCallsigns), func(h *harness) {
+			d := h.start(listenCallsigns)
+			h.typeText(d.prompt.Word.Text())
+			h.ended()
+			h.press("enter")
+		}, phaseFeedback, "Enter next   Esc pause"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			h := newHarness(t, tc.progress)
+			tc.reach(h)
+			assert.Equal(t, tc.phase, current[*drillScreen](h).phase)
+			assert.Equal(t, tc.want, h.lastLine())
+		})
+	}
+}
+
+func TestSendGroupsEnterLeavesTheIntroAlone(t *testing.T) {
+	h := newHarness(t, nil)
+	h.cfg.Settings.Materials.Send = drill.Groups
+	h.press("s")
+	h.now = h.now.Add(enterGuard)
+	h.press("enter")
+	assert.Equal(t, phaseReady, current[*drillScreen](h).phase, "Enter leaves Get ready alone")
+
+	h.advance()
+	d := current[*drillScreen](h)
+	require.Equal(t, phaseIntro, d.phase)
+	h.press("enter")
+	assert.Equal(t, phaseIntro, d.phase, "Enter leaves the introduction alone")
+}
+
+func TestAfterDeliversItsMessageOnce(t *testing.T) {
+	h := newHarness(t, nil)
+	var waits []time.Duration
+	testutil.Swap(t, &tick, func(after time.Duration, msg tea.Msg) tea.Cmd {
+		waits = append(waits, after)
+		return func() tea.Msg { return msg }
+	})
+	d := &drillScreen{cfg: h.cfg}
+	h.sound.pending = 400 * time.Millisecond
+	const extra = 5 * time.Millisecond
+	msg := nextMsg{7}
+
+	for name, soundEnds := range map[string]bool{"the sound ends": true, "the output stops": false} {
+		t.Run(name, func(t *testing.T) {
+			waits = nil
+			done := make(chan struct{})
+			batch, ok := d.after(done, extra, msg)().(tea.BatchMsg)
+			require.True(t, ok)
+			require.Len(t, batch, 2)
+			assert.Equal(t, []time.Duration{400*time.Millisecond + extra + soundSlack}, waits)
+
+			// Bubble Tea runs both commands at once.
+			ended, timeout := batch[0], batch[1]
+			got := make(chan tea.Msg, 1)
+			go func() { got <- ended() }()
+			if soundEnds {
+				close(done)
+				assert.Equal(t, msg, receive(t, got))
+				assert.Nil(t, timeout())
+				return
+			}
+			time.Sleep(10 * time.Millisecond)
+			assert.Equal(t, msg, timeout(), "the timeout delivers while the wait on done still blocks")
+			close(done)
+			assert.Nil(t, receive(t, got))
+		})
+	}
+
+	waits = nil
+	assert.Equal(t, msg, d.after(nil, extra, msg)())
+	assert.Equal(t, []time.Duration{extra}, waits, "with no sound, after waits for extra alone")
+}

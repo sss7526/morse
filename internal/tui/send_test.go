@@ -2,12 +2,10 @@ package tui
 
 import (
 	"math"
-	"slices"
 	"strings"
 	"testing"
 	"time"
 
-	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/stretchr/testify/assert"
@@ -18,40 +16,24 @@ import (
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/koch"
 	"github.com/sss7526/morse/internal/testutil"
-	"github.com/sss7526/morse/internal/timing"
 )
 
-const ms = time.Millisecond
-
-func (h *harness) release(key string) tea.Cmd {
+// runPaddle stands in for the synthesizer: it asks the keyer for elements
+// until it has none, delivers each as the drill's elementMsg at its start
+// time, and returns the elements.
+func (h *harness) runPaddle(p keyer.Paddle) string {
 	h.t.Helper()
-	return h.send(tea.KeyReleaseMsg(keyMsg(key)))
-}
-
-// keyStraight keys pattern on the straight key at 20 WPM with exact timing,
-// then lets the decoder's end of character pass and delivers the flush.
-func (h *harness) keyStraight(pattern string) {
-	h.t.Helper()
-	h.keyStraightAt(pattern, 60*ms)
-}
-
-// keyStraightAt keys pattern with exact timing for a dit of dit.
-func (h *harness) keyStraightAt(pattern string, dit time.Duration) {
-	h.t.Helper()
-	h.keyPattern(pattern, dit)
-	end, ok := current[*drillScreen](h).keys.keying.Deadline()
-	require.True(h.t, ok)
-	h.now = end
-	h.send(flushMsg{current[*drillScreen](h).token})
-}
-
-// wrongPattern returns a pattern that keys a character other than the one
-// with pattern.
-func wrongPattern(pattern string) string {
-	if pattern == "--" {
-		return "-.-"
+	var sent strings.Builder
+	for {
+		mark, space, ok := h.sound.keyer.Next()
+		if !ok {
+			return sent.String()
+		}
+		e := <-p.Sent()
+		sent.WriteByte(byte(e))
+		h.send(elementMsg{p, e})
+		h.now = h.now.Add(mark + space)
 	}
-	return "--"
 }
 
 func TestSendStraightKeyCorrect(t *testing.T) {
@@ -81,125 +63,17 @@ func TestSendStraightKeyCorrect(t *testing.T) {
 	assert.Empty(t, h.sound.plays, "a correct answer plays nothing")
 }
 
-func TestSendStraightKeyWrong(t *testing.T) {
+func TestSendIgnoresRepeatsAndUnboundKeys(t *testing.T) {
 	h := newHarness(t, seen(2, drill.Send))
 	d := h.start(sendCharacters)
-	wrong := wrongPattern(d.prompt.Word[0].Pattern)
-	h.keyStraight(wrong)
-
-	require.Equal(t, phaseFeedback, d.phase)
-	assert.False(t, d.result.Correct)
-	require.Len(t, h.sound.plays, 1)
-	assert.Equal(t, d.spans, h.sound.plays[0].spans, "the drill plays the character's code")
-	assert.Equal(t, compareGap, h.sound.plays[0].delay)
-	want, _ := code.Decode(wrong)
-	assert.Contains(t, h.view(), "you sent "+want.Text)
-}
-
-func TestSendPatternWithNoCharacter(t *testing.T) {
-	h := newHarness(t, seen(2, drill.Send))
-	d := h.start(sendCharacters)
-	h.keyStraight("........")
-	require.Equal(t, phaseFeedback, d.phase)
-	assert.False(t, d.result.Correct)
-	assert.Contains(t, h.view(), "you sent ........, no character", "HH is locked")
-}
-
-// panelBox returns the drill panel's lines, border included.
-func panelBox(t *testing.T, view string) []string {
-	t.Helper()
-	var box []string
-	for line := range strings.SplitSeq(ansi.Strip(view), "\n") {
-		if strings.Contains(line, "╭") || len(box) > 0 {
-			box = append(box, strings.TrimSpace(line))
-		}
-		if strings.Contains(line, "╰") {
-			break
-		}
-	}
-	require.NotEmpty(t, box)
-	return box
-}
-
-func TestPanelKeepsItsSize(t *testing.T) {
-	progress := prosigns(drill.Send, 10)
-	testutil.Fill(&progress.Modes["send:prosigns"].Course, koch.Window-1)
-	h := newHarness(t, progress)
-	h.cfg.Settings.Materials.Send = drill.Prosigns
-	h.press("s")
-	ready := panelBox(t, h.view())
-	require.Len(t, ready, panelHeight)
-	h.advance()
-
-	h.keyStraight("...---...")
-
-	d := current[*drillScreen](h)
-	require.Equal(t, phaseFeedback, d.phase)
-	require.Equal(t, code.SOS, d.result.Unlocked, "a full window at 98% unlocks SOS")
-	box := panelBox(t, h.view())
-	assert.Len(t, box, panelHeight)
-	for _, line := range box {
-		assert.Equal(t, panelWidth, lipgloss.Width(line), line)
-	}
-	assert.Contains(t, strings.Join(box, "\n"), "you sent SOS", "a prosign the course holds reads by name before it unlocks")
-	assert.Contains(t, strings.Join(box, "\n"), "gaps 1.0 1.0 1.0 1.0 1.0 1.0 1.0 1.0 dits")
-	assert.Contains(t, strings.Join(box, "\n"), "Unlocked SOS")
-}
-
-func TestSendCharactersWaitTheStandardGap(t *testing.T) {
-	h := newHarness(t, seen(2, drill.Send))
-	d := h.start(sendCharacters)
-	require.Less(t, keyer.Textbook().CharEnd(keyer.Dah), 3.0)
 	h.press("space")
-	h.now = h.now.Add(180 * ms)
-	h.release("space")
-	h.now = h.now.Add(179 * ms)
-	h.send(flushMsg{d.token})
-	assert.Equal(t, phasePrompt, d.phase, "179 ms is under the standard 3 dits")
-
-	h.now = h.now.Add(ms)
-	h.send(flushMsg{d.token})
-	assert.Equal(t, phaseFeedback, d.phase)
-	assert.Equal(t, "-", d.keys.char.Pattern)
-}
-
-func TestSendCharactersEndAtTheLearnedGap(t *testing.T) {
-	progress := seen(2, drill.Send)
-	rhythm := keyer.Textbook()
-	rhythm.Inside[1].Mean = math.Log(4) - 3*math.Sqrt(rhythm.Inside[1].Var)
-	require.InDelta(t, 4, rhythm.CharEnd(keyer.Dah), 1e-9)
-	progress.Profile().Rhythms = map[keyer.Kind]keyer.Rhythm{keyer.Straight: rhythm}
-	h := newHarness(t, progress)
-	d := h.start(sendCharacters)
-	require.Equal(t, phasePrompt, d.phase)
-
-	h.press("space")
-	h.now = h.now.Add(180 * ms)
-	h.release("space")
-	h.now = h.now.Add(210 * ms)
-	h.send(flushMsg{d.token})
-	assert.Equal(t, phasePrompt, d.phase, "3.5 dits after a dah keeps the character open")
-
-	h.now = h.now.Add(30 * ms)
-	h.send(flushMsg{d.token})
-	assert.Equal(t, phaseFeedback, d.phase)
-}
-
-func TestSendCharactersLearnTheRhythm(t *testing.T) {
-	h := newHarness(t, seen(2, drill.Send))
-	d := h.start(sendCharacters)
-	pattern := d.prompt.Word[0].Pattern
-	h.keyStraight(pattern)
-	require.True(t, d.result.Correct)
-
-	assert.Contains(t, h.cfg.Progress.Profile().Rhythms, keyer.Straight, "a right answer teaches the straight key's rhythm")
-	assert.Equal(t, 1, h.saves)
-
-	h = newHarness(t, seen(2, drill.Send))
-	d = h.start(sendCharacters)
-	h.keyStraight(wrongPattern(d.prompt.Word[0].Pattern))
-	require.False(t, d.result.Correct)
-	assert.NotContains(t, h.cfg.Progress.Profile().Rhythms, keyer.Straight, "the drill learns against the character asked for")
+	repeat := keyMsg("space")
+	repeat.IsRepeat = true
+	h.send(repeat)
+	h.press("space") // a second press with no release, as Windows repeats
+	h.press("k")
+	assert.Equal(t, []bool{true}, h.sound.keys)
+	assert.Equal(t, phasePrompt, d.phase)
 }
 
 func TestSendPressAfterTheGapEndsTheCharacter(t *testing.T) {
@@ -216,32 +90,12 @@ func TestSendPressAfterTheGapEndsTheCharacter(t *testing.T) {
 	assert.Equal(t, []bool{true, false}, h.sound.keys, "the late press sounds no sidetone")
 }
 
-func TestSendIgnoresRepeatsAndUnboundKeys(t *testing.T) {
+func TestSendStraightKeyWithoutSound(t *testing.T) {
 	h := newHarness(t, seen(2, drill.Send))
+	h.mute()
 	d := h.start(sendCharacters)
-	h.press("space")
-	repeat := keyMsg("space")
-	repeat.IsRepeat = true
-	h.send(repeat)
-	h.press("space") // a second press with no release, as Windows repeats
-	h.press("k")
-	assert.Equal(t, []bool{true}, h.sound.keys)
-	assert.Equal(t, phasePrompt, d.phase)
-}
-
-func TestSendReleaseOutsidePromptStopsSidetone(t *testing.T) {
-	h := newHarness(t, seen(2, drill.Send))
-	d := h.start(sendCharacters)
-	h.press("space")
-	h.press("esc")
-	require.Equal(t, phasePaused, d.phase)
-	h.release("space")
-	assert.Equal(t, []bool{true, false, false}, h.sound.keys)
-
-	h.press("enter")
-	require.Equal(t, phasePrompt, d.phase)
 	h.keyStraight(d.prompt.Word[0].Pattern)
-	assert.True(t, d.result.Correct, "the pause discarded the half-keyed character")
+	assert.True(t, d.result.Correct)
 }
 
 func TestSendStraightKeyResumesTheSavedDit(t *testing.T) {
@@ -260,30 +114,57 @@ func TestSendStraightKeyResumesTheSavedDit(t *testing.T) {
 	assert.Equal(t, 1, h.saves, "the answer saved the new estimate")
 }
 
-func TestSendStraightKeyWithoutSound(t *testing.T) {
+func TestSendReleaseOutsidePromptStopsSidetone(t *testing.T) {
 	h := newHarness(t, seen(2, drill.Send))
-	h.mute()
 	d := h.start(sendCharacters)
+	h.press("space")
+	h.press("esc")
+	require.Equal(t, phasePaused, d.phase)
+	h.release("space")
+	assert.Equal(t, []bool{true, false, false}, h.sound.keys)
+
+	h.press("enter")
+	require.Equal(t, phasePrompt, d.phase)
 	h.keyStraight(d.prompt.Word[0].Pattern)
-	assert.True(t, d.result.Correct)
+	assert.True(t, d.result.Correct, "the pause discarded the half-keyed character")
 }
 
-// runPaddle stands in for the synthesizer: it asks the keyer for elements
-// until it has none, delivers each as the drill's elementMsg at its start
-// time, and returns the elements.
-func (h *harness) runPaddle(p keyer.Paddle) string {
-	h.t.Helper()
-	var sent strings.Builder
-	for {
-		mark, space, ok := h.sound.keyer.Next()
-		if !ok {
-			return sent.String()
+func TestSendWordsTapPaddleHeldPastTheCheck(t *testing.T) {
+	h := newHarness(t, seenCourses(8, sendCharacters, sendWords))
+	h.cfg.Settings.Keyer = keyer.Tap
+	d := h.start(sendWords)
+	require.Equal(t, keyer.Tap, d.keys.keying.Kind())
+	require.True(t, h.cfg.releases)
+	var last string
+	for i, sym := range d.prompt.Word {
+		if i > 0 {
+			h.now = h.now.Add(2 * d.durations.Dit)
 		}
-		e := <-p.Sent()
-		sent.WriteByte(byte(e))
-		h.send(elementMsg{p, e})
-		h.now = h.now.Add(mark + space)
+		for _, e := range sym.Pattern {
+			if last != "" {
+				h.release(last)
+			}
+			last = "]"
+			if e == '.' {
+				last = "["
+			}
+			h.press(last)
+			assert.Equal(t, string(e), h.runPaddle(d.keys.keying.Paddle()))
+		}
 	}
+	msg, due, ok := lastTick[itemCheckMsg](h)
+	require.True(t, ok)
+	h.now = due
+	h.send(msg)
+	require.Equal(t, phasePrompt, d.phase, "the last key is still held")
+
+	h.now = h.now.Add(100 * ms)
+	h.ticks = nil
+	h.release(last)
+	h.endItem()
+
+	require.Equal(t, phaseFeedback, d.phase, "the release checks again")
+	assert.True(t, d.item.Full())
 }
 
 func TestSendTapPaddle(t *testing.T) {
@@ -347,6 +228,360 @@ func TestSendIgnoresStaleElements(t *testing.T) {
 	assert.False(t, pending)
 }
 
+func TestSendWordsWithAPaddle(t *testing.T) {
+	h := newHarness(t, seenCourses(8, sendCharacters, sendWords))
+	h.useKeyer(keyer.IambicB)
+	d := h.start(sendWords)
+	require.NotNil(t, d.keys.keying.Paddle())
+	assert.Contains(t, h.view(), "[ dit   ] dah   Enter done")
+	for i, sym := range d.prompt.Word {
+		if i > 0 {
+			h.now = h.now.Add(2 * d.durations.Dit)
+		}
+		for _, e := range sym.Pattern {
+			key := "]"
+			if e == '.' {
+				key = "["
+			}
+			h.press(key)
+			h.release(key)
+			assert.Equal(t, string(e), h.runPaddle(d.keys.keying.Paddle()))
+		}
+	}
+	h.endItem()
+
+	require.Equal(t, phaseFeedback, d.phase)
+	assert.True(t, d.item.Full())
+	assert.Contains(t, h.cfg.Progress.Profile().Rhythms, keyer.IambicB)
+	assert.NotContains(t, ansi.Strip(d.itemPanel()), "WPM", "paddle timing is exact, so no timing line")
+}
+
+func TestSendWordsWithATapPaddleAndNoReleases(t *testing.T) {
+	h := newHarness(t, seenCourses(8, sendCharacters, sendWords))
+	h.useKeyer(keyer.Tap)
+	d := h.start(sendWords)
+	require.False(t, h.cfg.releases)
+	for i, sym := range d.prompt.Word {
+		if i > 0 {
+			h.now = h.now.Add(2 * d.durations.Dit)
+		}
+		for _, e := range sym.Pattern {
+			if e == '.' {
+				h.press("[")
+			} else {
+				h.press("]")
+			}
+		}
+		assert.Equal(t, sym.Pattern, h.runPaddle(d.keys.keying.Paddle()))
+	}
+	h.press("[")
+	h.endItem()
+
+	require.Equal(t, phaseFeedback, d.phase, "a word ends on its own with no key releases")
+	assert.True(t, d.item.Full())
+	_, _, queued := h.sound.keyer.Next()
+	assert.False(t, queued, "the answer drops a press the paddle had yet to send")
+}
+
+func TestSendWordsRightEndsOnItsOwn(t *testing.T) {
+	h, d := startSendWords(t)
+	word := d.prompt.Word.Text()
+	view := h.view()
+	assert.Contains(t, view, "Send · Words")
+	assert.Contains(t, view, "key the word shown")
+	assert.Contains(t, view, "Space key   Enter done   Esc pause")
+
+	h.keyItem(word, 60*ms, 3)
+	assert.Equal(t, phasePrompt, d.phase, "the item waits for its last character to end")
+	assert.Contains(t, ansi.Strip(d.keyingPanel()), d.prompt.Word.Patterns()[0])
+
+	h.endItem()
+
+	require.Equal(t, phaseFeedback, d.phase)
+	assert.True(t, d.item.Full())
+	assert.Equal(t, []bool{true}, h.cfg.Progress.Modes["send:words"].Course.Recent)
+	assert.Empty(t, h.cfg.Progress.Modes["send"].Course.Recent, "the word counts toward its own course")
+	view = h.view()
+	assert.Contains(t, view, "keyed right")
+	assert.Contains(t, view, "keyed ")
+	assert.Contains(t, view, "20 WPM")
+	assert.Empty(t, h.sound.plays, "a right word plays nothing")
+	assert.Equal(t, 1, h.saves)
+}
+
+func TestSendWordsKeyingOnCancelsTheCheck(t *testing.T) {
+	h, d := startSendWords(t)
+	h.keyItem(d.prompt.Word.Text(), 60*ms, 3)
+	stale := itemCheckMsg{d.token, d.keys.keying.Marks()}
+
+	h.now = h.now.Add(100 * ms)
+	h.press("space")
+	h.send(stale)
+	assert.Equal(t, phasePrompt, d.phase, "a key held keeps the item open")
+
+	h.now = h.now.Add(60 * ms)
+	h.release("space")
+	h.send(stale)
+	assert.Equal(t, phasePrompt, d.phase, "a mark keyed since the check keeps the item open")
+}
+
+func TestSendWordsCheckFromBeforeTheLastMarkWaits(t *testing.T) {
+	h, d := startSendWords(t)
+	h.keyItem(d.prompt.Word.Text(), 60*ms, 3)
+	early := itemCheckMsg{d.token, d.keys.keying.Marks() - 1}
+
+	h.send(early)
+
+	assert.Equal(t, phasePrompt, d.phase, "the check that follows the last mark submits the word")
+}
+
+func TestSendWordsCheckFromBeforeAPauseWaits(t *testing.T) {
+	h, d := startSendWords(t)
+	word := d.prompt.Word.Text()
+	h.keyItem(word, 60*ms, 3)
+	stale, due, ok := lastTick[itemCheckMsg](h)
+	require.True(t, ok)
+	h.press("esc")
+	h.press("enter")
+	require.Equal(t, phasePrompt, d.phase)
+	h.now = due.Add(-time.Second)
+	h.keyItem(word, 60*ms, 3)
+	require.Equal(t, stale.marks, d.keys.keying.Marks())
+
+	h.send(stale)
+	assert.Equal(t, phasePrompt, d.phase, "a check from before the pause submits nothing")
+
+	h.endItem()
+	require.Equal(t, phaseFeedback, d.phase)
+	assert.True(t, d.item.Full())
+}
+
+func TestSendWordsMissWaitsForEnter(t *testing.T) {
+	h, d := startSendWords(t)
+	dit := h.cfg.Progress.Profile().StraightDit
+	h.keyItem("EEEE", 100*ms, 3)
+	h.endItem()
+	assert.Equal(t, phasePrompt, d.phase, "a missed word does not end on silence")
+
+	cmd := h.press("enter")
+
+	require.Equal(t, phaseFeedback, d.phase)
+	assert.Nil(t, cmd, "the feedback waits for Enter")
+	assert.False(t, d.item.Full())
+	assert.Contains(t, h.view(), "missed")
+	require.Len(t, h.sound.plays, 1)
+	assert.Equal(t, d.spans, h.sound.plays[0].spans, "the drill plays the word")
+	assert.Equal(t, compareGap, h.sound.plays[0].delay)
+	assert.Equal(t, []bool{false}, h.cfg.Progress.Modes["send:words"].Course.Recent)
+	assert.NotContains(t, h.cfg.Progress.Profile().Rhythms, keyer.Straight, "the drill learns against the word asked for")
+	assert.Equal(t, dit, h.cfg.Progress.Profile().StraightDit)
+}
+
+func TestSendWordsEnterWithNothingKeyedWaits(t *testing.T) {
+	h, d := startSendWords(t)
+	h.press("enter")
+	assert.Equal(t, phasePrompt, d.phase)
+}
+
+func TestSendWordsEnterLeavesOutAHeldMark(t *testing.T) {
+	h, d := startSendWords(t)
+	h.keyItem(d.prompt.Word.Text(), 60*ms, 3)
+	h.now = h.now.Add(300 * ms)
+	h.press("space")
+	h.now = h.now.Add(60 * ms)
+
+	h.press("enter")
+
+	require.Equal(t, phaseFeedback, d.phase)
+	assert.True(t, d.item.Full(), "the mark still held is left out")
+	require.NotEmpty(t, h.sound.keys)
+	assert.False(t, h.sound.keys[len(h.sound.keys)-1], "the sidetone stops")
+}
+
+func TestSendWordsWithoutSound(t *testing.T) {
+	h := newHarness(t, seenCourses(8, sendCharacters, sendWords))
+	h.mute()
+	d := h.start(sendWords)
+	require.Equal(t, phasePrompt, d.phase)
+	h.keyItem("EEEE", 60*ms, 3)
+
+	h.press("enter")
+	require.Equal(t, phaseFeedback, d.phase)
+	h.nextItem()
+
+	assert.Equal(t, phasePrompt, d.phase)
+}
+
+func TestSendWordsLearnTheRhythm(t *testing.T) {
+	h, d := startSendWords(t)
+	h.keyItem(d.prompt.Word.Text(), 100*ms, 3)
+	h.endItem()
+	require.Equal(t, phaseFeedback, d.phase)
+	require.True(t, d.item.Full())
+
+	profile := h.cfg.Progress.Keying
+	require.NotNil(t, profile)
+	assert.Contains(t, profile.Rhythms, keyer.Straight)
+	assert.Greater(t, profile.StraightDit, 60*ms, "the saved dit moves toward the word's own")
+	assert.Equal(t, 1, h.saves)
+}
+
+func TestSendWordsReadTheLearnedRhythm(t *testing.T) {
+	progress := seenCourses(8, sendCharacters, sendWords)
+	rhythm := keyer.Textbook()
+	for i := range 2 {
+		rhythm.Inside[i] = keyer.Spread{Mean: 0.6, Var: 0.04, N: 20}
+		rhythm.Between[i] = keyer.Spread{Mean: 2, Var: 0.04, N: 20}
+	}
+	progress.Profile().Rhythms = map[keyer.Kind]keyer.Rhythm{keyer.Straight: rhythm}
+	h := newHarness(t, progress)
+	d := h.start(sendWords)
+
+	// Gaps of 2.5 dits inside letters would end characters on the textbook
+	// rhythm; this learner's rhythm keeps them inside.
+	word := d.prompt.Word.Text()
+	for i, r := range word {
+		sym, _ := code.Character(r)
+		if i > 0 {
+			h.now = h.now.Add(420 * ms)
+		}
+		for j, e := range sym.Pattern {
+			if j > 0 {
+				h.now = h.now.Add(150 * ms)
+			}
+			h.press("space")
+			length := 60 * ms
+			if e == '-' {
+				length = 180 * ms
+			}
+			h.now = h.now.Add(length)
+			h.release("space")
+		}
+	}
+	h.endItem()
+	require.Equal(t, phaseFeedback, d.phase)
+	assert.True(t, d.item.Full())
+}
+
+func TestSendGroupsCountEachCharacter(t *testing.T) {
+	h := newHarness(t, seenCourses(2, sendCharacters, sendGroups))
+	d := h.start(sendGroups)
+	assert.Contains(t, h.view(), "key the group shown")
+	h.keyItem(d.prompt.Word.Text(), 60*ms, 3)
+	h.endItem()
+
+	require.Equal(t, phaseFeedback, d.phase)
+	assert.True(t, d.item.Full())
+	assert.Len(t, h.cfg.Progress.Modes["send:groups"].Course.Recent, drill.GroupLength)
+	assert.Contains(t, ansi.Strip(d.itemPanel()), "5 of 5 right")
+}
+
+func TestSendCharactersWaitTheStandardGap(t *testing.T) {
+	h := newHarness(t, seen(2, drill.Send))
+	d := h.start(sendCharacters)
+	require.Less(t, keyer.Textbook().CharEnd(keyer.Dah), 3.0)
+	h.press("space")
+	h.now = h.now.Add(180 * ms)
+	h.release("space")
+	h.now = h.now.Add(179 * ms)
+	h.send(flushMsg{d.token})
+	assert.Equal(t, phasePrompt, d.phase, "179 ms is under the standard 3 dits")
+
+	h.now = h.now.Add(ms)
+	h.send(flushMsg{d.token})
+	assert.Equal(t, phaseFeedback, d.phase)
+	assert.Equal(t, "-", d.keys.char.Pattern)
+}
+
+func TestSendCharactersEndAtTheLearnedGap(t *testing.T) {
+	progress := seen(2, drill.Send)
+	rhythm := keyer.Textbook()
+	rhythm.Inside[1].Mean = math.Log(4) - 3*math.Sqrt(rhythm.Inside[1].Var)
+	require.InDelta(t, 4, rhythm.CharEnd(keyer.Dah), 1e-9)
+	progress.Profile().Rhythms = map[keyer.Kind]keyer.Rhythm{keyer.Straight: rhythm}
+	h := newHarness(t, progress)
+	d := h.start(sendCharacters)
+	require.Equal(t, phasePrompt, d.phase)
+
+	h.press("space")
+	h.now = h.now.Add(180 * ms)
+	h.release("space")
+	h.now = h.now.Add(210 * ms)
+	h.send(flushMsg{d.token})
+	assert.Equal(t, phasePrompt, d.phase, "3.5 dits after a dah keeps the character open")
+
+	h.now = h.now.Add(30 * ms)
+	h.send(flushMsg{d.token})
+	assert.Equal(t, phaseFeedback, d.phase)
+}
+
+func TestSendCharactersLearnTheRhythm(t *testing.T) {
+	h := newHarness(t, seen(2, drill.Send))
+	d := h.start(sendCharacters)
+	pattern := d.prompt.Word[0].Pattern
+	h.keyStraight(pattern)
+	require.True(t, d.result.Correct)
+
+	assert.Contains(t, h.cfg.Progress.Profile().Rhythms, keyer.Straight, "a right answer teaches the straight key's rhythm")
+	assert.Equal(t, 1, h.saves)
+
+	h = newHarness(t, seen(2, drill.Send))
+	d = h.start(sendCharacters)
+	h.keyStraight(wrongPattern(d.prompt.Word[0].Pattern))
+	require.False(t, d.result.Correct)
+	assert.NotContains(t, h.cfg.Progress.Profile().Rhythms, keyer.Straight, "the drill learns against the character asked for")
+}
+
+func TestSendKeysAProsign(t *testing.T) {
+	h := newHarness(t, prosigns(drill.Send, 2))
+	d := h.start(sendProsigns)
+	require.Equal(t, phasePrompt, d.phase)
+	meaning := d.prompt.Word[0].Label() + "  " + code.Meaning(d.prompt.Word[0].Text)
+	view := h.view()
+	assert.Contains(t, view, meaning)
+	assert.Contains(t, view, "key it as one character")
+
+	h.keyStraight(d.prompt.Word[0].Pattern)
+
+	require.Equal(t, phaseFeedback, d.phase)
+	assert.True(t, d.result.Correct)
+	assert.Contains(t, h.view(), meaning)
+
+	h.now = h.now.Add(enterGuard)
+	h.press("enter")
+	require.Equal(t, phasePrompt, d.phase)
+	first := map[string]string{ar: ".-", sk: "..."}[d.prompt.Word[0].Text]
+
+	h.keyStraight(first)
+
+	require.Equal(t, phaseFeedback, d.phase)
+	assert.False(t, d.result.Correct, "a gap after the first letter ends the answer there")
+	assert.Equal(t, map[string]string{".-": "A", "...": "S"}[first], d.result.Answer.Text)
+}
+
+func TestSendWordsPauseClearsTheItem(t *testing.T) {
+	h, d := startSendWords(t)
+	h.keyPattern("--", 60*ms)
+	h.press("esc")
+	require.Equal(t, phasePaused, d.phase)
+	assert.Zero(t, d.keys.keying.Marks())
+}
+
+func TestSendWordsEachItemStartsEmpty(t *testing.T) {
+	h, d := startSendWords(t)
+	h.keyItem(d.prompt.Word.Text(), 60*ms, 3)
+	h.endItem()
+	require.True(t, d.item.Full())
+
+	h.nextItem()
+	require.Equal(t, phasePrompt, d.phase)
+	assert.Zero(t, d.keys.keying.Marks())
+	h.keyItem(d.prompt.Word.Text(), 60*ms, 3)
+	h.endItem()
+	require.Equal(t, phaseFeedback, d.phase)
+	assert.True(t, d.item.Full())
+}
+
 func TestSendFinishDetachesKeyer(t *testing.T) {
 	h := newHarness(t, seen(2, drill.Send))
 	h.useKeyer(keyer.Tap)
@@ -361,76 +596,64 @@ func TestSendFinishDetachesKeyer(t *testing.T) {
 	assert.Contains(t, h.view(), "Send session")
 }
 
-func TestSendIntroShowsAndPlaysTheCode(t *testing.T) {
-	h := newHarness(t, nil)
+func TestSendWordsEndTheSessionMidItem(t *testing.T) {
+	h, _ := startSendWords(t)
+	h.keyPattern("-.-", 60*ms)
+	h.press("esc")
+	h.press("esc")
+	current[*results](h)
+	assert.Contains(t, h.view(), "Send · Words session")
+	assert.Empty(t, h.cfg.Progress.Modes["send:words"].Course.Recent, "the unfinished word counts for nothing")
+	assert.Nil(t, h.sound.keyer, "the paddle keyer is detached")
+}
+
+func TestSendStraightKeyWrong(t *testing.T) {
+	h := newHarness(t, seen(2, drill.Send))
 	d := h.start(sendCharacters)
-	require.Equal(t, phaseIntro, d.phase)
-	assert.Contains(t, h.view(), "New character")
+	wrong := wrongPattern(d.prompt.Word[0].Pattern)
+	h.keyStraight(wrong)
+
+	require.Equal(t, phaseFeedback, d.phase)
+	assert.False(t, d.result.Correct)
 	require.Len(t, h.sound.plays, 1)
-	assert.Equal(t, d.spans, h.sound.plays[0].spans)
-	h.sound.keys = nil
-	h.press("space")
-	assert.Empty(t, h.sound.keys, "keys do nothing during an introduction")
+	assert.Equal(t, d.spans, h.sound.plays[0].spans, "the drill plays the character's code")
+	assert.Equal(t, compareGap, h.sound.plays[0].delay)
+	want, _ := code.Decode(wrong)
+	assert.Contains(t, h.view(), "you sent "+want.Text)
 }
 
-func TestMenuShowsKeyer(t *testing.T) {
-	h := newHarness(t, nil)
-	h.cfg.releases = false
-	view := h.view()
-	lines := strings.Split(view, "\n")
-	send := slices.IndexFunc(lines, func(l string) bool { return strings.Contains(l, "S  Send") })
-	require.GreaterOrEqual(t, send, 0)
-	require.Greater(t, len(lines), send+2)
-	assert.Contains(t, lines[send+2], "keyer:", "the keyer lines follow the Send row and its progress line")
-	assert.Contains(t, view, "tap paddle on [ dit   ] dah")
-	assert.Contains(t, view, "Straight key and iambic need key release events,")
-
-	h.send(tea.KeyboardEnhancementsMsg{Flags: 3})
-	assert.True(t, h.cfg.releases)
-	view = h.view()
-	assert.Contains(t, view, "straight key on Space")
-	assert.NotContains(t, view, "need key release events")
+func TestSendPatternWithNoCharacter(t *testing.T) {
+	h := newHarness(t, seen(2, drill.Send))
+	d := h.start(sendCharacters)
+	h.keyStraight("........")
+	require.Equal(t, phaseFeedback, d.phase)
+	assert.False(t, d.result.Correct)
+	assert.Contains(t, h.view(), "you sent ........, no character", "HH is locked")
 }
 
-func TestReleaseEventMarksReleasesSupported(t *testing.T) {
-	h := newHarness(t, nil)
-	h.cfg.releases = false
-	h.send(tea.KeyboardEnhancementsMsg{Flags: 1})
-	assert.False(t, h.cfg.releases, "disambiguation alone reports no releases")
-	h.release("x")
-	assert.True(t, h.cfg.releases)
-}
-
-func TestMenuPaddleNeedsSound(t *testing.T) {
-	h := newHarness(t, nil)
-	h.mute()
-	h.cfg.Settings.Keyer = keyer.IambicA
+func TestPanelKeepsItsSize(t *testing.T) {
+	progress := prosigns(drill.Send, 10)
+	testutil.Fill(&progress.Modes["send:prosigns"].Course, koch.Window-1)
+	h := newHarness(t, progress)
+	h.cfg.Settings.Materials.Send = drill.Prosigns
 	h.press("s")
-	current[*menu](h)
-	assert.Contains(t, h.view(), "The iambic A needs audio to time its elements")
-}
+	ready := panelBox(t, h.view())
+	require.Len(t, ready, panelHeight)
+	h.advance()
 
-func TestStripAlignsRowsOnOneScale(t *testing.T) {
-	d := testutil.Durations(t, timing.Speed{WPM: 20})
-	k, _ := code.Character('K')
-	ideal := timing.Timeline([]code.Word{{k}}, d)
-	keyed := []timing.Span{{Down: true, Duration: 150 * ms}, {Duration: 90 * ms}, {Down: true, Duration: 60 * ms}}
+	h.keyStraight("...---...")
 
-	rows := strip([][]timing.Span{ideal, keyed}, d.Dit, 40)
-
-	assert.Equal(t, "▄▄▄▄▄▄  ▄▄  ▄▄▄▄▄▄", rows[0])
-	assert.Equal(t, "▄▄▄▄▄   ▄▄        ", rows[1])
-}
-
-func TestStripNarrowsToFit(t *testing.T) {
-	long := []timing.Span{{Down: true, Duration: 4 * time.Second}}
-	rows := strip([][]timing.Span{long}, 60*ms, 32)
-	assert.Equal(t, strings.Repeat("▄", 32), rows[0])
-}
-
-func TestStripKeepsShortSpans(t *testing.T) {
-	spans := []timing.Span{{Down: true, Duration: 5 * ms}, {Duration: 5 * ms}, {Down: true, Duration: 5 * ms}}
-	assert.Equal(t, []string{"▄ ▄"}, strip([][]timing.Span{spans}, 60*ms, 40))
+	d := current[*drillScreen](h)
+	require.Equal(t, phaseFeedback, d.phase)
+	require.Equal(t, code.SOS, d.result.Unlocked, "a full window at 98% unlocks SOS")
+	box := panelBox(t, h.view())
+	assert.Len(t, box, panelHeight)
+	for _, line := range box {
+		assert.Equal(t, panelWidth, lipgloss.Width(line), line)
+	}
+	assert.Contains(t, strings.Join(box, "\n"), "you sent SOS", "a prosign the course holds reads by name before it unlocks")
+	assert.Contains(t, strings.Join(box, "\n"), "gaps 1.0 1.0 1.0 1.0 1.0 1.0 1.0 1.0 dits")
+	assert.Contains(t, strings.Join(box, "\n"), "Unlocked SOS")
 }
 
 func TestKeyedTiming(t *testing.T) {
@@ -487,42 +710,4 @@ func TestKeyedTimingUsesTheLearnedDahRatio(t *testing.T) {
 	require.Equal(t, "-", d.keys.char.Pattern)
 
 	assert.Contains(t, h.view(), "20 WPM", "a 240 ms dah at a dah ratio of 4 gives a 60 ms dit")
-}
-
-func TestResultsNameWhereResponseStarts(t *testing.T) {
-	assert.Equal(t, "after the character ended", responseFrom(drill.Listen))
-	assert.Equal(t, "after the character ended", responseFrom(drill.Flash))
-	assert.Equal(t, "after the pattern appeared", responseFrom(drill.Read))
-	assert.Equal(t, "from the character appearing to the first key press", responseFrom(drill.Send))
-}
-
-func TestResultsFollowTheSummarysMode(t *testing.T) {
-	h := newHarness(t, nil)
-	course := koch.Progress{Order: koch.Order, Level: 2}
-	read := drill.Summary{Kind: drill.Read, Answers: 10, Correct: 9, MeanResponse: 800 * ms, Course: course}
-	view := ansi.Strip(newResults(h.cfg, read, drill.Characters, "").view())
-	assert.Contains(t, view, "Read session")
-	assert.Contains(t, view, "mean response 0.80 s after the pattern appeared")
-
-	groups := drill.Summary{Kind: drill.Send, Answers: 50, Correct: 45, Items: 10, FullItems: 7, Course: course}
-	view = ansi.Strip(newResults(h.cfg, groups, drill.Groups, "").view())
-	assert.Contains(t, view, "Send · Groups session")
-	assert.Contains(t, view, "10 groups, 7 keyed without an error")
-}
-
-func TestSendCharactersMoveOnWithoutEnter(t *testing.T) {
-	h := newHarness(t, seen(2, drill.Send))
-	d := h.start(sendCharacters)
-	h.keyStraight(d.prompt.Word[0].Pattern)
-	require.Equal(t, phaseFeedback, d.phase)
-	msg, _, ok := lastTick[nextMsg](h)
-	require.True(t, ok, "the feedback schedules the next character")
-	assert.NotContains(t, h.view(), "Enter next")
-
-	h.now = h.now.Add(enterGuard)
-	h.press("enter")
-	assert.Equal(t, phaseFeedback, d.phase, "Enter leaves the feedback alone")
-
-	h.send(msg)
-	assert.Equal(t, phasePrompt, d.phase)
 }

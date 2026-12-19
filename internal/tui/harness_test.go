@@ -1,0 +1,551 @@
+package tui
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/colorprofile"
+	"github.com/charmbracelet/x/ansi"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/sss7526/morse/internal/audio"
+	"github.com/sss7526/morse/internal/code"
+	"github.com/sss7526/morse/internal/drill"
+	"github.com/sss7526/morse/internal/keyer"
+	"github.com/sss7526/morse/internal/store"
+	"github.com/sss7526/morse/internal/testutil"
+	"github.com/sss7526/morse/internal/timing"
+)
+
+// testLatency is the output latency the harness reports.
+const testLatency = 20 * time.Millisecond
+
+const ms = time.Millisecond
+
+var (
+	listenCharacters  = drill.Course{Kind: drill.Listen, Material: drill.Characters}
+	listenGroups      = drill.Course{Kind: drill.Listen, Material: drill.Groups}
+	listenProsigns    = drill.Course{Kind: drill.Listen, Material: drill.Prosigns}
+	listenWords       = drill.Course{Kind: drill.Listen, Material: drill.Words}
+	listenCallsigns   = drill.Course{Kind: drill.Listen, Material: drill.Callsigns}
+	listenMyCalls     = drill.Course{Kind: drill.Listen, Material: drill.MyCalls}
+	listenQCodes      = drill.Course{Kind: drill.Listen, Material: drill.QCodes}
+	readCharacters    = drill.Course{Kind: drill.Read, Material: drill.Characters}
+	flashCharacters   = drill.Course{Kind: drill.Flash, Material: drill.Characters}
+	flashGroups       = drill.Course{Kind: drill.Flash, Material: drill.Groups}
+	sendCharacters    = drill.Course{Kind: drill.Send, Material: drill.Characters}
+	sendGroups        = drill.Course{Kind: drill.Send, Material: drill.Groups}
+	sendProsigns      = drill.Course{Kind: drill.Send, Material: drill.Prosigns}
+	sendWords         = drill.Course{Kind: drill.Send, Material: drill.Words}
+	sendCallsigns     = drill.Course{Kind: drill.Send, Material: drill.Callsigns}
+	sendMyCalls       = drill.Course{Kind: drill.Send, Material: drill.MyCalls}
+	sendQCodes        = drill.Course{Kind: drill.Send, Material: drill.QCodes}
+	sendAbbreviations = drill.Course{Kind: drill.Send, Material: drill.Abbreviations}
+)
+
+var (
+	ar = string(code.AR)
+	sk = string(code.SK)
+)
+
+type play struct {
+	spans []timing.Span
+	delay time.Duration
+}
+
+type fakeSound struct {
+	plays   []play
+	stops   int
+	keys    []bool // SetKey calls in order
+	keyer   audio.Keyer
+	tones   [][2]float64
+	toneErr error
+	pending time.Duration
+}
+
+func (f *fakeSound) SetTone(frequency, volume float64) error {
+	f.tones = append(f.tones, [2]float64{frequency, volume})
+	return f.toneErr
+}
+
+func (f *fakeSound) SetKey(down bool) { f.keys = append(f.keys, down) }
+
+func (f *fakeSound) SetKeyer(k audio.Keyer) { f.keyer = k }
+
+func (f *fakeSound) Play(spans []timing.Span, delay time.Duration) <-chan struct{} {
+	f.plays = append(f.plays, play{spans, delay})
+	return make(chan struct{})
+}
+
+func (f *fakeSound) Stop() { f.stops++ }
+
+func (f *fakeSound) Pending() time.Duration { return f.pending }
+
+// fakeOutput is the stream the harness's sound fills.
+type fakeOutput struct {
+	latency time.Duration
+	// latencyErr is the error a latency query returns, as when the sound
+	// server is slow to reply.
+	latencyErr error
+	// err is the error that stopped the stream, as when the sound server
+	// restarts.
+	err     error
+	queries int
+}
+
+func (f *fakeOutput) Latency() (time.Duration, error) {
+	f.queries++
+	return f.latency, f.latencyErr
+}
+
+func (f *fakeOutput) Err() error { return f.err }
+
+// scheduled is a message the drill set a timer for, and when it falls due.
+type scheduled struct {
+	due time.Time
+	msg tea.Msg
+}
+
+type harness struct {
+	t      *testing.T
+	app    App
+	sound  *fakeSound
+	now    time.Time
+	saves  int
+	cfg    *Config
+	ticks  []scheduled
+	output *fakeOutput
+}
+
+func newHarness(t *testing.T, progress *store.File) *harness {
+	t.Helper()
+	h := &harness{t: t, sound: &fakeSound{}, output: &fakeOutput{latency: testLatency}, now: testutil.T0}
+	if progress == nil {
+		progress = &store.File{Version: store.Version, Modes: map[string]*drill.Record{}}
+	}
+	h.cfg = &Config{
+		Sound:    h.sound,
+		Output:   h.output,
+		Settings: store.DefaultSettings(),
+		Saved:    store.DefaultSettings(),
+		releases: true,
+		Progress: progress,
+		Save:     func(*store.File) error { h.saves++; return nil },
+		Rand:     testutil.Rand(1, 2),
+		Now:      func() time.Time { return h.now },
+	}
+	h.app = New(h.cfg)
+	real := tick
+	testutil.Swap(t, &tick, func(after time.Duration, msg tea.Msg) tea.Cmd {
+		h.ticks = append(h.ticks, scheduled{h.now.Add(after), msg})
+		return real(after, msg)
+	})
+	return h
+}
+
+// start sets c's material on its menu row, presses the row's key, delivers
+// the first prompt or introduction, and returns the drill. It forgets the
+// sidetone calls made on the way.
+func (h *harness) start(c drill.Course) *drillScreen {
+	h.t.Helper()
+	*h.cfg.Settings.Materials.For(c.Kind) = c.Material
+	h.press(rowKey(h.t, c.Kind))
+	h.advance()
+	d := current[*drillScreen](h)
+	require.Equal(h.t, c.Material, d.material)
+	h.sound.keys = nil
+	return d
+}
+
+// mute takes the audio away, as on a machine with no output device.
+func (h *harness) mute() {
+	h.cfg.Sound = nil
+	h.cfg.SoundError = assert.AnError
+}
+
+// useKeyer sets the keyer, with key releases unless it is the tap paddle.
+func (h *harness) useKeyer(k keyer.Kind) {
+	h.cfg.Settings.Keyer = k
+	h.cfg.releases = k != keyer.Tap
+}
+
+func (h *harness) send(msg tea.Msg) tea.Cmd {
+	h.t.Helper()
+	model, cmd := h.app.Update(msg)
+	h.app = model.(App)
+	return cmd
+}
+
+func (h *harness) press(key string) tea.Cmd {
+	h.t.Helper()
+	return h.send(keyMsg(key))
+}
+
+// view returns the screen without styling.
+func (h *harness) view() string {
+	return ansi.Strip(h.app.View().Content)
+}
+
+// advance delivers the drill's pending next prompt.
+func (h *harness) advance() {
+	h.t.Helper()
+	h.send(nextMsg{current[*drillScreen](h).token})
+}
+
+func (h *harness) other(text string) string {
+	if text == "K" {
+		return "M"
+	}
+	return "K"
+}
+
+func (h *harness) typeText(text string) {
+	h.t.Helper()
+	for _, r := range text {
+		h.press(string(r))
+	}
+}
+
+// ended delivers the end of the group's playback.
+func (h *harness) ended() {
+	h.t.Helper()
+	h.send(endedMsg{current[*drillScreen](h).token})
+}
+
+func (h *harness) release(key string) tea.Cmd {
+	h.t.Helper()
+	return h.send(tea.KeyReleaseMsg(keyMsg(key)))
+}
+
+// keyStraight keys pattern on the straight key at 20 WPM with exact timing,
+// then lets the decoder's end of character pass and delivers the flush.
+func (h *harness) keyStraight(pattern string) {
+	h.t.Helper()
+	h.keyStraightAt(pattern, 60*ms)
+}
+
+// keyStraightAt keys pattern with exact timing for a dit of dit.
+func (h *harness) keyStraightAt(pattern string, dit time.Duration) {
+	h.t.Helper()
+	h.keyPattern(pattern, dit)
+	end, ok := current[*drillScreen](h).keys.keying.Deadline()
+	require.True(h.t, ok)
+	h.now = end
+	h.send(flushMsg{current[*drillScreen](h).token})
+}
+
+// keyItem keys text on the straight key with exact timing at dit, between
+// dits apart from one character to the next, and leaves the clock at the
+// end of the last mark.
+func (h *harness) keyItem(text string, dit time.Duration, between float64) {
+	h.t.Helper()
+	for i, r := range text {
+		sym, ok := code.Character(r)
+		require.True(h.t, ok, "no pattern for %q", r)
+		if i > 0 {
+			h.now = h.now.Add(time.Duration(between * float64(dit)))
+		}
+		h.keyPattern(sym.Pattern, dit)
+	}
+}
+
+func (h *harness) keyPattern(pattern string, dit time.Duration) {
+	h.t.Helper()
+	for j, e := range pattern {
+		if j > 0 {
+			h.now = h.now.Add(dit)
+		}
+		h.press("space")
+		length := dit
+		if e == '-' {
+			length = 3 * dit
+		}
+		h.now = h.now.Add(length)
+		h.release("space")
+	}
+}
+
+// endItem delivers the last item check the drill scheduled, at the time it
+// falls due or now if that has passed, after checking that it falls at the
+// end of the item's last character. It returns the drill's command.
+func (h *harness) endItem() tea.Cmd {
+	h.t.Helper()
+	d := current[*drillScreen](h)
+	msg, due, ok := lastTick[itemCheckMsg](h)
+	require.True(h.t, ok, "the drill scheduled no item check")
+	end, ok := d.keys.keying.Deadline()
+	require.True(h.t, ok)
+	require.Equal(h.t, end, due, "the check falls at the end of the last character")
+	require.Equal(h.t, itemCheckMsg{d.token, d.keys.keying.Marks()}, msg)
+	if due.After(h.now) {
+		h.now = due
+	}
+	return h.send(msg)
+}
+
+// nextItem waits out enterGuard and presses Enter to leave a Send item's
+// feedback.
+func (h *harness) nextItem() {
+	h.t.Helper()
+	h.now = h.now.Add(enterGuard)
+	h.press("enter")
+}
+
+// selectRow moves the cursor to the row labeled label.
+func (h *harness) selectRow(label string) {
+	h.t.Helper()
+	for range settingRows {
+		s := current[*settingsScreen](h)
+		if settingRows[s.selected].label == label {
+			return
+		}
+		h.press("down")
+	}
+	require.FailNow(h.t, "no settings row "+label)
+}
+
+// lastLine returns the bottom line of the screen on view, its help line.
+func (h *harness) lastLine() string {
+	lines := strings.Split(h.view(), "\n")
+	return strings.TrimSpace(lines[len(lines)-1])
+}
+
+// seen returns progress whose modes have stats for their unlocked characters,
+// so drills skip the introductions.
+func seen(level int, kinds ...drill.Kind) *store.File {
+	courses := make([]drill.Course, len(kinds))
+	for i, k := range kinds {
+		courses[i] = drill.Course{Kind: k, Material: drill.Characters}
+	}
+	return seenCourses(level, courses...)
+}
+
+// seenCourses returns progress with each course at level and an answer for
+// each of its characters.
+func seenCourses(level int, courses ...drill.Course) *store.File {
+	f := &store.File{Version: store.Version, Modes: map[string]*drill.Record{}}
+	for _, c := range courses {
+		r := f.Record(c)
+		r.Course.Level = level
+		answer(r)
+	}
+	return f
+}
+
+// seenWords returns progress with the Listen character and words courses at
+// level 8, every unlocked character answered in both.
+func seenWords() *store.File { return seenCourses(8, listenCharacters, listenWords) }
+
+// answer gives r an answer for each character unlocked, except those in
+// unseen.
+func answer(r *drill.Record, unseen ...rune) {
+	for _, ch := range r.Course.Characters() {
+		if !slices.Contains(unseen, ch) {
+			r.Stats[string(ch)] = &drill.CharStats{Results: []bool{true}}
+		}
+	}
+}
+
+// prosigns returns progress whose prosigns course in kind is at level, with
+// every prosign there answered unless listed in unseen.
+func prosigns(kind drill.Kind, level int, unseen ...rune) *store.File {
+	c := drill.Course{Kind: kind, Material: drill.Prosigns}
+	f := seenCourses(level, c)
+	for _, ch := range unseen {
+		delete(f.Modes[c.Key()].Stats, string(ch))
+	}
+	return f
+}
+
+// vocabularyProgress returns progress with the skill's characters at level
+// 26, where both vocabulary courses open, and c at its start level with
+// every character seen.
+func vocabularyProgress(c drill.Course) *store.File {
+	f := seenCourses(26, drill.Course{Kind: c.Kind, Material: drill.Characters})
+	answer(f.Record(c))
+	return f
+}
+
+func withCallsigns(own string, contacts ...string) store.Settings {
+	s := store.DefaultSettings()
+	s.Callsign, s.Contacts = own, contacts
+	return s
+}
+
+// rowKey returns the key that opens k's menu row.
+func rowKey(t *testing.T, k drill.Kind) string {
+	t.Helper()
+	i := slices.IndexFunc(menuItems, func(item menuItem) bool { return item.kind == k })
+	require.GreaterOrEqual(t, i, 0, "no menu row for %s", k)
+	return menuItems[i].key
+}
+
+// openSettings opens the settings screen and records each save.
+func openSettings(t *testing.T, progress *store.File) (*harness, *[]store.Settings) {
+	t.Helper()
+	h := newHarness(t, progress)
+	var saves []store.Settings
+	h.cfg.SaveSettings = func(s store.Settings) error {
+		saves = append(saves, s)
+		return nil
+	}
+	h.press("o")
+	current[*settingsScreen](h)
+	return h, &saves
+}
+
+func startSendWords(t *testing.T) (*harness, *drillScreen) {
+	t.Helper()
+	h := newHarness(t, seenCourses(8, sendCharacters, sendWords))
+	d := h.start(sendWords)
+	require.Equal(t, phasePrompt, d.phase)
+	return h, d
+}
+
+// startItem starts c on progress, trying seeds until the first item is
+// want, or any item when want is "".
+func startItem(t *testing.T, progress func() *store.File, c drill.Course, want string) (*harness, *drillScreen) {
+	t.Helper()
+	for seed := range uint64(20) {
+		h := newHarness(t, progress())
+		h.cfg.Rand = testutil.Rand(seed, 2)
+		d := h.start(c)
+		require.Equal(t, phasePrompt, d.phase)
+		if want == "" || d.prompt.Word.Text() == want {
+			return h, d
+		}
+	}
+	require.FailNow(t, "no seed draws "+want)
+	return nil, nil
+}
+
+func keyMsg(key string) tea.KeyPressMsg {
+	switch key {
+	case "esc":
+		return tea.KeyPressMsg{Code: tea.KeyEscape}
+	case "tab":
+		return tea.KeyPressMsg{Code: tea.KeyTab}
+	case "enter":
+		return tea.KeyPressMsg{Code: tea.KeyEnter}
+	case "ctrl+c":
+		return tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl}
+	case "space":
+		return tea.KeyPressMsg{Code: tea.KeySpace, Text: " "}
+	case "up":
+		return tea.KeyPressMsg{Code: tea.KeyUp}
+	case "down":
+		return tea.KeyPressMsg{Code: tea.KeyDown}
+	case "left":
+		return tea.KeyPressMsg{Code: tea.KeyLeft}
+	case "right":
+		return tea.KeyPressMsg{Code: tea.KeyRight}
+	case "backspace":
+		return tea.KeyPressMsg{Code: tea.KeyBackspace}
+	}
+	r := []rune(key)[0]
+	return tea.KeyPressMsg{Code: r, Text: key}
+}
+
+// held returns a repeat of a key being held down.
+func held(key string) tea.KeyPressMsg {
+	k := keyMsg(key)
+	k.IsRepeat = true
+	return k
+}
+
+// wrongPattern returns a pattern that keys a character other than the one
+// with pattern.
+func wrongPattern(pattern string) string {
+	if pattern == "--" {
+		return "-.-"
+	}
+	return "--"
+}
+
+// current requires the screen on view to be a T and returns it.
+func current[T screen](h *harness, msgAndArgs ...any) T {
+	h.t.Helper()
+	s, ok := h.app.current.(T)
+	if !ok {
+		require.FailNow(h.t, fmt.Sprintf("current screen is %T", h.app.current), msgAndArgs...)
+	}
+	return s
+}
+
+// lastTick returns the latest message of type T the drill scheduled.
+func lastTick[T tea.Msg](h *harness) (T, time.Time, bool) {
+	for _, s := range slices.Backward(h.ticks) {
+		if msg, ok := s.msg.(T); ok {
+			return msg, s.due, true
+		}
+	}
+	var zero T
+	return zero, time.Time{}, false
+}
+
+// lampEdges returns the lamp edges scheduled since from, in order.
+func lampEdges(h *harness, from int) []scheduled {
+	var out []scheduled
+	for _, s := range h.ticks[from:] {
+		if _, ok := s.msg.(lampMsg); ok {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+// withoutColor returns s as a terminal under NO_COLOR receives it: text
+// decorations without colors.
+func withoutColor(t *testing.T, s string) string {
+	t.Helper()
+	var b strings.Builder
+	w := colorprofile.Writer{Forward: &b, Profile: colorprofile.ASCII}
+	_, err := w.WriteString(s)
+	require.NoError(t, err)
+	return b.String()
+}
+
+// panelBox returns the drill panel's lines, border included.
+func panelBox(t *testing.T, view string) []string {
+	t.Helper()
+	var box []string
+	for line := range strings.SplitSeq(ansi.Strip(view), "\n") {
+		if strings.Contains(line, "╭") || len(box) > 0 {
+			box = append(box, strings.TrimSpace(line))
+		}
+		if strings.Contains(line, "╰") {
+			break
+		}
+	}
+	require.NotEmpty(t, box)
+	return box
+}
+
+// lineOf returns the index of the first line of box holding text.
+func lineOf(t *testing.T, box []string, text string) int {
+	t.Helper()
+	for i, line := range box {
+		if strings.Contains(line, text) {
+			return i
+		}
+	}
+	require.FailNow(t, "no line holds "+text)
+	return 0
+}
+
+// rowColumn returns where the panel line holding label starts its text.
+func rowColumn(t *testing.T, box []string, label string) int {
+	t.Helper()
+	for _, line := range box {
+		if i := strings.Index(line, label); i >= 0 {
+			return i
+		}
+	}
+	require.FailNow(t, "no line holds "+label)
+	return 0
+}

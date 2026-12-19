@@ -37,16 +37,6 @@ var menuKeys = struct {
 	quit:     key.NewBinding(key.WithKeys("q", "esc"), key.WithHelp("Q", "quit")),
 }
 
-// startKey returns the binding that starts a menu row's drill, with every
-// row's key.
-func startKey() key.Binding {
-	keys := make([]string, len(menuItems))
-	for i, item := range menuItems {
-		keys[i] = item.key
-	}
-	return key.NewBinding(key.WithKeys(keys...), key.WithHelp(strings.ToUpper(strings.Join(keys, " ")), "start"))
-}
-
 var settingsKeys = struct {
 	previous, next, choose, back, cancel, confirm key.Binding
 }{
@@ -69,14 +59,6 @@ var resultsKeys = struct{ menu, quit key.Binding }{
 	quit: key.NewBinding(key.WithKeys("q"), key.WithHelp("Q", "quit")),
 }
 
-// drillKeyMap holds the drill's bindings. The learner's keyer keys come from
-// the settings, and drillScreen.bindings enables each binding in the phases
-// that take it.
-type drillKeyMap struct {
-	keyer                                                 keyerKeys
-	resume, next, done, submit, erase, replay, end, pause key.Binding
-}
-
 var drillKeys = drillKeyMap{
 	resume: key.NewBinding(key.WithKeys("enter", "space"), key.WithHelp("Enter", "resume")),
 	next:   key.NewBinding(key.WithKeys("enter"), key.WithHelp("Enter", "next")),
@@ -86,6 +68,24 @@ var drillKeys = drillKeyMap{
 	replay: key.NewBinding(key.WithKeys("tab"), key.WithHelp("Tab", "replay")),
 	end:    key.NewBinding(key.WithKeys("esc"), key.WithHelp("Esc", "end session")),
 	pause:  key.NewBinding(key.WithKeys("esc"), key.WithHelp("Esc", "pause")),
+}
+
+// helpModel draws help lines with three spaces between entries and no style
+// of its own, since helpLine dims the whole line.
+var helpModel = func() help.Model {
+	h := help.New()
+	h.ShortSeparator = "   "
+	plain := lipgloss.NewStyle()
+	h.Styles = help.Styles{ShortKey: plain, ShortDesc: plain, ShortSeparator: plain}
+	return h
+}()
+
+// drillKeyMap holds the drill's bindings. The learner's keyer keys come from
+// the settings, and drillScreen.bindings enables each binding in the phases
+// that take it.
+type drillKeyMap struct {
+	keyer                                                 keyerKeys
+	resume, next, done, submit, erase, replay, end, pause key.Binding
 }
 
 func (k drillKeyMap) help() []key.Binding {
@@ -108,15 +108,23 @@ func newKeyerKeys(s store.Settings, k keyer.Kind) keyerKeys {
 	}
 }
 
-// helpModel draws help lines with three spaces between entries and no style
-// of its own, since helpLine dims the whole line.
-var helpModel = func() help.Model {
-	h := help.New()
-	h.ShortSeparator = "   "
-	plain := lipgloss.NewStyle()
-	h.Styles = help.Styles{ShortKey: plain, ShortDesc: plain, ShortSeparator: plain}
-	return h
-}()
+// startKey returns the binding that starts a menu row's drill, with every
+// row's key.
+func startKey() key.Binding {
+	keys := make([]string, len(menuItems))
+	for i, item := range menuItems {
+		keys[i] = item.key
+	}
+	return key.NewBinding(key.WithKeys(keys...), key.WithHelp(strings.ToUpper(strings.Join(keys, " ")), "start"))
+}
+
+// keyName returns a binding as the screen shows it.
+func keyName(name string) string {
+	if name == "space" {
+		return "Space"
+	}
+	return name
+}
 
 // helpLine draws the help of the enabled bindings among bindings.
 func helpLine(bindings ...key.Binding) string {

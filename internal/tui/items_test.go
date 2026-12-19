@@ -1,0 +1,663 @@
+package tui
+
+import (
+	"strings"
+	"testing"
+	"time"
+
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/sss7526/morse/internal/code"
+	"github.com/sss7526/morse/internal/content"
+	"github.com/sss7526/morse/internal/drill"
+	"github.com/sss7526/morse/internal/keyer"
+	"github.com/sss7526/morse/internal/koch"
+	"github.com/sss7526/morse/internal/store"
+	"github.com/sss7526/morse/internal/testutil"
+	"github.com/sss7526/morse/internal/timing"
+)
+
+// listenItems holds two Listen materials whose answer is a typed item, each
+// with a progress file that opens it and an answer to type.
+var listenItems = []struct {
+	course   drill.Course
+	progress func() *store.File
+	answer   string
+}{
+	{listenGroups, func() *store.File { return seenCourses(2, listenGroups) }, "KM"},
+	{listenWords, seenWords, "MA"},
+}
+
+// meaningUnder checks that a feedback panel keeps its size, that its two
+// rows line up, and that meaning stands alone on the line under them.
+func meaningUnder(t *testing.T, box []string, answer, meaning string) {
+	t.Helper()
+	assert.Len(t, box, panelHeight)
+	var rows []int
+	for i, line := range box {
+		assert.Equal(t, panelWidth, lipgloss.Width(line), line)
+		text := strings.Trim(line, "│ ")
+		if strings.HasPrefix(text, "sent  ") || strings.HasPrefix(text, answer+" ") {
+			rows = append(rows, i)
+		}
+	}
+	require.Len(t, rows, 2)
+	assert.NotContains(t, box[rows[0]], meaning)
+	assert.Equal(t, rowColumn(t, box, "sent  "), rowColumn(t, box, answer+" "))
+	assert.Equal(t, meaning, strings.Trim(box[rows[1]+1], "│ "))
+}
+
+func TestGroupsPlaysAGroupAsOneWord(t *testing.T) {
+	h := newHarness(t, seenCourses(4, listenGroups))
+	d := h.start(listenGroups)
+
+	require.Len(t, d.prompt.Word, drill.GroupLength)
+	require.Len(t, h.sound.plays, 1)
+	assert.Equal(t, timing.Timeline([]code.Word{d.prompt.Word}, d.durations), h.sound.plays[0].spans)
+	assert.Contains(t, h.view(), "Listen · Groups")
+	assert.Contains(t, h.view(), "type the group you hear")
+}
+
+func TestGroupsSpaceCharactersAtTheFarnsworthGap(t *testing.T) {
+	progress := seenCourses(4, listenGroups)
+	h := newHarness(t, progress)
+	h.cfg.Settings.WPM, h.cfg.Settings.FWPM = 20, 10
+	d := h.start(listenGroups)
+
+	require.Greater(t, d.durations.CharGap, 3*d.durations.Dit)
+	gaps := 0
+	for _, s := range h.sound.plays[0].spans {
+		if !s.Down && s.Duration == d.durations.CharGap {
+			gaps++
+		}
+	}
+	assert.Equal(t, drill.GroupLength-1, gaps)
+}
+
+func TestWordsPlayAWordAsOneWord(t *testing.T) {
+	h := newHarness(t, seenWords())
+	d := h.start(listenWords)
+
+	assert.Regexp(t, `^[KMURESNA]+$`, d.prompt.Word.Text())
+	assert.Contains(t, content.Words.All(), d.prompt.Word.Text())
+	require.Len(t, h.sound.plays, 1)
+	assert.Equal(t, timing.Timeline([]code.Word{d.prompt.Word}, d.durations), h.sound.plays[0].spans)
+	view := h.view()
+	assert.Contains(t, view, "Listen · Words")
+	assert.Contains(t, view, "words   0/50")
+	assert.Contains(t, view, "type the word you hear")
+}
+
+func TestGroupsStartAtTheBottomOfTheirCourse(t *testing.T) {
+	progress := seen(10, drill.Listen)
+	h := newHarness(t, progress)
+
+	d := h.start(listenGroups)
+	assert.Equal(t, koch.StartLevel, d.session.Course().Level)
+	assert.NotEqual(t, phaseIntro, d.phase, "the character course introduced K and M")
+	for _, s := range d.prompt.Word {
+		assert.Contains(t, []string{"K", "M"}, s.Text)
+	}
+	assert.Equal(t, 10, progress.Modes["listen"].Course.Level)
+}
+
+func TestWordsSkipIntroductionsTheCharacterCourseGave(t *testing.T) {
+	progress := seen(10, drill.Listen)
+
+	h := newHarness(t, progress)
+	d := h.start(listenWords)
+
+	assert.Equal(t, koch.Progress{Order: "KMURESNAPTLWIJZFOYVGQHBCDX", Level: 8}, d.session.Course())
+	assert.Regexp(t, `^[KMURESNA]+$`, d.prompt.Word.Text())
+	assert.Equal(t, 10, progress.Modes["listen"].Course.Level)
+}
+
+func TestGroupsLeaveTheCharacterCourseAlone(t *testing.T) {
+	progress := seenCourses(2, listenGroups)
+	chars := progress.Record(listenCharacters)
+	chars.Course.Level = 10
+	h := newHarness(t, progress)
+	d := h.start(listenGroups)
+	h.typeText(d.prompt.Word.Text())
+	h.ended()
+
+	h.press("enter")
+
+	assert.Equal(t, drill.GroupLength, d.item.Correct())
+	assert.Empty(t, chars.Course.Recent)
+	assert.Empty(t, chars.Stats)
+	assert.Len(t, progress.Modes["listen:groups"].Course.Recent, drill.GroupLength)
+}
+
+func TestGroupsIgnoreTextOfSeveralCharacters(t *testing.T) {
+	h := newHarness(t, seenCourses(2, listenGroups))
+	d := h.start(listenGroups)
+	require.Equal(t, phasePrompt, d.phase)
+
+	h.send(tea.KeyPressMsg{Code: 'a', Text: "ab"})
+
+	assert.Empty(t, d.typed)
+}
+
+func TestGroupsTypeDuringPlaybackAndSubmitAfter(t *testing.T) {
+	h := newHarness(t, seenCourses(2, listenGroups))
+	d := h.start(listenGroups)
+	sent := d.prompt.Word.Text()
+
+	h.typeText(strings.ToLower(sent))
+	assert.Equal(t, sent, string(d.typed), "typing during playback, folded to upper case")
+	h.press("enter")
+	h.press("space")
+	assert.Equal(t, phasePrompt, d.phase, "Enter and Space wait for the group to end")
+	assert.Nil(t, d.item)
+
+	h.ended()
+	h.press("space")
+
+	assert.Equal(t, phaseFeedback, d.phase)
+	require.NotNil(t, d.item)
+	assert.True(t, d.item.Full())
+	assert.Equal(t, 1, h.saves)
+	assert.Len(t, h.sound.plays, 1, "a full copy replays nothing")
+	assert.Contains(t, h.view(), "5 of 5 right")
+}
+
+func TestGroupsBackspaceAndLengthLimit(t *testing.T) {
+	h := newHarness(t, seenCourses(2, listenGroups))
+	d := h.start(listenGroups)
+
+	h.typeText("KMKMKMK")
+	assert.Equal(t, "KMKMK", string(d.typed), "the answer stops at the group's length")
+	h.press("backspace")
+	h.press("backspace")
+	assert.Equal(t, "KMK", string(d.typed))
+	h.press("#")
+	assert.Equal(t, "KMK", string(d.typed), "# has no Morse pattern")
+	assert.Contains(t, h.view(), "K M K "+gapMark+" "+gapMark)
+
+	for range 5 {
+		h.press("backspace")
+	}
+	assert.Empty(t, d.typed)
+}
+
+func TestWordsAnswerStopsAtMaxTyped(t *testing.T) {
+	h := newHarness(t, seenWords())
+	d := h.start(listenWords)
+
+	h.typeText(strings.Repeat("M", drill.MaxTyped+4))
+
+	assert.Len(t, d.typed, drill.MaxTyped)
+}
+
+func TestItemTabReplayKeepsTheAnswer(t *testing.T) {
+	for _, tc := range listenItems {
+		t.Run(tc.course.Key(), func(t *testing.T) {
+			h := newHarness(t, tc.progress())
+			d := h.start(tc.course)
+			h.typeText(tc.answer)
+			h.ended()
+
+			h.press("tab")
+
+			assert.Len(t, h.sound.plays, 2)
+			assert.Equal(t, tc.answer, string(d.typed))
+			h.press("enter")
+			assert.Equal(t, phasePrompt, d.phase, "the replay has not ended")
+			h.ended()
+			h.press("enter")
+			assert.Equal(t, phaseFeedback, d.phase)
+		})
+	}
+}
+
+func TestItemPauseClearsTheAnswerAndResumeReplays(t *testing.T) {
+	for _, tc := range listenItems {
+		t.Run(tc.course.Key(), func(t *testing.T) {
+			h := newHarness(t, tc.progress())
+			d := h.start(tc.course)
+			h.typeText(tc.answer)
+
+			h.press("esc")
+			assert.Equal(t, phasePaused, d.phase)
+			h.press("enter")
+
+			assert.Equal(t, phasePrompt, d.phase)
+			assert.Empty(t, d.typed)
+			assert.Len(t, h.sound.plays, 2, "resuming plays the item again")
+		})
+	}
+}
+
+func TestWordsRightCopyCountsOneAnswer(t *testing.T) {
+	progress := seenWords()
+	h := newHarness(t, progress)
+	d := h.start(listenWords)
+	h.typeText(d.prompt.Word.Text())
+	h.ended()
+
+	h.press("enter")
+
+	require.NotNil(t, d.item)
+	assert.True(t, d.item.Full())
+	assert.Equal(t, []bool{true}, progress.Modes["listen:words"].Course.Recent)
+	assert.Empty(t, progress.Modes["listen"].Course.Recent)
+	assert.Len(t, h.sound.plays, 1, "a right copy replays nothing")
+	assert.Contains(t, h.view(), "copied right")
+	assert.Contains(t, h.view(), "words   1/50")
+}
+
+func TestGroupsEmptyAnswerScoresFiveMisses(t *testing.T) {
+	h := newHarness(t, seenCourses(2, listenGroups))
+	d := h.start(listenGroups)
+	h.ended()
+
+	h.press("enter")
+
+	require.NotNil(t, d.item)
+	assert.Zero(t, d.item.Correct())
+	assert.Len(t, h.cfg.Progress.Modes["listen:groups"].Course.Recent, drill.GroupLength)
+}
+
+func TestGroupsMissReplaysTheGroup(t *testing.T) {
+	h := newHarness(t, seenCourses(2, listenGroups))
+	d := h.start(listenGroups)
+	sent := d.prompt.Word.Text()
+
+	h.typeText(sent[:2] + sent[3:])
+	h.ended()
+	h.press("enter")
+
+	require.NotNil(t, d.item)
+	assert.False(t, d.item.Full())
+	assert.GreaterOrEqual(t, d.item.Correct(), 4)
+	require.Len(t, h.sound.plays, 2)
+	assert.Equal(t, play{d.spans, compareGap}, h.sound.plays[1])
+	view := h.view()
+	assert.Contains(t, view, "sent")
+	assert.Contains(t, view, "typed")
+	assert.Contains(t, view, gapMark)
+	assert.Contains(t, view, "4 of 5 right")
+}
+
+func TestWordsMissReplaysTheWord(t *testing.T) {
+	h := newHarness(t, seenWords())
+	d := h.start(listenWords)
+	sent := d.prompt.Word.Text()
+	h.typeText(sent[:len(sent)-1])
+	h.ended()
+
+	h.press("enter")
+
+	require.NotNil(t, d.item)
+	assert.False(t, d.item.Full())
+	require.Len(t, h.sound.plays, 2)
+	assert.Equal(t, play{d.spans, compareGap}, h.sound.plays[1])
+	assert.Contains(t, h.view(), "missed")
+	assert.Equal(t, []bool{false}, h.cfg.Progress.Modes["listen:words"].Course.Recent)
+}
+
+func TestFlashGroupsMissHoldsAsLongAsAReplay(t *testing.T) {
+	h := newHarness(t, seenCourses(4, flashCharacters, flashGroups))
+	h.mute()
+	d := h.start(flashGroups)
+	spans := timing.Timeline([]code.Word{d.prompt.Word}, d.durations)
+	require.NotEqual(t, "KKKKK", d.prompt.Word.Text())
+	h.typeText("KKKKK")
+	h.ended()
+	h.press("enter")
+
+	require.Equal(t, phaseFeedback, d.phase)
+	require.False(t, d.item.Full())
+	assert.Contains(t, h.view(), "sent  "+strings.Join(strings.Split(d.prompt.Word.Text(), ""), " "))
+	_, due, ok := lastTick[nextMsg](h)
+	require.True(t, ok)
+	assert.Equal(t, h.now.Add(compareGap+timing.Total(spans)+h.cfg.Settings.Pause()), due)
+}
+
+func TestFlashGroupsPlayNoSound(t *testing.T) {
+	h := newHarness(t, seenCourses(4, flashCharacters, flashGroups))
+	d := h.start(flashGroups)
+	require.NotEqual(t, "KKKKK", d.prompt.Word.Text())
+	h.typeText("KKKKK")
+	h.ended()
+	h.press("enter")
+
+	require.Equal(t, phaseFeedback, d.phase)
+	require.False(t, d.item.Full())
+	assert.Empty(t, h.sound.plays, "a missed Flash group plays nothing, even with audio")
+}
+
+func TestListenWordsMoveOnWithoutEnter(t *testing.T) {
+	h := newHarness(t, seenWords())
+	d := h.start(listenWords)
+	h.typeText(d.prompt.Word.Text())
+	h.ended()
+
+	cmd := h.press("enter")
+
+	require.Equal(t, phaseFeedback, d.phase)
+	assert.NotNil(t, cmd, "the feedback schedules the next word")
+	assert.NotContains(t, h.view(), "Enter next")
+	h.now = h.now.Add(enterGuard)
+	h.press("enter")
+	assert.Equal(t, phaseFeedback, d.phase, "Enter leaves the feedback alone")
+}
+
+func TestListenCallsignsFeedbackWaitsForEnter(t *testing.T) {
+	h := newHarness(t, seenCourses(24, listenCharacters, listenCallsigns))
+	d := h.start(listenCallsigns)
+	h.typeText(d.prompt.Word.Text())
+	h.ended()
+
+	cmd := h.press("enter")
+
+	require.Equal(t, phaseFeedback, d.phase)
+	assert.Nil(t, cmd, "the feedback schedules no next callsign")
+	assert.Contains(t, h.view(), "Enter next   Esc pause")
+	h.now = h.now.Add(enterGuard - ms)
+	h.press("enter")
+	assert.Equal(t, phaseFeedback, d.phase, "a second Enter right after the first leaves the feedback up")
+
+	h.now = h.now.Add(ms)
+	h.press("enter")
+	require.Equal(t, phasePrompt, d.phase)
+	assert.Len(t, h.sound.plays, 2, "the next callsign plays")
+}
+
+func TestListenCallsignsMissWaitsForEnter(t *testing.T) {
+	h := newHarness(t, seenCourses(24, listenCharacters, listenCallsigns))
+	d := h.start(listenCallsigns)
+	h.typeText("EE")
+	h.ended()
+
+	cmd := h.press("enter")
+
+	require.Equal(t, phaseFeedback, d.phase)
+	assert.Nil(t, cmd, "the feedback schedules no next callsign")
+	require.Len(t, h.sound.plays, 2, "a miss plays the callsign again")
+	stops := h.sound.stops
+	h.nextItem()
+	require.Equal(t, phasePrompt, d.phase)
+	assert.Greater(t, h.sound.stops, stops, "the replay stops for the next callsign")
+}
+
+func TestSendWordsFeedbackWaitsForEnter(t *testing.T) {
+	h, d := startSendWords(t)
+	h.keyItem(d.prompt.Word.Text(), 60*ms, 3)
+	cmd := h.endItem()
+	require.Equal(t, phaseFeedback, d.phase)
+	assert.Nil(t, cmd, "the feedback schedules no next word")
+	assert.Contains(t, h.view(), "Enter next   Esc pause")
+
+	h.now = h.now.Add(enterGuard - ms)
+	h.press("enter")
+	assert.Equal(t, phaseFeedback, d.phase, "an Enter as the word ends leaves the feedback up")
+
+	h.now = h.now.Add(ms)
+	h.press("enter")
+	require.Equal(t, phasePrompt, d.phase)
+	assert.Nil(t, d.item)
+	assert.Contains(t, h.view(), "key the word shown")
+}
+
+func TestGroupsUnlockShowsAndIntroducesTheCharacter(t *testing.T) {
+	progress := seenCourses(2, listenGroups)
+	testutil.Fill(&progress.Modes["listen:groups"].Course, koch.Window-2)
+	h := newHarness(t, progress)
+	d := h.start(listenGroups)
+	h.typeText(d.prompt.Word.Text())
+	h.ended()
+
+	h.press("enter")
+
+	assert.Equal(t, []rune{'U'}, d.item.Unlocked, "the second character fills the window")
+	assert.Contains(t, h.view(), "Unlocked U")
+	h.advance()
+	assert.Equal(t, phaseIntro, d.phase)
+	assert.Equal(t, "U", d.prompt.Word[0].Text)
+}
+
+func TestWordsUnlockShowsAndIntroducesTheLetter(t *testing.T) {
+	progress := seenWords()
+	testutil.Fill(&progress.Modes["listen:words"].Course, koch.Window-1)
+	h := newHarness(t, progress)
+	d := h.start(listenWords)
+	h.typeText(d.prompt.Word.Text())
+	h.ended()
+
+	h.press("enter")
+
+	assert.Equal(t, []rune{'P'}, d.item.Unlocked)
+	assert.Contains(t, h.view(), "Unlocked P")
+	h.advance()
+	assert.Equal(t, phaseIntro, d.phase, "the character course has not met P")
+	assert.Equal(t, "P", d.prompt.Word[0].Text)
+}
+
+func TestWordsTypingShowsNoLength(t *testing.T) {
+	h := newHarness(t, seenWords())
+	d := h.start(listenWords)
+
+	h.typeText("ma")
+
+	panel := ansi.Strip(d.typingPanel())
+	assert.Contains(t, panel, "MA_")
+	assert.NotContains(t, panel, gapMark)
+	assert.Contains(t, h.view(), "MA_")
+}
+
+func TestItemPanelsShowThePromptsMeaning(t *testing.T) {
+	const meaning = "a meaning no list holds"
+
+	h := newHarness(t, seenWords())
+	d := h.start(listenWords)
+	d.prompt.Meaning = meaning
+	h.typeText(d.prompt.Word.Text())
+	h.ended()
+	h.press("enter")
+	require.Equal(t, phaseFeedback, d.phase)
+	assert.Contains(t, ansi.Strip(d.itemPanel()), meaning)
+
+	_, d = startSendWords(t)
+	d.prompt.Meaning = meaning
+	assert.Contains(t, ansi.Strip(d.keyingPanel()), meaning)
+}
+
+func TestSendItemWithoutMeaning(t *testing.T) {
+	h, d := startSendWords(t)
+	panel := strings.Split(ansi.Strip(d.keyingPanel()), "\n")
+	require.GreaterOrEqual(t, len(panel), 2)
+	assert.Empty(t, panel[1], "a word has no meaning line")
+
+	h.keyItem(d.prompt.Word.Text(), 60*ms, 3)
+	h.endItem()
+
+	box := panelBox(t, h.view())
+	assert.Equal(t, rowColumn(t, box, "sent  "), rowColumn(t, box, "keyed "))
+}
+
+func TestEachMismatchDiffersWithoutColor(t *testing.T) {
+	for name, answer := range map[string]func(sent string, h *harness) (typed string, marks []string){
+		"a wrong character": func(sent string, h *harness) (string, []string) {
+			wrong := h.other(sent[:1])
+			return wrong + sent[1:], []string{wrongStyle.Render(wrong)}
+		},
+		"a missed character": func(sent string, _ *harness) (string, []string) {
+			return sent[1:], []string{wrongStyle.Render(gapMark)}
+		},
+	} {
+		h := newHarness(t, seenCourses(2, listenGroups))
+		d := h.start(listenGroups)
+		sent := d.prompt.Word.Text()
+		require.NotEqual(t, sent[0], sent[1], "a repeated first character leaves the missed column open")
+		typed, marks := answer(sent, h)
+
+		h.typeText(typed)
+		h.ended()
+		h.press("enter")
+
+		require.NotNil(t, d.item, name)
+		for _, r := range sent[1:] {
+			marks = append(marks, goodStyle.Render(string(r)))
+		}
+		rows := strings.Split(withoutColor(t, d.itemPanel()), "\n")
+		require.GreaterOrEqual(t, len(rows), 2, name)
+		assert.Equal(t, withoutColor(t, dimStyle.Render("typed ")+strings.Join(marks, " ")), rows[1], name)
+	}
+	assert.NotEqual(t, withoutColor(t, goodStyle.Render("K")), withoutColor(t, wrongStyle.Render("K")))
+}
+
+func TestSendWordsUnreadableShowsHash(t *testing.T) {
+	h, d := startSendWords(t)
+	h.keyPattern("........", 60*ms)
+	h.press("enter")
+	require.Equal(t, phaseFeedback, d.phase)
+	assert.Contains(t, ansi.Strip(d.itemPanel()), "#")
+}
+
+func TestSendWordsMissShowsThePatterns(t *testing.T) {
+	h, d := startSendWords(t)
+	first := d.prompt.Word[0]
+	wrong, ok := code.Character([]rune(h.other(first.Text))[0])
+	require.True(t, ok)
+	h.keyItem(wrong.Text+d.prompt.Word.Text()[1:], 60*ms, 3)
+
+	h.press("enter")
+
+	require.Equal(t, phaseFeedback, d.phase)
+	assert.Contains(t, h.view(),
+		first.Text+" "+first.Pattern+"   keyed "+wrong.Pattern)
+}
+
+func TestItemPanelKeepsItsSize(t *testing.T) {
+	progress := seenCourses(8, sendCharacters, sendWords)
+	testutil.Fill(&progress.Modes["send:words"].Course, koch.Window-1)
+	h := newHarness(t, progress)
+	d := h.start(sendWords)
+	h.keyItem("EEEE", 60*ms, 3)
+	h.endItem()
+	h.press("enter")
+
+	require.Equal(t, phaseFeedback, d.phase)
+	require.Len(t, d.item.Unlocked, 1)
+	box := panelBox(t, h.view())
+	assert.Len(t, box, panelHeight)
+	assert.Contains(t, strings.Join(box, "\n"), "keyed", "the missed word spells out a wrong character")
+	assert.Contains(t, strings.Join(box, "\n"), "Unlocked ")
+}
+
+func TestVocabularyPanelKeepsItsSize(t *testing.T) {
+	progress := func() *store.File {
+		f := vocabularyProgress(sendQCodes)
+		testutil.Fill(&f.Modes["send:qcodes"].Course, koch.Window-1)
+		return f
+	}
+	h, d := startItem(t, progress, sendQCodes, "QRM")
+	h.keyItem("QTN", 60*ms, 3)
+	h.endItem()
+	h.press("enter")
+
+	require.Equal(t, phaseFeedback, d.phase)
+	require.False(t, d.item.Full())
+	require.Len(t, d.item.Unlocked, 1, "a full window at 98% unlocks the next character")
+	box := panelBox(t, h.view())
+	assert.Len(t, box, panelHeight)
+	for _, line := range box {
+		assert.Equal(t, panelWidth, lipgloss.Width(line), line)
+	}
+	text := strings.Join(box, "\n")
+	assert.Contains(t, text, "sent  Q R M   interference from stations")
+	assert.Contains(t, text, "Unlocked H")
+	assert.Equal(t, rowColumn(t, box, "sent  "), rowColumn(t, box, "keyed "))
+}
+
+func TestListenLongAnswerMovesTheMeaning(t *testing.T) {
+	h, d := startItem(t, func() *store.File { return vocabularyProgress(listenQCodes) }, listenQCodes, "QRM")
+	h.typeText("TTARM")
+	h.ended()
+	h.press("enter")
+
+	require.Equal(t, phaseFeedback, d.phase)
+	require.Len(t, d.item.Pairs, 5, "QRM against TTARM takes five columns")
+	meaningUnder(t, panelBox(t, h.view()), "typed", "interference from stations")
+}
+
+func TestSendLongAnswerMovesTheMeaning(t *testing.T) {
+	progress := func() *store.File {
+		f := vocabularyProgress(sendQCodes)
+		testutil.Fill(&f.Modes["send:qcodes"].Course, koch.Window-1)
+		return f
+	}
+	h, d := startItem(t, progress, sendQCodes, "QRM")
+	h.keyItem("TTNRM", 60*ms, 3)
+	h.endItem()
+	h.press("enter")
+
+	require.Equal(t, phaseFeedback, d.phase)
+	require.Len(t, d.item.Pairs, 5)
+	require.Len(t, d.item.Unlocked, 1)
+	meaningUnder(t, panelBox(t, h.view()), "keyed", "interference from stations")
+}
+
+func TestSendWordsMissKeepsThePanelHeight(t *testing.T) {
+	h, d := startSendWords(t)
+	rows := strings.Count(h.view(), "\n")
+	h.keyItem("EEEEEEEE", 60*ms, 3)
+
+	h.press("enter")
+
+	require.Equal(t, phaseFeedback, d.phase)
+	require.Len(t, wrongPatterns(d.item.Pairs, d.keys.keyedItem.Patterns()), maxWrongLines)
+	assert.Equal(t, rows, strings.Count(h.view(), "\n"))
+}
+
+func TestWrongPatterns(t *testing.T) {
+	assert.Empty(t, wrongPatterns([]drill.Pair{{Sent: 'M', Typed: 'M'}, {Sent: 'E', Typed: 'E'}}, []string{"--", "."}),
+		"a right item")
+	assert.Equal(t, []string{"K -.-   keyed .-."},
+		wrongPatterns([]drill.Pair{{Sent: 'M', Typed: 'M'}, {Sent: 'K', Typed: 'R'}}, []string{"--", ".-."}),
+		"a wrong character")
+	assert.Equal(t, []string{"K -.-   keyed nothing"},
+		wrongPatterns([]drill.Pair{{Sent: 'K'}, {Sent: 'E', Typed: 'E'}}, []string{"."}),
+		"a character left out")
+	assert.Equal(t, []string{"extra   keyed .-."},
+		wrongPatterns([]drill.Pair{{Sent: 'E', Typed: 'E'}, {Typed: 'R'}}, []string{".", ".-."}),
+		"a character in excess")
+	assert.Equal(t, []string{"K -.-   keyed ........"},
+		wrongPatterns([]drill.Pair{{Sent: 'K', Typed: code.Unreadable}}, []string{"........"}),
+		"an unreadable pattern")
+	assert.Equal(t, []string{"AR .-.-.   keyed .-."},
+		wrongPatterns([]drill.Pair{{Sent: code.AR, Typed: 'R'}}, []string{".-."}),
+		"a prosign by name")
+
+	var five []drill.Pair
+	for _, r := range "KMRSA" {
+		five = append(five, drill.Pair{Sent: r, Typed: 'E'})
+	}
+	assert.Equal(t, []string{"K -.-   keyed .", "M --    keyed ."},
+		wrongPatterns(five, []string{".", ".", ".", ".", "."}),
+		"five wrong columns show the first two, padded to one width")
+	assert.Equal(t, []string{"K -.-   keyed nothing", "extra   keyed .-.    "},
+		wrongPatterns([]drill.Pair{{Sent: 'K'}, {Typed: 'R'}}, []string{".-."}),
+		"lines of one width")
+}
+
+func TestItemTimingLeavesOutWhatTheItemLacks(t *testing.T) {
+	mark := func(start, length int) keyer.Mark {
+		return keyer.Mark{Start: testutil.T0.Add(time.Duration(start) * ms), Length: time.Duration(length) * ms}
+	}
+	read := func(marks ...keyer.Mark) []string {
+		return itemTiming(keyer.Read(marks, 60*ms, keyer.Textbook()))
+	}
+
+	assert.Equal(t, []string{"20 WPM"}, read(mark(0, 60)), "E has no dah and no gap")
+	assert.Equal(t, []string{"20 WPM   dah/dit 3.0", "inside 1.0 dits"},
+		read(mark(0, 180), mark(240, 60)), "N has no gap between characters")
+	assert.Equal(t, []string{"20 WPM   dah/dit 3.0", "inside 1.0   between 3.0 dits"},
+		read(mark(0, 180), mark(240, 60), mark(480, 60)), "NE")
+}

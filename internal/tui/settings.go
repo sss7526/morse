@@ -7,7 +7,6 @@ import (
 	"math"
 	"slices"
 	"strings"
-	"time"
 
 	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
@@ -16,58 +15,7 @@ import (
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/store"
-	"github.com/sss7526/morse/internal/timing"
 )
-
-// toneSample is what the settings screen plays after a tone or volume
-// change.
-var toneSample = []timing.Span{{Down: true, Duration: 300 * time.Millisecond}}
-
-// settingRow is one line of the settings screen. A row with adjust changes
-// by steps on left and right, a row with bind takes the next key pressed, a
-// row with open opens another screen on Enter, and a row without value
-// resets progress after a confirmation.
-type settingRow struct {
-	label  string
-	value  func(*Config) string
-	adjust func(s *store.Settings, dir int)
-	bind   func(s *store.Settings) *string
-	open   func(*Config) screen
-	reset  drill.Kind // the mode whose courses a reset row clears; "" clears every mode
-	gap    bool       // a blank line comes before the row
-	hint   string     // the line under the list while the row is selected, in place of its kind's
-}
-
-// keyRow is the row of the key binding that bind points to.
-func keyRow(label string, bind func(*store.Settings) *string) settingRow {
-	return settingRow{label: label, value: func(c *Config) string { return keyName(*bind(&c.Settings)) }, bind: bind}
-}
-
-func (r settingRow) isReset() bool {
-	return r.value == nil
-}
-
-// scopes returns what left and right choose among on a reset row whose
-// skill offers more than one material: "" for every course of the skill,
-// then each material. It returns nil for any other row.
-func (r settingRow) scopes() []drill.Material {
-	if !r.isReset() || r.reset == "" {
-		return nil
-	}
-	materials := drill.Offers(r.reset)
-	if len(materials) < 2 {
-		return nil
-	}
-	return append([]drill.Material{""}, materials...)
-}
-
-// scopeLabel names one of a reset row's scopes.
-func scopeLabel(m drill.Material) string {
-	if m == "" {
-		return "All"
-	}
-	return m.Label()
-}
 
 var settingRows = []settingRow{
 	{label: "Character speed", value: func(c *Config) string { return fmt.Sprintf("%g WPM", c.Settings.WPM) }, adjust: stepWPM},
@@ -90,22 +38,6 @@ var settingRows = []settingRow{
 	{label: "Reset all progress"},
 }
 
-func farnsworthValue(c *Config) string {
-	s := c.Settings
-	if !s.Speed().Farnsworth() {
-		return "off"
-	}
-	return fmt.Sprintf("%g WPM", s.FWPM)
-}
-
-func keyerValue(c *Config) string {
-	k := c.Settings.Keyer
-	if k != c.keyer() {
-		return k.Label() + dimStyle.Render("  (tap paddle here: no key releases)")
-	}
-	return k.Label()
-}
-
 // The settings screen's steps, within the bounds store gives.
 const (
 	sessionStep = 5
@@ -113,73 +45,6 @@ const (
 	toneStep    = 10
 	volumeSteps = 20 // 5% each
 )
-
-func stepWPM(s *store.Settings, dir int) {
-	s.WPM = clamp(math.Round(s.WPM)+float64(dir), store.MinWPM, store.MaxWPM)
-	if !s.Speed().Farnsworth() {
-		s.FWPM = 0
-	}
-}
-
-// stepFWPM moves through off and store.MinWPM up to one below the character
-// speed.
-func stepFWPM(s *store.Settings, dir int) {
-	f := math.Round(s.FWPM)
-	switch {
-	case dir > 0 && f < store.MinWPM:
-		f = store.MinWPM
-	case dir > 0:
-		f++
-	case f <= store.MinWPM:
-		f = 0
-	default:
-		f--
-	}
-	if f < s.WPM {
-		s.FWPM = f
-	}
-}
-
-func stepTone(s *store.Settings, dir int) {
-	s.Tone = clamp(math.Round(s.Tone/toneStep+float64(dir))*toneStep, store.MinTone, store.MaxTone)
-}
-
-func stepVolume(s *store.Settings, dir int) {
-	s.Volume = clamp(math.Round(s.Volume*volumeSteps+float64(dir))/volumeSteps, 0, store.MaxVolume)
-}
-
-func stepSession(s *store.Settings, dir int) {
-	s.Session = clamp(snap(s.Session, sessionStep, dir), store.MinSession, store.MaxSession)
-}
-
-func stepPause(s *store.Settings, dir int) {
-	s.PauseMS = clamp(snap(s.PauseMS, pauseStep, dir), 0, int(store.MaxPause.Milliseconds()))
-}
-
-func toggleUpdateCheck(s *store.Settings, _ int) { s.UpdateCheck = !s.UpdateCheck }
-
-func updateCheckValue(c *Config) string {
-	if c.Settings.UpdateCheck {
-		return "on"
-	}
-	return "off"
-}
-
-func stepKeyer(s *store.Settings, dir int) {
-	i := max(slices.Index(keyer.Kinds, s.Keyer), 0)
-	n := len(keyer.Kinds)
-	s.Keyer = keyer.Kinds[(i+dir+n)%n]
-}
-
-// snap moves v to the next multiple of step in direction dir.
-func snap(v, step, dir int) int {
-	if dir > 0 {
-		return (v/step + 1) * step
-	}
-	return (v - 1) / step * step
-}
-
-func clamp[T cmp.Ordered](v, lo, hi T) T { return min(max(v, lo), hi) }
 
 type settingsScreen struct {
 	cfg      *Config
@@ -268,120 +133,26 @@ func (s *settingsScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 	return s, nil
 }
 
-// change applies edit to the settings in effect, carries the settings it
-// changed into the saved ones, and saves them. It reports whether the change
-// took effect, with a notice for the screen: why it did not, or what failed
-// after it did, such as the save. A tone or volume change plays a sample of
-// the new tone.
-func (c *Config) change(edit func(*store.Settings)) (notice string, applied bool) {
-	before := c.Settings
-	after := before
-	edit(&after)
-	saved := c.Saved
-	carry(&saved, before, after)
-	if err := after.Validate(); err != nil {
-		return err.Error(), false
+func (s *settingsScreen) resetProgress(row settingRow) {
+	what := s.resetWhat(row)
+	if c, ok := s.resetCourse(row); ok {
+		s.cfg.Progress.Clear(c)
+	} else {
+		s.cfg.Progress.ClearAll()
 	}
-	if err := saved.Validate(); err != nil {
-		return "the saved settings would be invalid: " + err.Error(), false
+	s.notice = strings.ToUpper(what[:1]) + what[1:] + " reset."
+	if notice := s.cfg.saveProgress(); notice != "" {
+		s.notice = notice
 	}
-	c.Settings, c.Saved = after, saved
-	if c.SaveSettings != nil {
-		if err := c.SaveSettings(saved); err != nil {
-			notice = "settings not saved: " + err.Error()
-		}
-	}
-	if after.Tone != before.Tone || after.Volume != before.Volume {
-		if err := c.sound().SetTone(after.Tone, after.Volume); err != nil {
-			return err.Error(), true
-		}
-		c.sound().Stop()
-		c.sound().Play(toneSample, 0)
-	}
-	return notice, true
 }
 
-// saveProgress saves the progress file and returns the notice that reports
-// a failure, or "" when the save succeeds or nothing saves.
-func (c *Config) saveProgress() string {
-	if c.Save == nil {
-		return ""
+// resetWhat names what the selected reset row clears in its current scope,
+// as in "listen groups progress".
+func (s *settingsScreen) resetWhat(row settingRow) string {
+	if c, ok := s.resetCourse(row); ok {
+		return c.Name() + " progress"
 	}
-	if err := c.Save(c.Progress); err != nil {
-		return "progress not saved: " + err.Error()
-	}
-	return ""
-}
-
-// bindingConflict explains why name cannot be row's binding, or returns ""
-// when it can.
-func bindingConflict(s store.Settings, row settingRow, name string) string {
-	after := s
-	*row.bind(&after) = name
-	var refused *store.BindingError
-	if !errors.As(after.Validate(), &refused) {
-		return ""
-	}
-	if refused.Reserved {
-		return fmt.Sprintf("%s controls the drills. Choose another key.", keyName(name))
-	}
-	if !refused.Clash() {
-		return ""
-	}
-	other := "dit paddle"
-	if row.bind(&s) == &s.DitKey {
-		other = "dah paddle"
-	}
-	return fmt.Sprintf("%s is the %s. Choose another key.", keyName(name), other)
-}
-
-// carry copies into saved each setting that differs between before and
-// after.
-func carry(saved *store.Settings, before, after store.Settings) {
-	if after.WPM != before.WPM {
-		saved.WPM = after.WPM
-	}
-	if after.FWPM != before.FWPM {
-		saved.FWPM = after.FWPM
-	}
-	if after.Tone != before.Tone {
-		saved.Tone = after.Tone
-	}
-	if after.Volume != before.Volume {
-		saved.Volume = after.Volume
-	}
-	if after.Session != before.Session {
-		saved.Session = after.Session
-	}
-	if after.PauseMS != before.PauseMS {
-		saved.PauseMS = after.PauseMS
-	}
-	if after.Keyer != before.Keyer {
-		saved.Keyer = after.Keyer
-	}
-	if after.StraightKey != before.StraightKey {
-		saved.StraightKey = after.StraightKey
-	}
-	if after.DitKey != before.DitKey {
-		saved.DitKey = after.DitKey
-	}
-	if after.DahKey != before.DahKey {
-		saved.DahKey = after.DahKey
-	}
-	if after.Callsign != before.Callsign {
-		saved.Callsign = after.Callsign
-	}
-	if !slices.Equal(after.Contacts, before.Contacts) {
-		saved.Contacts = slices.Clone(after.Contacts)
-	}
-	if after.UpdateCheck != before.UpdateCheck {
-		saved.UpdateCheck = after.UpdateCheck
-	}
-	for _, k := range drill.Kinds {
-		if m := *after.Materials.For(k); m != *before.Materials.For(k) {
-			*saved.Materials.For(k) = m
-		}
-	}
+	return "all progress"
 }
 
 // resetCourse returns the course the reset row clears in its current
@@ -396,28 +167,6 @@ func (s *settingsScreen) resetCourse(row settingRow) (drill.Course, bool) {
 		c.Material = scopes[s.scope]
 	}
 	return c, true
-}
-
-// resetWhat names what the selected reset row clears in its current scope,
-// as in "listen groups progress".
-func (s *settingsScreen) resetWhat(row settingRow) string {
-	if c, ok := s.resetCourse(row); ok {
-		return c.Name() + " progress"
-	}
-	return "all progress"
-}
-
-func (s *settingsScreen) resetProgress(row settingRow) {
-	what := s.resetWhat(row)
-	if c, ok := s.resetCourse(row); ok {
-		s.cfg.Progress.Clear(c)
-	} else {
-		s.cfg.Progress.ClearAll()
-	}
-	s.notice = strings.ToUpper(what[:1]) + what[1:] + " reset."
-	if notice := s.cfg.saveProgress(); notice != "" {
-		s.notice = notice
-	}
 }
 
 func (s *settingsScreen) view() string {
@@ -474,3 +223,157 @@ func (s *settingsScreen) status() string {
 	}
 	return dimStyle.Render("Enter, then Y to confirm.")
 }
+
+// settingRow is one line of the settings screen. A row with adjust changes
+// by steps on left and right, a row with bind takes the next key pressed, a
+// row with open opens another screen on Enter, and a row without value
+// resets progress after a confirmation.
+type settingRow struct {
+	label  string
+	value  func(*Config) string
+	adjust func(s *store.Settings, dir int)
+	bind   func(s *store.Settings) *string
+	open   func(*Config) screen
+	reset  drill.Kind // the mode whose courses a reset row clears; "" clears every mode
+	gap    bool       // a blank line comes before the row
+	hint   string     // the line under the list while the row is selected, in place of its kind's
+}
+
+// keyRow is the row of the key binding that bind points to.
+func keyRow(label string, bind func(*store.Settings) *string) settingRow {
+	return settingRow{label: label, value: func(c *Config) string { return keyName(*bind(&c.Settings)) }, bind: bind}
+}
+
+func (r settingRow) isReset() bool {
+	return r.value == nil
+}
+
+// scopes returns what left and right choose among on a reset row whose
+// skill offers more than one material: "" for every course of the skill,
+// then each material. It returns nil for any other row.
+func (r settingRow) scopes() []drill.Material {
+	if !r.isReset() || r.reset == "" {
+		return nil
+	}
+	materials := drill.Offers(r.reset)
+	if len(materials) < 2 {
+		return nil
+	}
+	return append([]drill.Material{""}, materials...)
+}
+
+func stepWPM(s *store.Settings, dir int) {
+	s.WPM = clamp(math.Round(s.WPM)+float64(dir), store.MinWPM, store.MaxWPM)
+	if !s.Speed().Farnsworth() {
+		s.FWPM = 0
+	}
+}
+
+func farnsworthValue(c *Config) string {
+	s := c.Settings
+	if !s.Speed().Farnsworth() {
+		return "off"
+	}
+	return fmt.Sprintf("%g WPM", s.FWPM)
+}
+
+// stepFWPM moves through off and store.MinWPM up to one below the character
+// speed.
+func stepFWPM(s *store.Settings, dir int) {
+	f := math.Round(s.FWPM)
+	switch {
+	case dir > 0 && f < store.MinWPM:
+		f = store.MinWPM
+	case dir > 0:
+		f++
+	case f <= store.MinWPM:
+		f = 0
+	default:
+		f--
+	}
+	if f < s.WPM {
+		s.FWPM = f
+	}
+}
+
+func stepTone(s *store.Settings, dir int) {
+	s.Tone = clamp(math.Round(s.Tone/toneStep+float64(dir))*toneStep, store.MinTone, store.MaxTone)
+}
+
+func stepVolume(s *store.Settings, dir int) {
+	s.Volume = clamp(math.Round(s.Volume*volumeSteps+float64(dir))/volumeSteps, 0, store.MaxVolume)
+}
+
+func stepSession(s *store.Settings, dir int) {
+	s.Session = clamp(snap(s.Session, sessionStep, dir), store.MinSession, store.MaxSession)
+}
+
+func stepPause(s *store.Settings, dir int) {
+	s.PauseMS = clamp(snap(s.PauseMS, pauseStep, dir), 0, int(store.MaxPause.Milliseconds()))
+}
+
+func keyerValue(c *Config) string {
+	k := c.Settings.Keyer
+	if k != c.keyer() {
+		return k.Label() + dimStyle.Render("  (tap paddle here: no key releases)")
+	}
+	return k.Label()
+}
+
+func stepKeyer(s *store.Settings, dir int) {
+	i := max(slices.Index(keyer.Kinds, s.Keyer), 0)
+	n := len(keyer.Kinds)
+	s.Keyer = keyer.Kinds[(i+dir+n)%n]
+}
+
+// callsValue summarizes the callsigns on the settings screen.
+func callsValue(c *Config) string { return callsSummary(c.Settings.Calls()) }
+
+func updateCheckValue(c *Config) string {
+	if c.Settings.UpdateCheck {
+		return "on"
+	}
+	return "off"
+}
+
+func toggleUpdateCheck(s *store.Settings, _ int) { s.UpdateCheck = !s.UpdateCheck }
+
+// bindingConflict explains why name cannot be row's binding, or returns ""
+// when it can.
+func bindingConflict(s store.Settings, row settingRow, name string) string {
+	after := s
+	*row.bind(&after) = name
+	var refused *store.BindingError
+	if !errors.As(after.Validate(), &refused) {
+		return ""
+	}
+	if refused.Reserved {
+		return fmt.Sprintf("%s controls the drills. Choose another key.", keyName(name))
+	}
+	if !refused.Clash() {
+		return ""
+	}
+	other := "dit paddle"
+	if row.bind(&s) == &s.DitKey {
+		other = "dah paddle"
+	}
+	return fmt.Sprintf("%s is the %s. Choose another key.", keyName(name), other)
+}
+
+// scopeLabel names one of a reset row's scopes.
+func scopeLabel(m drill.Material) string {
+	if m == "" {
+		return "All"
+	}
+	return m.Label()
+}
+
+// snap moves v to the next multiple of step in direction dir.
+func snap(v, step, dir int) int {
+	if dir > 0 {
+		return (v/step + 1) * step
+	}
+	return (v - 1) / step * step
+}
+
+func clamp[T cmp.Ordered](v, lo, hi T) T { return min(max(v, lo), hi) }

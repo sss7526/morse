@@ -11,8 +11,8 @@ import (
 	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
-
 	"github.com/dustin/go-humanize/english"
+
 	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
@@ -36,6 +36,20 @@ const (
 	// its own, or pressed twice to submit a copy, does not skip the feedback.
 	enterGuard = 500 * time.Millisecond
 )
+
+// soundSlack is how long past the expected end of its sound a wait gives up
+// on an output that stopped before it played the sound out.
+const soundSlack = time.Second
+
+// gridWidth is the most columns a row of the grid takes, inside an
+// 80-column terminal.
+const gridWidth = 78
+
+// tick delivers msg after the given wait. Tests replace it to record what
+// the drill schedules.
+var tick = func(after time.Duration, msg tea.Msg) tea.Cmd {
+	return tea.Tick(after, func(time.Time) tea.Msg { return msg })
+}
 
 type phase int
 
@@ -122,60 +136,6 @@ func (d *drillScreen) init() tea.Cmd {
 	}
 	d.cfg.Sound.SetKeyer(d.keys.keying.Paddle())
 	return tea.Batch(ready, waitElement(d.keys.keying.Paddle()))
-}
-
-// tick delivers msg after the given wait. Tests replace it to record what
-// the drill schedules.
-var tick = func(after time.Duration, msg tea.Msg) tea.Cmd {
-	return tea.Tick(after, func(time.Time) tea.Msg { return msg })
-}
-
-// soundSlack is how long past the expected end of its sound a wait gives up
-// on an output that stopped before it played the sound out.
-const soundSlack = time.Second
-
-// after waits for done to close, then for extra, then delivers msg. A nil
-// done waits for extra alone. An output that stops mid-timeline never closes
-// done, so msg also comes once the sound still scheduled, extra and
-// soundSlack have run out, whichever of the two comes first, and only once.
-func (d *drillScreen) after(done <-chan struct{}, extra time.Duration, msg tea.Msg) tea.Cmd {
-	if done == nil {
-		return tick(extra, msg)
-	}
-	var sent atomic.Bool
-	once := func(cmd tea.Cmd) tea.Cmd {
-		return func() tea.Msg {
-			m := cmd()
-			if !sent.CompareAndSwap(false, true) {
-				return nil
-			}
-			return m
-		}
-	}
-	ended := func() tea.Msg {
-		<-done
-		time.Sleep(extra)
-		return msg
-	}
-	limit := d.cfg.sound().Pending() + extra + soundSlack
-	return tea.Batch(once(ended), once(tick(limit, msg)))
-}
-
-// needsSound reports whether a drill of kind keyed with k cannot run without
-// sound: Listen plays every prompt, and a paddle's elements come from the
-// output's clock.
-func needsSound(kind drill.Kind, k keyer.Kind) bool {
-	return kind == drill.Listen || kind == drill.Send && k != keyer.Straight
-}
-
-// lostSound reports whether the output stopped under a drill that cannot
-// run without it, which the menu starts only with sound.
-func (d *drillScreen) lostSound() bool {
-	k := keyer.Straight
-	if d.keys != nil {
-		k = d.keys.keying.Kind()
-	}
-	return d.cfg.Sound == nil && needsSound(d.kind, k)
 }
 
 func (d *drillScreen) update(msg tea.Msg) (screen, tea.Cmd) {
@@ -291,20 +251,6 @@ func (d *drillScreen) entryKey(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 		return d.answer(letters, d.entryAt)
 	}
 	return d.scored(d.session.AnswerName(letters, d.entryAt))
-}
-
-// morseRune returns the character a key press types, as the drills show
-// it, when the character has a Morse pattern.
-func morseRune(msg tea.KeyPressMsg) (rune, bool) {
-	text := answerText(msg)
-	if utf8.RuneCountInString(text) != 1 {
-		return 0, false
-	}
-	sym, ok := code.Character([]rune(text)[0])
-	if !ok {
-		return 0, false
-	}
-	return sym.Rune(), true
 }
 
 // answer scores text, one character answered at at, and shows the feedback.
@@ -613,10 +559,6 @@ func (d *drillScreen) feedbackPanel() string {
 	return strings.Join(lines, "\n")
 }
 
-// gridWidth is the most columns a row of the grid takes, inside an
-// 80-column terminal.
-const gridWidth = 78
-
 // grid shows the unlocked characters and lights the one just answered, by
 // its pattern, so + lights AR.
 func (d *drillScreen) grid(course koch.Progress) string {
@@ -638,6 +580,10 @@ func (d *drillScreen) grid(course koch.Progress) string {
 	}
 	rows = append(rows, lipgloss.JoinHorizontal(lipgloss.Top, cells...))
 	return lipgloss.JoinVertical(lipgloss.Left, rows...)
+}
+
+func (d *drillScreen) help() string {
+	return helpLine(d.bindings().help()...)
 }
 
 // keyingItem reports whether the drill keys a Sequence material, which a
@@ -677,6 +623,90 @@ func (d *drillScreen) bindings() drillKeyMap {
 	return k
 }
 
-func (d *drillScreen) help() string {
-	return helpLine(d.bindings().help()...)
+// after waits for done to close, then for extra, then delivers msg. A nil
+// done waits for extra alone. An output that stops mid-timeline never closes
+// done, so msg also comes once the sound still scheduled, extra and
+// soundSlack have run out, whichever of the two comes first, and only once.
+func (d *drillScreen) after(done <-chan struct{}, extra time.Duration, msg tea.Msg) tea.Cmd {
+	if done == nil {
+		return tick(extra, msg)
+	}
+	var sent atomic.Bool
+	once := func(cmd tea.Cmd) tea.Cmd {
+		return func() tea.Msg {
+			m := cmd()
+			if !sent.CompareAndSwap(false, true) {
+				return nil
+			}
+			return m
+		}
+	}
+	ended := func() tea.Msg {
+		<-done
+		time.Sleep(extra)
+		return msg
+	}
+	limit := d.cfg.sound().Pending() + extra + soundSlack
+	return tea.Batch(once(ended), once(tick(limit, msg)))
+}
+
+// lostSound reports whether the output stopped under a drill that cannot
+// run without it, which the menu starts only with sound.
+func (d *drillScreen) lostSound() bool {
+	k := keyer.Straight
+	if d.keys != nil {
+		k = d.keys.keying.Kind()
+	}
+	return d.cfg.Sound == nil && needsSound(d.kind, k)
+}
+
+// morseRune returns the character a key press types, as the drills show
+// it, when the character has a Morse pattern.
+func morseRune(msg tea.KeyPressMsg) (rune, bool) {
+	text := answerText(msg)
+	if utf8.RuneCountInString(text) != 1 {
+		return 0, false
+	}
+	sym, ok := code.Character([]rune(text)[0])
+	if !ok {
+		return 0, false
+	}
+	return sym.Rune(), true
+}
+
+// answerText returns the printable text of a key press, or "" for repeats,
+// for keys carrying ctrl or alt, and for keys with no text.
+func answerText(msg tea.KeyPressMsg) string {
+	if msg.IsRepeat || msg.Mod&(tea.ModCtrl|tea.ModAlt|tea.ModMeta|tea.ModSuper) != 0 {
+		return ""
+	}
+	return msg.Text
+}
+
+// title names a drill: its skill, and its material when that is not
+// characters.
+func title(k drill.Kind, m drill.Material) string {
+	name := k.Label()
+	if m != "" && m != drill.Characters {
+		name += " · " + m.Label()
+	}
+	return name
+}
+
+// lamp draws the flash display, lit or dark. The dark lamp draws a light
+// shade, so the two differ without color too.
+func lamp(lit bool) string {
+	glyph, color := "█", colorLamp
+	if !lit {
+		glyph, color = "░", colorDim
+	}
+	row := strings.Repeat(glyph, 12)
+	return lipgloss.NewStyle().Foreground(color).Render(strings.Join([]string{row, row, row}, "\n"))
+}
+
+// needsSound reports whether a drill of kind keyed with k cannot run without
+// sound: Listen plays every prompt, and a paddle's elements come from the
+// output's clock.
+func needsSound(kind drill.Kind, k keyer.Kind) bool {
+	return kind == drill.Listen || kind == drill.Send && k != keyer.Straight
 }

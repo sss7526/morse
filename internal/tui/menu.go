@@ -2,27 +2,16 @@ package tui
 
 import (
 	"fmt"
-	"slices"
 	"strings"
-	"unicode/utf8"
 
 	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
-	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
-	"github.com/sss7526/morse/internal/koch"
 	"github.com/sss7526/morse/internal/store"
 )
-
-type menuItem struct {
-	key  string
-	kind drill.Kind
-	// materials lists what the row offers, characters first.
-	materials []materialChoice
-}
 
 // materialWidth fits the longest material label, so the descriptions line up.
 var materialWidth = func() int {
@@ -34,11 +23,6 @@ var materialWidth = func() int {
 	}
 	return w
 }()
-
-type materialChoice struct {
-	material drill.Material
-	about    string
-}
 
 // modeKeys gives each mode's menu row its key.
 var modeKeys = map[drill.Kind]string{drill.Listen: "l", drill.Read: "r", drill.Flash: "f", drill.Send: "s"}
@@ -79,14 +63,16 @@ var menuItems = func() []menuItem {
 	return items
 }()
 
-// title names a drill: its skill, and its material when that is not
-// characters.
-func title(k drill.Kind, m drill.Material) string {
-	name := k.Label()
-	if m != "" && m != drill.Characters {
-		name += " · " + m.Label()
-	}
-	return name
+type menuItem struct {
+	key  string
+	kind drill.Kind
+	// materials lists what the row offers, characters first.
+	materials []materialChoice
+}
+
+type materialChoice struct {
+	material drill.Material
+	about    string
 }
 
 type menu struct {
@@ -134,18 +120,6 @@ func (m *menu) update(msg tea.Msg) (screen, tea.Cmd) {
 	return m, nil
 }
 
-// choice returns the index of the material the settings choose for item, or
-// 0 when item does not offer it.
-func (m *menu) choice(item menuItem) int {
-	chosen := *m.cfg.Settings.Materials.For(item.kind)
-	for i, c := range item.materials {
-		if c.material == chosen {
-			return i
-		}
-	}
-	return 0
-}
-
 // cycle moves the selected row to its next or previous material and saves
 // the choice.
 func (m *menu) cycle(forward bool) {
@@ -160,6 +134,18 @@ func (m *menu) cycle(forward bool) {
 	}
 	next := item.materials[(m.choice(item)+step)%n].material
 	m.notice, _ = m.cfg.change(func(s *store.Settings) { *s.Materials.For(item.kind) = next })
+}
+
+// choice returns the index of the material the settings choose for item, or
+// 0 when item does not offer it.
+func (m *menu) choice(item menuItem) int {
+	chosen := *m.cfg.Settings.Materials.For(item.kind)
+	for i, c := range item.materials {
+		if c.material == chosen {
+			return i
+		}
+	}
+	return 0
 }
 
 func (m *menu) start(item menuItem) (screen, tea.Cmd) {
@@ -260,80 +246,4 @@ func keyNames(s store.Settings, k keyer.Kind) string {
 		return keyName(s.StraightKey)
 	}
 	return fmt.Sprintf("%s dit   %s dah", keyName(s.DitKey), keyName(s.DahKey))
-}
-
-// keyName returns a binding as the screen shows it.
-func keyName(name string) string {
-	if name == "space" {
-		return "Space"
-	}
-	return name
-}
-
-// progressWidth is the most columns the newest characters take on a
-// progress line, ten single characters with spaces between, so that a
-// complete course's line fits an 80-column terminal under a menu row.
-const progressWidth = 19
-
-// courseLine summarizes course, whose progress is c: the learner's
-// callsigns for My calls, and progressLine for the others.
-func courseLine(cfg *Config, course drill.Course, c koch.Progress) string {
-	if course.Material == drill.MyCalls {
-		return callsLine(cfg.Settings.Calls(), c)
-	}
-	return progressLine(c, cfg.Progress.Started(course))
-}
-
-// progressLine summarizes a course: level, the newest characters, and
-// accuracy over the promotion window. A started course shows no accuracy
-// before the first answer at its level.
-func progressLine(c koch.Progress, started bool) string {
-	unlocked := c.Characters()
-	var newest []string
-	width := -1
-	for _, r := range slices.Backward(unlocked) {
-		label := code.Label(string(r))
-		if width+1+lipgloss.Width(label) > progressWidth {
-			break
-		}
-		width += 1 + lipgloss.Width(label)
-		newest = append(newest, label)
-	}
-	slices.Reverse(newest)
-	chars := strings.Join(newest, " ")
-	if len(newest) < len(unlocked) {
-		chars = "… " + chars
-	}
-	line := fmt.Sprintf("level %d of %d  %s", c.Level, utf8.RuneCountInString(c.Order), chars)
-	right, total := c.Accuracy()
-	window := windowText(right, total)
-	switch {
-	case c.Complete() && total == 0:
-		window = "course complete"
-	case c.Complete():
-		window += ", course complete"
-	case total == 0 && started:
-		return line
-	case total == 0:
-		window = "not started"
-	}
-	return line + "  (" + window + ")"
-}
-
-// windowText gives the accuracy over a course's recent answers.
-func windowText(right, total int) string {
-	return fmt.Sprintf("last %d: %s", total, percent(right, total))
-}
-
-func unlockedLine(chars []rune) string {
-	return goodStyle.Render("Unlocked " + labels(chars))
-}
-
-// labels shows chars with spaces between.
-func labels(chars []rune) string {
-	out := make([]string, len(chars))
-	for i, r := range chars {
-		out[i] = code.Label(string(r))
-	}
-	return strings.Join(out, " ")
 }

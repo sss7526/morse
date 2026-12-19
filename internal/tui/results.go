@@ -8,11 +8,16 @@ import (
 	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
-
 	"github.com/dustin/go-humanize/english"
+
 	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/drill"
 )
+
+// charRows is the most characters a column of the results holds, so a
+// session over all 41 fits a 24-line terminal, unlocks included; a failed
+// save adds a line.
+const charRows = 14
 
 type results struct {
 	cfg      *Config
@@ -71,21 +76,6 @@ func (r *results) view() string {
 	return lipgloss.JoinVertical(lipgloss.Left, rows...)
 }
 
-// count writes n and noun, as in "1 answer" or "1200 answers". The number
-// stays plain, as the drill header writes it.
-func count(n int, noun string) string {
-	return fmt.Sprintf("%d %s", n, english.PluralWord(n, noun, ""))
-}
-
-// percent writes correct out of total as a whole percentage, rounded down,
-// or "-" before any answer.
-func percent(correct, total int) string {
-	if total == 0 {
-		return "-"
-	}
-	return fmt.Sprintf("%d%%", correct*100/total)
-}
-
 // responseFrom says where a drill's response time starts.
 func responseFrom(k drill.Kind) string {
 	switch k {
@@ -96,11 +86,6 @@ func responseFrom(k drill.Kind) string {
 	}
 	return "after the character ended"
 }
-
-// charRows is the most characters a column of the results holds, so a
-// session over all 41 fits a 24-line terminal, unlocks included; a failed
-// save adds a line.
-const charRows = 14
 
 // charColumns lays out a row for each character, top to bottom in columns
 // of at most charRows, with 20-cell bars in one column and 10-cell bars in
@@ -138,4 +123,19 @@ func charRow(c drill.CharSummary, labelWidth, width int) string {
 	bar := goodStyle.Render(strings.Repeat("█", filled)) + dimStyle.Render(strings.Repeat("░", width-filled))
 	label := lipgloss.PlaceHorizontal(labelWidth, lipgloss.Left, code.Label(c.Text))
 	return fmt.Sprintf("%s  %s  %d/%d", keyStyle.Render(label), bar, c.Correct, c.Answers)
+}
+
+// count writes n and noun, as in "1 answer" or "1200 answers". The number
+// stays plain, as the drill header writes it.
+func count(n int, noun string) string {
+	return fmt.Sprintf("%d %s", n, english.PluralWord(n, noun, ""))
+}
+
+// percent writes correct out of total as a whole percentage, rounded down,
+// or "-" before any answer.
+func percent(correct, total int) string {
+	if total == 0 {
+		return "-"
+	}
+	return fmt.Sprintf("%d%%", correct*100/total)
 }
