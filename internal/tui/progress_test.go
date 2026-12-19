@@ -32,3 +32,12 @@ func TestProgressLineShowsAccuracyOnceAnswered(t *testing.T) {
 	p := koch.Progress{Order: koch.Order, Level: 5, Recent: []bool{true, true, false}}
 	assert.Equal(t, "level 5 of 41  K M U R E  (last 3: 66%)", progressLine(p, true))
 }
+
+func TestCallsLineNeverReadsComplete(t *testing.T) {
+	list := withCallsigns("W1XYZ", "K2ABC").Calls()
+	calls := koch.Progress{Order: "W1XYZK2ABC", Level: 10}
+	assert.True(t, calls.Complete(), "a My calls course starts with every character unlocked")
+	assert.Equal(t, "W1XYZ and 1 contact  (not started)", callsLine(list, calls, false))
+	calls.Recent = []bool{true, true, false}
+	assert.Equal(t, "W1XYZ and 1 contact  (last 3: 66%)", callsLine(list, calls, true))
+}

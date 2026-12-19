@@ -124,9 +124,10 @@ progress lines. At 9e732e2:
 | `bars.go` | the timing bars and timelines: `bars`, `strip`, `maxTotal`, `draw`, `unitCells` | `styles.go` |
 | `keytest.go` | the key test, unchanged | `keytest.go` |
 
-Each list below gives a file's top-level declarations in order. `f()` is a
-function and `T.m()` a method. `<- x.go` marks a declaration that comes
-from another file; the rest were in this file already.
+Each list below gives a file's top-level declarations in order, as ff70377
+built them. `f()` is a function and `T.m()` a method. `<- x.go` marks a
+declaration that comes from another file; the rest were in this file
+already.
 
 ```
 tui.go
@@ -389,12 +390,12 @@ The slice removes `callsigns_test.go`, `flash_test.go`, `groups_test.go`,
 to results sit together in `tui_test.go`, and its other tests sit beside
 the code they test.
 
-The lists below give every test file's declarations in order, in the
-notation of the source lists. `harness_test.go` groups its helpers under
-comments; every other file lists its helpers, then its tests, with comments
-that name the code each run of tests covers. The comments belong to this
-plan and stay out of the files. Each of the 245 tests and 81 helpers
-appears once.
+The lists below give every test file's declarations in order at ff70377, in
+the notation of the source lists. `harness_test.go` groups its helpers
+under comments; every other file lists its helpers, then its tests, with
+comments that name the code each run of tests covers. The comments belong
+to this plan and stay out of the files. Each of the 245 tests and 81
+helpers appears once.
 
 ```
 harness_test.go
@@ -865,17 +866,6 @@ The commit reads "Organize internal/tui by concern and mirror its tests".
 Every check in step 1.3 gives its result. By hand in kitty, the menu, a
 Listen drill run to its results, the settings screen and the callsign
 editor behave as at 9e732e2.
-
-### Noticed, not changed
-
-- `TestResultsPadProsigns`, `TestResultsBalanceTheColumns` and
-  `TestResultsOneColumnKeepsLongBars` each repeat the loop that splits the
-  results view into trimmed lines. One helper could serve all three.
-- `TestSendWordsSessionRunsToResults` builds a held Enter by hand, which
-  `held("enter")` returns.
-- The test helpers `pause` and `resume` share their names with
-  `drillScreen`'s `pause` and `resume` methods.
-- `callsLine` repeats `progressLine`'s "not started" rule for My calls.
 
 ## Do not
 

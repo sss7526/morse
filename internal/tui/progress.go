@@ -22,10 +22,11 @@ const progressWidth = 19
 // courseLine summarizes course, whose progress is c: the learner's
 // callsigns for My calls, and progressLine for the others.
 func courseLine(cfg *Config, course drill.Course, c koch.Progress) string {
+	started := cfg.Progress.Started(course)
 	if course.Material == drill.MyCalls {
-		return callsLine(cfg.Settings.Calls(), c)
+		return callsLine(cfg.Settings.Calls(), c, started)
 	}
-	return progressLine(c, cfg.Progress.Started(course))
+	return progressLine(c, started)
 }
 
 // progressLine summarizes a course: level, the newest characters, and
@@ -50,37 +51,46 @@ func progressLine(c koch.Progress, started bool) string {
 	}
 	line := fmt.Sprintf("level %d of %d  %s", c.Level, utf8.RuneCountInString(c.Order), chars)
 	right, total := c.Accuracy()
-	window := windowText(right, total)
+	note := windowNote(right, total, started)
 	switch {
 	case c.Complete() && total == 0:
-		window = "course complete"
+		note = "course complete"
 	case c.Complete():
-		window += ", course complete"
-	case total == 0 && started:
-		return line
-	case total == 0:
-		window = "not started"
+		note += ", course complete"
 	}
-	return line + "  (" + window + ")"
+	if note == "" {
+		return line
+	}
+	return line + "  (" + note + ")"
 }
 
 // callsLine summarizes the learner's callsigns and the My calls course's
-// accuracy over its recent answers, or says how to add callsigns.
-func callsLine(list content.CallList, c koch.Progress) string {
+// accuracy over its recent answers, or says how to add callsigns. A My calls
+// course starts with every character unlocked, so its line leaves out
+// progressLine's "course complete".
+func callsLine(list content.CallList, c koch.Progress, started bool) string {
 	if list.Empty() {
 		return "add your callsign and contacts in settings (O)"
 	}
 	right, total := c.Accuracy()
-	window := windowText(right, total)
-	if total == 0 {
-		window = "not started"
+	if note := windowNote(right, total, started); note != "" {
+		return fmt.Sprintf("%s  (%s)", callsSummary(list), note)
 	}
-	return fmt.Sprintf("%s  (%s)", callsSummary(list), window)
+	return callsSummary(list)
 }
 
-// windowText gives the accuracy over a course's recent answers.
-func windowText(right, total int) string {
-	return fmt.Sprintf("last %d: %s", total, percent(right, total))
+// windowNote gives the note in parentheses at the end of a progress line
+// for a course with right of total answers in its window: their accuracy,
+// "not started" for a course never answered, or "" for a started course
+// with no answer since its last level-up.
+func windowNote(right, total int, started bool) string {
+	switch {
+	case total > 0:
+		return fmt.Sprintf("last %d: %s", total, percent(right, total))
+	case started:
+		return ""
+	}
+	return "not started"
 }
 
 func unlockedLine(chars []rune) string {
