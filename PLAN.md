@@ -963,7 +963,9 @@ it tests. One package at a time, with no line of code changed.
 file follows and, for each package, the file and place of every
 declaration and test.
 
-- Slice 1: `internal/tui`.
+- Slice 1: `internal/tui`. Done: `Config`, the progress lines and the
+  timing bars have files of their own, every file follows the outline,
+  and each test sits in the test file of the code it tests.
 
 ### Milestone 11: QSO phrases
 

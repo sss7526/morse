@@ -1,6 +1,6 @@
 # Package layout
 
-Status: slice 1 planned.
+Status: slice 1 done.
 
 Each package gets files split and named by concern, one order inside every
 file, and tests that sit in the test file of the source file they test. A
@@ -13,7 +13,7 @@ changes no line of it, after a rename commit when the slice renames a file
 
 | slice | package | needs |
 |---|---|---|
-| 1 | `internal/tui` | nothing |
+| 1 ✓ | `internal/tui` | nothing |
 
 Each other package gets a slice once a survey of it has settled its files.
 Read the code again before building a slice: a commit that lands first can
@@ -88,7 +88,7 @@ declaration in its file. Outside the package, only
 `drill.go` and `results.go`, which keep every declaration that plan
 changes, and a new `phrases_test.go`.
 
-## Slice 1: internal/tui
+## Slice 1: internal/tui ✓
 
 The package holds the app shell, the `Config` the screens share, six
 screens (menu, drill, results, settings, callsign editor, key test), and
@@ -856,6 +856,9 @@ The commit reads "Organize internal/tui by concern and mirror its tests".
   `git diff --cached -M --color-moved=zebra
   --color-moved-ws=allow-indentation-change` shows every changed block of
   Go as moved, apart from package clauses, import blocks and blank lines.
+  Git leaves some short lines at the edges of moved blocks uncolored, such
+  as a lone `}` or a setup line that many tests repeat. With the lines
+  check clean, those lines are moves too.
 
 ### Done when
 
