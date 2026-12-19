@@ -72,9 +72,6 @@ func panelText(t *testing.T, view string) []string {
 	return inner
 }
 
-func pause(h *harness)  { h.press("esc") }
-func resume(h *harness) { h.press("enter") }
-
 func receive(t *testing.T, ch <-chan tea.Msg) tea.Msg {
 	t.Helper()
 	select {
@@ -711,7 +708,11 @@ func TestStoppedOutputEndsWhatNeedsSound(t *testing.T) {
 		"listen, on a key": {listenCharacters, keyer.Straight, nil, func(h *harness) {
 			h.typeAnswer(current[*drillScreen](h).prompt.Word[0])
 		}},
-		"listen, on resuming": {listenCharacters, keyer.Straight, pause, resume},
+		"listen, on resuming": {listenCharacters, keyer.Straight, func(h *harness) {
+			h.press("esc")
+		}, func(h *harness) {
+			h.press("enter")
+		}},
 		"send on a paddle, on a paddle press": {sendCharacters, keyer.IambicB, nil, func(h *harness) {
 			h.press("[")
 		}},
@@ -784,8 +785,8 @@ func TestStoppedOutputLeavesSilentDrillsRunning(t *testing.T) {
 			d := h.start(tc.course)
 			h.output.err = errStreamClosed
 
-			pause(h)
-			resume(h)
+			h.press("esc")
+			h.press("enter")
 			require.Equal(t, phasePrompt, d.phase)
 			tc.answer(h, d)
 			h.advance()

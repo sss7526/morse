@@ -510,8 +510,6 @@ func TestSendWordsSessionRunsToResults(t *testing.T) {
 	assert.Contains(t, view, "Send · Words session")
 	assert.Contains(t, view, "2 words, 1 keyed right (50%)")
 
-	held := keyMsg("enter")
-	held.IsRepeat = true
-	h.send(held)
+	h.send(held("enter"))
 	current[*results](h, "the Enter that opened the results, held, leaves them up")
 }

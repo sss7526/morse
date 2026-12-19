@@ -24,6 +24,16 @@ func everyCharacter() []drill.CharSummary {
 	return chars
 }
 
+// resultsRows renders the results of sum on material m and returns the
+// screen's lines, trimmed and without styling.
+func resultsRows(cfg *Config, sum drill.Summary, m drill.Material) []string {
+	var rows []string
+	for line := range strings.SplitSeq(ansi.Strip(newResults(cfg, sum, m, "").view()), "\n") {
+		rows = append(rows, strings.TrimSpace(line))
+	}
+	return rows
+}
+
 func TestResultsFollowTheSummarysMode(t *testing.T) {
 	h := newHarness(t, nil)
 	course := koch.Progress{Order: koch.Order, Level: 2}
@@ -103,10 +113,7 @@ func TestResultsPadProsigns(t *testing.T) {
 	sum := drill.Summary{Kind: drill.Listen, Answers: 550, Correct: 495, Chars: chars, Unlocked: []rune{code.SOS}}
 	sum.Course = koch.Progress{Order: koch.Prosigns, Level: 11}
 
-	var rows []string
-	for line := range strings.SplitSeq(ansi.Strip(newResults(h.cfg, sum, drill.Prosigns, "").view()), "\n") {
-		rows = append(rows, strings.TrimSpace(line))
-	}
+	rows := resultsRows(h.cfg, sum, drill.Prosigns)
 	assert.Contains(t, rows, "AR   ████████████████████  50/50", "labels pad to SOS's width")
 	assert.Contains(t, rows, "SOS  ████████████████░░░░  40/50")
 	assert.Contains(t, rows, "Unlocked SOS")
@@ -118,10 +125,7 @@ func TestResultsBalanceTheColumns(t *testing.T) {
 	sum := drill.Summary{Kind: drill.Listen, Answers: 50, Correct: 40, Chars: everyCharacter()[:charRows+1]}
 	sum.Course = koch.Progress{Order: koch.Order, Level: 15}
 
-	var rows []string
-	for line := range strings.SplitSeq(ansi.Strip(newResults(h.cfg, sum, drill.Characters, "").view()), "\n") {
-		rows = append(rows, strings.TrimSpace(line))
-	}
+	rows := resultsRows(h.cfg, sum, drill.Characters)
 
 	assert.Contains(t, rows, "K  ██████████  50/50    P  ████████░░  42/50", "15 characters split 8 and 7")
 	assert.Contains(t, rows, "A  ████████░░  43/50")
@@ -132,10 +136,7 @@ func TestResultsOneColumnKeepsLongBars(t *testing.T) {
 	sum := drill.Summary{Kind: drill.Listen, Answers: 50, Correct: 40, Chars: everyCharacter()[:charRows]}
 	sum.Course = koch.Progress{Order: koch.Order, Level: 14}
 
-	var rows []string
-	for line := range strings.SplitSeq(ansi.Strip(newResults(h.cfg, sum, drill.Characters, "").view()), "\n") {
-		rows = append(rows, strings.TrimSpace(line))
-	}
+	rows := resultsRows(h.cfg, sum, drill.Characters)
 
 	assert.Contains(t, rows, "K  ████████████████████  50/50")
 	assert.Contains(t, rows, ".  ██████████████░░░░░░  37/50", "the 14th character keeps one column")
