@@ -953,6 +953,18 @@ itself and a file it cannot read; settings report what they ignore; no
 screen relies on color alone; keying and session rules live below the
 screens; and each bound and flag has one home.
 
+### Package layout
+
+**Goal:** each package's files are split and named by concern, every file
+follows one order, and each test sits in the test file of the source file
+it tests. One package at a time, with no line of code changed.
+
+`docs/plans/package-layout.md` holds the slice plan: the outline every
+file follows and, for each package, the file and place of every
+declaration and test.
+
+- Slice 1: `internal/tui`.
+
 ### Milestone 11: QSO phrases
 
 **Goal:** Listen and Send offer Phrases: lines of a contact drawn from
