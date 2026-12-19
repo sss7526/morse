@@ -47,7 +47,8 @@ point.** No other file carries a package comment.
 4. Methods of a type declared in another file, as `items.go` and `send.go`
    hold `drillScreen` methods.
 5. Other types, each with its constructor and methods.
-6. Free functions. Those that several callers share come last.
+6. Free functions, each below every function in the file that calls it.
+   A helper with one caller sits close under it.
 
 A type's exported methods come first, in the order a caller uses them
 (`Init`, `Update`, `View`). A screen's methods follow with `init`, then
