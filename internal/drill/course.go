@@ -15,8 +15,8 @@ type Course struct {
 }
 
 // Key returns the course's key in the progress file: the mode alone for
-// characters, so files from before materials load unchanged, or the mode and
-// material joined by a colon, as in "listen:groups".
+// characters, as in "listen", or the mode and material joined by a colon, as
+// in "listen:groups".
 func (c Course) Key() string {
 	if c.Material == "" || c.Material == Characters {
 		return string(c.Kind)

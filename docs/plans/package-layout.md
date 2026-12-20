@@ -1189,9 +1189,6 @@ align_test.go
 
 ### Noticed, not changed
 
-- `Course.Key`'s doc gives files from before materials as the reason
-  characters keep the bare mode key, a reason the no-compatibility rule
-  before v1 drops.
 - `CheckOffered` returns its error without the `drill:` prefix the
   package's other errors carry.
 - `NewCallsSession` takes a `Kind`, and `NewSession` a `Course`.

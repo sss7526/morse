@@ -802,8 +802,7 @@ never opens another at full difficulty.
 
 - `progress.json` keys each course by skill and material: `listen` for
   Listen's characters, and `listen:groups` for its groups. A key without a
-  material names the character course, so v0.1.0 files load unchanged. An
-  unknown key is an error.
+  material names the character course. An unknown key is an error.
 - Groups keep their own level, window and per-character accuracy. A group
   answer counts in the groups course only, and a single-character answer in
   the character course only.
