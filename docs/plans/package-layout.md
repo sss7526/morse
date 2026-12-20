@@ -1,6 +1,6 @@
 # Package layout
 
-Status: slice 1 done.
+Status: slice 1 done; slice 2 planned.
 
 Each package gets files split and named by concern, one order inside every
 file, and tests that sit in the test file of the source file they test. A
@@ -14,6 +14,7 @@ changes no line of it, after a rename commit when the slice renames a file
 | slice | package | needs |
 |---|---|---|
 | 1 ✓ | `internal/tui` | nothing |
+| 2 | `internal/drill` | nothing |
 
 Each other package gets a slice once a survey of it has settled its files.
 Read the code again before building a slice: a commit that lands first can
@@ -866,6 +867,368 @@ The commit reads "Organize internal/tui by concern and mirror its tests".
 Every check in step 1.3 gives its result. By hand in kitty, the menu, a
 Listen drill run to its results, the settings screen and the callsign
 editor behave as at 9e732e2.
+
+## Slice 2: internal/drill
+
+The package runs a session over one course: it holds the training mode
+(`Kind`), the course key, the materials, the saved record and its
+per-character stats, the session's character and item flows, the weighted
+draw of characters, the summary, and the alignment of a typed answer with
+the item. At 3e6151d it has 6 source files of 1,138 lines and 5 test files
+of 1,557 lines, with 90 tests and 15 helpers. `funcorder` reports 0
+issues. Also at 3e6151d:
+
+- `drill.go` holds six of those concerns: `Kind`, `Record` and
+  `CharStats`, `Prompt` and `Result`, `Session`, the `weights` draw, and
+  `Summary`.
+- `Kind.Label` sits 500 lines below `Kind`, and `ParseKind` is in
+  `course.go`.
+- `CharStats.accuracy` sits above `Record`, and `CharStats.add` and
+  `addResult` sit 200 lines further down, after `Session`'s answer methods.
+- `NewCourseRecord` is in `material.go`, apart from `Record`.
+- `item.go` puts its unexported methods and `symbols` above its exported
+  methods.
+- `align.go` has no test file: its tests sit in `item_test.go`.
+- The `Know` tests sit in `course_test.go`, `TestSessionNewest` in
+  `calls_test.go`, and `TestVocabularySessionDrawsItsItems` and
+  `TestNewCourseRecord` in `material_test.go`.
+
+Outside the package, only `docs/plans/milestone-11.md` names its files:
+`material.go`, `item.go` and `drill.go`, which keep every declaration that
+plan changes.
+
+### Source files
+
+| file | holds | comes from |
+|---|---|---|
+| `drill.go` | the package comment, `Prompt`, `Result`, `Session`, `NewSession`, the character answers and the methods the session's files share, `symbol` | `drill.go` |
+| `kind.go` | `Kinds`, `Kind` and its constants, `Label`, `ParseKind` | `drill.go`, `course.go` |
+| `course.go` | `Course`, `Key`, `Name`, `ParseCourse` | `course.go` |
+| `material.go` | `materials`, `itemSource`, `materialInfo`, `Material` and its methods, `Offers`, `CheckOffered`, `ParseMaterial`, `allMaterials` | `material.go` |
+| `record.go` | `historyLength`, `responseWeight`, `Record`, `NewRecord`, `NewCourseRecord`, `Validate`, `CharStats` and its methods | `drill.go`, `material.go` |
+| `item.go` | `GroupLength`, `MaxTyped`, `ItemResult`, the session's item methods, `symbols` | `item.go`, `material.go` |
+| `weights.go` | how a session draws characters: `remember`, `pick`, `favor`, `draw`, `newest`, `weights` | `drill.go` |
+| `summary.go` | `Summary`, `CharSummary`, `Session.Summary` | `drill.go` |
+| `calls.go` | `NewCallsSession`, unchanged | `calls.go` |
+| `align.go` | `Pair`, the alignment and its steps | `align.go` |
+
+`MaxTyped` joins `GroupLength` in `item.go`: its one use is the answer
+limit `Session.MaxTyped` returns.
+
+One comment changes, since the move makes it wrong (D1): in
+`NewCourseRecord`'s doc, "(see order)" becomes "(see Material.order)". In
+`record.go` no method named `order` sits nearby.
+
+Each list below gives a file's top-level declarations in order. `f()` is a
+function and `T.m()` a method. `<- x.go` marks a declaration that comes
+from another file; the rest were in this file already.
+
+```
+drill.go
+  type Prompt
+  type Result
+  type Session
+  NewSession()
+  Session.Know()
+  Session.Course()
+  Session.Score()
+  Session.Length()
+  Session.Next()
+  Session.Expect()
+  Session.Answer()
+  Session.AnswerName()
+  Session.AnswerPattern()
+  Session.done()
+  Session.decode()
+  Session.intro()
+  Session.score()
+  Session.stats()
+  Session.count()
+  Session.knows()
+  symbol()
+
+kind.go
+  var Kinds                <- drill.go
+  type Kind, its constants <- drill.go
+  Kind.Label()             <- drill.go
+  ParseKind()              <- course.go
+
+course.go
+  type Course
+  Course.Key()
+  Course.Name()
+  ParseCourse()
+
+material.go
+  var materials
+  type itemSource
+  type materialInfo
+  type Material, its constants
+  Material.Label()
+  Material.ListenWaits()
+  Material.Name()
+  Material.Sequence()
+  Material.Whole()
+  Material.Noun()
+  Material.Meaning()
+  Material.Opens()
+  Material.info()
+  Material.order()
+  Material.startLevel()
+  Material.source()
+  Offers()
+  CheckOffered()
+  ParseMaterial()
+  allMaterials()
+
+record.go
+  const historyLength      <- drill.go
+  const responseWeight     <- drill.go
+  type Record              <- drill.go
+  NewRecord()              <- drill.go
+  NewCourseRecord()        <- material.go
+  Record.Validate()        <- drill.go
+  type CharStats           <- drill.go
+  CharStats.accuracy()     <- drill.go
+  CharStats.add()          <- drill.go
+  CharStats.addResult()    <- drill.go
+
+item.go
+  const GroupLength
+  const MaxTyped           <- material.go
+  type ItemResult
+  ItemResult.Full()
+  ItemResult.Correct()
+  Session.MaxTyped()
+  Session.AnswerItem()
+  Session.AnswerKeyed()
+  Session.nextItem()
+  Session.drawItem()
+  Session.unmet()
+  Session.answerRunes()
+  symbols()
+
+weights.go
+  Session.remember()       <- drill.go
+  Session.pick()           <- drill.go
+  Session.favor()          <- drill.go
+  Session.draw()           <- drill.go
+  Session.newest()         <- drill.go
+  weights()                <- drill.go
+
+summary.go
+  type Summary             <- drill.go
+  type CharSummary         <- drill.go
+  Session.Summary()        <- drill.go
+
+calls.go
+  NewCallsSession()
+
+align.go
+  type alignStep
+  type Pair
+  Pair.Match()
+  type alignCost
+  alignCost.less()
+  align()
+  alignSteps()
+```
+
+### Test files
+
+| test file | tests | comes from |
+|---|---|---|
+| `harness_test.go` | the helpers several test files use | `drill_test.go`, `calls_test.go`, `item_test.go`, `material_test.go` |
+| `drill_test.go` | `drill.go`, then `TestAnswersFollowTheMaterial`, which crosses `drill.go` and `item.go` | `drill_test.go`, `course_test.go` |
+| `kind_test.go` | `kind.go` | `drill_test.go`, `course_test.go` |
+| `course_test.go` | `course.go` | `course_test.go` |
+| `material_test.go` | `material.go` | `material_test.go` |
+| `record_test.go` | `record.go` | `drill_test.go`, `material_test.go` |
+| `item_test.go` | `item.go` | `item_test.go`, `material_test.go` |
+| `weights_test.go` | `weights.go` | `drill_test.go`, `calls_test.go` |
+| `summary_test.go` | `summary.go` | `drill_test.go` |
+| `calls_test.go` | `calls.go` and the sessions it builds | `calls_test.go` |
+| `align_test.go` | `align.go` | `item_test.go` |
+
+`TestWordSummaryCountsWords` and `TestAnswerGroupCountsFullGroups` read
+their results through `Summary`, and what they check is how `answerRunes`
+counts items, so they stay in `item_test.go`. `listenProsigns` goes to the
+harness with `listenCharacters`, since the two share one `var` block, and
+only `drill_test.go` uses it.
+
+```
+harness_test.go
+  const letterOrder, callsignOrder, qcodeOrder, abbreviationOrder <- material_test.go
+  var listenCharacters, listenProsigns  <- drill_test.go
+  var listenCalls                       <- calls_test.go
+  seen()                                <- drill_test.go
+  callsSession()                        <- calls_test.go
+  next()                                <- drill_test.go
+  columns()                             <- item_test.go
+
+drill_test.go
+  ask()
+  prosignSession()
+  TestIntroducesUnseenCharacters
+  TestSessionMaterial
+  TestKnowSkipsIntroductionsTheOtherCourseGave       <- course_test.go
+  TestKnowWithoutAnotherCourseIntroducesEverything   <- course_test.go
+  TestKnowSkipsTheIntroductionOfAnUnlockedCharacter  <- course_test.go
+  TestScoreCountsAnswers
+  TestIntroTakesNoAnswer
+  TestNextDropsAnUnansweredPrompt
+  TestNextGivesAProsignsMeaning
+  TestAnswerScoresAndTimes
+  TestEarlyAnswerHasNegativeResponse
+  TestWrongAnswer
+  TestAnswerFoldsCaseAndAcceptsLockedCharacters
+  TestAnswerIgnoresNonAnswers
+  TestAnswerProsign
+  TestAnswerName
+  TestAnswerNameCountsAMiss
+  TestAnswerBT
+  TestAnswerPattern
+  TestAnswerPatternProsign
+  TestSessionEndsAfterLength
+  TestUnlockQueuesIntroduction
+  TestSessionUnlocksAProsign
+  TestAnswersFollowTheMaterial
+
+kind_test.go
+  TestLabel                   <- drill_test.go
+  TestParseKindReadsEachMode  <- course_test.go
+
+course_test.go
+  TestCourseKey
+  TestCourseName
+  TestParseCourse
+  TestParseCourseRejects
+
+material_test.go
+  var every
+  TestMaterialTableNamesEachMaterialOnce
+  TestMaterialShape
+  TestListenWaits
+  TestMaterialName
+  TestMaterialMeaning
+  TestMaterialOpens
+  TestMaterialOrder
+  TestMaterialStartLevel
+  TestOffers
+  TestCheckOffered
+  TestParseMaterial
+
+record_test.go
+  TestNewCourseRecord  <- material_test.go
+  TestRecordValidate   <- drill_test.go
+  TestCharStatsAdd     <- drill_test.go
+
+item_test.go
+  var listenWords
+  var sendWords
+  setGroup()
+  TestMaxCallsignFitsTheAnswer                           <- material_test.go
+  TestWordAnswerRefusesLongAnswers
+  TestIntroGroupTakesNoAnswer
+  TestAnswerGroupRefusesBadAnswers
+  TestAnswerGroupRecordsEachSentCharacter
+  TestAnswerGroupCountsFullGroups
+  TestGroupSessionRunsTheFewestGroupsThatReachItsLength
+  TestUnlockMidGroupIntroducesBeforeTheNextGroup
+  TestWordAnswerCountsOneAnswer
+  TestWordAnswerUpdatesLetterAccuracy
+  TestWordUnlockIntroducesTheLetter
+  TestWordSummaryCountsWords
+  TestAnswerKeyedScoresAWord
+  TestAnswerKeyedUnreadablePattern
+  TestAnswerKeyedTakesAnyLength
+  TestAnswerKeyedGroupCountsEachCharacter
+  TestNextGroupDrawsFromTheUnlockedSet
+  TestNextGroupIntroducesUnseenCharactersFirst
+  TestNextGroupFavorsWeakCharacters
+  TestVocabularySessionDrawsItsItems                     <- material_test.go
+  TestWordSessionDrawsSpellableWords
+  TestCallsignSessionDrawsCallsigns
+  TestWordSessionRarelyRepeatsAnItem
+  TestWordSessionFavorsWeakLetters
+  TestWordSessionBelowItsStartLevelPlaysACharacter
+
+weights_test.go
+  TestPickFavorsWeakCharacters     <- drill_test.go
+  TestSessionNewest                <- calls_test.go
+  TestWeights                      <- drill_test.go
+  TestWeightsDoubleTrailingNewest  <- drill_test.go
+  TestWeightsBlockThirdRepeat      <- drill_test.go
+
+summary_test.go
+  indexIn()                               <- drill_test.go
+  TestSummary                             <- drill_test.go
+  TestSummaryUnlockedComesFromTheSession  <- drill_test.go
+
+calls_test.go
+  nextCall()
+  TestNewCallsSessionSetsTheCourse
+  TestNewCallsSessionTakesTwoCharacters
+  TestCallsSessionFollowsAnEditedList
+  TestCallsSessionGivesNoNewestBonus
+  TestNewCallsSessionRefusesAnEmptyList
+  TestCallsSessionIntroducesBeforeFirstUse
+  TestCallsSessionIntroducesEachCharacterOnce
+  TestCallsSessionSkipsCharactersAnEarlierSessionAnswered
+  TestCallsSessionIntroducesOnceWithoutAnAnswer
+  TestCallsSessionCountsWholeCallsigns
+  TestCallsSessionNeverUnlocks
+  TestCallsSessionOwnShare
+
+align_test.go
+  TestAlign            <- item_test.go
+  TestAlignBreaksTies  <- item_test.go
+```
+
+### Noticed, not changed
+
+- `ItemResult`'s methods take the receiver name `g`, and the test helper
+  `setGroup` sets any item, words included: names from when items were
+  only groups (`item.go`, `item_test.go`).
+- `MaxTyped` names both a constant, the limit for whole materials, and
+  `Session.MaxTyped`, the limit for one session, which can be
+  `GroupLength`.
+- `Course.Key`'s doc gives files from before materials as the reason
+  characters keep the bare mode key, a reason the no-compatibility rule
+  before v1 drops.
+- `CheckOffered` returns its error without the `drill:` prefix the
+  package's other errors carry.
+- `NewCallsSession` takes a `Kind`, and `NewSession` a `Course`.
+- `TestLabel` checks Listen, Read and Send, and leaves out Flash.
+
+### Step 2.1: Move the declarations
+
+Build each file from line ranges of the files at 3e6151d, in the order the
+lists give, then let the compiler settle each file's imports. The commit
+reads "Organize internal/drill by concern and mirror its tests".
+
+### Step 2.2: Verify
+
+- **Lines:** `cat *.go | sort` differs from the baseline only in lines that
+  read `package drill`, `import (`, `)`, an import path or nothing, and in
+  the one comment line above.
+- **Declarations:** `go doc -all -u . | sort` differs from the baseline
+  only in that comment line.
+- **Order:** listing each file's top-level declarations in order gives the
+  lists above.
+- **Tests:** `go test -list . ./internal/drill` lists 90 tests, as it does
+  at 3e6151d.
+- **funcorder:** `golangci-lint run --enable-only funcorder
+  ./internal/drill/` reports 0 issues.
+- **CI:** `make ci` passes.
+- **Diff:** `git diff --cached -M --color-moved=zebra
+  --color-moved-ws=allow-indentation-change` shows every changed block of
+  Go as moved, apart from package clauses, import blocks, blank lines and
+  the one comment line.
+
+### Done when
+
+Every check in step 2.2 gives its result.
 
 ## Do not
 
