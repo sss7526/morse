@@ -1,6 +1,6 @@
 # Package layout
 
-Status: slice 1 done; slice 2 planned.
+Status: slices 1 and 2 done.
 
 Each package gets files split and named by concern, one order inside every
 file, and tests that sit in the test file of the source file they test. A
@@ -14,7 +14,7 @@ changes no line of it, after a rename commit when the slice renames a file
 | slice | package | needs |
 |---|---|---|
 | 1 ✓ | `internal/tui` | nothing |
-| 2 | `internal/drill` | nothing |
+| 2 ✓ | `internal/drill` | nothing |
 
 Each other package gets a slice once a survey of it has settled its files.
 Read the code again before building a slice: a commit that lands first can
@@ -868,7 +868,7 @@ Every check in step 1.3 gives its result. By hand in kitty, the menu, a
 Listen drill run to its results, the settings screen and the callsign
 editor behave as at 9e732e2.
 
-## Slice 2: internal/drill
+## Slice 2: internal/drill ✓
 
 The package runs a session over one course: it holds the training mode
 (`Kind`), the course key, the materials, the saved record and its
@@ -1224,7 +1224,9 @@ reads "Organize internal/drill by concern and mirror its tests".
 - **Diff:** `git diff --cached -M --color-moved=zebra
   --color-moved-ws=allow-indentation-change` shows every changed block of
   Go as moved, apart from package clauses, import blocks, blank lines and
-  the one comment line.
+  the one comment line. Git leaves some short lines at the edges of moved
+  blocks uncolored, such as a lone `}` or a setup line that many tests
+  repeat. With the lines check clean, those lines are moves too.
 
 ### Done when
 
