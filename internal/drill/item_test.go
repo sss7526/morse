@@ -19,8 +19,8 @@ var listenWords = Course{Kind: Listen, Material: Words}
 
 var sendWords = Course{Kind: Send, Material: Words}
 
-// setGroup replaces the group awaiting an answer.
-func setGroup(s *Session, text string) {
+// setItem replaces the item awaiting an answer.
+func setItem(s *Session, text string) {
 	s.item = nil
 	for _, r := range text {
 		s.item = append(s.item, symbol(r))
@@ -33,7 +33,7 @@ func TestMaxCallsignFitsTheAnswer(t *testing.T) {
 
 func TestWordAnswerRefusesLongAnswers(t *testing.T) {
 	s := NewSession(listenWords, seen(listenWords, 8), 50, testutil.Rand(1, 2))
-	setGroup(s, "MAKE")
+	setItem(s, "MAKE")
 
 	_, ok := s.AnswerItem(strings.Repeat("M", MaxTyped+1))
 	assert.False(t, ok)
@@ -78,20 +78,20 @@ func TestAnswerGroupRecordsEachSentCharacter(t *testing.T) {
 	s := NewSession(Course{Kind: Listen, Material: Groups}, record, 50, testutil.Rand(1, 2))
 	next(t, s)
 	const sent = "KMKMK"
-	setGroup(s, sent)
+	setItem(s, sent)
 
-	g, ok := s.AnswerItem("kmmk")
+	scored, ok := s.AnswerItem("kmmk")
 
 	require.True(t, ok)
-	require.Len(t, g.Results, GroupLength)
-	assert.Equal(t, 4, g.Correct())
-	assert.False(t, g.Full())
-	for i, res := range g.Results {
+	require.Len(t, scored.Results, GroupLength)
+	assert.Equal(t, 4, scored.Correct())
+	assert.False(t, scored.Full())
+	for i, res := range scored.Results {
 		assert.Equal(t, sent[i:i+1], res.Prompt.Text)
 		assert.Equal(t, i != 2, res.Correct, "character %d", i)
 		assert.Zero(t, res.Response)
 	}
-	assert.Empty(t, g.Results[2].Answer.Text, "the missed character has no answer")
+	assert.Empty(t, scored.Results[2].Answer.Text, "the missed character has no answer")
 	assert.Len(t, record.Course.Recent, GroupLength)
 	assert.Equal(t, 300*time.Millisecond, record.Stats["K"].Response, "group answers leave response times alone")
 	answers := 0
@@ -105,9 +105,9 @@ func TestAnswerGroupRecordsEachSentCharacter(t *testing.T) {
 func TestAnswerGroupCountsFullGroups(t *testing.T) {
 	s := NewSession(Course{Kind: Listen, Material: Groups}, seen(listenCharacters, 2), 10, testutil.Rand(1, 2))
 
-	g, ok := s.AnswerItem(next(t, s).Word.Text())
+	scored, ok := s.AnswerItem(next(t, s).Word.Text())
 	require.True(t, ok)
-	assert.True(t, g.Full())
+	assert.True(t, scored.Full())
 	next(t, s)
 	_, ok = s.AnswerItem("")
 	require.True(t, ok)
@@ -147,11 +147,11 @@ func TestUnlockMidGroupIntroducesBeforeTheNextGroup(t *testing.T) {
 	s := NewSession(Course{Kind: Listen, Material: Groups}, record, 50, testutil.Rand(1, 2))
 	sent := next(t, s).Word.Text()
 
-	g, ok := s.AnswerItem(sent)
+	scored, ok := s.AnswerItem(sent)
 
 	require.True(t, ok)
-	assert.Equal(t, 'U', g.Results[1].Unlocked, "the second character fills the window")
-	assert.Equal(t, []rune{'U'}, g.Unlocked)
+	assert.Equal(t, 'U', scored.Results[1].Unlocked, "the second character fills the window")
+	assert.Equal(t, []rune{'U'}, scored.Unlocked)
 	assert.Len(t, record.Course.Recent, GroupLength-2, "the rest of the group starts the next window")
 	intro := next(t, s)
 	assert.Equal(t, Prompt{Word: code.Word{symbol('U')}, Intro: true}, intro)
@@ -162,9 +162,9 @@ func TestWordAnswerCountsOneAnswer(t *testing.T) {
 	record := seen(listenWords, 8)
 	s := NewSession(listenWords, record, 50, testutil.Rand(1, 2))
 
-	g, ok := s.AnswerItem(next(t, s).Word.Text())
+	scored, ok := s.AnswerItem(next(t, s).Word.Text())
 	require.True(t, ok)
-	assert.True(t, g.Full())
+	assert.True(t, scored.Full())
 	next(t, s)
 	_, ok = s.AnswerItem("Q")
 	require.True(t, ok)
@@ -178,13 +178,13 @@ func TestWordAnswerCountsOneAnswer(t *testing.T) {
 func TestWordAnswerUpdatesLetterAccuracy(t *testing.T) {
 	record := seen(listenWords, 8)
 	s := NewSession(listenWords, record, 50, testutil.Rand(1, 2))
-	setGroup(s, "MAKE")
+	setItem(s, "MAKE")
 
-	g, ok := s.AnswerItem("MAKS")
+	scored, ok := s.AnswerItem("MAKS")
 
 	require.True(t, ok)
-	assert.False(t, g.Full())
-	assert.Equal(t, 3, g.Correct())
+	assert.False(t, scored.Full())
+	assert.Equal(t, 3, scored.Correct())
 	for letter, want := range map[string][]bool{
 		"M": {true, true}, "A": {true, true}, "K": {true, true}, "E": {true, false}, "S": {true},
 	} {
@@ -208,10 +208,10 @@ func TestWordUnlockIntroducesTheLetter(t *testing.T) {
 			s := NewSession(listenWords, record, 50, testutil.Rand(1, 2))
 			s.Know(seen(listenCharacters, tc.known))
 
-			g, ok := s.AnswerItem(next(t, s).Word.Text())
+			scored, ok := s.AnswerItem(next(t, s).Word.Text())
 
 			require.True(t, ok)
-			assert.Equal(t, []rune{'P'}, g.Unlocked)
+			assert.Equal(t, []rune{'P'}, scored.Unlocked)
 			assert.Equal(t, 9, s.Course().Level)
 			p := next(t, s)
 			if tc.intro {
@@ -225,10 +225,10 @@ func TestWordUnlockIntroducesTheLetter(t *testing.T) {
 
 func TestWordSummaryCountsWords(t *testing.T) {
 	s := NewSession(listenWords, seen(listenWords, 8), 50, testutil.Rand(1, 2))
-	setGroup(s, "MAKE")
+	setItem(s, "MAKE")
 	_, ok := s.AnswerItem("MAKE")
 	require.True(t, ok)
-	setGroup(s, "NAME")
+	setItem(s, "NAME")
 	_, ok = s.AnswerItem("NAM")
 	require.True(t, ok)
 
@@ -252,11 +252,11 @@ func TestAnswerKeyedScoresAWord(t *testing.T) {
 	assert.False(t, ok, "no word drawn yet")
 
 	next(t, s)
-	setGroup(s, "MAKE")
-	g, ok := s.AnswerKeyed([]string{"--", ".-", "-.-", "."})
+	setItem(s, "MAKE")
+	scored, ok := s.AnswerKeyed([]string{"--", ".-", "-.-", "."})
 
 	require.True(t, ok)
-	assert.True(t, g.Full())
+	assert.True(t, scored.Full())
 	assert.Equal(t, []bool{true}, record.Course.Recent, "the word is one answer")
 	_, ok = s.AnswerKeyed([]string{"--"})
 	assert.False(t, ok, "the word was already answered")
@@ -265,41 +265,41 @@ func TestAnswerKeyedScoresAWord(t *testing.T) {
 func TestAnswerKeyedUnreadablePattern(t *testing.T) {
 	record := seen(listenWords, 8)
 	s := NewSession(sendWords, record, 50, testutil.Rand(1, 2))
-	setGroup(s, "MAKE")
+	setItem(s, "MAKE")
 
-	g, ok := s.AnswerKeyed([]string{"--", "........", "-.-", "."})
+	scored, ok := s.AnswerKeyed([]string{"--", "........", "-.-", "."})
 
 	require.True(t, ok)
-	assert.False(t, g.Full())
-	assert.Equal(t, "MM A� KK EE", columns(g.Pairs), "the unreadable pattern lines up with A")
-	assert.False(t, g.Results[1].Correct)
-	assert.Empty(t, g.Results[1].Answer.Text)
+	assert.False(t, scored.Full())
+	assert.Equal(t, "MM A� KK EE", columns(scored.Pairs), "the unreadable pattern lines up with A")
+	assert.False(t, scored.Results[1].Correct)
+	assert.Empty(t, scored.Results[1].Answer.Text)
 	assert.Equal(t, []bool{true, false}, record.Stats["A"].Results)
 }
 
 func TestAnswerKeyedTakesAnyLength(t *testing.T) {
 	s := NewSession(sendWords, seen(listenWords, 8), 50, testutil.Rand(1, 2))
-	setGroup(s, "MAKE")
+	setItem(s, "MAKE")
 	keyed := make([]string, MaxTyped+4)
 	for i := range keyed {
 		keyed[i] = "--"
 	}
 
-	g, ok := s.AnswerKeyed(keyed)
+	scored, ok := s.AnswerKeyed(keyed)
 	require.True(t, ok)
-	assert.False(t, g.Full())
+	assert.False(t, scored.Full())
 }
 
 func TestAnswerKeyedGroupCountsEachCharacter(t *testing.T) {
 	record := seen(listenCharacters, 2)
 	s := NewSession(Course{Kind: Send, Material: Groups}, record, 50, testutil.Rand(1, 2))
 	next(t, s)
-	setGroup(s, "KMKMK")
+	setItem(s, "KMKMK")
 
-	g, ok := s.AnswerKeyed([]string{"-.-", "--", "-.-", "-.-", "-.-"})
+	scored, ok := s.AnswerKeyed([]string{"-.-", "--", "-.-", "-.-", "-.-"})
 
 	require.True(t, ok)
-	assert.Equal(t, 4, g.Correct())
+	assert.Equal(t, 4, scored.Correct())
 	assert.Len(t, record.Course.Recent, GroupLength, "each character is one answer")
 }
 

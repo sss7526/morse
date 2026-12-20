@@ -20,8 +20,8 @@ type ItemResult struct {
 }
 
 // Full reports whether the answer copied the item without an error.
-func (g ItemResult) Full() bool {
-	for _, p := range g.Pairs {
+func (r ItemResult) Full() bool {
+	for _, p := range r.Pairs {
 		if !p.Match() {
 			return false
 		}
@@ -30,10 +30,10 @@ func (g ItemResult) Full() bool {
 }
 
 // Correct counts the sent characters copied right.
-func (g ItemResult) Correct() int {
+func (r ItemResult) Correct() int {
 	n := 0
-	for _, r := range g.Results {
-		if r.Correct {
+	for _, res := range r.Results {
+		if res.Correct {
 			n++
 		}
 	}
@@ -152,8 +152,8 @@ func (s *Session) answerRunes(answer []rune) ItemResult {
 	sent := s.item.Runes()
 
 	whole := s.material.Whole()
-	g := ItemResult{Pairs: align(sent, answer)}
-	for _, p := range g.Pairs {
+	scored := ItemResult{Pairs: align(sent, answer)}
+	for _, p := range scored.Pairs {
 		if p.Sent == 0 {
 			continue
 		}
@@ -164,23 +164,23 @@ func (s *Session) answerRunes(answer []rune) ItemResult {
 		s.stats(res.Prompt.Text).addResult(res.Correct)
 		if !whole {
 			if res.Unlocked = s.count(res.Correct); res.Unlocked != 0 {
-				g.Unlocked = append(g.Unlocked, res.Unlocked)
+				scored.Unlocked = append(scored.Unlocked, res.Unlocked)
 			}
 		}
 		s.results = append(s.results, res)
-		g.Results = append(g.Results, res)
+		scored.Results = append(scored.Results, res)
 	}
 	if whole {
-		if r := s.count(g.Full()); r != 0 {
-			g.Unlocked = append(g.Unlocked, r)
+		if r := s.count(scored.Full()); r != 0 {
+			scored.Unlocked = append(scored.Unlocked, r)
 		}
 	}
 	s.items++
-	if g.Full() {
+	if scored.Full() {
 		s.fullItems++
 	}
 	s.item = nil
-	return g
+	return scored
 }
 
 func symbols(text string) code.Word {

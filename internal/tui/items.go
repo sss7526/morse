@@ -59,8 +59,8 @@ func (d *drillScreen) submitItem() (screen, tea.Cmd) {
 // plays nothing. Elsewhere a missed item plays again when there is sound,
 // and the feedback stays up until Enter when waitsForEnter says so, or else
 // until the sound and the pause end.
-func (d *drillScreen) showItem(g drill.ItemResult) tea.Cmd {
-	d.item = &g
+func (d *drillScreen) showItem(item drill.ItemResult) tea.Cmd {
+	d.item = &item
 	d.phase = phaseFeedback
 	d.save()
 	d.token++
@@ -68,13 +68,13 @@ func (d *drillScreen) showItem(g drill.ItemResult) tea.Cmd {
 		// A miss also stays up for as long as Listen's replay of the group
 		// sounds.
 		hold := d.cfg.Settings.Pause()
-		if !g.Full() {
+		if !item.Full() {
 			hold += compareGap + timing.Total(d.spans)
 		}
 		return tick(hold, nextMsg{d.token})
 	}
 	done := d.sounding
-	if !g.Full() {
+	if !item.Full() {
 		done = d.cfg.sound().Play(d.spans, compareGap)
 	}
 	if d.waitsForEnter() {

@@ -919,9 +919,10 @@ One comment changes, since the move makes it wrong (D1): in
 `NewCourseRecord`'s doc, "(see order)" becomes "(see Material.order)". In
 `record.go` no method named `order` sits nearby.
 
-Each list below gives a file's top-level declarations in order. `f()` is a
-function and `T.m()` a method. `<- x.go` marks a declaration that comes
-from another file; the rest were in this file already.
+Each list below gives a file's top-level declarations in order, as 63e48b7
+built them. `f()` is a function and `T.m()` a method. `<- x.go` marks a
+declaration that comes from another file; the rest were in this file
+already.
 
 ```
 drill.go
@@ -1054,7 +1055,8 @@ align.go
 their results through `Summary`, and what they check is how `answerRunes`
 counts items, so they stay in `item_test.go`. `listenProsigns` goes to the
 harness with `listenCharacters`, since the two share one `var` block, and
-only `drill_test.go` uses it.
+only `drill_test.go` uses it. The lists below give every test file's
+declarations in order at 63e48b7.
 
 ```
 harness_test.go
@@ -1187,9 +1189,6 @@ align_test.go
 
 ### Noticed, not changed
 
-- `ItemResult`'s methods take the receiver name `g`, and the test helper
-  `setGroup` sets any item, words included: names from when items were
-  only groups (`item.go`, `item_test.go`).
 - `MaxTyped` names both a constant, the limit for whole materials, and
   `Session.MaxTyped`, the limit for one session, which can be
   `GroupLength`.
