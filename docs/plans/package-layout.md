@@ -1189,9 +1189,6 @@ align_test.go
 
 ### Noticed, not changed
 
-- `MaxTyped` names both a constant, the limit for whole materials, and
-  `Session.MaxTyped`, the limit for one session, which can be
-  `GroupLength`.
 - `Course.Key`'s doc gives files from before materials as the reason
   characters keep the bare mode key, a reason the no-compatibility rule
   before v1 drops.

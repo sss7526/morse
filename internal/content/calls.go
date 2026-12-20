@@ -9,7 +9,7 @@ import (
 )
 
 // MaxCallsign is the longest callsign a learner can enter. It equals
-// drill.MaxTyped, the longest answer a drill takes.
+// drill.MaxWholeTyped, the longest answer a whole item takes.
 const MaxCallsign = 16
 
 // ParseCallsign returns s with surrounding spaces removed and its letters in

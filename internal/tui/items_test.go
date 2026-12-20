@@ -189,9 +189,9 @@ func TestWordsAnswerStopsAtMaxTyped(t *testing.T) {
 	h := newHarness(t, seenWords())
 	d := h.start(listenWords)
 
-	h.typeText(strings.Repeat("M", drill.MaxTyped+4))
+	h.typeText(strings.Repeat("M", drill.MaxWholeTyped+4))
 
-	assert.Len(t, d.typed, drill.MaxTyped)
+	assert.Len(t, d.typed, drill.MaxWholeTyped)
 }
 
 func TestItemTabReplayKeepsTheAnswer(t *testing.T) {
