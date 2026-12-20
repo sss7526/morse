@@ -288,11 +288,12 @@ Add the list and its draw to `internal/content`.
      word boundary.
    - `ItemResult` gains `Words []bool`, one per sent word, for Phrases.
    - `MaxPhraseTyped = 40`. `Session.MaxTyped` returns it for Phrases.
-   - `NewPhraseSession(c Course, own string, record *Record, length int,
-     rng *rand.Rand) *Session` keeps `own` for `Draw`. `nextItem` draws a
-     phrase, up to three times while it equals the phrase before it, as
-     `drawItem` does. It sets `Words` by `code.Encode` of the phrase's text
-     and `Meaning` to its gloss (D14).
+   - `NewPhraseSession(kind Kind, own string, record *Record, length int,
+     rng *rand.Rand) *Session` starts the Phrases course of `kind`, as
+     `NewCallsSession` starts the My calls course, and keeps `own` for
+     `Draw`. `nextItem` draws a phrase, up to three times while it equals
+     the phrase before it, as `drawItem` does. It sets `Words` by
+     `code.Encode` of the phrase's text and `Meaning` to its gloss (D14).
    - `AnswerItem` for Phrases:
      - It splits `typed` at spaces. A word that spells a prosign name
        becomes the prosign (D6).

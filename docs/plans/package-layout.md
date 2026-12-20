@@ -1189,7 +1189,6 @@ align_test.go
 
 ### Noticed, not changed
 
-- `NewCallsSession` takes a `Kind`, and `NewSession` a `Course`.
 - `TestLabel` checks Listen, Read and Send, and leaves out Flash.
 
 ### Step 2.1: Move the declarations
