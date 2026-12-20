@@ -1187,10 +1187,6 @@ align_test.go
   TestAlignBreaksTies  <- item_test.go
 ```
 
-### Noticed, not changed
-
-- `TestLabel` checks Listen, Read and Send, and leaves out Flash.
-
 ### Step 2.1: Move the declarations
 
 Build each file from line ranges of the files at 3e6151d, in the order the

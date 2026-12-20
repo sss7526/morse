@@ -10,6 +10,7 @@ import (
 func TestLabel(t *testing.T) {
 	assert.Equal(t, "Listen", Listen.Label())
 	assert.Equal(t, "Read", Read.Label())
+	assert.Equal(t, "Flash", Flash.Label())
 	assert.Equal(t, "Send", Send.Label())
 }
 
