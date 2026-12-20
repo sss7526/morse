@@ -4,7 +4,6 @@
 package drill
 
 import (
-	"fmt"
 	"math/rand/v2"
 	"slices"
 	"strings"
@@ -13,69 +12,7 @@ import (
 
 	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/koch"
-	"github.com/sss7526/morse/internal/running"
 )
-
-// Kind is a training mode.
-type Kind string
-
-const (
-	// Listen plays a character and asks for its key.
-	Listen Kind = "listen"
-	// Read shows a character's code and asks for its key.
-	Read Kind = "read"
-	// Flash blinks a character's code as light and asks for its key.
-	Flash Kind = "flash"
-	// Send shows a character and asks for its code on a key or paddle.
-	Send Kind = "send"
-)
-
-// Kinds lists the modes in menu order.
-var Kinds = []Kind{Listen, Read, Flash, Send}
-
-// historyLength is how many answers per character CharStats keeps.
-const historyLength = 10
-
-// CharStats tracks one character's recent answers within one mode.
-type CharStats struct {
-	// Results holds the latest answers, newest last.
-	Results []bool `json:"results"`
-	// Response is a moving average of correct-answer response times. Zero
-	// means no correct answer yet.
-	Response time.Duration `json:"response"`
-}
-
-func (c *CharStats) accuracy() (float64, bool) {
-	if c == nil || len(c.Results) == 0 {
-		return 0, false
-	}
-	return float64(running.Count(c.Results)) / float64(len(c.Results)), true
-}
-
-// Record is one mode's saved state.
-type Record struct {
-	Course koch.Progress `json:"course"`
-	// Stats is keyed by character.
-	Stats map[string]*CharStats `json:"stats"`
-}
-
-// NewRecord starts a record for a course in order.
-func NewRecord(order string) *Record {
-	return &Record{Course: koch.NewProgress(order), Stats: map[string]*CharStats{}}
-}
-
-// Validate checks the course, and that every stats key is a character.
-func (r *Record) Validate() error {
-	if err := r.Course.Validate(); err != nil {
-		return err
-	}
-	for key, stats := range r.Stats {
-		if utf8.RuneCountInString(key) != 1 || stats == nil {
-			return fmt.Errorf("drill: invalid stats entry %q", key)
-		}
-	}
-	return nil
-}
 
 // Prompt is what a session presents next: one character in a session of
 // Characters or Prosigns, an item of any other material, or a new character
@@ -259,152 +196,53 @@ func (s *Session) AnswerPattern(pattern string, now time.Time) (Result, bool) {
 	return s.score(s.decode(pattern), now), true
 }
 
-// responseWeight is the share a new response time takes in the moving
-// average.
-const responseWeight = 0.3
+// done reports whether the session has its full count of answers.
+func (s *Session) done() bool { return s.answered >= s.length }
 
-func (c *CharStats) add(correct bool, response time.Duration) {
-	c.addResult(correct)
-	if !correct {
-		return
-	}
-	response = max(response, 0)
-	if c.Response == 0 {
-		c.Response = response
-		return
-	}
-	c.Response = running.Toward(c.Response, response, responseWeight)
-}
-
-func (c *CharStats) addResult(correct bool) {
-	c.Results = running.Append(c.Results, correct, historyLength)
-}
-
-// weights returns one selection weight per character. A character starts at
-// 1, gains up to 2 for errors and up to 1 for responding slower than the
-// median, and the newest character doubles while its accuracy trails the
-// others'. A character drawn twice in a row drops to zero.
-func weights(chars []rune, stats map[string]*CharStats, newest rune, last []rune) []float64 {
-	var responses []time.Duration
-	for _, r := range chars {
-		if st := stats[string(r)]; st != nil && st.Response > 0 {
-			responses = append(responses, st.Response)
-		}
-	}
-	var median time.Duration
-	if len(responses) > 0 {
-		slices.Sort(responses)
-		median = responses[len(responses)/2]
-	}
-
-	var othersAcc float64
-	others := 0
-	for _, r := range chars {
-		if r == newest {
-			continue
-		}
-		if acc, ok := stats[string(r)].accuracy(); ok {
-			othersAcc += acc
-			others++
-		}
-	}
-	if others > 0 {
-		othersAcc /= float64(others)
-	}
-
-	w := make([]float64, len(chars))
-	for i, r := range chars {
-		st := stats[string(r)]
-		acc, _ := st.accuracy()
-		w[i] = 1 + 2*(1-acc)
-		if median > 0 && st != nil && st.Response > 0 {
-			w[i] += min(1, max(0, float64(st.Response)/float64(median)-1))
-		}
-		if r == newest && acc < othersAcc {
-			w[i] *= 2
-		}
-	}
-	if len(chars) > 1 && len(last) == 2 && last[0] == last[1] {
-		if i := slices.Index(chars, last[1]); i >= 0 {
-			w[i] = 0
-		}
-	}
-	return w
-}
-
-func symbol(r rune) code.Symbol {
-	sym, _ := code.Character(r)
-	return sym
-}
-
-// Summary describes a finished or stopped session.
-type Summary struct {
-	Kind    Kind
-	Answers int
-	Correct int
-	// MeanResponse averages the response times of correct answers, counting
-	// early answers as zero.
-	MeanResponse time.Duration
-	Chars        []CharSummary
-	Unlocked     []rune
-	Course       koch.Progress
-	// Items counts the items answered in a session of any material but
-	// characters, and FullItems those copied or keyed without an error.
-	Items     int
-	FullItems int
-}
-
-// CharSummary counts one character's answers in a session.
-type CharSummary struct {
-	Text    string
-	Answers int
-	Correct int
-}
-
-// Summary totals the session's answers, with characters in course order.
-func (s *Session) Summary() Summary {
-	sum := Summary{
-		Kind:      s.kind,
-		Answers:   s.answered,
-		Correct:   s.right,
-		Unlocked:  slices.Clone(s.unlocks),
-		Course:    s.record.Course,
-		Items:     s.items,
-		FullItems: s.fullItems,
-	}
-	var correct int
-	byChar := map[string]*CharSummary{}
-	var responses time.Duration
-	for _, res := range s.results {
-		cs, ok := byChar[res.Prompt.Text]
-		if !ok {
-			cs = &CharSummary{Text: res.Prompt.Text}
-			byChar[res.Prompt.Text] = cs
-		}
-		cs.Answers++
-		if res.Correct {
-			cs.Correct++
-			correct++
-			responses += max(res.Response, 0)
-		}
-	}
-	if correct > 0 {
-		sum.MeanResponse = responses / time.Duration(correct)
-	}
+// decode reads a keyed pattern as a character of the course's order, locked
+// or not, so .-.-. reads as AR in the prosigns course, and otherwise as any
+// character. A pattern with neither has an empty Text.
+func (s *Session) decode(pattern string) code.Symbol {
 	for _, r := range s.record.Course.Order {
-		if cs, ok := byChar[string(r)]; ok {
-			sum.Chars = append(sum.Chars, *cs)
+		if sym, ok := code.Character(r); ok && sym.Pattern == pattern {
+			return sym
 		}
 	}
-	return sum
+	if sym, ok := code.Decode(pattern); ok {
+		return sym
+	}
+	return code.Symbol{Pattern: pattern}
 }
 
-func (s *Session) knows(r rune) bool {
-	if s.known == nil {
-		return false
+// intro returns the introduction of the first character waiting for one.
+func (s *Session) intro() Prompt {
+	sym := symbol(s.intros[0])
+	s.intros = s.intros[1:]
+	return Prompt{Word: code.Word{sym}, Intro: true, Meaning: code.Meaning(sym.Text)}
+}
+
+func (s *Session) score(answer code.Symbol, now time.Time) Result {
+	s.waiting = false
+	res := Result{
+		Prompt:   s.current,
+		Answer:   answer,
+		Correct:  answer.Pattern == s.current.Pattern,
+		Response: now.Sub(s.end),
 	}
-	_, ok := s.known.Stats[string(r)]
-	return ok
+	s.stats(res.Prompt.Text).add(res.Correct, res.Response)
+	res.Unlocked = s.count(res.Correct)
+	s.results = append(s.results, res)
+	s.remember(res.Prompt.Rune())
+	return res
+}
+
+func (s *Session) stats(text string) *CharStats {
+	st, ok := s.record.Stats[text]
+	if !ok {
+		st = &CharStats{}
+		s.record.Stats[text] = st
+	}
+	return st
 }
 
 // count records one answer toward the course. It returns the character the
@@ -426,97 +264,15 @@ func (s *Session) count(correct bool) rune {
 	return r
 }
 
-// done reports whether the session has its full count of answers.
-func (s *Session) done() bool { return s.answered >= s.length }
-
-// intro returns the introduction of the first character waiting for one.
-func (s *Session) intro() Prompt {
-	sym := symbol(s.intros[0])
-	s.intros = s.intros[1:]
-	return Prompt{Word: code.Word{sym}, Intro: true, Meaning: code.Meaning(sym.Text)}
+func (s *Session) knows(r rune) bool {
+	if s.known == nil {
+		return false
+	}
+	_, ok := s.known.Stats[string(r)]
+	return ok
 }
 
-// decode reads a keyed pattern as a character of the course's order, locked
-// or not, so .-.-. reads as AR in the prosigns course, and otherwise as any
-// character. A pattern with neither has an empty Text.
-func (s *Session) decode(pattern string) code.Symbol {
-	for _, r := range s.record.Course.Order {
-		if sym, ok := code.Character(r); ok && sym.Pattern == pattern {
-			return sym
-		}
-	}
-	if sym, ok := code.Decode(pattern); ok {
-		return sym
-	}
-	return code.Symbol{Pattern: pattern}
-}
-
-func (s *Session) score(answer code.Symbol, now time.Time) Result {
-	s.waiting = false
-	res := Result{
-		Prompt:   s.current,
-		Answer:   answer,
-		Correct:  answer.Pattern == s.current.Pattern,
-		Response: now.Sub(s.end),
-	}
-	s.stats(res.Prompt.Text).add(res.Correct, res.Response)
-	res.Unlocked = s.count(res.Correct)
-	s.results = append(s.results, res)
-	s.remember(res.Prompt.Rune())
-	return res
-}
-
-// remember notes a character drawn, so pick can refuse a third in a row.
-func (s *Session) remember(r rune) {
-	s.last = running.Append(s.last, r, 2)
-}
-
-func (s *Session) stats(text string) *CharStats {
-	st, ok := s.record.Stats[text]
-	if !ok {
-		st = &CharStats{}
-		s.record.Stats[text] = st
-	}
-	return st
-}
-
-// newest returns the character the weights favor while its accuracy trails
-// the others': the course's newest, or none in a My calls course, whose
-// order follows the learner's list.
-func (s *Session) newest() rune {
-	if s.material == MyCalls {
-		return 0
-	}
-	return s.record.Course.Newest()
-}
-
-// pick draws the next character to play alone or in a group.
-func (s *Session) pick() rune { return s.draw(s.last) }
-
-// favor draws the character a whole item should hold. It skips pick's rule
-// against a third repeat, which spaces out characters played one by one.
-func (s *Session) favor() rune { return s.draw(nil) }
-
-// draw chooses an unlocked character by weight, with last the characters
-// drawn most recently.
-func (s *Session) draw(last []rune) rune {
-	chars := s.record.Course.Characters()
-	w := weights(chars, s.record.Stats, s.newest(), last)
-	var total float64
-	for _, v := range w {
-		total += v
-	}
-	x := s.rng.Float64() * total
-	for i, v := range w {
-		if x < v {
-			return chars[i]
-		}
-		x -= v
-	}
-	return chars[len(chars)-1]
-}
-
-// Label returns the mode's display name.
-func (k Kind) Label() string {
-	return strings.ToUpper(string(k[:1])) + string(k[1:])
+func symbol(r rune) code.Symbol {
+	sym, _ := code.Character(r)
+	return sym
 }

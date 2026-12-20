@@ -15,51 +15,9 @@ import (
 	"github.com/sss7526/morse/internal/testutil"
 )
 
-// columns writes an alignment as sent/typed pairs, with _ for an empty side.
-func columns(pairs []Pair) string {
-	side := func(r rune) string {
-		if r == 0 {
-			return "_"
-		}
-		return string(r)
-	}
-	cols := make([]string, len(pairs))
-	for i, p := range pairs {
-		cols[i] = side(p.Sent) + side(p.Typed)
-	}
-	return strings.Join(cols, " ")
-}
+var listenWords = Course{Kind: Listen, Material: Words}
 
-func TestAlign(t *testing.T) {
-	tests := []struct {
-		name  string
-		typed string
-		want  string
-	}{
-		{"exact copy", "KMRSU", "KK MM RR SS UU"},
-		{"missed character", "KMSU", "KK MM R_ SS UU"},
-		{"wrong character", "KMRXU", "KK MM RR SX UU"},
-		{"swapped pair takes the alignment with more matches", "KMSRU", "KK MM R_ SS _R UU"},
-		{"extra character beside a missed one", "KXMRS", "KK _X MM RR SS U_"},
-		{"two wrong characters", "KMEEU", "KK MM RE SE UU"},
-		{"empty answer", "", "K_ M_ R_ S_ U_"},
-		{"first character missed", "MRSU", "K_ MM RR SS UU"},
-		{"last character missed", "KMRS", "KK MM RR SS U_"},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			assert.Equal(t, tt.want, columns(align([]rune("KMRSU"), []rune(tt.typed))))
-		})
-	}
-}
-
-func TestAlignBreaksTies(t *testing.T) {
-	// K wrong and M missed ties with K missed and M wrong.
-	assert.Equal(t, "KE M_", columns(align([]rune("KM"), []rune("E"))), "a wrong character goes before a missed one")
-	// K missed and typed after M ties with M typed before K and M missed.
-	assert.Equal(t, "K_ MM _K", columns(align([]rune("KM"), []rune("MK"))), "a missed character goes before an extra one")
-	assert.Equal(t, "KM", columns(align([]rune("K"), []rune("M"))), "one wrong character costs less than a missed and an extra one")
-}
+var sendWords = Course{Kind: Send, Material: Words}
 
 // setGroup replaces the group awaiting an answer.
 func setGroup(s *Session, text string) {
@@ -69,40 +27,19 @@ func setGroup(s *Session, text string) {
 	}
 }
 
-func TestNextGroupDrawsFromTheUnlockedSet(t *testing.T) {
-	s := NewSession(Course{Kind: Listen, Material: Groups}, seen(listenCharacters, 6), 500, testutil.Rand(1, 2))
-	unlocked := string(s.Course().Characters())
-
-	var stream []rune
-	for range 100 {
-		p := next(t, s)
-		assert.False(t, p.Intro)
-		require.Len(t, p.Word, GroupLength)
-		for _, sym := range p.Word {
-			assert.Contains(t, unlocked, sym.Text)
-			stream = append(stream, sym.Rune())
-		}
-		_, ok := s.AnswerItem("")
-		require.True(t, ok)
-	}
-
-	for i := 2; i < len(stream); i++ {
-		assert.False(t, stream[i] == stream[i-1] && stream[i] == stream[i-2],
-			"%c three times in a row at %d, across groups of %d", stream[i], i, GroupLength)
-	}
+func TestMaxCallsignFitsTheAnswer(t *testing.T) {
+	assert.LessOrEqual(t, content.MaxCallsign, MaxTyped)
 }
 
-func TestNextGroupIntroducesUnseenCharactersFirst(t *testing.T) {
-	s := NewSession(Course{Kind: Listen, Material: Groups}, NewRecord(koch.Order), 50, testutil.Rand(1, 2))
+func TestWordAnswerRefusesLongAnswers(t *testing.T) {
+	s := NewSession(listenWords, seen(listenWords, 8), 50, testutil.Rand(1, 2))
+	setGroup(s, "MAKE")
 
-	k := next(t, s)
-	m := next(t, s)
-	group := next(t, s)
+	_, ok := s.AnswerItem(strings.Repeat("M", MaxTyped+1))
+	assert.False(t, ok)
+	assert.Empty(t, s.Course().Recent)
 
-	assert.Equal(t, Prompt{Word: code.Word{symbol('K')}, Intro: true}, k)
-	assert.Equal(t, Prompt{Word: code.Word{symbol('M')}, Intro: true}, m)
-	assert.False(t, group.Intro)
-	_, ok := s.AnswerItem("K")
+	_, ok = s.AnswerItem(strings.Repeat("M", MaxTyped))
 	assert.True(t, ok)
 }
 
@@ -114,6 +51,25 @@ func TestIntroGroupTakesNoAnswer(t *testing.T) {
 
 	assert.False(t, ok)
 	assert.Empty(t, s.results)
+}
+
+func TestAnswerGroupRefusesBadAnswers(t *testing.T) {
+	s := NewSession(Course{Kind: Listen, Material: Groups}, seen(listenCharacters, 2), 50, testutil.Rand(1, 2))
+
+	_, ok := s.AnswerItem("KMKMK")
+	assert.False(t, ok, "no group drawn yet")
+
+	next(t, s)
+	for _, typed := range []string{"KMKMKM", "KM#"} {
+		_, ok := s.AnswerItem(typed)
+		assert.False(t, ok, typed)
+	}
+	assert.Empty(t, s.results)
+
+	_, ok = s.AnswerItem("KMKMK")
+	assert.True(t, ok)
+	_, ok = s.AnswerItem("KMKMK")
+	assert.False(t, ok, "the group was already answered")
 }
 
 func TestAnswerGroupRecordsEachSentCharacter(t *testing.T) {
@@ -146,25 +102,6 @@ func TestAnswerGroupRecordsEachSentCharacter(t *testing.T) {
 	assert.Len(t, s.results, GroupLength)
 }
 
-func TestAnswerGroupRefusesBadAnswers(t *testing.T) {
-	s := NewSession(Course{Kind: Listen, Material: Groups}, seen(listenCharacters, 2), 50, testutil.Rand(1, 2))
-
-	_, ok := s.AnswerItem("KMKMK")
-	assert.False(t, ok, "no group drawn yet")
-
-	next(t, s)
-	for _, typed := range []string{"KMKMKM", "KM#"} {
-		_, ok := s.AnswerItem(typed)
-		assert.False(t, ok, typed)
-	}
-	assert.Empty(t, s.results)
-
-	_, ok = s.AnswerItem("KMKMK")
-	assert.True(t, ok)
-	_, ok = s.AnswerItem("KMKMK")
-	assert.False(t, ok, "the group was already answered")
-}
-
 func TestAnswerGroupCountsFullGroups(t *testing.T) {
 	s := NewSession(Course{Kind: Listen, Material: Groups}, seen(listenCharacters, 2), 10, testutil.Rand(1, 2))
 
@@ -180,23 +117,6 @@ func TestAnswerGroupCountsFullGroups(t *testing.T) {
 	assert.Equal(t, 1, sum.FullItems)
 	assert.Equal(t, 10, sum.Answers)
 	assert.Equal(t, 5, sum.Correct)
-}
-
-func TestUnlockMidGroupIntroducesBeforeTheNextGroup(t *testing.T) {
-	record := seen(listenCharacters, 2)
-	testutil.Fill(&record.Course, koch.Window-2)
-	s := NewSession(Course{Kind: Listen, Material: Groups}, record, 50, testutil.Rand(1, 2))
-	sent := next(t, s).Word.Text()
-
-	g, ok := s.AnswerItem(sent)
-
-	require.True(t, ok)
-	assert.Equal(t, 'U', g.Results[1].Unlocked, "the second character fills the window")
-	assert.Equal(t, []rune{'U'}, g.Unlocked)
-	assert.Len(t, record.Course.Recent, GroupLength-2, "the rest of the group starts the next window")
-	intro := next(t, s)
-	assert.Equal(t, Prompt{Word: code.Word{symbol('U')}, Intro: true}, intro)
-	assert.Equal(t, []rune{'U'}, s.Summary().Unlocked)
 }
 
 func TestGroupSessionRunsTheFewestGroupsThatReachItsLength(t *testing.T) {
@@ -221,79 +141,21 @@ func TestGroupSessionRunsTheFewestGroupsThatReachItsLength(t *testing.T) {
 	}
 }
 
-func TestNextGroupFavorsWeakCharacters(t *testing.T) {
-	record := seen(listenCharacters, 4)
-	record.Stats["U"].Results = slices.Repeat([]bool{false}, historyLength)
-	s := NewSession(Course{Kind: Listen, Material: Groups}, record, 5000, testutil.Rand(1, 2))
+func TestUnlockMidGroupIntroducesBeforeTheNextGroup(t *testing.T) {
+	record := seen(listenCharacters, 2)
+	testutil.Fill(&record.Course, koch.Window-2)
+	s := NewSession(Course{Kind: Listen, Material: Groups}, record, 50, testutil.Rand(1, 2))
+	sent := next(t, s).Word.Text()
 
-	counts := map[rune]int{}
-	for range 200 {
-		for _, sym := range next(t, s).Word {
-			counts[sym.Rune()]++
-		}
-	}
+	g, ok := s.AnswerItem(sent)
 
-	assert.Greater(t, counts['U'], counts['K'])
-}
-
-var listenWords = Course{Kind: Listen, Material: Words}
-
-func TestWordSessionDrawsSpellableWords(t *testing.T) {
-	s := NewSession(listenWords, seen(listenWords, 8), 500, testutil.Rand(1, 2))
-	list := content.Words.All()
-	for range 200 {
-		w := next(t, s).Word.Text()
-
-		assert.Regexp(t, `^[KMURESNA]+$`, w)
-		assert.Contains(t, list, w)
-	}
-}
-
-func TestWordSessionRarelyRepeatsAnItem(t *testing.T) {
-	record := seen(listenWords, 15)
-	record.Stats["Z"] = &CharStats{Results: []bool{false, false, false, false}}
-	s := NewSession(listenWords, record, 5000, testutil.Rand(1, 2))
-	last, repeats := "", 0
-	for range 2000 {
-		w := next(t, s).Word.Text()
-		if w == last {
-			repeats++
-		}
-		last = w
-	}
-
-	assert.Less(t, repeats, 20, "a weak Z favors REALIZE and SIZE; one draw per item repeats about 100 times")
-}
-
-func TestWordSessionFavorsWeakLetters(t *testing.T) {
-	record := seen(listenWords, 14)
-	record.Stats["J"] = &CharStats{Results: []bool{false, false, false, false}}
-	s := NewSession(listenWords, record, 1000, testutil.Rand(1, 2))
-	holding := 0
-	for range 500 {
-		if strings.ContainsRune(next(t, s).Word.Text(), 'J') {
-			holding++
-		}
-	}
-
-	assert.Greater(t, holding, 100, "J words are 3 of the 279 the letters spell")
-}
-
-func TestWordSessionBelowItsStartLevelPlaysACharacter(t *testing.T) {
-	s := NewSession(listenWords, seen(listenWords, 2), 50, testutil.Rand(1, 2))
-
-	assert.Regexp(t, `^[KM]$`, next(t, s).Word.Text(), "K and M spell no word")
-}
-
-func TestCallsignSessionDrawsCallsigns(t *testing.T) {
-	course := Course{Kind: Listen, Material: Callsigns}
-	record := seen(course, Callsigns.startLevel(koch.Order))
-	s := NewSession(course, record, 500, testutil.Rand(1, 2))
-	for range 200 {
-		call := next(t, s).Word.Text()
-
-		assert.Regexp(t, `^[KMURESNAPTLWIJZFOYVG]{1,2}5[KMURESNAPTLWIJZFOYVG]{1,3}$`, call)
-	}
+	require.True(t, ok)
+	assert.Equal(t, 'U', g.Results[1].Unlocked, "the second character fills the window")
+	assert.Equal(t, []rune{'U'}, g.Unlocked)
+	assert.Len(t, record.Course.Recent, GroupLength-2, "the rest of the group starts the next window")
+	intro := next(t, s)
+	assert.Equal(t, Prompt{Word: code.Word{symbol('U')}, Intro: true}, intro)
+	assert.Equal(t, []rune{'U'}, s.Summary().Unlocked)
 }
 
 func TestWordAnswerCountsOneAnswer(t *testing.T) {
@@ -330,18 +192,6 @@ func TestWordAnswerUpdatesLetterAccuracy(t *testing.T) {
 	}
 	assert.Equal(t, []bool{false}, record.Course.Recent, "the word is one answer")
 	assert.Len(t, s.results, 4, "one result per sent letter")
-}
-
-func TestWordAnswerRefusesLongAnswers(t *testing.T) {
-	s := NewSession(listenWords, seen(listenWords, 8), 50, testutil.Rand(1, 2))
-	setGroup(s, "MAKE")
-
-	_, ok := s.AnswerItem(strings.Repeat("M", MaxTyped+1))
-	assert.False(t, ok)
-	assert.Empty(t, s.Course().Recent)
-
-	_, ok = s.AnswerItem(strings.Repeat("M", MaxTyped))
-	assert.True(t, ok)
 }
 
 func TestWordUnlockIntroducesTheLetter(t *testing.T) {
@@ -394,8 +244,6 @@ func TestWordSummaryCountsWords(t *testing.T) {
 	}
 	assert.Equal(t, 8, letters, "one row entry per sent letter")
 }
-
-var sendWords = Course{Kind: Send, Material: Words}
 
 func TestAnswerKeyedScoresAWord(t *testing.T) {
 	record := seen(listenWords, 8)
@@ -453,4 +301,135 @@ func TestAnswerKeyedGroupCountsEachCharacter(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, 4, g.Correct())
 	assert.Len(t, record.Course.Recent, GroupLength, "each character is one answer")
+}
+
+func TestNextGroupDrawsFromTheUnlockedSet(t *testing.T) {
+	s := NewSession(Course{Kind: Listen, Material: Groups}, seen(listenCharacters, 6), 500, testutil.Rand(1, 2))
+	unlocked := string(s.Course().Characters())
+
+	var stream []rune
+	for range 100 {
+		p := next(t, s)
+		assert.False(t, p.Intro)
+		require.Len(t, p.Word, GroupLength)
+		for _, sym := range p.Word {
+			assert.Contains(t, unlocked, sym.Text)
+			stream = append(stream, sym.Rune())
+		}
+		_, ok := s.AnswerItem("")
+		require.True(t, ok)
+	}
+
+	for i := 2; i < len(stream); i++ {
+		assert.False(t, stream[i] == stream[i-1] && stream[i] == stream[i-2],
+			"%c three times in a row at %d, across groups of %d", stream[i], i, GroupLength)
+	}
+}
+
+func TestNextGroupIntroducesUnseenCharactersFirst(t *testing.T) {
+	s := NewSession(Course{Kind: Listen, Material: Groups}, NewRecord(koch.Order), 50, testutil.Rand(1, 2))
+
+	k := next(t, s)
+	m := next(t, s)
+	group := next(t, s)
+
+	assert.Equal(t, Prompt{Word: code.Word{symbol('K')}, Intro: true}, k)
+	assert.Equal(t, Prompt{Word: code.Word{symbol('M')}, Intro: true}, m)
+	assert.False(t, group.Intro)
+	_, ok := s.AnswerItem("K")
+	assert.True(t, ok)
+}
+
+func TestNextGroupFavorsWeakCharacters(t *testing.T) {
+	record := seen(listenCharacters, 4)
+	record.Stats["U"].Results = slices.Repeat([]bool{false}, historyLength)
+	s := NewSession(Course{Kind: Listen, Material: Groups}, record, 5000, testutil.Rand(1, 2))
+
+	counts := map[rune]int{}
+	for range 200 {
+		for _, sym := range next(t, s).Word {
+			counts[sym.Rune()]++
+		}
+	}
+
+	assert.Greater(t, counts['U'], counts['K'])
+}
+
+func TestVocabularySessionDrawsItsItems(t *testing.T) {
+	for _, m := range []Material{QCodes, Abbreviations} {
+		c := Course{Kind: Listen, Material: m}
+		s := NewSession(c, seen(c, m.startLevel(koch.Order)), 20, testutil.Rand(1, 2))
+		for range 20 {
+			p, ok := s.Next()
+			require.True(t, ok, m)
+			require.False(t, p.Intro, m)
+			text := p.Word.Text()
+			assert.Equal(t, m.Meaning(text), p.Meaning, "%s gives %q the meaning from its list", m, text)
+			if len(p.Word) == 1 && m.Meaning(text) == "" {
+				assert.Equal(t, 'M', p.Word[0].Rune(), "%s has no item holding M at its start level, so M comes alone", m)
+			} else {
+				assert.NotEmpty(t, m.Meaning(text), "%s draws %q from its list", m, text)
+			}
+			_, ok = s.AnswerItem(text)
+			require.True(t, ok)
+		}
+	}
+}
+
+func TestWordSessionDrawsSpellableWords(t *testing.T) {
+	s := NewSession(listenWords, seen(listenWords, 8), 500, testutil.Rand(1, 2))
+	list := content.Words.All()
+	for range 200 {
+		w := next(t, s).Word.Text()
+
+		assert.Regexp(t, `^[KMURESNA]+$`, w)
+		assert.Contains(t, list, w)
+	}
+}
+
+func TestCallsignSessionDrawsCallsigns(t *testing.T) {
+	course := Course{Kind: Listen, Material: Callsigns}
+	record := seen(course, Callsigns.startLevel(koch.Order))
+	s := NewSession(course, record, 500, testutil.Rand(1, 2))
+	for range 200 {
+		call := next(t, s).Word.Text()
+
+		assert.Regexp(t, `^[KMURESNAPTLWIJZFOYVG]{1,2}5[KMURESNAPTLWIJZFOYVG]{1,3}$`, call)
+	}
+}
+
+func TestWordSessionRarelyRepeatsAnItem(t *testing.T) {
+	record := seen(listenWords, 15)
+	record.Stats["Z"] = &CharStats{Results: []bool{false, false, false, false}}
+	s := NewSession(listenWords, record, 5000, testutil.Rand(1, 2))
+	last, repeats := "", 0
+	for range 2000 {
+		w := next(t, s).Word.Text()
+		if w == last {
+			repeats++
+		}
+		last = w
+	}
+
+	assert.Less(t, repeats, 20, "a weak Z favors REALIZE and SIZE; one draw per item repeats about 100 times")
+}
+
+func TestWordSessionFavorsWeakLetters(t *testing.T) {
+	record := seen(listenWords, 14)
+	record.Stats["J"] = &CharStats{Results: []bool{false, false, false, false}}
+	s := NewSession(listenWords, record, 1000, testutil.Rand(1, 2))
+	holding := 0
+	for range 500 {
+		if strings.ContainsRune(next(t, s).Word.Text(), 'J') {
+			holding++
+		}
+	}
+
+	assert.Greater(t, holding, 100, "J words are 3 of the 279 the letters spell")
+}
+
+func TestWordSessionBelowItsStartLevelPlaysACharacter(t *testing.T) {
+	s := NewSession(listenWords, seen(listenWords, 2), 50, testutil.Rand(1, 2))
+
+	assert.Regexp(t, `^[KM]$`, next(t, s).Word.Text(), "K and M spell no word")
 }

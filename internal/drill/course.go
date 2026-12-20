@@ -3,18 +3,7 @@ package drill
 import (
 	"fmt"
 	"strings"
-
-	"github.com/sss7526/morse/internal/enum"
 )
-
-// ParseKind returns the mode named name.
-func ParseKind(name string) (Kind, error) {
-	k, err := enum.Parse("mode", name, Kinds)
-	if err != nil {
-		return "", fmt.Errorf("drill: %w", err)
-	}
-	return k, nil
-}
 
 // Course names one Koch course: a mode and the material it plays. Each
 // course keeps its own level and statistics. A Course with no material

@@ -5,6 +5,10 @@ import "github.com/sss7526/morse/internal/code"
 // GroupLength is the number of characters in a group.
 const GroupLength = 5
 
+// MaxTyped is the longest answer a word-like material takes: one more than
+// the longest word in the list.
+const MaxTyped = 16
+
 // ItemResult is one scored item.
 type ItemResult struct {
 	// Pairs aligns the typed answer with the item, in order.
@@ -34,6 +38,53 @@ func (g ItemResult) Correct() int {
 		}
 	}
 	return n
+}
+
+// MaxTyped returns the most characters AnswerItem takes: GroupLength for
+// groups, MaxTyped for a whole material.
+func (s *Session) MaxTyped() int {
+	if s.material.Whole() {
+		return MaxTyped
+	}
+	return GroupLength
+}
+
+// AnswerItem scores typed as the answer to the current item. It aligns typed
+// with the item and adds one result per sent character to that character's
+// accuracy, right when align sets it against the same character. A group
+// counts each of those results toward the course; a whole item counts as one
+// answer, right only when every pair matches. Item answers leave response
+// times alone: a character typed during an item trails its sound by the
+// learner's copy-behind delay. AnswerItem returns false, and changes nothing,
+// when no item awaits an answer, typed holds more than MaxTyped characters,
+// or a typed character has no Morse pattern.
+func (s *Session) AnswerItem(typed string) (ItemResult, bool) {
+	if s.item == nil {
+		return ItemResult{}, false
+	}
+	var answer []rune
+	for _, r := range typed {
+		sym, ok := code.Character(r)
+		if !ok {
+			return ItemResult{}, false
+		}
+		answer = append(answer, sym.Rune())
+	}
+	if len(answer) > s.MaxTyped() {
+		return ItemResult{}, false
+	}
+	return s.answerRunes(answer), true
+}
+
+// AnswerKeyed scores keyed patterns as the answer to the current item, as
+// AnswerItem scores typed text, with no limit on their number. An unreadable
+// pattern counts against the character it lines up with. AnswerKeyed returns
+// false, and changes nothing, when no item awaits an answer.
+func (s *Session) AnswerKeyed(patterns []string) (ItemResult, bool) {
+	if s.item == nil {
+		return ItemResult{}, false
+	}
+	return s.answerRunes(code.Spell(patterns)), true
 }
 
 // nextItem chooses the next item of a Sequence material as Next describes,
@@ -97,61 +148,6 @@ func (s *Session) unmet(item string) []rune {
 	return out
 }
 
-func symbols(text string) code.Word {
-	out := make(code.Word, 0, len(text))
-	for _, r := range text {
-		out = append(out, symbol(r))
-	}
-	return out
-}
-
-// MaxTyped returns the most characters AnswerItem takes: GroupLength for
-// groups, MaxTyped for a whole material.
-func (s *Session) MaxTyped() int {
-	if s.material.Whole() {
-		return MaxTyped
-	}
-	return GroupLength
-}
-
-// AnswerItem scores typed as the answer to the current item. It aligns typed
-// with the item and adds one result per sent character to that character's
-// accuracy, right when align sets it against the same character. A group
-// counts each of those results toward the course; a whole item counts as one
-// answer, right only when every pair matches. Item answers leave response
-// times alone: a character typed during an item trails its sound by the
-// learner's copy-behind delay. AnswerItem returns false, and changes nothing,
-// when no item awaits an answer, typed holds more than MaxTyped characters,
-// or a typed character has no Morse pattern.
-func (s *Session) AnswerItem(typed string) (ItemResult, bool) {
-	if s.item == nil {
-		return ItemResult{}, false
-	}
-	var answer []rune
-	for _, r := range typed {
-		sym, ok := code.Character(r)
-		if !ok {
-			return ItemResult{}, false
-		}
-		answer = append(answer, sym.Rune())
-	}
-	if len(answer) > s.MaxTyped() {
-		return ItemResult{}, false
-	}
-	return s.answerRunes(answer), true
-}
-
-// AnswerKeyed scores keyed patterns as the answer to the current item, as
-// AnswerItem scores typed text, with no limit on their number. An unreadable
-// pattern counts against the character it lines up with. AnswerKeyed returns
-// false, and changes nothing, when no item awaits an answer.
-func (s *Session) AnswerKeyed(patterns []string) (ItemResult, bool) {
-	if s.item == nil {
-		return ItemResult{}, false
-	}
-	return s.answerRunes(code.Spell(patterns)), true
-}
-
 func (s *Session) answerRunes(answer []rune) ItemResult {
 	sent := s.item.Runes()
 
@@ -185,4 +181,12 @@ func (s *Session) answerRunes(answer []rune) ItemResult {
 	}
 	s.item = nil
 	return g
+}
+
+func symbols(text string) code.Word {
+	out := make(code.Word, 0, len(text))
+	for _, r := range text {
+		out = append(out, symbol(r))
+	}
+	return out
 }

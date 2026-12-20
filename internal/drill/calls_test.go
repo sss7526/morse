@@ -12,21 +12,6 @@ import (
 	"github.com/sss7526/morse/internal/testutil"
 )
 
-var listenCalls = Course{Kind: Listen, Material: MyCalls}
-
-// callsSession starts a My calls session over list, with known as the record
-// passed to Know when it is not nil.
-func callsSession(t *testing.T, list content.CallList, known *Record, length int) (*Session, *Record) {
-	t.Helper()
-	record := NewCourseRecord(listenCalls, koch.Order)
-	s, err := NewCallsSession(Listen, list, record, koch.Order, length, testutil.Rand(1, 2))
-	require.NoError(t, err)
-	if known != nil {
-		s.Know(known)
-	}
-	return s, record
-}
-
 // nextCall returns the next callsign, passing over introductions.
 func nextCall(t *testing.T, s *Session) string {
 	t.Helper()
@@ -231,14 +216,6 @@ func TestCallsSessionNeverUnlocks(t *testing.T) {
 	assert.Equal(t, 5, record.Course.Level)
 	assert.Len(t, record.Course.Recent, koch.Window, "a full window stays for the menu's accuracy")
 	assert.Empty(t, s.Summary().Unlocked)
-}
-
-func TestSessionNewest(t *testing.T) {
-	calls, _ := callsSession(t, content.CallList{Own: "W1XYZ"}, nil, 50)
-	chars := NewSession(Course{Kind: Listen}, NewRecord(koch.Order), 50, testutil.Rand(1, 2))
-
-	assert.Zero(t, calls.newest())
-	assert.Equal(t, 'M', chars.newest())
 }
 
 func TestCallsSessionOwnShare(t *testing.T) {

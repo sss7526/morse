@@ -1,5 +1,11 @@
 package drill
 
+type alignStep struct {
+	pair Pair
+	i, j int
+	cost alignCost
+}
+
 // Pair is one column of an alignment: a sent character and the typed
 // character set against it. A zero Sent marks an extra typed character, and
 // a zero Typed marks a missed one.
@@ -61,12 +67,6 @@ func align(sent, typed []rune) []Pair {
 		}
 	}
 	return pairs
-}
-
-type alignStep struct {
-	pair Pair
-	i, j int
-	cost alignCost
 }
 
 // alignSteps returns the moves from (i, j) in tie-break order, each with the
