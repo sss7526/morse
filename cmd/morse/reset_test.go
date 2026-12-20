@@ -379,10 +379,10 @@ progress file with .bak added to its name. Settings stay as they are.`)
 
 func TestResetRefusesACourseTheModeNeverPlays(t *testing.T) {
 	for arg, want := range map[string]string{
-		"read:words":     "read has no words course; want read:characters",
-		"read:groups":    "read has no groups course; want read:characters",
-		"flash:prosigns": "flash has no prosigns course; want flash:characters or flash:groups",
-		"flash:mycalls":  "flash has no mycalls course; want flash:characters or flash:groups",
+		"read:words":     "drill: read has no words course; want read:characters",
+		"read:groups":    "drill: read has no groups course; want read:characters",
+		"flash:prosigns": "drill: flash has no prosigns course; want flash:characters or flash:groups",
+		"flash:mycalls":  "drill: flash has no mycalls course; want flash:characters or flash:groups",
 	} {
 		path := savedProgress(t)
 		var stdout, stderr bytes.Buffer

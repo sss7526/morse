@@ -116,9 +116,9 @@ func TestOffers(t *testing.T) {
 func TestCheckOffered(t *testing.T) {
 	plain := func(m Material) string { return string(m) }
 	require.NoError(t, CheckOffered(Flash, Groups, plain))
-	require.EqualError(t, CheckOffered(Read, Groups, plain), "read has no groups course; want characters")
+	require.EqualError(t, CheckOffered(Read, Groups, plain), "drill: read has no groups course; want characters")
 	require.EqualError(t, CheckOffered(Flash, Words, func(m Material) string { return "flash:" + string(m) }),
-		"flash has no words course; want flash:characters or flash:groups")
+		"drill: flash has no words course; want flash:characters or flash:groups")
 }
 
 func TestParseMaterial(t *testing.T) {

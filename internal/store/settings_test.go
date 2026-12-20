@@ -180,11 +180,11 @@ func TestBindingErrorText(t *testing.T) {
 func TestValidateRefusesAMaterialTheModeLacks(t *testing.T) {
 	s := DefaultSettings()
 	s.Materials.Read = drill.Groups
-	require.EqualError(t, s.Validate(), "read has no groups course; want characters")
+	require.EqualError(t, s.Validate(), "drill: read has no groups course; want characters")
 
 	s = DefaultSettings()
 	s.Materials.Flash = drill.Words
-	require.EqualError(t, s.Validate(), "flash has no words course; want characters or groups")
+	require.EqualError(t, s.Validate(), "drill: flash has no words course; want characters or groups")
 
 	s = DefaultSettings()
 	s.Materials = Materials{Listen: drill.Abbreviations, Read: drill.Characters, Flash: drill.Groups, Send: drill.MyCalls}

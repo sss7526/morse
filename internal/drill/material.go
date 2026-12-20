@@ -207,7 +207,7 @@ func CheckOffered(k Kind, m Material, name func(Material) string) error {
 	for i, o := range offers {
 		names[i] = name(o)
 	}
-	return fmt.Errorf("%s has no %s course; want %s", k, m, enum.Series(names, "or"))
+	return fmt.Errorf("drill: %s has no %s course; want %s", k, m, enum.Series(names, "or"))
 }
 
 // ParseMaterial returns the material named name.

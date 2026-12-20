@@ -112,8 +112,8 @@ func TestLoadReadsAFileWithoutMaterials(t *testing.T) {
 
 func TestLoadRefusesACourseItsModeDoesNotOffer(t *testing.T) {
 	for key, want := range map[string]string{
-		"read:groups": "read has no groups course; want characters",
-		"flash:words": "flash has no words course; want characters or groups",
+		"read:groups": "drill: read has no groups course; want characters",
+		"flash:words": "drill: flash has no words course; want characters or groups",
 	} {
 		path := writeFile(t, `{"version": 1, "modes": {"`+key+`": {"course": {"order": "KMU", "level": 2}}}}`)
 

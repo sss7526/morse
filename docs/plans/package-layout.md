@@ -1189,8 +1189,6 @@ align_test.go
 
 ### Noticed, not changed
 
-- `CheckOffered` returns its error without the `drill:` prefix the
-  package's other errors carry.
 - `NewCallsSession` takes a `Kind`, and `NewSession` a `Course`.
 - `TestLabel` checks Listen, Read and Send, and leaves out Flash.
 
