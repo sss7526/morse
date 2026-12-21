@@ -1,6 +1,6 @@
 # Package layout
 
-Status: slices 1 to 8 done; slice 9 planned.
+Status: slices 1 to 9 done.
 
 Each package gets files split and named by concern, one order inside every
 file, and tests that sit in the test file of the source file they test. A
@@ -21,7 +21,7 @@ changes no line of it, after a rename commit when the slice renames a file
 | 6 ✓ | `internal/store` | nothing |
 | 7 ✓ | `internal/audio` | nothing |
 | 8 ✓ | `internal/audio/output` | nothing |
-| 9 | `internal/koch` | nothing |
+| 9 ✓ | `internal/koch` | nothing |
 
 Each other package gets a slice once a survey of it has settled its files.
 Read the code again before building a slice: a commit that lands first can
@@ -2740,7 +2740,7 @@ own".
 
 Every check in step 8.2 gives its result.
 
-## Slice 9: internal/koch
+## Slice 9: internal/koch ✓
 
 The package holds the Koch method course: the character and prosign
 orders, and `Progress`, a training mode's place in a course with the rule
@@ -2788,7 +2788,7 @@ course through `Validate`, `Characters`, `Newest` and `Complete`. The five
 tests of `Record` keep their order.
 
 The list below gives the declarations of `progress_test.go` in order, as
-step 9.2 builds them.
+7fd1fa7 built them.
 
 ```
 progress_test.go
