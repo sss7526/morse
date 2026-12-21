@@ -968,7 +968,10 @@ declaration and test.
 - Slice 2: `internal/drill`. Done: the mode, the record, the weighted
   draw and the summary have files of their own, every file follows the
   outline, and each test sits in the test file of the code it tests.
-- Slice 3: `internal/keyer`.
+- Slice 3: `internal/keyer`. Done: the Morse element has a file of its
+  own, the paddle keyers share one file with the interface they
+  implement, every file follows the outline, and each test sits in the
+  test file of the code it tests.
 
 ### Milestone 11: QSO phrases
 

@@ -1,6 +1,6 @@
 # Package layout
 
-Status: slices 1 and 2 done; slice 3 planned.
+Status: slices 1, 2 and 3 done.
 
 Each package gets files split and named by concern, one order inside every
 file, and tests that sit in the test file of the source file they test. A
@@ -15,7 +15,7 @@ changes no line of it, after a rename commit when the slice renames a file
 |---|---|---|
 | 1 ✓ | `internal/tui` | nothing |
 | 2 ✓ | `internal/drill` | nothing |
-| 3 | `internal/keyer` | nothing |
+| 3 ✓ | `internal/keyer` | nothing |
 
 Each other package gets a slice once a survey of it has settled its files.
 Read the code again before building a slice: a commit that lands first can
@@ -1219,7 +1219,7 @@ reads "Organize internal/drill by concern and mirror its tests".
 
 Every check in step 2.2 gives its result.
 
-## Slice 3: internal/keyer
+## Slice 3: internal/keyer ✓
 
 The package turns key and paddle presses into Morse elements and reads
 keyed timing: it holds the keyer kinds, the Morse element, the iambic and
@@ -1246,8 +1246,9 @@ and 35 helpers. `funcorder` reports 0 issues. Also at 239368b:
   `item_test.go`.
 - `gen_test.go` holds the shared timing generator, and with it `learner`,
   `simWords` and `simLetters`, which only `rhythm_test.go` uses.
-- `rhythm_test.go` puts the tests of `Spread`, `Validate` and the JSON
-  form among those of `Learn`, and keeps three helpers among its tests.
+- `rhythm_test.go` puts the tests of `Spread` between those of `CharEnd`
+  and `Learn`, the tests of `Validate` and the JSON form among those of
+  `Learn`, and three helpers among its tests.
 
 Outside the package, only `docs/plans/milestone-11.md` names its files:
 `rhythm.go` and `item.go`, which keep `Learn` and `Keyed`, and the
@@ -1274,9 +1275,10 @@ holds the concern.
 
 Within files:
 
-- `Kinds` moves above `Kind`, and `Label` above `NeedsReleases`, so
-  `keyer.Kind` reads in the order of `drill.Kind`: the list, the type with
-  its constants, its display name.
+- `Kinds` moves above `Kind`, `Label` above `NeedsReleases`, and
+  `ParseKind` below them, so `keyer.Kind` reads in the order of
+  `drill.Kind`: the list, the type with its constants, its display name,
+  and last the parser.
 - `Paddle` is the type `paddle.go` centers on, and `NewPaddle` its
   constructor. `sender` follows the two keyers that embed it.
 - `Mark` is plain data and stays at the top of `decoder.go`. `Char` has a
@@ -1289,9 +1291,10 @@ Within files:
 No comment changes: no comment in the package names a file or the position
 of a declaration in its file.
 
-Each list below gives a file's top-level declarations in order. `f()` is a
-function and `T.m()` a method. `<- x.go` marks a declaration that comes from
-another file; the rest were in this file already.
+Each list below gives a file's top-level declarations in order, as 398f2b1
+built them. `f()` is a function and `T.m()` a method. `<- x.go` marks a
+declaration that comes from another file; the rest were in this file
+already.
 
 ```
 keyer.go
@@ -1427,11 +1430,21 @@ keyer sent, and stays in `decoder_test.go`. It drives the keyer through
 `run` and `newPaddle`, which makes them shared helpers. The three
 simulations at the end of `rhythm_test.go` read their answers through
 `Read` or the decoder, and check what `Learn` and `LoneCharEnd` make of
-many answers, so they stay there, after the tests of `rhythm.go`. A test
-moves within its file only when it checks one declaration, as
-`TestNewPaddleRejectsStraightKey`, `TestNewKeyingRejectsAnUnknownKeyer`
-and `TestCharGaps` do, or sits among the tests of another declaration, as
-in `rhythm_test.go`.
+many answers, so they stay there, after the tests of `rhythm.go`.
+
+Each test file takes the types it tests in the order the source declares
+them. Within one type, tests keep their order, since most drive several
+methods. Three tests move within their files:
+`TestNewPaddleRejectsStraightKey` and `TestNewKeyingRejectsAnUnknownKeyer`
+lead their files, as `NewPaddle` and `NewKeying` lead theirs, and
+`TestCharGaps` follows the tests of `Decoder`, as `Char` follows
+`Decoder`. `rhythm_test.go` takes its tests in the order of `rhythm.go`:
+`Textbook`, `Validate` and the JSON form, `LoneCharEnd`, `CharEnd`,
+`Learn`, `Spread`, `Follow`. `press` and `release` build a `paddleEvent`,
+and follow it as its constructors.
+
+The lists below give every test file's declarations in order, as 398f2b1
+built them.
 
 ```
 harness_test.go
@@ -1439,11 +1452,11 @@ harness_test.go
   var speed20            <- paddle_test.go
   var rhythms
   type paddleEvent       <- paddle_test.go
+  press()                <- paddle_test.go
+  release()              <- paddle_test.go
   type sentMark          <- paddle_test.go
   type rhythmGen
   rhythmGen.key()
-  press()                <- paddle_test.go
-  release()              <- paddle_test.go
   newPaddle()            <- paddle_test.go
   run()                  <- paddle_test.go
   exact()                <- item_test.go
@@ -1568,8 +1581,10 @@ keying_test.go
 
 - `Keying.Marks` returns how many marks the item holds, and
   `ItemReader.Marks` returns the marks (`keying.go`, `item.go`).
-- `Keyed.Patterns` and `ItemReader.Down` have no doc comment. Every other
-  exported method on the package's exported types has one.
+- `Keyed.Patterns` and `ItemReader.Down` have no doc comment. The comment
+  above `Keyed.Inside` describes `Between` too, and `go doc` shows it for
+  `Inside` alone. Every other exported method on the package's exported
+  types has a doc comment.
 - The test helpers `learner` and `loneChars` repeat the flows of
   `Keying.LearnItem` and `Keying.LearnChar` by hand: `Read`, `Learn` and
   `Follow`, and a decoder whose character gaps follow `LoneCharEnd`. A
@@ -1613,8 +1628,8 @@ The commit reads "Organize internal/keyer by concern and mirror its tests".
 ### Step 3.3: Verify
 
 - **Lines:** `cat *.go | sort` differs from the baseline only in lines that
-  read `package keyer`, `import (`, `)`, `import "time"`, an import path or
-  nothing.
+  read `package keyer`, `import (`, `)`, a one-line import such as
+  `import "time"`, an import path or nothing.
 - **Declarations:** `go doc -all -u . | sort` matches the baseline.
 - **Order:** listing each file's top-level declarations in order gives the
   lists above.
