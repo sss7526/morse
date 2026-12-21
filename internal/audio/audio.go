@@ -12,6 +12,13 @@ import (
 	"github.com/sss7526/morse/internal/timing"
 )
 
+// DefaultRamp is the ramp morse train always uses and morse play's -ramp
+// flag starts at. The learner's settings hold the frequency and volume.
+const DefaultRamp = 5 * time.Millisecond
+
+// errTone reports a sample rate or Tone that NewSynth rejects.
+var errTone = errors.New("audio: invalid tone")
+
 // Tone sets how the synthesizer sounds.
 type Tone struct {
 	Frequency float64 // hertz
@@ -21,13 +28,6 @@ type Tone struct {
 	// keeps its timeline length.
 	Ramp time.Duration
 }
-
-// DefaultRamp is the ramp morse train always uses and morse play's -ramp
-// flag starts at. The learner's settings hold the frequency and volume.
-const DefaultRamp = 5 * time.Millisecond
-
-// errTone reports a sample rate or Tone that NewSynth rejects.
-var errTone = errors.New("audio: invalid tone")
 
 // mark is a key-down interval in samples, from start up to but not including
 // end.
@@ -92,16 +92,6 @@ func NewSynth(sampleRate int, tone Tone) (*Synth, error) {
 		volume: tone.Volume,
 		gain:   gain,
 	}, nil
-}
-
-func checkTone(rate, frequency, volume float64) error {
-	if !(frequency > 0) || frequency >= rate/2 {
-		return fmt.Errorf("%w: frequency %v Hz, want above 0 and below %v", errTone, frequency, rate/2)
-	}
-	if !(volume >= 0 && volume <= 1) {
-		return fmt.Errorf("%w: volume %v, want 0 to 1", errTone, volume)
-	}
-	return nil
 }
 
 // SetTone changes the frequency and volume from the next sample on. The
@@ -239,4 +229,14 @@ func (s *Synth) next() float32 {
 	}
 	s.pos++
 	return v
+}
+
+func checkTone(rate, frequency, volume float64) error {
+	if !(frequency > 0) || frequency >= rate/2 {
+		return fmt.Errorf("%w: frequency %v Hz, want above 0 and below %v", errTone, frequency, rate/2)
+	}
+	if !(volume >= 0 && volume <= 1) {
+		return fmt.Errorf("%w: volume %v, want 0 to 1", errTone, volume)
+	}
+	return nil
 }
