@@ -63,19 +63,22 @@ At 5bec399:
 
 ## Steps for B
 
-Each step is one commit that passes `make ci`. C runs step 1, then drops
-only the `timing` import in step 3.
+Each step is one commit that passes `make ci`. C runs step 1, and its
+step 3 rewrites the comment to name `code`, `koch` and `running` alone.
 
 1. Add `internal/timing/timingtest/timingtest.go`, with the comment
    `// Package timingtest holds test helpers for code that uses timing.`,
    and move `Durations` and `Timeline` into it from `testutil.go` with
    their doc comments. Change `testutil.Durations` and
    `testutil.Timeline` to `timingtest.Durations` and
-   `timingtest.Timeline` in their 8 files, and let `goimports` settle the
-   imports.
+   `timingtest.Timeline` in their 8 files. `goimports` settles the
+   imports, `testutil.go`'s import of `timing` among them.
 2. Add `internal/koch/kochtest/kochtest.go`, with the comment
    `// Package kochtest holds test helpers for code that uses koch.`, and
-   move `Fill` into it the same way, across its 9 files.
-3. Drop the `koch` and `timing` imports from `testutil.go`, and the
-   sentences of its package comment about them.
-4. `grep -rn 'testutil\.\(Durations\|Timeline\|Fill\)' .` prints nothing.
+   move `Fill` into it the same way, across its 9 files. `testutil.go`
+   loses its import of `koch`.
+3. Drop the sentences of `testutil`'s package comment about the packages
+   whose tests cannot import it.
+
+After step 3, `grep -rn 'testutil\.\(Durations\|Timeline\|Fill\)' .`
+prints nothing.
