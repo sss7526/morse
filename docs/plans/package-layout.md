@@ -2805,8 +2805,6 @@ progress_test.go
 
 ### Noticed, not changed
 
-- The comment in `TestWindowSlides` (`progress_test.go:66`) says "10%"
-  where the code reads `passPercent`.
 - `Validate`'s doc comment (`progress.go:39`) leaves out that it refuses a
   lowercase character, which its error message names.
 

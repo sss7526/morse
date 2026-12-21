@@ -89,7 +89,7 @@ func TestWindowSlides(t *testing.T) {
 	record(&p, 0, Window)
 
 	// Each correct answer pushes out one wrong one; the window passes once
-	// no more than 10% of it is wrong.
+	// it holds no more than mostWrong wrong answers.
 	needed := Window - mostWrong
 	assert.Zero(t, record(&p, needed-1, 0))
 	assert.True(t, p.Record(true))
