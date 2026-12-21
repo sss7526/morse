@@ -84,7 +84,7 @@ type entry struct {
 }
 
 // Symbol is one character or prosign and its pattern. Text holds the
-// character, a prosign's rune for a prosign (see AR). Label gives the text to
+// character, or for a prosign its rune (see AR). Label gives the text to
 // show.
 type Symbol struct {
 	Text    string

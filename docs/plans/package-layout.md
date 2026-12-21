@@ -2980,8 +2980,6 @@ code_test.go
 
 - `index` and `reverse` (`code.go:152`, `:160`) differ only in which
   field keys the map, and neither name says which way it maps.
-- `Symbol`'s doc (`code.go:21`) reads "Text holds the character, a
-  prosign's rune for a prosign", with no "or" between the two.
 - `Meaning`'s doc (`code.go:236` to `:238`) runs three clauses in one
   sentence.
 - `Meaning` looks up BT before it checks its condition, `if bt :=
