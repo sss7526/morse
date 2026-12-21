@@ -2697,8 +2697,6 @@ guard.go
 
 ### Noticed, not changed
 
-- `Options` (`output.go:13`) is the package's only exported top-level
-  declaration without a doc comment.
 - oto's `Open` turns the latency into a byte count inline
   (`output_oto.go:43`), the reverse of `queued`.
 - The second line of the package comment (`output.go:2`) runs to 80

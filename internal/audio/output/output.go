@@ -12,6 +12,8 @@ import (
 // restarts.
 var ErrClosed = errors.New("output: stream closed")
 
+// Options are what Open asks the platform's audio output for: the sample
+// rate, the buffer length and the program's name.
 type Options struct {
 	SampleRate int
 	// Latency is the buffer length to request from the platform. Shorter
