@@ -1910,9 +1910,6 @@ keytest_test.go
 
 ### Noticed, not changed
 
-- `trainConfig.progress` holds a path, and its sibling field is
-  `settingsPath`. In `train`, the local `progress` holds the loaded
-  `*store.File`.
 - `reset` names its flag set `flags`, and `play` and `train` name theirs
   `fs`. In `args.go`, and in `progress.go` after the move, a parameter
   `fs *flag.FlagSet` shadows the `io/fs` import.

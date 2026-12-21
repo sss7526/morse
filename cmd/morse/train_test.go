@@ -39,7 +39,7 @@ func TestParseTrainDefaults(t *testing.T) {
 	assert.Equal(t, store.DefaultSettings(), cfg.settings)
 	assert.Equal(t, store.DefaultSettings(), cfg.saved)
 	dir := filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "morse")
-	assert.Equal(t, filepath.Join(dir, "progress.json"), cfg.progress)
+	assert.Equal(t, filepath.Join(dir, "progress.json"), cfg.progressPath)
 	assert.Equal(t, filepath.Join(dir, "settings.json"), cfg.settingsPath)
 }
 

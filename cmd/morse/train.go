@@ -38,7 +38,7 @@ type trainConfig struct {
 	saved        store.Settings
 	settingsPath string
 	latency      time.Duration
-	progress     string
+	progressPath string
 	// notices holds the warnings the menu shows at start.
 	notices []string
 }
@@ -53,7 +53,7 @@ func parseTrain(args []string, stderr io.Writer) (trainConfig, error) {
 	}
 	sf := addSettingFlags(fs, true)
 	latency := addLatencyFlag(fs)
-	progress := addProgressFlag(fs)
+	progressPath := addProgressFlag(fs)
 	if err := parseFlags(fs, args); err != nil {
 		return cfg, err
 	}
@@ -66,11 +66,11 @@ func parseTrain(args []string, stderr io.Writer) (trainConfig, error) {
 	if cfg.settingsPath, err = sf.path(); err != nil {
 		return cfg, err
 	}
-	if cfg.progress, err = progress(); err != nil {
+	if cfg.progressPath, err = progressPath(); err != nil {
 		return cfg, err
 	}
-	if sameFile(cfg.progress, cfg.settingsPath) {
-		return cfg, usageError{fmt.Errorf("-progress and -settings both name %s", cfg.progress), fs.Usage}
+	if sameFile(cfg.progressPath, cfg.settingsPath) {
+		return cfg, usageError{fmt.Errorf("-progress and -settings both name %s", cfg.progressPath), fs.Usage}
 	}
 	return cfg, nil
 }
@@ -98,7 +98,7 @@ func train(args []string, stderr io.Writer) int {
 			}
 		}
 	}()
-	for _, path := range []string{cfg.progress, cfg.settingsPath} {
+	for _, path := range []string{cfg.progressPath, cfg.settingsPath} {
 		unlock, warning, err := lock(path)
 		if err != nil {
 			_, _ = fmt.Fprintln(stderr, "morse:", err)
@@ -118,9 +118,9 @@ func train(args []string, stderr io.Writer) int {
 		_, _ = fmt.Fprintln(stderr, "morse:", err)
 		return 2
 	}
-	progress, err := store.Load(cfg.progress)
+	progress, err := store.Load(cfg.progressPath)
 	if err != nil {
-		loadFailure(stderr, "morse", cfg.progress, err)
+		loadFailure(stderr, "morse", cfg.progressPath, err)
 		return 1
 	}
 
@@ -129,7 +129,7 @@ func train(args []string, stderr io.Writer) int {
 		Saved:        cfg.saved,
 		SaveSettings: func(s store.Settings) error { return store.SaveSettings(cfg.settingsPath, s) },
 		Progress:     progress,
-		Save:         func(f *store.File) error { return store.Save(cfg.progress, f) },
+		Save:         func(f *store.File) error { return store.Save(cfg.progressPath, f) },
 		Notice:       strings.Join(cfg.notices, "\n"),
 	}
 	c.Rand = rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())) // #nosec G404 -- drill order needs no cryptographic randomness.
