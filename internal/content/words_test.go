@@ -12,8 +12,6 @@ import (
 	"github.com/sss7526/morse/internal/testutil"
 )
 
-func level(n int) []rune { return []rune(letterOrder[:n]) }
-
 func TestWordsAreUppercaseLetters(t *testing.T) {
 	word := regexp.MustCompile(`^[A-Z]{2,}$`)
 	for _, w := range Words.All() {
@@ -52,7 +50,7 @@ func TestWordsStart(t *testing.T) {
 func TestWordsDrawSpellsOnlyWithChars(t *testing.T) {
 	rng := testutil.Rand(1, 2)
 	for range 1000 {
-		w := Words.Draw(level(8), 'A', rng)
+		w := Words.Draw(level(letterOrder, 8), 'A', rng)
 		assert.Regexp(t, `^[KMURESNA]+$`, w)
 	}
 }
@@ -61,14 +59,14 @@ func TestWordsDrawHoldsFavor(t *testing.T) {
 	rng := testutil.Rand(1, 2)
 	seen := map[string]int{}
 	for range 200 {
-		seen[Words.Draw(level(14), 'J', rng)]++
+		seen[Words.Draw(level(letterOrder, 14), 'J', rng)]++
 	}
 
 	assert.ElementsMatch(t, []string{"JUST", "JAIL", "JUMP"}, slices.Collect(maps.Keys(seen)))
 }
 
 func TestWordsDrawFallsBackWithoutFavor(t *testing.T) {
-	w := Words.Draw(level(8), '.', testutil.Rand(1, 2))
+	w := Words.Draw(level(letterOrder, 8), '.', testutil.Rand(1, 2))
 
 	assert.Regexp(t, `^[KMURESNA]+$`, w)
 }

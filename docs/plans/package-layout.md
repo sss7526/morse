@@ -2156,11 +2156,6 @@ callsigns_test.go
   TestCallsignsVary
 ```
 
-### Noticed, not changed
-
-- `level` (`words_test.go`) and `callsignLevel` (`callsigns_test.go`)
-  each return `[]rune(order[:n])` over their own order.
-
 ### Step 5.1: Move the declarations
 
 1. From `internal/content`, record the baseline in a directory outside the

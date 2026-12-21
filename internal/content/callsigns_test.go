@@ -16,8 +16,6 @@ var callsignOrder = usedOrder(Callsigns)
 
 var callsignFormat = regexp.MustCompile(`^([A-Z]{1,2})([0-9])([A-Z]{1,3})(/[PM])?$`)
 
-func callsignLevel(n int) []rune { return []rune(callsignOrder[:n]) }
-
 func TestCallsignsUses(t *testing.T) {
 	for _, r := range "AZ09/" {
 		assert.True(t, Callsigns.Uses(r), "%c", r)
@@ -42,7 +40,7 @@ func TestCallsignsMatchTheirFormat(t *testing.T) {
 	rng := testutil.Rand(1, 2)
 	var bad []string
 	for n := 21; n <= len(callsignOrder); n++ {
-		chars := callsignLevel(n)
+		chars := level(callsignOrder, n)
 		for i := range 10000 {
 			call := Callsigns.Draw(chars, chars[i%len(chars)], rng)
 			m := callsignFormat.FindStringSubmatch(call)
@@ -66,7 +64,7 @@ func TestCallsignsMatchTheirFormat(t *testing.T) {
 func TestCallsignsUseOnlyChars(t *testing.T) {
 	rng := testutil.Rand(1, 2)
 	for _, n := range []int{21, 22, 26, 37} {
-		chars := callsignLevel(n)
+		chars := level(callsignOrder, n)
 		for i := range 1000 {
 			favor := []rune("X0")[i%2]
 			call := Callsigns.Draw(chars, favor, rng)
@@ -80,17 +78,17 @@ func TestCallsignsUseOnlyChars(t *testing.T) {
 func TestCallsignsHoldFavor(t *testing.T) {
 	rng := testutil.Rand(1, 2)
 	for range 500 {
-		call := Callsigns.Draw(callsignLevel(26), '9', rng)
+		call := Callsigns.Draw(level(callsignOrder, 26), '9', rng)
 		assert.Equal(t, "9", callsignFormat.FindStringSubmatch(call)[2], "a digit: %s", call)
 
-		call = Callsigns.Draw(callsignLevel(26), 'Z', rng)
+		call = Callsigns.Draw(level(callsignOrder, 26), 'Z', rng)
 		assert.Contains(t, callsignFormat.FindStringSubmatch(call)[3], "Z", "a letter goes in the suffix: %s", call)
 
-		call = Callsigns.Draw(callsignLevel(23), 'Q', rng)
+		call = Callsigns.Draw(level(callsignOrder, 23), 'Q', rng)
 		suffix := callsignFormat.FindStringSubmatch(call)[3]
 		assert.Contains(t, suffix[1:], "Q", "Q goes after the suffix's first letter: %s", call)
 
-		call = Callsigns.Draw(callsignLevel(22), '/', rng)
+		call = Callsigns.Draw(level(callsignOrder, 22), '/', rng)
 		assert.Regexp(t, `/[PM]$`, call, "/")
 	}
 }
@@ -99,7 +97,7 @@ func TestCallsignsPortableOnlyNowAndThen(t *testing.T) {
 	rng := testutil.Rand(1, 2)
 	portable := 0
 	for range 10000 {
-		if strings.Contains(Callsigns.Draw(callsignLevel(22), 'K', rng), "/") {
+		if strings.Contains(Callsigns.Draw(level(callsignOrder, 22), 'K', rng), "/") {
 			portable++
 		}
 	}
@@ -108,7 +106,7 @@ func TestCallsignsPortableOnlyNowAndThen(t *testing.T) {
 
 func TestCallsignsPortableNeedsItsLetter(t *testing.T) {
 	rng := testutil.Rand(1, 2)
-	chars := slices.DeleteFunc(callsignLevel(22), func(r rune) bool { return r == 'M' })
+	chars := slices.DeleteFunc(level(callsignOrder, 22), func(r rune) bool { return r == 'M' })
 	for range 500 {
 		assert.Regexp(t, `/P$`, Callsigns.Draw(chars, '/', rng))
 	}
@@ -129,7 +127,7 @@ func TestCallsignsVary(t *testing.T) {
 	lengths := map[int]bool{}
 	portable := map[string]bool{}
 	for range 5000 {
-		m := callsignFormat.FindStringSubmatch(Callsigns.Draw(callsignLevel(len(callsignOrder)), 'K', rng))
+		m := callsignFormat.FindStringSubmatch(Callsigns.Draw(level(callsignOrder, len(callsignOrder)), 'K', rng))
 		prefixesSeen[m[1]] = true
 		digits[m[2]] = true
 		if len(m[1]) == 2 {
