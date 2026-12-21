@@ -1,6 +1,6 @@
 # Package layout
 
-Status: slices 1, 2, 3 and 4 done.
+Status: slices 1, 2, 3 and 4 done; slice 5 planned.
 
 Each package gets files split and named by concern, one order inside every
 file, and tests that sit in the test file of the source file they test. A
@@ -17,6 +17,7 @@ changes no line of it, after a rename commit when the slice renames a file
 | 2 ✓ | `internal/drill` | nothing |
 | 3 ✓ | `internal/keyer` | nothing |
 | 4 ✓ | `cmd/morse` | nothing |
+| 5 | `internal/content` | nothing |
 
 Each other package gets a slice once a survey of it has settled its files.
 Read the code again before building a slice: a commit that lands first can
@@ -1949,6 +1950,267 @@ The commit reads "Organize cmd/morse by concern and mirror its tests".
 ### Done when
 
 Every check in step 4.2 gives its result.
+
+## Slice 5: internal/content
+
+The package holds the items the word-like materials play: the embedded
+word list, the Q-code and abbreviation lists, the learner's own callsigns
+and contacts, and generated callsigns. At 51d09c3 it has 4 source files of
+438 lines and 4 test files of 484 lines, with 37 tests and 10 helpers.
+`funcorder` reports 0 issues. Also at 51d09c3:
+
+- `words.go` carries the package comment, and with the word list it holds
+  the functions every list shares: `Usable`, `start`, `draw`, `spelled`
+  and `spelledWith`. `vocabulary.go`, `calls.go` and `callsigns.go` call
+  them.
+- `words.go` declares `Words` below `WordList`, `vocabulary.go` declares
+  `QCodes` and `Abbreviations` below `Vocabulary`, and `callsigns.go`
+  declares `Callsigns` and `prefixes` below `CallsignGen`.
+- `calls.go` declares `ownShare` between `CallList` and its methods, and
+  puts `ParseCallsign` above `CallList`.
+- `usedOrder`, which `words_test.go`, `vocabulary_test.go` and
+  `callsigns_test.go` use, sits in `vocabulary_test.go`. `letterOrder`, which `words_test.go` and
+  `callsigns_test.go` use, sits in `words_test.go`.
+- `TestUsable` sits in `words_test.go`.
+- `vocabulary_test.go` declares `uniq` among its tests, and takes them in
+  the order `Lists`, `Start`, `Order`, `Uses`, `Draw`, `Meaning`.
+- `calls_test.go` declares `testList`, `runesOf` and `draws` among its
+  tests, and puts the tests of `ParseCallsign` first.
+- `callsigns_test.go` puts `TestCallsignsStart` among the tests of
+  `Draw`.
+
+Outside the package, only `docs/plans/milestone-11.md` names its files:
+`phrases.go`, `phrases.txt`, `fillers.txt` and `phrases_test.go`, which
+step 11.1.1 adds.
+
+### Source files
+
+| file | holds | comes from |
+|---|---|---|
+| `content.go` | the package comment, `Usable`, `start`, `draw`, `spelled`, `spelledWith` | `words.go` |
+| `words.go` | `minWords`, `wordsFile`, `Words`, `WordList` and its methods | `words.go` |
+| `vocabulary.go` | `minItems`, the embedded files, `QCodes`, `Abbreviations`, `Vocabulary`, `parseVocabulary`, the methods of `Vocabulary` | `vocabulary.go` |
+| `calls.go` | `MaxCallsign`, `ownShare`, `CallList` and its methods, `ParseCallsign` | `calls.go` |
+| `callsigns.go` | `Callsigns`, `prefixes`, `CallsignGen` and its methods, `isLetter`, `isDigit` | `callsigns.go` |
+
+`content.go` holds the package comment (D3) and what every material's list
+shares, as `keyer.go` holds `Kind` in slice 3. `isLetter` and `isDigit`
+stay in `callsigns.go`, since only the two callsign files call them.
+`calls.go` and `callsigns.go` keep their names: `drill` and `tui` name the
+learner's own callsigns and contacts "calls" too.
+
+The material files share one outline: constants, then variables (the
+embedded files, the exported lists, then tables), the type, the parser that
+builds it, its methods, and last the free functions. Each type's methods
+already follow one order: its own query (`All`, `Meaning`, `Empty`), then
+`Uses`, `Start`, `Order` where the type has it, and `Draw`. `Uses`, `Start`
+and `Draw` follow `drill`'s `itemSource` interface.
+
+- `Words`, the `QCodes` and `Abbreviations` block, `Callsigns` and
+  `prefixes` move above their types (D4), as `Kinds` moves above `Kind` in
+  slice 3.
+- `ownShare` moves to the top of `calls.go` (D4).
+- `ParseCallsign` moves below the methods of `CallList` (D4).
+
+No comment changes: no comment in the package names a file or the position
+of a declaration in its file.
+
+Each list below gives a file's top-level declarations in order, as step
+5.1 builds them. `<- x.go` marks a declaration that comes from another
+file.
+
+```
+content.go
+  Usable()                     <- words.go
+  start()                      <- words.go
+  draw()                       <- words.go
+  spelled()                    <- words.go
+  spelledWith()                <- words.go
+
+words.go
+  const minWords
+  var wordsFile
+  var Words
+  type WordList
+  WordList.All()
+  WordList.Uses()
+  WordList.Start()
+  WordList.Draw()
+
+vocabulary.go
+  const minItems
+  var qcodesFile, abbreviationsFile
+  var QCodes, Abbreviations
+  type Vocabulary
+  parseVocabulary()
+  Vocabulary.Meaning()
+  Vocabulary.Uses()
+  Vocabulary.Start()
+  Vocabulary.Order()
+  Vocabulary.Draw()
+  Vocabulary.completes()
+
+calls.go
+  const MaxCallsign
+  const ownShare
+  type CallList
+  CallList.Empty()
+  CallList.Uses()
+  CallList.Start()
+  CallList.Draw()
+  ParseCallsign()
+
+callsigns.go
+  var Callsigns
+  var prefixes
+  type CallsignGen
+  CallsignGen.Uses()
+  CallsignGen.Start()
+  CallsignGen.Draw()
+  isLetter()
+  isDigit()
+```
+
+### Test files
+
+| test file | tests | comes from |
+|---|---|---|
+| `harness_test.go` | the helpers several test files use | `words_test.go`, `vocabulary_test.go` |
+| `content_test.go` | `content.go` | `words_test.go` |
+| `words_test.go` | `words.go` | `words_test.go` |
+| `vocabulary_test.go` | `vocabulary.go` | `vocabulary_test.go` |
+| `calls_test.go` | `calls.go` | `calls_test.go` |
+| `callsigns_test.go` | `callsigns.go` | `callsigns_test.go` |
+
+`start`, `draw`, `spelled` and `spelledWith` have no tests of their own:
+the tests of `Start` and `Draw` reach them through each list.
+
+Each test names the method it tests, so each test file takes its tests in
+the order of its source's methods. Tests of one method keep their order.
+`TestVocabularyLists` checks what `parseVocabulary` makes of the two
+embedded lists and leads `vocabulary_test.go`. The six tests of
+`CallList.Draw` are `TestCallListDrawsYourCallsignAtItsShare` through
+`TestCallListUsesOnlyChars`.
+
+The lists below give every test file's declarations in order, as step 5.1
+builds them.
+
+```
+harness_test.go
+  var letterOrder                          <- words_test.go
+  usedOrder()                              <- vocabulary_test.go
+
+content_test.go
+  TestUsable                               <- words_test.go
+
+words_test.go
+  level()
+  TestWordsAreUppercaseLetters
+  TestWordsHaveNoDuplicates
+  TestWordsCount
+  TestWordsUses
+  TestWordsStart
+  TestWordsDrawSpellsOnlyWithChars
+  TestWordsDrawHoldsFavor
+  TestWordsDrawFallsBackWithoutFavor
+  TestWordsDrawWithNoWord
+
+vocabulary_test.go
+  uniq()
+  TestVocabularyLists
+  TestVocabularyMeaning
+  TestVocabularyUses
+  TestVocabularyStart
+  TestVocabularyOrder
+  TestVocabularyDraw
+
+calls_test.go
+  var testList
+  runesOf()
+  draws()
+  TestCallListEmpty
+  TestCallListUses
+  TestCallListStart
+  TestCallListDrawsYourCallsignAtItsShare
+  TestCallListWithOnlyYourCallsign
+  TestCallListWithOnlyContacts
+  TestCallListFavorsContactsHoldingFavor
+  TestCallListFavorNoContactHolds
+  TestCallListUsesOnlyChars
+  TestParseCallsign
+  TestParseCallsignRejects
+
+callsigns_test.go
+  var callsignOrder
+  var callsignFormat
+  callsignLevel()
+  TestCallsignsUses
+  TestCallsignsStart
+  TestCallsignsMatchTheirFormat
+  TestCallsignsUseOnlyChars
+  TestCallsignsHoldFavor
+  TestCallsignsPortableOnlyNowAndThen
+  TestCallsignsPortableNeedsItsLetter
+  TestCallsignsWithNoDigit
+  TestCallsignsWithNoPrefix
+  TestCallsignsVary
+```
+
+### Noticed, not changed
+
+- `WordList.Uses` (`words.go`) repeats the body of `isLetter`
+  (`callsigns.go`).
+- `CallsignGen.Start` repeats the level loop of `start`, with its own
+  test in place of `len(spelled(items, runes[:n])) >= least`.
+- `spelledWith` has no doc comment. Every other function beside it has
+  one.
+- `level` (`words_test.go`) and `callsignLevel` (`callsigns_test.go`)
+  each return `[]rune(order[:n])` over their own order.
+
+### Step 5.1: Move the declarations
+
+1. From `internal/content`, record the baseline in a directory outside the
+   repository:
+   - `cat *.go | sort`
+   - `go doc -all -u . | sort`
+2. Build each file from line ranges of the files at 51d09c3, in the order
+   the lists give. Copy each declaration's lines with its doc comment and
+   its directives, such as `wordsFile`'s `//go:embed`; never retype one.
+   Two declarations that sit next to each other in both the old file and
+   the new one keep the spacing between them. Any other two declarations
+   get one blank line between them.
+3. `content.go` takes the package comment. Every other file starts at
+   `package content`.
+4. Let the compiler settle each file's imports, in the groups the file
+   already uses.
+5. Run `gofmt -l internal/content`; it lists nothing.
+
+The commit reads "Organize internal/content by concern and mirror its
+tests".
+
+### Step 5.2: Verify
+
+- **Lines:** `cat *.go | sort` differs from the baseline only in lines that
+  read `package content`, `import (`, `)`, a one-line import such as
+  `import "testing"`, an import path or nothing.
+- **Declarations:** `go doc -all -u . | sort` matches the baseline.
+- **Order:** listing each file's top-level declarations in order gives the
+  lists above.
+- **Tests:** `go test -list . ./internal/content` lists 37 tests, as it
+  does at 51d09c3.
+- **funcorder:** `golangci-lint run --enable-only funcorder
+  ./internal/content/` reports 0 issues.
+- **CI:** `make ci` passes.
+- **Diff:** after `git add internal/content`, `git diff --cached -M
+  --color-moved=zebra --color-moved-ws=allow-indentation-change` shows
+  every changed block of Go as moved, apart from package clauses, import
+  blocks and blank lines. Git leaves some short lines at the edges of moved
+  blocks uncolored, such as a lone `}` or a setup line that many tests
+  repeat. With the lines check clean, those lines are moves too.
+
+### Done when
+
+Every check in step 5.2 gives its result.
 
 ## Do not
 
