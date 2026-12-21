@@ -2158,8 +2158,6 @@ callsigns_test.go
 
 ### Noticed, not changed
 
-- `WordList.Uses` (`words.go`) repeats the body of `isLetter`
-  (`callsigns.go`).
 - `CallsignGen.Start` repeats the level loop of `start`, with its own
   test in place of `len(spelled(items, runes[:n])) >= least`.
 - `spelledWith` has no doc comment. Every other function beside it has

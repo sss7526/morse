@@ -67,3 +67,7 @@ func spelledWith(w string, chars []rune) bool {
 	}
 	return true
 }
+
+func isLetter(r rune) bool { return 'A' <= r && r <= 'Z' }
+
+func isDigit(r rune) bool { return '0' <= r && r <= '9' }

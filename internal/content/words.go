@@ -24,7 +24,7 @@ type WordList struct{ words []string }
 func (l WordList) All() []string { return slices.Clone(l.words) }
 
 // Uses reports whether r can appear in a word: an uppercase letter.
-func (WordList) Uses(r rune) bool { return 'A' <= r && r <= 'Z' }
+func (WordList) Uses(r rune) bool { return isLetter(r) }
 
 // Start returns the first level n at which order[:n] spells at least
 // minWords words, or len(order) when no level does. order holds only runes
