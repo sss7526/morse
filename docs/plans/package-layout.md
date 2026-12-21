@@ -2218,8 +2218,8 @@ e7191c9:
 - `store.go` puts the `check` method between `Load` and `Save`, among the
   free functions.
 - `settings.go` declares `reservedKeys` between `BindingError` and
-  `Validate`, and puts `Materials` and `BindingError` between `Settings`
-  and its methods.
+  `Validate`. It puts `Materials` between `Settings` and its methods, and
+  `BindingError` among those methods, between `Pause` and `Validate`.
 - The course variables (`listen` through `send`) and `writeFile`, which
   other test files use, sit in `store_test.go`. `emptyFile` sits in
   `session_test.go`, and the tests that leave it for `store_test.go` and
@@ -2242,13 +2242,16 @@ Outside the package, only `docs/plans/milestone-11.md` names its files:
 | `session.go` | `File.Start` | `session.go` |
 | `settings.go` | the settings constants, `reservedKeys`, `Settings` and its methods, `Materials`, `BindingError`, `DefaultSettingsPath`, `LoadSettings`, `SaveSettings`, `canonical` | `settings.go` |
 
-`store.go` keeps `File` with every method that reads or changes its
-records. `opening.go` holds when a course opens, named for the type the
+`store.go` keeps `File` with the methods whose job is to read or change
+its records. `Start` and `Opens` read records too, in the service of
+their own concerns. `opening.go` holds when a course opens, named for the type the
 menu reads. `session.go` keeps `Start`, which milestone 11 extends.
 
 `Load` and `Save` stay at the end of `store.go` as free functions, as
 `LoadSettings` and `SaveSettings` do in `settings.go`: both files end with
-the default path, the load and the save, then the helper the load calls.
+the default path, the load and the save, then a helper of the checks:
+`checkVersion`, which `check` and `LoadSettings` call, and `canonical`,
+which `validateCallsigns` calls.
 
 - `Course` and `Started` follow `Record` among the methods of `File`.
 - `check` moves up to follow `record`, the other unexported method of
@@ -2333,9 +2336,9 @@ test files, and `writeFile` two.
 
 Each test file takes its tests in the order of the code they test, and
 tests of one function keep their order. `TestSaveAndLoadRoundTrip` leads
-the tests of `Save`, and `FuzzUnknownAgreesWithRead`, which checks the
-unknown-setting warning `LoadSettings` gives, stays among the tests of
-`LoadSettings`.
+the tests of `Save`. `FuzzUnknownAgreesWithRead` checks
+`configfile.Unknown`, from which `LoadSettings` builds its unknown-setting
+warning, and stays among the tests of `LoadSettings`.
 
 The lists below give every test file's declarations in order, as step 6.1
 builds them.
@@ -2446,7 +2449,9 @@ tests".
 ### Step 6.2: Verify
 
 - **Lines:** `cat *.go | sort` differs from the baseline only in lines that
-  read `package store`, `import (`, `)`, an import path or nothing.
+  read `package store`, `import (`, `)`, a one-line import such as
+  `import "github.com/sss7526/morse/internal/drill"`, an import path or
+  nothing.
 - **Declarations:** `go doc -all -u . | sort` matches the baseline.
 - **Order:** listing each file's top-level declarations in order gives the
   lists above.
