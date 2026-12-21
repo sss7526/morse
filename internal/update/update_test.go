@@ -17,8 +17,6 @@ import (
 	"github.com/sss7526/morse/internal/testutil"
 )
 
-var now = time.Date(2026, 12, 16, 12, 0, 0, 0, time.UTC)
-
 // release starts a server that answers every request with status and body,
 // and returns it with its request count.
 func release(t *testing.T, status int, body string) (*httptest.Server, *atomic.Int32) {
@@ -41,7 +39,7 @@ func checker(t *testing.T, url, version string) Checker {
 		Version:   version,
 		URL:       url,
 		StatePath: filepath.Join(t.TempDir(), "morse", "update.json"),
-		Now:       func() time.Time { return now },
+		Now:       func() time.Time { return testutil.T0 },
 	}
 }
 
@@ -76,7 +74,7 @@ func TestNewerFindsANewerRelease(t *testing.T) {
 	assert.Equal(t, "application/vnd.github+json", header.Get("Accept"))
 	assert.Equal(t, "2022-11-28", header.Get("X-GitHub-Api-Version"))
 	assert.Equal(t, "morse/v0.2.0", header.Get("User-Agent"))
-	assert.Equal(t, state{Checked: now, Latest: "v0.3.0"}, readState(t, c.StatePath))
+	assert.Equal(t, state{Checked: testutil.T0, Latest: "v0.3.0"}, readState(t, c.StatePath))
 }
 
 func TestNewerIgnoresOlderAndEqual(t *testing.T) {
@@ -103,11 +101,11 @@ func TestNewerCountsAPseudoVersion(t *testing.T) {
 
 func TestNewerUsesAFreshState(t *testing.T) {
 	for checked, asks := range map[time.Time]bool{
-		now.Add(-time.Hour):              false,
-		now.Add(-interval + time.Second): false,
-		now.Add(-interval):               true,
-		now.Add(24 * time.Hour):          true,
-		now.Add(-30 * 24 * time.Hour):    true,
+		testutil.T0.Add(-time.Hour):              false,
+		testutil.T0.Add(-interval + time.Second): false,
+		testutil.T0.Add(-interval):               true,
+		testutil.T0.Add(24 * time.Hour):          true,
+		testutil.T0.Add(-30 * 24 * time.Hour):    true,
 	} {
 		srv, requests := release(t, http.StatusOK, tagged("v0.4.0"))
 		c := checker(t, srv.URL, "v0.2.0")
@@ -118,7 +116,7 @@ func TestNewerUsesAFreshState(t *testing.T) {
 		if asks {
 			assert.Equal(t, int32(1), requests.Load(), checked)
 			assert.Equal(t, "v0.4.0", got, checked)
-			assert.Equal(t, state{Checked: now, Latest: "v0.4.0"}, readState(t, c.StatePath), checked)
+			assert.Equal(t, state{Checked: testutil.T0, Latest: "v0.4.0"}, readState(t, c.StatePath), checked)
 		} else {
 			assert.Zero(t, requests.Load(), checked)
 			assert.Equal(t, "v0.3.0", got, checked)
@@ -160,7 +158,7 @@ func TestNewerFailuresGiveNoNotice(t *testing.T) {
 		assert.Empty(t, c.Newer(), name)
 		assert.NoFileExists(t, c.StatePath, name)
 
-		stale := state{Checked: now.Add(-2 * interval), Latest: "v0.2.5"}
+		stale := state{Checked: testutil.T0.Add(-2 * interval), Latest: "v0.2.5"}
 		writeState(t, c.StatePath, stale)
 		assert.Equal(t, "v0.2.5", c.Newer(), "%s: the version on file still shows", name)
 		assert.Equal(t, stale, readState(t, c.StatePath), name)
@@ -189,11 +187,11 @@ func TestNewerWritesTheStateIndented(t *testing.T) {
 
 	data, err := os.ReadFile(c.StatePath)
 	require.NoError(t, err)
-	assert.Equal(t, "{\n  \"checked\": \""+now.Format(time.RFC3339)+"\",\n  \"latest\": \"v0.3.0\"\n}\n", string(data))
+	assert.Equal(t, "{\n  \"checked\": \""+testutil.T0.Format(time.RFC3339)+"\",\n  \"latest\": \"v0.3.0\"\n}\n", string(data))
 }
 
 func TestNewerIgnoresACorruptState(t *testing.T) {
-	fresh := now.Add(-time.Hour).Format(time.RFC3339)
+	fresh := testutil.T0.Add(-time.Hour).Format(time.RFC3339)
 	for _, content := range []string{"{", `{"checked":"` + fresh + `","latest":5}`} {
 		srv, requests := release(t, http.StatusOK, tagged("v0.3.0"))
 		c := checker(t, srv.URL, "v0.2.0")

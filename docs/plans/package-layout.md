@@ -3242,12 +3242,6 @@ The slice moves nothing and has no step. Whether `Durations`, `Timeline`
 and `Fill` stay in the package is an open decision in
 `docs/plans/test-helpers.md`.
 
-### Noticed, not changed
-
-- `internal/update/update_test.go:20` declares a fixed time of its own,
-  `now`, though the file imports `testutil` for `Swap`. No other test
-  declares one.
-
 ## Do not
 
 - Change a line inside a declaration, its doc comment or its directives.
