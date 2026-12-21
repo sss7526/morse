@@ -2,6 +2,7 @@ package audio
 
 import (
 	"math"
+	"slices"
 	"testing"
 	"time"
 
@@ -90,6 +91,17 @@ func downRuns(s *Synth, n int) []mark {
 	return runs
 }
 
+// cycles counts the cycles of the sine in out by its rising zero crossings.
+func cycles(out []float32) int {
+	n := 0
+	for i := 1; i < len(out); i++ {
+		if out[i-1] < 0 && out[i] >= 0 {
+			n++
+		}
+	}
+	return n
+}
+
 func TestNewSynthErrors(t *testing.T) {
 	for _, tc := range []struct {
 		rate int
@@ -114,16 +126,8 @@ func TestSetTone(t *testing.T) {
 	require.NoError(t, s.SetTone(800, 0.2))
 	s.SetKey(true)
 	out := render(s, rate)
-	var peak float32
-	crossings := 0
-	for i := 1; i < len(out); i++ {
-		peak = max(peak, out[i])
-		if out[i-1] < 0 && out[i] >= 0 {
-			crossings++
-		}
-	}
-	assert.InDelta(t, 0.2, peak, 1e-3)
-	assert.InDelta(t, 800, crossings, 1)
+	assert.InDelta(t, 0.2, slices.Max(out), 1e-3)
+	assert.InDelta(t, 800, cycles(out), 1)
 
 	require.ErrorIs(t, s.SetTone(0, 0.2), errTone)
 	require.ErrorIs(t, s.SetTone(800, 1.5), errTone)
@@ -325,13 +329,7 @@ func TestFrequency(t *testing.T) {
 
 	out := render(s, rate)
 
-	crossings := 0
-	for i := 1; i < len(out); i++ {
-		if (out[i-1] < 0) != (out[i] < 0) {
-			crossings++
-		}
-	}
-	assert.InDelta(t, 2*700, crossings, 2)
+	assert.InDelta(t, 700, cycles(out), 1)
 }
 
 // A hard-keyed tone can jump by the full amplitude between two samples. With

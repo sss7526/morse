@@ -2578,9 +2578,6 @@ audio_test.go
 
 ### Noticed, not changed
 
-- `TestFrequency` counts every sign change (`synth_test.go:205`) and
-  `TestSetTone` only the rising ones (`synth_test.go:330`): two ways to
-  measure one frequency.
 - The tests of `SetKeyer` take three prefixes: `TestKeyer`,
   `TestSetKeyer`, and `TestTapPaddle` or `TestPaddle`.
 
