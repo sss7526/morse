@@ -16,7 +16,8 @@ import (
 // flag starts at. The learner's settings hold the frequency and volume.
 const DefaultRamp = 5 * time.Millisecond
 
-// errTone reports a sample rate or Tone that NewSynth rejects.
+// errTone reports a sample rate or Tone that NewSynth rejects, or a
+// frequency or volume that SetTone rejects.
 var errTone = errors.New("audio: invalid tone")
 
 // Tone sets how the synthesizer sounds.

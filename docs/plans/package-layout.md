@@ -2578,8 +2578,6 @@ audio_test.go
 
 ### Noticed, not changed
 
-- `errTone`'s doc comment (`synth.go:29`) names `NewSynth`, but `SetTone`
-  returns it too.
 - `Pending` turns a sample count into a duration inline (`synth.go:171`),
   the reverse of `samples`, and the `duration` closure in
   `TestPendingCountsDownToTheLastDone` (`synth_test.go:154`) repeats it.
