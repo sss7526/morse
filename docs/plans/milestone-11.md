@@ -196,11 +196,11 @@ course of its own.
 
 Add the list and its draw to `internal/content`.
 
-1. `internal/content/phrases.txt` holds appendix A, one template per line:
-   the template, a tab, the gloss. `internal/content/fillers.txt` holds
-   appendix B, one slot per line: the slot name, a space, its fillers
-   separated by spaces.
-2. `internal/content/phrases.go`:
+1. `internal/content/phrases.go` holds both appendices as Go literals, as
+   `vocabulary.go` holds the Q-codes and abbreviations: appendix A as a
+   list of templates, each with its gloss, and appendix B as a map from
+   each slot name to its fillers.
+2. `internal/content/phrases.go` also declares:
 
    ```go
    // PhraseWidth is the widest a filled phrase may be, in columns, with
@@ -217,7 +217,10 @@ Add the list and its draw to `internal/content`.
    // of their slots.
    type PhraseList struct { /* templates, fillers, chars */ }
 
-   var Phrases = parsePhrases(phrasesFile, fillersFile)
+   var Phrases = newPhraseList(
+       []template{{"CQ CQ DE {MY} {MY} K", "calling any station"} /* appendix A */},
+       map[string][]string{"RST": {"599", "579" /* appendix B */}},
+   )
 
    func (p PhraseList) Uses(r rune) bool
    func (p PhraseList) Start(order string) int
@@ -244,7 +247,7 @@ Add the list and its draw to `internal/content`.
      5. With no drawable template, which only a progress file edited below
         the start level can cause, return `favor` alone with no gloss.
 3. Tests in `internal/content/phrases_test.go`:
-   - `TestPhraseListParses`: 30 templates; every text word spells only
+   - `TestPhraseList`: 30 templates; every text word spells only
      Morse characters, a `<NAME>` prosign, or a known slot; each gloss
      takes at most 36 columns.
    - `TestPhraseWordsSpellNoProsign`: no template word or filler equals
