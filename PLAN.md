@@ -975,7 +975,9 @@ declaration and test.
 - Slice 4: `cmd/morse`. Done: the progress file's flag, lock and load
   failure report have a file of their own, the command files share one
   outline, and each test sits in the test file of the code it tests.
-- Slice 5: `internal/content`.
+- Slice 5: `internal/content`. Done: the functions the lists share have
+  a file of their own with the package comment, the material files share
+  one outline, and each test sits in the test file of the code it tests.
 
 ### Milestone 11: QSO phrases
 
