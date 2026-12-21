@@ -995,6 +995,15 @@ screens; and each bound and flag has one home.
 follows the outline under Layout, and each test sits in the test file of
 the source file it tests.
 
+### Test support
+
+**Goal:** a production package exports only what other packages' code
+uses, and test helpers that serve one package sit beside it in a
+`<package>test` package.
+
+`docs/plans/test-helpers.md` holds the plan: the rules, each name's
+decision, and the steps. It runs before milestone 11.
+
 ### Vocabulary
 
 **Goal:** course, standing, record and progress each name one thing in
@@ -1085,7 +1094,3 @@ measurements behind them, the phrase lists, and each step with its tests.
 - Paddle speed: the paddle keyers send at the character speed, which the
   listening drills share. A learner who keys slower than they copy would need
   a separate keying speed setting.
-- Test helpers: whether `internal/testutil` keeps `Durations`,
-  `Timeline` and `Fill`, which tie it to `timing` and `koch`, or they move
-  to `timingtest` and `kochtest` beside the packages they serve.
-  `docs/plans/test-helpers.md` holds the measurements and the options.
