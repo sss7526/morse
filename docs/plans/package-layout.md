@@ -3450,9 +3450,6 @@ before `TestDefaultStatePath`, as the code they test does.
 
 ### Noticed, not changed
 
-- `TestNewerIgnoresACorruptState` repeats the two file writes of
-  `writeState` (`update_test.go:198`, `:199`) to write content that
-  `writeState`, which takes a `state`, cannot.
 - `tagged` (`update_test.go:34`) adds `"draft":false` to every answer.
   `fetch` reads no such field, and `LatestURL` leaves drafts out.
 

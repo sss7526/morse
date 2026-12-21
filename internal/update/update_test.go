@@ -47,8 +47,13 @@ func writeState(t *testing.T, path string, st state) {
 	t.Helper()
 	data, err := json.Marshal(st)
 	require.NoError(t, err)
+	writeFile(t, path, string(data))
+}
+
+func writeFile(t *testing.T, path, content string) {
+	t.Helper()
 	require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o700))
-	require.NoError(t, os.WriteFile(path, data, 0o600))
+	require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
 }
 
 func readState(t *testing.T, path string) state {
@@ -195,8 +200,7 @@ func TestNewerIgnoresACorruptState(t *testing.T) {
 	for _, content := range []string{"{", `{"checked":"` + fresh + `","latest":5}`} {
 		srv, requests := release(t, http.StatusOK, tagged("v0.3.0"))
 		c := checker(t, srv.URL, "v0.2.0")
-		require.NoError(t, os.MkdirAll(filepath.Dir(c.StatePath), 0o700))
-		require.NoError(t, os.WriteFile(c.StatePath, []byte(content), 0o600))
+		writeFile(t, c.StatePath, content)
 
 		assert.Equal(t, "v0.3.0", c.Newer(), content)
 		assert.Equal(t, int32(1), requests.Load(), content)
