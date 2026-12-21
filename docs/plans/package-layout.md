@@ -1,6 +1,6 @@
 # Package layout
 
-Status: slices 1, 2 and 3 done; slice 4 planned.
+Status: slices 1, 2, 3 and 4 done.
 
 Each package gets files split and named by concern, one order inside every
 file, and tests that sit in the test file of the source file they test. A
@@ -16,7 +16,7 @@ changes no line of it, after a rename commit when the slice renames a file
 | 1 ✓ | `internal/tui` | nothing |
 | 2 ✓ | `internal/drill` | nothing |
 | 3 ✓ | `internal/keyer` | nothing |
-| 4 | `cmd/morse` | nothing |
+| 4 ✓ | `cmd/morse` | nothing |
 
 Each other package gets a slice once a survey of it has settled its files.
 Read the code again before building a slice: a commit that lands first can
@@ -1630,7 +1630,7 @@ The commit reads "Organize internal/keyer by concern and mirror its tests".
 
 Every check in step 3.3 gives its result.
 
-## Slice 4: cmd/morse
+## Slice 4: cmd/morse ✓
 
 The package is the `morse` command: it reads the command line, runs the
 trainer, plays text, resets progress and runs the key test. At a52b23a it
@@ -1702,8 +1702,8 @@ calls it.
 No comment changes: no comment in the package names a file or the position
 of a declaration in its file.
 
-Each list below gives a file's top-level declarations in order, as step
-4.1 builds them. `<- x.go` marks a declaration that comes from another
+Each list below gives a file's top-level declarations in order, as
+56757b2 built them. `<- x.go` marks a declaration that comes from another
 file.
 
 ```
@@ -1806,8 +1806,8 @@ command through `run`. `TestResolveVersion` moves below the tests of
 move up to their files' helpers (D5), and `fakeOutput` follows
 `fakeStream` as its constructor.
 
-The lists below give every test file's declarations in order, as step 4.1
-builds them.
+The lists below give every test file's declarations in order, as 56757b2
+built them.
 
 ```
 harness_test.go

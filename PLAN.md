@@ -972,7 +972,9 @@ declaration and test.
   own, the paddle keyers share one file with the interface they
   implement, every file follows the outline, and each test sits in the
   test file of the code it tests.
-- Slice 4: `cmd/morse`.
+- Slice 4: `cmd/morse`. Done: the progress file's flag, lock and load
+  failure report have a file of their own, the command files share one
+  outline, and each test sits in the test file of the code it tests.
 
 ### Milestone 11: QSO phrases
 
