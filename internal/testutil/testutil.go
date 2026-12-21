@@ -1,6 +1,7 @@
 // Package testutil holds test setup that several packages' tests share.
-// Only tests import it. It imports code, koch, running and timing, so a test
-// inside one of those packages cannot import it; a package_test file can.
+// Only tests import it. It imports koch and timing, and through them code
+// and running, so a test inside one of those four packages cannot import it;
+// a package_test file can.
 package testutil
 
 import (

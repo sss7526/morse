@@ -3244,10 +3244,6 @@ and `Fill` stay in the package is an open decision in
 
 ### Noticed, not changed
 
-- The package comment (`testutil.go:2`) says the package "imports code,
-  koch, running and timing". It imports `koch` and `timing`, which import
-  `code` and `running`. The rule it draws, that no test inside the four
-  can import `testutil`, holds.
 - `internal/update/update_test.go:20` declares a fixed time of its own,
   `now`, though the file imports `testutil` for `Swap`. No other test
   declares one.
