@@ -140,7 +140,7 @@ func TestLoadMissingFile(t *testing.T) {
 	f, err := Load(filepath.Join(t.TempDir(), "none.json"))
 
 	require.NoError(t, err)
-	assert.Equal(t, Version, f.Version)
+	assert.Equal(t, version, f.Version)
 	assert.Empty(t, f.Modes)
 }
 
@@ -287,18 +287,18 @@ func TestSaveAndLoadRoundTrip(t *testing.T) {
 
 func TestSaveRefusesWhatLoadRefuses(t *testing.T) {
 	for name, f := range map[string]*File{
-		"another format": {Version: Version + 1, Modes: map[string]*drill.Record{}},
-		"a key that is no course": {Version: Version, Modes: map[string]*drill.Record{
+		"another format": {Version: version + 1, Modes: map[string]*drill.Record{}},
+		"a key that is no course": {Version: version, Modes: map[string]*drill.Record{
 			"copy": {Course: koch.Progress{Order: "KMU", Level: 2}},
 		}},
-		"no record": {Version: Version, Modes: map[string]*drill.Record{"listen": nil}},
-		"a course not offered": {Version: Version, Modes: map[string]*drill.Record{
+		"no record": {Version: version, Modes: map[string]*drill.Record{"listen": nil}},
+		"a course not offered": {Version: version, Modes: map[string]*drill.Record{
 			"read:groups": {Course: koch.Progress{Order: "KMU", Level: 2}},
 		}},
-		"an invalid record": {Version: Version, Modes: map[string]*drill.Record{
+		"an invalid record": {Version: version, Modes: map[string]*drill.Record{
 			"listen": {Course: koch.Progress{Order: "KMU", Level: 9}},
 		}},
-		"an invalid keying": {Version: Version, Modes: map[string]*drill.Record{}, Keying: &keyer.Profile{StraightDit: -1}},
+		"an invalid keying": {Version: version, Modes: map[string]*drill.Record{}, Keying: &keyer.Profile{StraightDit: -1}},
 	} {
 		path := filepath.Join(t.TempDir(), "p.json")
 

@@ -23,17 +23,17 @@ type Record struct {
 	Stats map[string]*CharStats `json:"stats"`
 }
 
-// NewRecord starts a record for a course in order.
-func NewRecord(order string) *Record {
-	return &Record{Course: koch.NewProgress(order), Stats: map[string]*CharStats{}}
-}
-
 // NewCourseRecord starts a record for course c over the base order: its
 // material's order (see Material.order), at the level its material starts at.
 func NewCourseRecord(c Course, base string) *Record {
-	r := NewRecord(c.Material.order(base))
+	r := newRecord(c.Material.order(base))
 	r.Course.Level = c.Material.startLevel(base)
 	return r
+}
+
+// newRecord starts a record for a course in order.
+func newRecord(order string) *Record {
+	return &Record{Course: koch.NewProgress(order), Stats: map[string]*CharStats{}}
 }
 
 // Validate checks the course, and that every stats key is a character.

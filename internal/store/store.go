@@ -12,8 +12,8 @@ import (
 	"github.com/sss7526/morse/internal/koch"
 )
 
-// Version is the progress file format that Load accepts and Save writes.
-const Version = 1
+// version is the progress file format that Load accepts and Save writes.
+const version = 1
 
 // base is the order the courses take their characters from, all but
 // Prosigns, whose material has an order of its own.
@@ -31,7 +31,7 @@ type File struct {
 
 // NewFile returns empty progress, as Load gives for a missing file.
 func NewFile() *File {
-	return &File{Version: Version, Modes: map[string]*drill.Record{}}
+	return &File{Version: version, Modes: map[string]*drill.Record{}}
 }
 
 // Profile returns the keying profile, starting an empty one when the file
@@ -92,7 +92,7 @@ func (f *File) record(c drill.Course) *drill.Record {
 // keying profile that fails its own. Load reads, and Save writes, only a
 // file check passes.
 func (f *File) check(path string) error {
-	if err := checkVersion(path, f.Version, Version); err != nil {
+	if err := checkVersion(path, f.Version, version); err != nil {
 		return err
 	}
 	for key, r := range f.Modes {

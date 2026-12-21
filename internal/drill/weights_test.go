@@ -29,7 +29,7 @@ func TestPickFavorsWeakCharacters(t *testing.T) {
 
 func TestSessionNewest(t *testing.T) {
 	calls, _ := callsSession(t, content.CallList{Own: "W1XYZ"}, nil, 50)
-	chars := NewSession(Course{Kind: Listen}, NewRecord(koch.Order), 50, testutil.Rand(1, 2))
+	chars := NewSession(Course{Kind: Listen}, newRecord(koch.Order), 50, testutil.Rand(1, 2))
 
 	assert.Zero(t, calls.newest())
 	assert.Equal(t, 'M', chars.newest())

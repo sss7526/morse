@@ -19,6 +19,7 @@ import (
 	"github.com/sss7526/morse/internal/koch"
 	"github.com/sss7526/morse/internal/koch/kochtest"
 	"github.com/sss7526/morse/internal/store"
+	"github.com/sss7526/morse/internal/store/storetest"
 	"github.com/sss7526/morse/internal/testutil"
 	"github.com/sss7526/morse/internal/timing"
 )
@@ -57,10 +58,12 @@ func (h *harness) promptFor(text string) *drillScreen {
 // progressOver returns progress whose course c runs over order with every
 // character unlocked, and answered unless listed in unseen.
 func progressOver(c drill.Course, order string, unseen ...rune) *store.File {
-	r := drill.NewRecord(order)
+	f := store.NewFile()
+	r := storetest.Record(f, c)
+	r.Course.Order = order
 	r.Course.Level = len([]rune(order))
 	answer(r, unseen...)
-	return &store.File{Version: store.Version, Modes: map[string]*drill.Record{c.Key(): r}}
+	return f
 }
 
 // panelText returns the panel's lines without the border or padding.

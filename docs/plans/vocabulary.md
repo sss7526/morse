@@ -154,7 +154,7 @@ The commit reads "Rename koch.Progress to koch.Standing".
 2. In `store.go`:
    - the field's tag becomes `json:"courses"`, and its comment
      `Courses is keyed by drill.Course.Key.`
-   - `Version` becomes 2
+   - `version` becomes 2
    - `File.check`'s two errors read `course %q has no record` and
      `course %q: %w`
 3. In the progress-file JSON of `internal/store/store_test.go` and

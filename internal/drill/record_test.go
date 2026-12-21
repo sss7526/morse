@@ -24,7 +24,7 @@ func TestNewCourseRecord(t *testing.T) {
 	require.NoError(t, words.Validate())
 	assert.Equal(t, koch.Progress{Order: callsignOrder, Level: 21}, callsigns.Course)
 	require.NoError(t, callsigns.Validate())
-	assert.Equal(t, NewRecord(koch.Order), chars)
+	assert.Equal(t, newRecord(koch.Order), chars)
 	assert.Equal(t, koch.Progress{Order: koch.Prosigns, Level: 2}, prosigns.Course)
 	assert.Equal(t, 11, utf8.RuneCountInString(prosigns.Course.Order))
 	require.NoError(t, prosigns.Validate())
@@ -37,17 +37,17 @@ func TestNewCourseRecord(t *testing.T) {
 }
 
 func TestRecordValidate(t *testing.T) {
-	r := NewRecord(koch.Order)
+	r := newRecord(koch.Order)
 	require.NoError(t, r.Validate())
 
 	r.Stats["KM"] = &CharStats{}
 	require.Error(t, r.Validate())
 
-	r = NewRecord(koch.Order)
+	r = newRecord(koch.Order)
 	r.Stats["K"] = nil
 	require.Error(t, r.Validate())
 
-	r = NewRecord(koch.Order)
+	r = newRecord(koch.Order)
 	r.Course.Level = 99
 	require.ErrorIs(t, r.Validate(), koch.ErrProgress)
 }

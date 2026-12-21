@@ -23,7 +23,7 @@ func prosignSession(level int) *Session {
 }
 
 func TestIntroducesUnseenCharacters(t *testing.T) {
-	s := NewSession(Course{Kind: Listen}, NewRecord(koch.Order), 5, testutil.Rand(1, 2))
+	s := NewSession(Course{Kind: Listen}, newRecord(koch.Order), 5, testutil.Rand(1, 2))
 
 	k := next(t, s)
 	m := next(t, s)
@@ -42,7 +42,7 @@ func TestSessionMaterial(t *testing.T) {
 
 func TestKnowSkipsIntroductionsTheOtherCourseGave(t *testing.T) {
 	chars := seen(listenCharacters, 3)
-	groups := NewRecord(koch.Order)
+	groups := newRecord(koch.Order)
 	groups.Course.Level = 4
 	s := NewSession(Course{Kind: Listen, Material: Groups}, groups, 50, testutil.Rand(1, 2))
 
@@ -54,7 +54,7 @@ func TestKnowSkipsIntroductionsTheOtherCourseGave(t *testing.T) {
 }
 
 func TestKnowWithoutAnotherCourseIntroducesEverything(t *testing.T) {
-	s := NewSession(Course{Kind: Listen, Material: Groups}, NewRecord(koch.Order), 50, testutil.Rand(1, 2))
+	s := NewSession(Course{Kind: Listen, Material: Groups}, newRecord(koch.Order), 50, testutil.Rand(1, 2))
 
 	s.Know(nil)
 
@@ -115,7 +115,7 @@ func TestScoreCountsAnswers(t *testing.T) {
 }
 
 func TestIntroTakesNoAnswer(t *testing.T) {
-	s := NewSession(Course{Kind: Listen}, NewRecord(koch.Order), 5, testutil.Rand(1, 2))
+	s := NewSession(Course{Kind: Listen}, newRecord(koch.Order), 5, testutil.Rand(1, 2))
 	next(t, s)
 
 	_, ok := s.Answer("K", testutil.T0)

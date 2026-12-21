@@ -100,7 +100,7 @@ func TestNewCallsSessionRefusesAnEmptyList(t *testing.T) {
 }
 
 func TestCallsSessionIntroducesBeforeFirstUse(t *testing.T) {
-	known := NewRecord(koch.Order)
+	known := newRecord(koch.Order)
 	known.Stats["W"] = &CharStats{Results: []bool{true}}
 	s, _ := callsSession(t, content.CallList{Own: "W1XYZ"}, known, 50)
 
@@ -184,7 +184,7 @@ func TestCallsSessionIntroducesOnceWithoutAnAnswer(t *testing.T) {
 }
 
 func TestCallsSessionCountsWholeCallsigns(t *testing.T) {
-	other := NewRecord(koch.Order)
+	other := newRecord(koch.Order)
 	s, record := callsSession(t, content.CallList{Own: "W1XYZ"}, other, 50)
 	require.Equal(t, "W1XYZ", nextCall(t, s))
 

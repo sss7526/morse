@@ -45,7 +45,7 @@ func TestWordAnswerRefusesLongAnswers(t *testing.T) {
 }
 
 func TestIntroGroupTakesNoAnswer(t *testing.T) {
-	s := NewSession(Course{Kind: Listen, Material: Groups}, NewRecord(koch.Order), 50, testutil.Rand(1, 2))
+	s := NewSession(Course{Kind: Listen, Material: Groups}, newRecord(koch.Order), 50, testutil.Rand(1, 2))
 	next(t, s)
 
 	_, ok := s.AnswerItem("K")
@@ -328,7 +328,7 @@ func TestNextGroupDrawsFromTheUnlockedSet(t *testing.T) {
 }
 
 func TestNextGroupIntroducesUnseenCharactersFirst(t *testing.T) {
-	s := NewSession(Course{Kind: Listen, Material: Groups}, NewRecord(koch.Order), 50, testutil.Rand(1, 2))
+	s := NewSession(Course{Kind: Listen, Material: Groups}, newRecord(koch.Order), 50, testutil.Rand(1, 2))
 
 	k := next(t, s)
 	m := next(t, s)
