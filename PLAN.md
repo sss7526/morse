@@ -375,22 +375,23 @@ and gives its progress for the menu.
 ## Layout
 
 ```
-cmd/morse/             entry point and subcommands
-internal/code/         character table, prosigns, text to elements, patterns to characters
-internal/timing/       PARIS and Farnsworth timing, element timelines
-internal/running/      moving average and window of the newest values
-internal/enum/         parsing and listing names chosen from a list
-internal/koch/         course order, level, promotion rule
-internal/drill/        drill engine: prompt selection, scoring, response time, item alignment
-internal/content/      word, Q-code and abbreviation lists; callsign generator, rules and call list
-internal/keyer/        decoder, iambic and tap keyers, Send keying and learning
-internal/audio/        synthesizer
-internal/audio/output/ platform output: pulse on Linux, oto on Windows and macOS
-internal/jsonfile/     finding, reading, writing and locking the JSON files
-internal/store/        settings and progress files; starts sessions, says when a course opens
-internal/update/       update check against GitHub's latest release
-internal/tui/          terminal frontend
-internal/testutil/     test setup several packages' tests share
+cmd/morse/                  entry point and subcommands
+internal/code/              character table, prosigns, text to elements, patterns to characters
+internal/timing/            PARIS and Farnsworth timing, element timelines
+internal/timing/timingtest/ test helpers for code that uses timing
+internal/running/           moving average and window of the newest values
+internal/enum/              parsing and listing names chosen from a list
+internal/koch/              course order, level, promotion rule
+internal/drill/             drill engine: prompt selection, scoring, response time, item alignment
+internal/content/           word, Q-code and abbreviation lists; callsign generator, rules and call list
+internal/keyer/             decoder, iambic and tap keyers, Send keying and learning
+internal/audio/             synthesizer
+internal/audio/output/      platform output: pulse on Linux, oto on Windows and macOS
+internal/jsonfile/          finding, reading, writing and locking the JSON files
+internal/store/             settings and progress files; starts sessions, says when a course opens
+internal/update/            update check against GitHub's latest release
+internal/tui/               terminal frontend
+internal/testutil/          test setup several packages' tests share
 ```
 
 The drill engine and the decoder take timestamps as input and never read the

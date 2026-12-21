@@ -10,6 +10,7 @@ import (
 
 	"github.com/sss7526/morse/internal/koch"
 	"github.com/sss7526/morse/internal/testutil"
+	"github.com/sss7526/morse/internal/timing/timingtest"
 )
 
 // streamGap is the silence, in dits, that ends a character in a stream of
@@ -250,7 +251,7 @@ func TestDecoderClampsItsEstimate(t *testing.T) {
 func TestDecoderReadsPaddleOutput(t *testing.T) {
 	// An iambic B squeeze keys C; a fixed decoder at the keyer's speed reads
 	// the marks the keyer sent.
-	d20 := testutil.Durations(t, speed20)
+	d20 := timingtest.Durations(t, speed20)
 	events := []paddleEvent{press(0, Dah), press(10*ms, Dit), release(400*ms, Dah), release(400*ms, Dit)}
 	sent := run(newPaddle(t, IambicB), d20, events, 2*time.Second)
 

@@ -1,7 +1,7 @@
 // Package testutil holds test setup that several packages' tests share.
-// Only tests import it. It imports koch and timing, and through them code
-// and running, so a test inside one of those four packages cannot import it;
-// a package_test file can.
+// Only tests import it. It imports koch, and through it code and running,
+// so a test inside one of those three packages cannot import it; a
+// package_test file can.
 package testutil
 
 import (
@@ -10,10 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/stretchr/testify/require"
-
 	"github.com/sss7526/morse/internal/koch"
-	"github.com/sss7526/morse/internal/timing"
 )
 
 // T0 is the fixed time tests start their clocks at.
@@ -37,20 +34,4 @@ func Swap[T any](t *testing.T, v *T, value T) {
 	previous := *v
 	t.Cleanup(func() { *v = previous })
 	*v = value
-}
-
-// Durations returns the lengths for s, failing t when s is invalid.
-func Durations(t *testing.T, s timing.Speed) timing.Durations {
-	t.Helper()
-	d, err := s.Durations()
-	require.NoError(t, err)
-	return d
-}
-
-// Timeline encodes text and lays it out at s, failing t on an error.
-func Timeline(t *testing.T, text string, s timing.Speed) []timing.Span {
-	t.Helper()
-	spans, err := timing.TextTimeline(text, s)
-	require.NoError(t, err)
-	return spans
 }

@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/sss7526/morse/internal/keyer"
-	"github.com/sss7526/morse/internal/testutil"
 	"github.com/sss7526/morse/internal/timing"
+	"github.com/sss7526/morse/internal/timing/timingtest"
 )
 
 const rate = 48000
@@ -137,7 +137,7 @@ func TestSetTone(t *testing.T) {
 func TestPlaySchedulesMarksOnSamples(t *testing.T) {
 	s := newSynth(t, testTone)
 
-	s.Play(testutil.Timeline(t, "K", timing.Speed{WPM: 20}), 0)
+	s.Play(timingtest.Timeline(t, "K", timing.Speed{WPM: 20}), 0)
 
 	// 20 WPM: dit 60 ms = 2880 samples, dah 8640.
 	assert.Equal(t, []mark{{0, 8640}, {11520, 14400}, {17280, 25920}}, s.marks)
@@ -148,15 +148,15 @@ func TestPlayQueuesAfterScheduledTimeline(t *testing.T) {
 	s := newSynth(t, testTone)
 	render(s, 1000)
 
-	s.Play(testutil.Timeline(t, "E", timing.Speed{WPM: 20}), 10*time.Millisecond)
-	s.Play(testutil.Timeline(t, "E", timing.Speed{WPM: 20}), 100*time.Millisecond)
+	s.Play(timingtest.Timeline(t, "E", timing.Speed{WPM: 20}), 10*time.Millisecond)
+	s.Play(timingtest.Timeline(t, "E", timing.Speed{WPM: 20}), 100*time.Millisecond)
 
 	assert.Equal(t, []mark{{1480, 4360}, {9160, 12040}}, s.marks)
 }
 
 func TestDoneClosesAfterFinalFall(t *testing.T) {
 	s := newSynth(t, testTone)
-	spans := testutil.Timeline(t, "PARIS", timing.Speed{WPM: 20})
+	spans := timingtest.Timeline(t, "PARIS", timing.Speed{WPM: 20})
 	end := int(s.samples(timing.Total(spans)))
 	ramp := len(s.gain) - 1
 
@@ -169,7 +169,7 @@ func TestDoneClosesAfterFinalFall(t *testing.T) {
 
 func TestStopFallsWithoutCutting(t *testing.T) {
 	s := newSynth(t, testTone)
-	done := s.Play(testutil.Timeline(t, "T", timing.Speed{WPM: 5}), 0)
+	done := s.Play(timingtest.Timeline(t, "T", timing.Speed{WPM: 5}), 0)
 	render(s, rate/10)
 
 	s.Stop()
@@ -185,7 +185,7 @@ func TestPendingCountsDownToTheLastDone(t *testing.T) {
 	s := newSynth(t, testTone)
 	assert.Zero(t, s.Pending(), "nothing scheduled")
 
-	spans := testutil.Timeline(t, "PARIS", timing.Speed{WPM: 20})
+	spans := timingtest.Timeline(t, "PARIS", timing.Speed{WPM: 20})
 	samples := s.samples(timing.Total(spans)) + int64(len(s.gain)-1)
 	s.Play(spans, 0)
 	done := s.Play(spans, time.Second)
@@ -264,7 +264,7 @@ func TestKeyerDetachEndsTheMark(t *testing.T) {
 }
 
 func TestKeyerTapPaddleSendsAtSetSpeed(t *testing.T) {
-	d := testutil.Durations(t, timing.Speed{WPM: 20})
+	d := timingtest.Durations(t, timing.Speed{WPM: 20})
 	paddle, err := keyer.NewPaddle(keyer.Tap, d)
 	require.NoError(t, err)
 	s := newSynth(t, testTone)
@@ -340,7 +340,7 @@ func TestNoClicks(t *testing.T) {
 	ramp := float64(len(s.gain) - 1)
 	limit := tone.Volume * (2*math.Pi*tone.Frequency/rate + math.Pi/(2*ramp))
 
-	s.Play(testutil.Timeline(t, "CQ CQ DE <AR>", timing.Speed{WPM: 30}), 0)
+	s.Play(timingtest.Timeline(t, "CQ CQ DE <AR>", timing.Speed{WPM: 30}), 0)
 	out := render(s, rate)
 	s.Stop()
 	out = append(out, render(s, rate/10)...)

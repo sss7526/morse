@@ -10,6 +10,7 @@ import (
 	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/testutil"
 	"github.com/sss7526/morse/internal/timing"
+	"github.com/sss7526/morse/internal/timing/timingtest"
 )
 
 const ms = time.Millisecond
@@ -94,7 +95,7 @@ func (g rhythmGen) key(text string, start time.Time, rng *rand.Rand) []Mark {
 
 func newPaddle(t *testing.T, kind Kind) Paddle {
 	t.Helper()
-	k, err := NewPaddle(kind, testutil.Durations(t, speed20))
+	k, err := NewPaddle(kind, timingtest.Durations(t, speed20))
 	require.NoError(t, err)
 	return k
 }
@@ -135,7 +136,7 @@ func run(k Paddle, d timing.Durations, events []paddleEvent, until time.Duration
 
 func newKeying(t *testing.T, kind Kind, p *Profile, sequence bool) *Keying {
 	t.Helper()
-	k, err := NewKeying(kind, testutil.Durations(t, speed20), p, sequence)
+	k, err := NewKeying(kind, timingtest.Durations(t, speed20), p, sequence)
 	require.NoError(t, err)
 	return k
 }

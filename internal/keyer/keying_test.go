@@ -12,6 +12,7 @@ import (
 
 	"github.com/sss7526/morse/internal/testutil"
 	"github.com/sss7526/morse/internal/timing"
+	"github.com/sss7526/morse/internal/timing/timingtest"
 )
 
 // keyChar keys marks as one character and returns it, ended by the silence
@@ -33,7 +34,7 @@ func lastUp(marks []Mark) time.Time {
 }
 
 func TestNewKeyingRejectsAnUnknownKeyer(t *testing.T) {
-	_, err := NewKeying("bug", testutil.Durations(t, speed20), &Profile{}, false)
+	_, err := NewKeying("bug", timingtest.Durations(t, speed20), &Profile{}, false)
 	require.Error(t, err)
 }
 

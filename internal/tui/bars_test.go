@@ -9,19 +9,19 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/sss7526/morse/internal/code"
-	"github.com/sss7526/morse/internal/testutil"
 	"github.com/sss7526/morse/internal/timing"
+	"github.com/sss7526/morse/internal/timing/timingtest"
 )
 
 func TestBars(t *testing.T) {
-	d := testutil.Durations(t, timing.Speed{WPM: 20})
+	d := timingtest.Durations(t, timing.Speed{WPM: 20})
 	k, _ := code.Character('K')
 
 	assert.Equal(t, "▄▄▄▄▄▄  ▄▄  ▄▄▄▄▄▄", bars(timing.Timeline([]code.Word{{k}}, d), d))
 }
 
 func TestBarsFitThePanel(t *testing.T) {
-	d := testutil.Durations(t, timing.Speed{WPM: 20})
+	d := timingtest.Durations(t, timing.Speed{WPM: 20})
 	cl, _ := code.Prosign("CL")
 	sos, _ := code.Prosign("SOS")
 
@@ -30,7 +30,7 @@ func TestBarsFitThePanel(t *testing.T) {
 }
 
 func TestStripAlignsRowsOnOneScale(t *testing.T) {
-	d := testutil.Durations(t, timing.Speed{WPM: 20})
+	d := timingtest.Durations(t, timing.Speed{WPM: 20})
 	k, _ := code.Character('K')
 	ideal := timing.Timeline([]code.Word{{k}}, d)
 	keyed := []timing.Span{{Down: true, Duration: 150 * ms}, {Duration: 90 * ms}, {Down: true, Duration: 60 * ms}}

@@ -16,6 +16,7 @@ import (
 	"github.com/sss7526/morse/internal/store"
 	"github.com/sss7526/morse/internal/testutil"
 	"github.com/sss7526/morse/internal/timing"
+	"github.com/sss7526/morse/internal/timing/timingtest"
 )
 
 // stoppedStream is an output its sound server has closed: it renders
@@ -32,10 +33,10 @@ func TestParsePlay(t *testing.T) {
 	cfg, err := parsePlay([]string{"-wpm", "25", "-fwpm", "15", "-tone", "700", "-v", "cq", "de", "<ar>"}, &stderr)
 
 	require.NoError(t, err)
-	assert.Equal(t, testutil.Timeline(t, "cq de <ar>", timing.Speed{WPM: 25, FWPM: 15}), cfg.spans)
+	assert.Equal(t, timingtest.Timeline(t, "cq de <ar>", timing.Speed{WPM: 25, FWPM: 15}), cfg.spans)
 	assert.InDelta(t, 700.0, cfg.tone.Frequency, 0)
 	assert.True(t, cfg.verbose)
-	d := testutil.Durations(t, timing.Speed{WPM: 25, FWPM: 15})
+	d := timingtest.Durations(t, timing.Speed{WPM: 25, FWPM: 15})
 	// CQ has 8 elements, DE 4 and <AR> 5.
 	downs := 0
 	for _, s := range cfg.spans {
@@ -57,7 +58,7 @@ func TestParsePlayUsesSavedSettings(t *testing.T) {
 	cfg, err := parsePlay([]string{"-settings", path, "-volume", "0.1", "e"}, &bytes.Buffer{})
 
 	require.NoError(t, err)
-	assert.Equal(t, testutil.Timeline(t, "e", timing.Speed{WPM: 15}), cfg.spans)
+	assert.Equal(t, timingtest.Timeline(t, "e", timing.Speed{WPM: 15}), cfg.spans)
 	assert.InDelta(t, 700, cfg.tone.Frequency, 0)
 	assert.InDelta(t, 0.1, cfg.tone.Volume, 0)
 	assert.Equal(t, audio.DefaultRamp, cfg.tone.Ramp)
@@ -93,7 +94,7 @@ func TestParsePlayWarnsOfAnUnknownSetting(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, "morse play: "+path+`: unknown setting "fwpm ", ignored`+"\n", stderr.String())
-	assert.Equal(t, testutil.Timeline(t, "e", timing.Speed{WPM: 15}), cfg.spans)
+	assert.Equal(t, timingtest.Timeline(t, "e", timing.Speed{WPM: 15}), cfg.spans)
 }
 
 func TestParsePlayWarnsBeforeASettingsError(t *testing.T) {
