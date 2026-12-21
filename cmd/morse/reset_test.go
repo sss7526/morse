@@ -14,8 +14,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/sss7526/morse/internal/configfile"
 	"github.com/sss7526/morse/internal/drill"
+	"github.com/sss7526/morse/internal/jsonfile"
 	"github.com/sss7526/morse/internal/koch"
 	"github.com/sss7526/morse/internal/store"
 	"github.com/sss7526/morse/internal/testutil"
@@ -226,7 +226,7 @@ func TestResetRefusesADirectory(t *testing.T) {
 func TestResetWarnsOfALockItCannotTake(t *testing.T) {
 	path := savedProgress(t)
 	require.NoError(t, os.Mkdir(path+".lock", 0o700))
-	_, lockErr := configfile.Lock(path)
+	_, lockErr := jsonfile.Lock(path)
 	require.Error(t, lockErr)
 	var stderr bytes.Buffer
 
@@ -239,7 +239,7 @@ func TestResetWarnsOfALockItCannotTake(t *testing.T) {
 
 func TestResetRefusesAFileAnotherMorseHolds(t *testing.T) {
 	path := savedProgress(t)
-	unlock, err := configfile.Lock(path)
+	unlock, err := jsonfile.Lock(path)
 	require.NoError(t, err)
 	var stderr bytes.Buffer
 

@@ -1,4 +1,4 @@
-package configfile
+package jsonfile
 
 import (
 	"encoding/json"

@@ -11,7 +11,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/sss7526/morse/internal/configfile"
+	"github.com/sss7526/morse/internal/jsonfile"
 	"github.com/sss7526/morse/internal/store"
 )
 
@@ -31,8 +31,8 @@ func addProgressFlag(fs *flag.FlagSet) func() (string, error) {
 // holds the file. When it cannot take the lock for another reason it
 // returns a warning, and the command goes on without it.
 func lock(path string) (unlock func(), warning string, err error) {
-	unlock, err = configfile.Lock(path)
-	if err != nil && !errors.Is(err, configfile.ErrLocked) {
+	unlock, err = jsonfile.Lock(path)
+	if err != nil && !errors.Is(err, jsonfile.ErrLocked) {
 		return unlock, fmt.Sprintf("%v; another morse could change the file too", err), nil
 	}
 	return unlock, "", err

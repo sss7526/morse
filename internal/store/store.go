@@ -6,8 +6,8 @@ package store
 import (
 	"fmt"
 
-	"github.com/sss7526/morse/internal/configfile"
 	"github.com/sss7526/morse/internal/drill"
+	"github.com/sss7526/morse/internal/jsonfile"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/koch"
 )
@@ -135,7 +135,7 @@ func DefaultPath() (string, error) {
 // Load reads the file at path. A missing file loads as empty progress.
 func Load(path string) (*File, error) {
 	var f File
-	_, found, err := configfile.Read(path, &f)
+	_, found, err := jsonfile.Read(path, &f)
 	if err != nil {
 		return nil, fmt.Errorf("store: %w", err)
 	}
@@ -156,21 +156,21 @@ func Load(path string) (*File, error) {
 	return &f, nil
 }
 
-// Save writes f to path through configfile.Write, so a crash mid-write
+// Save writes f to path through jsonfile.Write, so a crash mid-write
 // leaves the previous file intact. It refuses a file Load would refuse.
 func Save(path string, f *File) error {
 	if err := f.check(path); err != nil {
 		return err
 	}
-	if err := configfile.Write(path, f); err != nil {
+	if err := jsonfile.Write(path, f); err != nil {
 		return fmt.Errorf("store: %w", err)
 	}
 	return nil
 }
 
-// configPath is configfile.Path with the package's error prefix.
+// configPath is jsonfile.Path with the package's error prefix.
 func configPath(name string) (string, error) {
-	path, err := configfile.Path(name)
+	path, err := jsonfile.Path(name)
 	if err != nil {
 		return "", fmt.Errorf("store: %w", err)
 	}

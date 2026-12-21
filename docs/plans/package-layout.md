@@ -23,7 +23,7 @@ changes no line of it, after a rename commit when the slice renames a file
 | 8 ✓ | `internal/audio/output` | nothing |
 | 9 ✓ | `internal/koch` | nothing |
 | 10 ✓ | `internal/code` | nothing |
-| 11 ✓ | `internal/configfile` | nothing |
+| 11 ✓ | `internal/jsonfile` | nothing |
 
 Each other package gets a slice once a survey of it has settled its files.
 Read the code again before building a slice: a commit that lands first can
@@ -2343,7 +2343,7 @@ test files, and `writeFile` two.
 Each test file takes its tests in the order of the code they test, and
 tests of one function keep their order. `TestSaveAndLoadRoundTrip` leads
 the tests of `Save`. `FuzzUnknownAgreesWithRead` checks
-`configfile.Unknown`, from which `LoadSettings` builds its unknown-setting
+`jsonfile.Unknown`, from which `LoadSettings` builds its unknown-setting
 warning, and stays among the tests of `LoadSettings`.
 
 The lists below give every test file's declarations in order, as dbf72fb
@@ -3016,18 +3016,18 @@ the order of the code".
 
 Every check in step 10.2 gives its result.
 
-## Slice 11: internal/configfile ✓
+## Slice 11: internal/jsonfile ✓
 
 The package finds, reads and writes the JSON files the trainer keeps
 between runs, and locks them. At d7b1580 it has 2 source files of 149
 lines and 2 test files of 272 lines, with 14 tests and 1 helper.
 `funcorder` reports 0 issues. Also at d7b1580:
 
-- `configfile.go` declares `under` (`:23`), which `Path` and `CachePath`
-  call, above `Read`, `Unknown` and `Write` (D4). `configfile.go` and
+- `jsonfile.go` declares `under` (`:23`), which `Path` and `CachePath`
+  call, above `Read`, `Unknown` and `Write` (D4). `jsonfile.go` and
   `internal/timing`'s `timing.go` are the two source files in the
   repository that put an unexported free function above an exported one.
-- `configfile_test.go` declares its helper type `sample` (`:35`) between
+- `jsonfile_test.go` declares its helper type `sample` (`:35`) between
   `TestPath` and `TestReadMissing`.
 
 No document outside the package names its files.
@@ -3036,14 +3036,14 @@ No document outside the package names its files.
 
 | file | holds | comes from |
 |---|---|---|
-| `configfile.go` | the package comment, `Path`, `CachePath`, `Read`, `Unknown`, `Write`, `under` | `configfile.go` |
+| `jsonfile.go` | the package comment, `Path`, `CachePath`, `Read`, `Unknown`, `Write`, `under` | `jsonfile.go` |
 | `lock.go` | `ErrLocked`, `Lock`, `lockError` | `lock.go` |
 
 The package has two concerns, each in a file named for it: the files
-themselves, found, read and written, in `configfile.go`, and their locks
-in `lock.go`. `configfile.go` holds the package comment (D3).
+themselves, found, read and written, in `jsonfile.go`, and their locks
+in `lock.go`. `jsonfile.go` holds the package comment (D3).
 
-- `under` moves to the end of `configfile.go`, below the exported
+- `under` moves to the end of `jsonfile.go`, below the exported
   functions (D4).
 - `lock.go` keeps its order.
 
@@ -3054,7 +3054,7 @@ position of a declaration in its file.
 
 | test file | tests | comes from |
 |---|---|---|
-| `configfile_test.go` | `configfile.go` | `configfile_test.go` |
+| `jsonfile_test.go` | `jsonfile.go` | `jsonfile_test.go` |
 | `lock_test.go` | `lock.go` | `lock_test.go` |
 
 `sample` moves up above `TestPath`, since a test file puts its helpers
@@ -3065,7 +3065,7 @@ The lists below give each changed file's top-level declarations in order,
 as 6f9df88 built them.
 
 ```
-configfile.go
+jsonfile.go
   Path()
   CachePath()
   Read()
@@ -3073,7 +3073,7 @@ configfile.go
   Write()
   under()
 
-configfile_test.go
+jsonfile_test.go
   type sample
   TestPath
   TestReadMissing
@@ -3090,19 +3090,19 @@ configfile_test.go
 
 ### Step 11.1: Move the declarations
 
-1. From `internal/configfile`, record the baseline in a directory outside
+1. From `internal/jsonfile`, record the baseline in a directory outside
    the repository:
    - `cat *.go | sort`
    - `go doc -all -u . | sort`
-2. Rebuild `configfile.go` and `configfile_test.go` from line ranges of
+2. Rebuild `jsonfile.go` and `jsonfile_test.go` from line ranges of
    the files at d7b1580, in the order the lists give. Copy each
    declaration's lines, doc comment included; never retype one. Two
    declarations that sit next to each other in both the old file and the
    new one keep the spacing between them. Any other two declarations get
    one blank line between them.
-3. Run `gofmt -l internal/configfile`; it lists nothing.
+3. Run `gofmt -l internal/jsonfile`; it lists nothing.
 
-The commit reads "Order internal/configfile's free functions and test
+The commit reads "Order internal/jsonfile's free functions and test
 helper by the outline".
 
 ### Step 11.2: Verify
@@ -3111,12 +3111,12 @@ helper by the outline".
 - **Declarations:** `go doc -all -u . | sort` matches the baseline.
 - **Order:** listing the declarations of each changed file in order gives
   the lists above.
-- **Tests:** `go test -list . ./internal/configfile` lists 14 tests, as it
+- **Tests:** `go test -list . ./internal/jsonfile` lists 14 tests, as it
   does at d7b1580.
 - **funcorder:** `golangci-lint run --enable-only funcorder
-  ./internal/configfile/` reports 0 issues.
+  ./internal/jsonfile/` reports 0 issues.
 - **CI:** `make ci` passes.
-- **Diff:** after `git add internal/configfile`, `git diff --cached -M
+- **Diff:** after `git add internal/jsonfile`, `git diff --cached -M
   --color-moved=zebra --color-moved-ws=allow-indentation-change` shows
   every changed block as moved.
 

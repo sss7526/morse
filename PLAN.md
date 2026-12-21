@@ -303,11 +303,11 @@ satisfy keeps the version, any other change raises it, and a build reads
 only its own format. `store.Load` and `store.Save` run one check, so the
 trainer never writes a file it would refuse to read. A progress file that
 fails to load names `morse reset all`, which reads nothing and renames the
-file to `progress.json.bak`. `internal/configfile`
+file to `progress.json.bak`. `internal/jsonfile`
 finds, reads and writes them and the update check's `update.json`; its
 writes go to a temporary file renamed over the old one. `train` locks
 `progress.json` and `settings.json` for its whole run, and `morse reset`
-locks `progress.json`, through `configfile.Lock`: an advisory lock with
+locks `progress.json`, through `jsonfile.Lock`: an advisory lock with
 `github.com/gofrs/flock` on a `.lock` file beside each, since a lock on
 the data file would not survive the rename. `train` reads the settings
 only once it holds them. A second trainer, or a reset, exits naming the
@@ -321,7 +321,7 @@ volume, answers per session, the pause after a correct answer, the keyer, the
 three key bindings, the learner's callsign and their contacts', and whether
 to check for updates. A missing file means the defaults, and a missing
 field keeps its default. `store.LoadSettings` warns of the first member
-the file holds that no field takes, found by `configfile.Unknown`, and
+the file holds that no field takes, found by `jsonfile.Unknown`, and
 returns the warning with any error from its later checks. `train` shows
 the warning on the menu, or on stderr when it stops before the menu, and
 `morse play` on stderr. The progress file takes no such check. The
@@ -386,7 +386,7 @@ internal/content/      word, Q-code and abbreviation lists; callsign generator, 
 internal/keyer/        decoder, iambic and tap keyers, Send keying and learning
 internal/audio/        synthesizer
 internal/audio/output/ platform output: pulse on Linux, oto on Windows and macOS
-internal/configfile/   finding, reading and writing the JSON files
+internal/jsonfile/     finding, reading, writing and locking the JSON files
 internal/store/        settings and progress files; starts sessions, says when a course opens
 internal/update/       update check against GitHub's latest release
 internal/tui/          terminal frontend
@@ -993,7 +993,7 @@ declaration and test.
   the code they test.
 - Slice 10: `internal/code`. Done: the file follows the outline, with
   the tables above the types, and the tests follow the code they test.
-- Slice 11: `internal/configfile`. Done: each file puts its exported
+- Slice 11: `internal/jsonfile`. Done: each file puts its exported
   functions first and its test helper above its tests.
 
 ### Vocabulary

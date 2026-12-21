@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/sss7526/morse/internal/code"
-	"github.com/sss7526/morse/internal/configfile"
 	"github.com/sss7526/morse/internal/drill"
+	"github.com/sss7526/morse/internal/jsonfile"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/koch"
 	"github.com/sss7526/morse/internal/testutil"
@@ -328,7 +328,7 @@ func TestSaveRefusesWhatLoadRefuses(t *testing.T) {
 
 		require.Error(t, saveErr, name)
 		assert.NoFileExists(t, path, name)
-		require.NoError(t, configfile.Write(path, f))
+		require.NoError(t, jsonfile.Write(path, f))
 		_, loadErr := Load(path)
 		require.Error(t, loadErr, name)
 		assert.Equal(t, loadErr.Error(), saveErr.Error(), "%s: Save refuses with Load's error", name)

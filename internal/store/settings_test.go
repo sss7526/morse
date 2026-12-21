@@ -15,9 +15,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/sss7526/morse/internal/configfile"
 	"github.com/sss7526/morse/internal/content"
 	"github.com/sss7526/morse/internal/drill"
+	"github.com/sss7526/morse/internal/jsonfile"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/timing"
 )
@@ -171,7 +171,7 @@ func TestLoadSettingsFillsMissingFields(t *testing.T) {
 	assert.True(t, s.UpdateCheck, "a file from before the update check loads with it on")
 }
 
-// FuzzUnknownAgreesWithRead checks configfile.Unknown against
+// FuzzUnknownAgreesWithRead checks jsonfile.Unknown against
 // encoding/json's own refusal of the members Read leaves out of Settings.
 func FuzzUnknownAgreesWithRead(f *testing.F) {
 	for _, seed := range []string{
@@ -193,7 +193,7 @@ func FuzzUnknownAgreesWithRead(f *testing.F) {
 		strict := json.NewDecoder(bytes.NewReader(data))
 		strict.DisallowUnknownFields()
 
-		name, found := configfile.Unknown[Settings](data)
+		name, found := jsonfile.Unknown[Settings](data)
 		strictErr := strict.Decode(new(Settings))
 
 		if !found {
@@ -299,7 +299,7 @@ func TestSaveSettingsRefusesWhatLoadSettingsRefuses(t *testing.T) {
 
 		require.Error(t, saveErr, name)
 		assert.NoFileExists(t, path, name)
-		require.NoError(t, configfile.Write(path, s))
+		require.NoError(t, jsonfile.Write(path, s))
 		_, _, loadErr := LoadSettings(path)
 		require.Error(t, loadErr, name)
 		assert.Equal(t, loadErr.Error(), saveErr.Error(), "%s: SaveSettings refuses with LoadSettings' error", name)

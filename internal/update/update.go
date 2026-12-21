@@ -12,7 +12,7 @@ import (
 
 	"golang.org/x/mod/semver"
 
-	"github.com/sss7526/morse/internal/configfile"
+	"github.com/sss7526/morse/internal/jsonfile"
 )
 
 // LatestURL is GitHub's API address for morse's newest release that is
@@ -103,7 +103,7 @@ func (c Checker) fetch() (string, error) {
 // check.
 func (c Checker) load() state {
 	var st state
-	if _, _, err := configfile.Read(c.StatePath, &st); err != nil {
+	if _, _, err := jsonfile.Read(c.StatePath, &st); err != nil {
 		return state{}
 	}
 	return st
@@ -115,12 +115,12 @@ func (c Checker) save(st state) {
 	if c.StatePath == "" {
 		return
 	}
-	_ = configfile.Write(c.StatePath, st)
+	_ = jsonfile.Write(c.StatePath, st)
 }
 
 // DefaultStatePath returns morse/update.json in the user cache directory.
 func DefaultStatePath() (string, error) {
-	path, err := configfile.CachePath("update.json")
+	path, err := jsonfile.CachePath("update.json")
 	if err != nil {
 		return "", fmt.Errorf("update: %w", err)
 	}

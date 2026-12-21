@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/sss7526/morse/internal/configfile"
 	"github.com/sss7526/morse/internal/content"
 	"github.com/sss7526/morse/internal/drill"
+	"github.com/sss7526/morse/internal/jsonfile"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/timing"
 )
@@ -245,14 +245,14 @@ func DefaultSettingsPath() (string, error) {
 func LoadSettings(path string) (s Settings, warnings []string, err error) {
 	s = DefaultSettings()
 	s.Version = 0
-	data, found, err := configfile.Read(path, &s)
+	data, found, err := jsonfile.Read(path, &s)
 	if err != nil {
 		return s, nil, fmt.Errorf("store: %w", err)
 	}
 	if !found {
 		return DefaultSettings(), nil, nil
 	}
-	if name, ok := configfile.Unknown[Settings](data); ok {
+	if name, ok := jsonfile.Unknown[Settings](data); ok {
 		warnings = append(warnings, fmt.Sprintf("%s: unknown setting %q, ignored", path, name))
 	}
 	if err := s.check(path); err != nil {
@@ -261,14 +261,14 @@ func LoadSettings(path string) (s Settings, warnings []string, err error) {
 	return s, warnings, nil
 }
 
-// SaveSettings writes s to path through configfile.Write, so a crash
+// SaveSettings writes s to path through jsonfile.Write, so a crash
 // mid-write leaves the previous file intact. It refuses settings
 // LoadSettings would refuse.
 func SaveSettings(path string, s Settings) error {
 	if err := s.check(path); err != nil {
 		return err
 	}
-	if err := configfile.Write(path, s); err != nil {
+	if err := jsonfile.Write(path, s); err != nil {
 		return fmt.Errorf("store: %w", err)
 	}
 	return nil
