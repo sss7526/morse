@@ -3092,9 +3092,6 @@ configfile_test.go
 
 Line numbers in `internal/configfile` hold at d7b1580.
 
-- Four tests make six calls of the form `require.NoError(t,
-  os.WriteFile(file, []byte(...), 0o600))` to write their fixtures
-  (`configfile_test.go:50`, `:67`, `:93`, `:107`, `:119`, `:132`).
 - Two tests of `Write` end in the same four lines, which check that the
   directory holds `file.json` alone (`configfile_test.go:166` to `:169`,
   `:192` to `:195`).

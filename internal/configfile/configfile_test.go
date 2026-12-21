@@ -16,6 +16,15 @@ type sample struct {
 	Count int    `json:"count"`
 }
 
+// fixture writes content to a file in a new temporary directory and returns
+// the file's path.
+func fixture(t *testing.T, content string) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "file.json")
+	require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
+	return path
+}
+
 func TestPath(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	t.Setenv("XDG_CACHE_HOME", t.TempDir())
@@ -47,8 +56,7 @@ func TestReadMissing(t *testing.T) {
 }
 
 func TestReadBadJSON(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "bad.json")
-	require.NoError(t, os.WriteFile(path, []byte("{"), 0o600))
+	path := fixture(t, "{")
 	var v sample
 	_, found, err := Read(path, &v)
 	assert.True(t, found)
@@ -64,8 +72,7 @@ func TestReadUnreadable(t *testing.T) {
 }
 
 func TestReadFillsOnlyTheFieldsTheFileHolds(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "part.json")
-	require.NoError(t, os.WriteFile(path, []byte(`{"count": 3}`), 0o600))
+	path := fixture(t, `{"count": 3}`)
 	v := sample{Name: "kept"}
 	data, found, err := Read(path, &v)
 	require.NoError(t, err)
@@ -121,10 +128,8 @@ func TestUnknownFindsNoneInDataItCannotDecode(t *testing.T) {
 		NAME  string `json:"NAME"`
 		Count int    `json:"count"`
 	}
-	odd := filepath.Join(t.TempDir(), "odd.json")
-	require.NoError(t, os.WriteFile(odd, []byte(`{"Name": "a", "volume": 2}`), 0o600))
 	var v twoCases
-	data, _, err := Read(odd, &v)
+	data, _, err := Read(fixture(t, `{"Name": "a", "volume": 2}`), &v)
 	require.NoError(t, err)
 	_, found = Unknown[twoCases](data)
 	assert.False(t, found, "a type the v1 options cannot match a name to without ambiguity")
