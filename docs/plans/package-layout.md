@@ -1,6 +1,6 @@
 # Package layout
 
-Status: slices 1 to 9 done; slice 10 planned.
+Status: slices 1 to 10 done.
 
 Each package gets files split and named by concern, one order inside every
 file, and tests that sit in the test file of the source file they test. A
@@ -22,7 +22,7 @@ changes no line of it, after a rename commit when the slice renames a file
 | 7 ✓ | `internal/audio` | nothing |
 | 8 ✓ | `internal/audio/output` | nothing |
 | 9 ✓ | `internal/koch` | nothing |
-| 10 | `internal/code` | nothing |
+| 10 ✓ | `internal/code` | nothing |
 
 Each other package gets a slice once a survey of it has settled its files.
 Read the code again before building a slice: a commit that lands first can
@@ -2846,7 +2846,7 @@ test".
 
 Every check in step 9.3 gives its result.
 
-## Slice 10: internal/code
+## Slice 10: internal/code ✓
 
 The package holds the Morse code table: the characters and prosigns with
 their patterns, the symbols and words they make, and the functions that
