@@ -68,6 +68,7 @@ func TestGroupsSpaceCharactersAtTheFarnsworthGap(t *testing.T) {
 	h := newHarness(t, progress)
 	h.cfg.Settings.WPM, h.cfg.Settings.FWPM = 20, 10
 	d := h.start(listenGroups)
+	require.Greater(t, len(d.prompt.Word), 1)
 
 	gaps := 0
 	for _, s := range h.sound.plays[0].spans {
