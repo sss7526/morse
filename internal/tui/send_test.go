@@ -18,6 +18,7 @@ import (
 	"github.com/sss7526/morse/internal/koch/kochtest"
 	"github.com/sss7526/morse/internal/testutil"
 	"github.com/sss7526/morse/internal/timing"
+	"github.com/sss7526/morse/internal/timing/timingtest"
 )
 
 // runPaddle stands in for the synthesizer: it asks the keyer for elements
@@ -481,11 +482,18 @@ func TestSendGroupsCountEachCharacter(t *testing.T) {
 func TestSendCharactersEndAtTheDeadline(t *testing.T) {
 	h := newHarness(t, seen(2, drill.Send))
 	d := h.start(sendCharacters)
+	start := h.now
 	h.press("space")
 	h.now = h.now.Add(180 * ms)
 	h.release("space")
 	end, ok := d.keys.keying.Deadline()
 	require.True(t, ok)
+	ref, err := keyer.NewKeying(keyer.Straight, timingtest.Durations(t, h.cfg.Settings.Speed()), h.cfg.Progress.Profile(), false)
+	require.NoError(t, err)
+	ref.Down(start)
+	ref.Up(start.Add(180 * ms))
+	want, _ := ref.Deadline()
+	assert.Equal(t, want, end, "the screen keys at the speed of the settings")
 
 	h.now = end.Add(-ms)
 	h.send(flushMsg{d.token})
