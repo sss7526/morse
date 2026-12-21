@@ -1,6 +1,6 @@
 # Package layout
 
-Status: slices 1 to 9 done.
+Status: slices 1 to 9 done; slice 10 planned.
 
 Each package gets files split and named by concern, one order inside every
 file, and tests that sit in the test file of the source file they test. A
@@ -22,6 +22,7 @@ changes no line of it, after a rename commit when the slice renames a file
 | 7 ✓ | `internal/audio` | nothing |
 | 8 ✓ | `internal/audio/output` | nothing |
 | 9 ✓ | `internal/koch` | nothing |
+| 10 | `internal/code` | nothing |
 
 Each other package gets a slice once a survey of it has settled its files.
 Read the code again before building a slice: a commit that lands first can
@@ -2844,6 +2845,191 @@ test".
 ### Done when
 
 Every check in step 9.3 gives its result.
+
+## Slice 10: internal/code
+
+The package holds the Morse code table: the characters and prosigns with
+their patterns, the symbols and words they make, and the functions that
+look them up, encode text and spell patterns. At fb3587b it has 1 source
+file of 301 lines and 1 test file of 330 lines, with 21 tests and 4
+helpers. `funcorder` reports 0 issues. Also at fb3587b:
+
+- `code.go` declares the tables below the types: `characters`, the
+  prosign runes `AR` to `SOS`, `prosigns` and the var block that indexes
+  them (`code.go:76` to `:139`) follow `Symbol`, `Word` and `entry`, with
+  the type `prosign` between the runes and `prosigns`.
+- `Unreadable` (`code.go:179`) sits between `Decode` and `Spell`.
+- `prosign`'s `symbol` method (`code.go:148`) sits below `init`, 37 lines
+  under its type.
+- `index` and `reverse` (`code.go:152`, `:160`) sit above the exported
+  functions.
+- `code_test.go` declares `patterns` (`:244`) among its tests, and puts
+  its tests in an order of their own: `TestSymbolProsign` between
+  `TestLabel` and `TestMeaning`, and `TestSpell` last.
+
+No document outside the package names its files.
+
+### Source files
+
+| file | holds | comes from |
+|---|---|---|
+| `code.go` | the package comment and every declaration of the package | `code.go` |
+
+The package has one concern, and its one file answers every search. A
+`prosign.go` would take the prosign runes, the prosign table and the
+functions that read it, but the var block at `code.go:134` indexes both
+tables, and a slice splits no block. `code.go` carries the package comment
+and both entry points, `Encode` and `Decode` (D3).
+
+- `Unreadable` moves up to follow `Dit` and `Dah`, and the tables and
+  their var block follow it, in their order (D4).
+- `entry`, the row type of `characters`, comes first of the types: it has
+  no methods (D4).
+- `prosign` follows `Word`, with its `symbol` method directly below it.
+- `init` opens the free functions. It runs before any of them and fills
+  `prosignByName` and `prosignByChar`, which the var block declares empty.
+- The exported functions keep their order, and the unexported ones
+  follow them: `prosignOf`, which `Label` and `Meaning` call, then `index`
+  and `reverse`, which build the var block's maps.
+
+No comment changes: no comment in the package names a file or the
+position of a declaration in its file.
+
+The list below gives the top-level declarations of `code.go` in order, as
+step 10.1 builds them.
+
+```
+code.go
+  const Dit, Dah
+  const Unreadable
+  var characters
+  const AR, AS, BK, BT, CL, CT, HH, KN, SK, SN, SOS
+  var prosigns
+  var characterIndex, patternIndex, prosignByName, prosignByChar
+  type entry
+  type Symbol
+  Symbol.Label()
+  Symbol.Prosign()
+  Symbol.Rune()
+  type Word
+  Word.Text()
+  Word.Patterns()
+  Word.Runes()
+  type prosign
+  prosign.symbol()
+  init()
+  Decode()
+  Spell()
+  Character()
+  Prosign()
+  ProsignNames()
+  Label()
+  Meaning()
+  Encode()
+  prosignOf()
+  index()
+  reverse()
+```
+
+### Test files
+
+| test file | tests | comes from |
+|---|---|---|
+| `code_test.go` | `code.go` | `code_test.go` |
+
+`code_test.go` puts its helpers above its tests, `patterns` among them,
+and its tests in the order of the code they test (D5).
+`TestPatternsUseOnlyDitsAndDahs` checks `Dit` and `Dah`, which come first.
+`TestPatternCollisions` joins the tests of `prosigns`: its last check
+gives the four patterns that the comment on `prosigns` names as shared
+with characters.
+
+```
+code_test.go
+  const morseTree
+  allCharacters()
+  allProsigns()
+  treeLetter()
+  patterns()
+  TestPatternsUseOnlyDitsAndDahs        Dit, Dah
+  TestLettersMatchTree                  characters
+  TestDigitsFollowCountRule
+  TestPunctuation
+  TestProsignRunes                      AR to SOS
+  TestProsigns                          prosigns
+  TestBTSendsAsEquals
+  TestPatternCollisions
+  TestSymbolProsign                     Symbol
+  TestSymbolRune
+  TestWordTextRunesAndPatterns          Word
+  TestDecodeInvertsCharacters           Decode
+  TestSpell                             Spell
+  TestCharacterFoldsCase                Character
+  TestProsignFoldsCase                  Prosign
+  TestProsignNames                      ProsignNames
+  TestProsignNamesArePrefixFree
+  TestLabel                             Label
+  TestMeaning                           Meaning
+  TestEncode                            Encode
+  TestEncodeErrors
+```
+
+### Noticed, not changed
+
+- `init` (`code.go:141`) fills `prosignByName` and `prosignByChar`, and
+  it is the only `init` in the repository. `characterIndex` and
+  `patternIndex` take their values from functions in the var block, and
+  two more such functions would leave the package no `init`.
+- `index` and `reverse` (`code.go:152`, `:160`) differ only in which
+  field keys the map, and neither name says which way it maps.
+- The package comment (`code.go:4`) says "A pattern is a string of Dit and
+  Dah characters", and the doc of `Dit` and `Dah` (`code.go:14`) says "Dit
+  and Dah spell every pattern".
+- `Symbol`'s doc (`code.go:21`) reads "Text holds the character, a
+  prosign's rune for a prosign", with no "or" between the two.
+- `Meaning`'s doc (`code.go:236` to `:238`) runs three clauses in one
+  sentence.
+- The tests write the elements as `'.'`, `'-'` and `".-"`
+  (`code_test.go:41`, `:62`, `:64`, `:185`) where `Dit` and `Dah` name
+  them.
+- `TestLabel` (`code_test.go:151`) writes the rune after `SOS` as
+  `rune(0xE00B)`, where `SOS+1` says which rune it is.
+
+### Step 10.1: Move the declarations
+
+1. From `internal/code`, record the baseline in a directory outside the
+   repository:
+   - `cat *.go | sort`
+   - `go doc -all -u . | sort`
+2. Rebuild `code.go` and `code_test.go` from line ranges of the files at
+   fb3587b, in the order the lists give. Copy each declaration's lines,
+   doc comment included; never retype one. Two declarations that sit next
+   to each other in both the old file and the new one keep the spacing
+   between them. Any other two declarations get one blank line between
+   them.
+3. Run `gofmt -l internal/code`; it lists nothing.
+
+The commit reads "Order internal/code by the outline, with its tests in
+the order of the code".
+
+### Step 10.2: Verify
+
+- **Lines:** `cat *.go | sort` matches the baseline.
+- **Declarations:** `go doc -all -u . | sort` matches the baseline.
+- **Order:** listing the declarations of each file in order gives the
+  lists above.
+- **Tests:** `go test -list . ./internal/code` lists 21 tests, as it does
+  at fb3587b.
+- **funcorder:** `golangci-lint run --enable-only funcorder
+  ./internal/code/` reports 0 issues.
+- **CI:** `make ci` passes.
+- **Diff:** after `git add internal/code`, `git diff --cached -M
+  --color-moved=zebra --color-moved-ws=allow-indentation-change` shows
+  every changed block as moved.
+
+### Done when
+
+Every check in step 10.2 gives its result.
 
 ## Do not
 

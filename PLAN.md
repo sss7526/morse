@@ -991,6 +991,7 @@ declaration and test.
 - Slice 9: `internal/koch`. Done: the course orders sit in the file
   named for the package, with its comment, and the progress tests follow
   the code they test.
+- Slice 10: `internal/code`.
 
 ### Vocabulary
 
