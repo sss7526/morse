@@ -1,6 +1,6 @@
 # Package layout
 
-Status: slices 1 to 11 done.
+Status: slices 1 to 11 done; slice 12 planned.
 
 Each package gets files split and named by concern, one order inside every
 file, and tests that sit in the test file of the source file they test. A
@@ -24,6 +24,7 @@ changes no line of it, after a rename commit when the slice renames a file
 | 9 ✓ | `internal/koch` | nothing |
 | 10 ✓ | `internal/code` | nothing |
 | 11 ✓ | `internal/jsonfile` | nothing |
+| 12 | `internal/enum` | nothing |
 
 Each other package gets a slice once a survey of it has settled its files.
 Read the code again before building a slice: a commit that lands first can
@@ -3123,6 +3124,90 @@ helper by the outline".
 ### Done when
 
 Every check in step 11.2 gives its result.
+
+## Slice 12: internal/enum
+
+The package parses the names of choices held as strings, such as the drill
+modes and the keyer kinds, and lists them in prose. At 8d0418e it has 1
+source file of 34 lines and 1 test file of 41 lines, with 3 tests and 2
+helpers. `funcorder` reports 0 issues. Also at 8d0418e:
+
+- `enum_test.go` declares `type color` (`:10`) above `var colors`
+  (`:12`). Every other test file puts its helper variables above its
+  helper types (D5), and `drill` and `keyer` declare their lists, `Kinds`,
+  above their types, `Kind`.
+
+No document outside the package names its files.
+
+### Source files
+
+| file | holds | comes from |
+|---|---|---|
+| `enum.go` | the package comment, `Parse`, `Series`, `Strings` | `enum.go` |
+
+The package has one concern, and `enum.go` holds the package comment
+(D3). It keeps its order: `Parse` calls `Series`, which calls `Strings`,
+so each function sits below the one that calls it (D4).
+
+### Test files
+
+| test file | tests | comes from |
+|---|---|---|
+| `enum_test.go` | `enum.go` | `enum_test.go` |
+
+`var colors` moves above `type color` (D5). The tests keep their order,
+which follows the code they test.
+
+The list below gives the declarations of `enum_test.go` in order, as step
+12.1 builds them.
+
+```
+enum_test.go
+  var colors
+  type color
+  TestParse
+  TestSeries
+  TestStrings
+```
+
+### Noticed, not changed
+
+- `Series`' doc (`enum.go:21`) says it "writes all as a list in prose",
+  but it returns the list and writes nothing.
+
+### Step 12.1: Move the declarations
+
+1. From `internal/enum`, record the baseline in a directory outside the
+   repository:
+   - `cat *.go | sort`
+   - `go doc -all -u . | sort`
+2. Rebuild `enum_test.go` from line ranges of the file at 8d0418e, in the
+   order the list gives. Copy each declaration's lines; never retype one.
+   Two declarations that sit next to each other in both the old file and
+   the new one keep the spacing between them. Any other two declarations
+   get one blank line between them.
+3. Run `gofmt -l internal/enum`; it lists nothing.
+
+The commit reads "Put internal/enum's test list above its type".
+
+### Step 12.2: Verify
+
+- **Lines:** `cat *.go | sort` matches the baseline.
+- **Declarations:** `go doc -all -u . | sort` matches the baseline.
+- **Order:** listing the declarations of `enum_test.go` in order gives the
+  list above.
+- **Tests:** `go test -list . ./internal/enum` lists 3 tests, as it does
+  at 8d0418e.
+- **funcorder:** `golangci-lint run --enable-only funcorder
+  ./internal/enum/` reports 0 issues.
+- **CI:** `make ci` passes.
+- **Diff:** after `git add internal/enum`, `git diff --cached -M
+  --color-moved=zebra --color-moved-ws=allow-indentation-change` shows
+  every changed block as moved.
+
+### Done when
+
+Every check in step 12.2 gives its result.
 
 ## Do not
 

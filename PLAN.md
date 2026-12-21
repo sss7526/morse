@@ -995,6 +995,7 @@ declaration and test.
   the tables above the types, and the tests follow the code they test.
 - Slice 11: `internal/jsonfile`. Done: each file puts its exported
   functions first and its test helper above its tests.
+- Slice 12: `internal/enum`.
 
 ### Vocabulary
 
