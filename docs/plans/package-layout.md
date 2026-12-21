@@ -57,8 +57,9 @@ point.** No other file carries a package comment.
 4. Methods of a type declared in another file, as `items.go` and `send.go`
    hold `drillScreen` methods.
 5. Other types, each with its constructor and methods.
-6. Free functions, each below every function in the file that calls it.
-   A helper with one caller sits close under it.
+6. Free functions, the exported ones before the unexported, each below
+   every function in the file that calls it. A helper with one caller
+   sits close under it.
 
 A type's exported methods come first, in the order a caller uses them
 (`Init`, `Update`, `View`). A screen's methods follow with `init`, then
@@ -3023,10 +3024,9 @@ lines and 2 test files of 272 lines, with 14 tests and 1 helper.
 `funcorder` reports 0 issues. Also at d7b1580:
 
 - `configfile.go` declares `under` (`:23`), which `Path` and `CachePath`
-  call, above `Read`, `Unknown` and `Write`. In every package slices 1 to
-  10 ordered, the exported free functions of a file come before its
-  unexported ones; `configfile.go` and `internal/timing`'s `timing.go` are
-  the two files in the repository that differ.
+  call, above `Read`, `Unknown` and `Write` (D4). `configfile.go` and
+  `internal/timing`'s `timing.go` are the two source files in the
+  repository that put an unexported free function above an exported one.
 - `configfile_test.go` declares its helper type `sample` (`:35`) between
   `TestPath` and `TestReadMissing`.
 
@@ -3044,7 +3044,7 @@ themselves, found, read and written, in `configfile.go`, and their locks
 in `lock.go`. `configfile.go` holds the package comment (D3).
 
 - `under` moves to the end of `configfile.go`, below the exported
-  functions, as the files of the earlier slices order theirs.
+  functions (D4).
 - `lock.go` keeps its order.
 
 No comment changes: no comment in the package names a file or the
@@ -3062,7 +3062,7 @@ above its tests (D5). The tests keep their order, which follows the code
 they test. `lock_test.go` stays as it is.
 
 The lists below give each changed file's top-level declarations in order,
-as step 11.1 builds them.
+as 6f9df88 built them.
 
 ```
 configfile.go
@@ -3090,6 +3090,8 @@ configfile_test.go
 
 ### Noticed, not changed
 
+Line numbers in `internal/configfile` hold at d7b1580.
+
 - `store.LoadSettings` calls `Read` and then `Unknown` on the same path
   (`internal/store/settings.go:248`, `:255`), and each opens the file
   with an `os.ReadFile` of its own (`configfile.go:35`, `:53`), so the
@@ -3100,12 +3102,15 @@ configfile_test.go
   `lock.go:17`).
 - `Lock` and `lockError` both format `"cannot lock %s: %w"` (`lock.go:31`,
   `:48`).
-- Six tests write their fixture with `require.NoError(t,
-  os.WriteFile(path, []byte(...), 0o600))` (`configfile_test.go:50`,
-  `:67`, `:93`, `:107`, `:119`, `:132`).
+- Four tests make six calls of the form `require.NoError(t,
+  os.WriteFile(file, []byte(...), 0o600))` to write their fixtures
+  (`configfile_test.go:50`, `:67`, `:93`, `:107`, `:119`, `:132`).
 - Two tests of `Write` end in the same four lines, which check that the
   directory holds `file.json` alone (`configfile_test.go:166` to `:169`,
   `:192` to `:195`).
+- `TestPath` checks `under` with a directory function that fails
+  (`configfile_test.go:30` to `:32`), though step 11.1 puts `under` last
+  in `configfile.go` and `TestPath` stays first in its test file.
 - `TestLockErrorPassesOverMissingLocks` (`lock_test.go:61`) also checks
   the two other cases of `lockError`, a lock refused and a lock held
   elsewhere, which its name leaves out.
