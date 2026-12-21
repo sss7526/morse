@@ -1910,9 +1910,6 @@ keytest_test.go
 
 ### Noticed, not changed
 
-- `reset` names its flag set `flags`, and `play` and `train` name theirs
-  `fs`. In `args.go`, and in `progress.go` after the move, a parameter
-  `fs *flag.FlagSet` shadows the `io/fs` import.
 - `TestSubcommandsReportArgumentErrorsOneWay` covers both cases of
   `TestRunUsage` (`bogus`, `version extra`), and the `keytest extra` check
   in `TestKeytestCommand`.

@@ -5,7 +5,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"io/fs"
+	"os"
 	"runtime"
 	"strings"
 	"unicode"
@@ -44,7 +44,7 @@ func lock(path string) (unlock func(), warning string, err error) {
 // mends.
 func loadFailure(stderr io.Writer, prefix, path string, err error) {
 	_, _ = fmt.Fprintf(stderr, "%s: %v\n", prefix, err)
-	if _, ok := errors.AsType[*fs.PathError](err); ok {
+	if _, ok := errors.AsType[*os.PathError](err); ok {
 		return
 	}
 	_, _ = fmt.Fprintf(stderr, "%s starts over and keeps the file as %s.bak.\n", resetAllCommand(path), path)

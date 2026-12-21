@@ -6,7 +6,6 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"io/fs"
 	"os"
 	"slices"
 	"strings"
@@ -44,20 +43,20 @@ func offerNames(k drill.Kind) string {
 }
 
 func reset(args []string, stdout, stderr io.Writer) int {
-	flags := flag.NewFlagSet("reset", flag.ContinueOnError)
-	flags.SetOutput(stderr)
-	flags.Usage = func() {
+	fs := flag.NewFlagSet("reset", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	fs.Usage = func() {
 		_, _ = fmt.Fprint(stderr, resetUsage)
-		flags.PrintDefaults()
+		fs.PrintDefaults()
 	}
-	yes := flags.Bool("y", false, "reset without asking")
-	progressPath := addProgressFlag(flags)
-	if err := parseFlags(flags, args); err != nil {
+	yes := fs.Bool("y", false, "reset without asking")
+	progressPath := addProgressFlag(fs)
+	if err := parseFlags(fs, args); err != nil {
 		return argFailure(stderr, "morse reset", err)
 	}
-	targets, what, err := resetTargets(flags.Args())
+	targets, what, err := resetTargets(fs.Args())
 	if err != nil {
-		return argFailure(stderr, "morse reset", usageError{err, flags.Usage})
+		return argFailure(stderr, "morse reset", usageError{err, fs.Usage})
 	}
 	path, err := progressPath()
 	if err != nil {
@@ -65,7 +64,7 @@ func reset(args []string, stdout, stderr io.Writer) int {
 		return 1
 	}
 	info, err := os.Stat(path)
-	if errors.Is(err, fs.ErrNotExist) {
+	if errors.Is(err, os.ErrNotExist) {
 		_, _ = fmt.Fprintf(stdout, "No progress saved at %s.\n", path)
 		return 0
 	}
