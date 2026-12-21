@@ -124,7 +124,7 @@ func run(k Paddle, d timing.Durations, events []paddleEvent, until time.Duration
 			continue
 		}
 		e := Dit
-		if mark == d.Dah {
+		if mark == d.Mark(true) {
 			e = Dah
 		}
 		out = append(out, sentMark{t, e})

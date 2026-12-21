@@ -44,7 +44,7 @@ func TestParsePlay(t *testing.T) {
 		}
 	}
 	assert.Equal(t, 17, downs)
-	assert.Equal(t, d.Dah, cfg.spans[0].Duration)
+	assert.Equal(t, d.Mark(true), cfg.spans[0].Duration)
 	assert.Empty(t, stderr.String())
 }
 

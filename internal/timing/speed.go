@@ -56,7 +56,7 @@ func (s Speed) Durations() (Durations, error) {
 	ta := (60*s.WPM - 37.2*fwpm) / (fwpm * s.WPM)
 	return Durations{
 		Dit:        seconds(dit),
-		Dah:        seconds(DahDits * dit),
+		dah:        seconds(DahDits * dit),
 		ElementGap: seconds(dit),
 		charGap:    seconds(CharGapDits * ta / 19),
 		wordGap:    seconds(wordGapDits * ta / 19),
@@ -66,7 +66,7 @@ func (s Speed) Durations() (Durations, error) {
 // Durations holds the element and gap lengths for one Speed.
 type Durations struct {
 	Dit        time.Duration
-	Dah        time.Duration
+	dah        time.Duration
 	ElementGap time.Duration
 	charGap    time.Duration
 	wordGap    time.Duration
@@ -75,7 +75,7 @@ type Durations struct {
 // Mark returns the length of a dah when dah is true, and of a dit otherwise.
 func (d Durations) Mark(dah bool) time.Duration {
 	if dah {
-		return d.Dah
+		return d.dah
 	}
 	return d.Dit
 }

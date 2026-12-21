@@ -139,7 +139,7 @@ func TestNextReturnsElementTiming(t *testing.T) {
 	k.Press(Dit)
 	mark, space, ok := k.Next()
 	require.True(t, ok)
-	assert.Equal(t, d.Dah, mark)
+	assert.Equal(t, d.Mark(true), mark)
 	assert.Equal(t, d.ElementGap, space)
 	mark, _, ok = k.Next()
 	require.True(t, ok)
