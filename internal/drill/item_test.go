@@ -28,10 +28,6 @@ func setItem(s *Session, text string) {
 	}
 }
 
-func TestMaxCallsignFitsTheAnswer(t *testing.T) {
-	assert.LessOrEqual(t, content.MaxCallsign, maxWholeTyped)
-}
-
 func TestWordAnswerRefusesLongAnswers(t *testing.T) {
 	s := NewSession(listenWords, seen(listenWords, 8), 50, testutil.Rand(1, 2))
 	setItem(s, "MAKE")

@@ -1,13 +1,17 @@
 package drill
 
-import "github.com/sss7526/morse/internal/code"
+import (
+	"github.com/sss7526/morse/internal/code"
+	"github.com/sss7526/morse/internal/content"
+)
 
 // groupLength is the number of characters in a group.
 const groupLength = 5
 
-// maxWholeTyped is the longest answer a word-like material takes: one more
-// than the longest word in the list.
-const maxWholeTyped = 16
+// maxWholeTyped is the longest answer a whole material takes: the longest
+// callsign a learner can enter. Every word in the list is shorter, so a word
+// answer has room for one more character.
+const maxWholeTyped = content.MaxCallsign
 
 // ItemResult is one scored item.
 type ItemResult struct {

@@ -35,6 +35,12 @@ func TestWordsCount(t *testing.T) {
 	assert.Equal(t, "WOODS", words[len(words)-1])
 }
 
+func TestWordsFitTheLongestAnswer(t *testing.T) {
+	for _, w := range Words.words {
+		assert.Less(t, len(w), MaxCallsign, "%s leaves no room for one more character", w)
+	}
+}
+
 func TestWordsUses(t *testing.T) {
 	assert.True(t, Words.Uses('K'))
 	assert.False(t, Words.Uses('k'))
