@@ -401,7 +401,7 @@ feedback waits for Enter.
 
 ### Step 11.2.1: Word gaps in the rhythm
 
-1. `internal/keyer/rhythm.go`: `Learn(k Keyed, target []string)` reads an
+1. `internal/keyer/rhythm.go`: `learn(k Keyed, target []string)` reads an
    empty string in `target` as a word boundary. The gap across it trains
    neither class. The join that compares patterns skips the empty
    strings. `Read` splits characters as it does now.

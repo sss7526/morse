@@ -586,8 +586,8 @@ func (d *drillScreen) help() string {
 	return helpLine(d.bindings().help()...)
 }
 
-// keyingItem reports whether the drill keys a Sequence material, which a
-// keyer.ItemReader reads whole.
+// keyingItem reports whether the drill keys a Sequence material, which
+// keyer.Keying reads whole.
 func (d *drillScreen) keyingItem() bool { return d.keys != nil && d.material.Sequence() }
 
 // waitsForEnter reports whether the feedback on screen stays up until Enter:

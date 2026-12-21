@@ -52,37 +52,6 @@ func Textbook() Rhythm {
 	return Rhythm{Dah: timing.DahDits, DahVar: v, Inside: [2]Spread{inside, inside}, Between: [2]Spread{between, between}}
 }
 
-// Validate rejects a rhythm that Learn cannot produce, so a damaged progress
-// file fails to load.
-func (r Rhythm) Validate() error {
-	if !finite(r.Dah) || r.Dah <= 1 {
-		return fmt.Errorf("keyer: rhythm dah %v, want a finite number above 1", r.Dah)
-	}
-	if !finite(r.DahVar) || r.DahVar <= 0 {
-		return fmt.Errorf("keyer: rhythm dah variance %v, want a finite positive number", r.DahVar)
-	}
-	for i, after := range []string{"dit", "dah"} {
-		if err := r.Inside[i].validate("gap inside a character after a " + after); err != nil {
-			return err
-		}
-		if err := r.Between[i].validate("gap between characters after a " + after); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-// LoneCharEnd returns the gap, in dits, at which a character keyed on its
-// own ends after a mark of element e: CharEnd, but never under the standard
-// gap between characters. With no character after it, a later end only
-// delays the answer, and correct keying never leaves that much silence
-// inside a character. A lone character teaches no gap between characters, so
-// without the floor CharEnd would stay at its inside mean plus tail standard
-// deviations, which for a steady keyer falls near 1.5 dits.
-func (r Rhythm) LoneCharEnd(e Element) float64 {
-	return max(timing.CharGapDits, r.CharEnd(e))
-}
-
 // CharEnd returns the gap, in dits, at which a character ends after a mark
 // of element e: where the densities of the inside and between classes for
 // e are equal. Until the between class has learned a gap, it returns the
@@ -108,12 +77,43 @@ func (r Rhythm) CharEnd(e Element) float64 {
 	return math.Exp((lo + hi) / 2)
 }
 
-// Learn moves r toward k when k's elements match target's patterns element
+// validate rejects a rhythm that learn cannot produce, so a damaged progress
+// file fails to load.
+func (r Rhythm) validate() error {
+	if !finite(r.Dah) || r.Dah <= 1 {
+		return fmt.Errorf("keyer: rhythm dah %v, want a finite number above 1", r.Dah)
+	}
+	if !finite(r.DahVar) || r.DahVar <= 0 {
+		return fmt.Errorf("keyer: rhythm dah variance %v, want a finite positive number", r.DahVar)
+	}
+	for i, after := range []string{"dit", "dah"} {
+		if err := r.Inside[i].validate("gap inside a character after a " + after); err != nil {
+			return err
+		}
+		if err := r.Between[i].validate("gap between characters after a " + after); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// loneCharEnd returns the gap, in dits, at which a character keyed on its
+// own ends after a mark of element e: CharEnd, but never under the standard
+// gap between characters. With no character after it, a later end only
+// delays the answer, and correct keying never leaves that much silence
+// inside a character. A lone character teaches no gap between characters, so
+// without the floor CharEnd would stay at its inside mean plus tail standard
+// deviations, which for a steady keyer falls near 1.5 dits.
+func (r Rhythm) loneCharEnd(e Element) float64 {
+	return max(timing.CharGapDits, r.CharEnd(e))
+}
+
+// learn moves r toward k when k's elements match target's patterns element
 // for element, labeling each gap inside or between from target, whatever k's
 // reading made of it. When k has dits and dahs, it moves Dah toward k's dah
 // ratio as Spread.add moves a class, in log terms with DahVar. It reports
 // whether it learned.
-func (r *Rhythm) Learn(k Keyed, target []string) bool {
+func (r *Rhythm) learn(k Keyed, target []string) bool {
 	var want strings.Builder
 	var between []bool
 	for i, p := range target {
@@ -136,7 +136,7 @@ func (r *Rhythm) Learn(k Keyed, target []string) bool {
 	}
 	// A dah ratio of 1 or less comes from an item whose marks the decoder
 	// classified against a dit that changed within it; learning it could
-	// carry Dah to 1, which Validate rejects.
+	// carry Dah to 1, which validate rejects.
 	if dah, ok := k.Dah(); ok && dah > 1 {
 		s := Spread{Mean: math.Log(r.Dah), Var: r.DahVar}
 		s.add(math.Log(dah))
@@ -157,7 +157,7 @@ type Spread struct {
 // of the mean. A gap measured far off, such as two key events that reached
 // the drill together, then moves the class no further than a gap at its
 // edge, while a learner whose gaps keep landing past the edge still moves
-// it there a step at a time. Learn moves the dah ratio the same way.
+// it there a step at a time. learn moves the dah ratio the same way.
 func (s *Spread) add(x float64) {
 	edge := tail * math.Sqrt(s.Var)
 	x = min(max(x, s.Mean-edge), s.Mean+edge)
@@ -181,9 +181,9 @@ func (s Spread) validate(name string) error {
 	return nil
 }
 
-// Follow moves a learned dit learnRate of the way to the dit of an answer
+// follow moves a learned dit learnRate of the way to the dit of an answer
 // the rhythm learned from.
-func Follow(old, measured time.Duration) time.Duration {
+func follow(old, measured time.Duration) time.Duration {
 	return running.Toward(old, measured, learnRate)
 }
 

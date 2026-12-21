@@ -26,11 +26,11 @@ type Mark struct {
 	Length  time.Duration
 }
 
-// Decoder turns key-down and key-up times into characters. It classifies a
+// decoder turns key-down and key-up times into characters. It classifies a
 // mark by comparing its length with a dit estimate, and ends a character
 // after a silence of a set number of dits. An adaptive decoder moves the
 // estimate toward each mark it reads, so it follows the keyer's speed.
-type Decoder struct {
+type decoder struct {
 	dit      time.Duration
 	charGaps [2]float64 // indexed by the last mark's element
 	adapt    bool
@@ -40,24 +40,24 @@ type Decoder struct {
 	marks    []Mark
 }
 
-// NewDecoder returns a decoder that starts from dit and ends a character
+// newDecoder returns a decoder that starts from dit and ends a character
 // after a silence of charGap dits.
-func NewDecoder(dit time.Duration, charGap float64, adapt bool) *Decoder {
-	return &Decoder{dit: min(max(dit, minDit), maxDit), charGaps: [2]float64{charGap, charGap}, adapt: adapt}
+func newDecoder(dit time.Duration, charGap float64, adapt bool) *decoder {
+	return &decoder{dit: min(max(dit, minDit), maxDit), charGaps: [2]float64{charGap, charGap}, adapt: adapt}
 }
 
 // SetCharGaps sets the silence, in dits, that ends a character after a dit
 // and after a dah.
-func (d *Decoder) SetCharGaps(afterDit, afterDah float64) {
+func (d *decoder) SetCharGaps(afterDit, afterDah float64) {
 	d.charGaps = [2]float64{afterDit, afterDah}
 }
 
 // Dit returns the current dit estimate.
-func (d *Decoder) Dit() time.Duration { return d.dit }
+func (d *decoder) Dit() time.Duration { return d.dit }
 
 // Down records a key-down at at. When the silence before it already ended a
 // character, Down returns that character.
-func (d *Decoder) Down(at time.Time) (Char, bool) {
+func (d *decoder) Down(at time.Time) (Char, bool) {
 	c, ok := d.Flush(at)
 	d.down = true
 	d.downAt = at
@@ -65,7 +65,7 @@ func (d *Decoder) Down(at time.Time) (Char, bool) {
 }
 
 // Up records a key-up at at. An Up with no Down before it changes nothing.
-func (d *Decoder) Up(at time.Time) {
+func (d *decoder) Up(at time.Time) {
 	if !d.down {
 		return
 	}
@@ -91,7 +91,7 @@ func (d *Decoder) Up(at time.Time) {
 
 // Deadline returns when the current character ends if the key stays up. It
 // returns false while the key is down or before the first mark.
-func (d *Decoder) Deadline() (time.Time, bool) {
+func (d *decoder) Deadline() (time.Time, bool) {
 	if d.down || len(d.marks) == 0 {
 		return time.Time{}, false
 	}
@@ -100,7 +100,7 @@ func (d *Decoder) Deadline() (time.Time, bool) {
 }
 
 // Flush returns the current character once now reaches its deadline.
-func (d *Decoder) Flush(now time.Time) (Char, bool) {
+func (d *decoder) Flush(now time.Time) (Char, bool) {
 	end, ok := d.Deadline()
 	if !ok || now.Before(end) {
 		return Char{}, false
@@ -112,7 +112,7 @@ func (d *Decoder) Flush(now time.Time) (Char, bool) {
 
 // Reset forgets the key state and any partial character. It keeps the dit
 // estimate.
-func (d *Decoder) Reset() {
+func (d *decoder) Reset() {
 	d.down = false
 	d.marks = nil
 }
@@ -121,8 +121,8 @@ func (d *Decoder) Reset() {
 type Char struct {
 	Pattern string
 	Marks   []Mark
-	// Dit is the decoder's dit estimate when the character ended.
-	Dit time.Duration
+	// dit is the decoder's dit estimate when the character ended.
+	dit time.Duration
 }
 
 func newChar(marks []Mark, dit time.Duration) Char {
@@ -130,7 +130,7 @@ func newChar(marks []Mark, dit time.Duration) Char {
 	for _, m := range marks {
 		p.WriteByte(byte(m.Element))
 	}
-	return Char{Pattern: p.String(), Marks: marks, Dit: dit}
+	return Char{Pattern: p.String(), Marks: marks, dit: dit}
 }
 
 // Gaps returns the silences between consecutive marks.

@@ -97,7 +97,7 @@ func TestReadNoMarks(t *testing.T) {
 	k := Read(nil, 60*ms, Textbook())
 	assert.Empty(t, k.chars)
 	assert.Equal(t, 60*ms, k.Dit)
-	_, ok := k.Done(Textbook())
+	_, ok := k.done(Textbook())
 	assert.False(t, ok)
 }
 
@@ -108,14 +108,14 @@ func TestDoneWaitsTheLastElementsCharEnd(t *testing.T) {
 	r.Between[1] = Spread{Mean: 2, Var: 0.09, N: 1}
 	k := Read(marks, 100*ms, r)
 	last := marks[len(marks)-1]
-	done, ok := k.Done(r)
+	done, ok := k.done(r)
 	require.True(t, ok)
 	wait := time.Duration(r.CharEnd(Dah) * float64(100*ms))
 	assert.Equal(t, last.Start.Add(last.Length+wait), done)
 }
 
 func TestItemReader(t *testing.T) {
-	var r ItemReader
+	var r itemReader
 	r.Up(testutil.T0)
 	assert.Empty(t, r.Marks(), "an Up with no Down adds nothing")
 

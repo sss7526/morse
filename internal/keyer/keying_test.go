@@ -64,7 +64,7 @@ func TestKeyingKeysAPaddleAtTheSetSpeed(t *testing.T) {
 func TestKeyingEndsCharactersAtTheLearnedRhythm(t *testing.T) {
 	rhythm := Textbook()
 	rhythm.Inside[1].Mean = math.Log(4) - tail*math.Sqrt(rhythm.Inside[1].Var)
-	require.InDelta(t, 4, rhythm.LoneCharEnd(Dah), 1e-9)
+	require.InDelta(t, 4, rhythm.loneCharEnd(Dah), 1e-9)
 
 	for name, tc := range map[string]struct {
 		kind    Kind
@@ -108,12 +108,12 @@ func TestKeyingLearnsFromARightCharacter(t *testing.T) {
 	assert.Equal(t, k.decoder.Dit(), p.StraightDit, "the decoder's running estimate")
 	assert.Greater(t, p.StraightDit, 60*ms, "which moved from 20 WPM's dit toward the 72 ms keyed")
 
-	require.Greater(t, learned.LoneCharEnd(Dah), Textbook().LoneCharEnd(Dah))
+	require.Greater(t, learned.loneCharEnd(Dah), Textbook().loneCharEnd(Dah))
 	next := []Mark{{Start: lastUp(marks).Add(time.Second), Length: 3 * p.StraightDit}}
 	keyMarks(k, next)
 	end, ok := k.Deadline()
 	require.True(t, ok)
-	assert.Equal(t, lastUp(next).Add(time.Duration(learned.LoneCharEnd(Dah)*float64(k.decoder.Dit()))), end,
+	assert.Equal(t, lastUp(next).Add(time.Duration(learned.loneCharEnd(Dah)*float64(k.decoder.Dit()))), end,
 		"the learned rhythm ends the next character")
 }
 
@@ -173,13 +173,13 @@ func TestKeyingLearnsFromARightItem(t *testing.T) {
 	learned := p.Rhythms[Straight]
 	assert.Positive(t, learned.Between[1].N)
 	assert.Greater(t, learned.Between[1].Mean, Textbook().Between[1].Mean, "the gap between letters moves toward the six dits keyed")
-	assert.InDelta(t, float64(Follow(60*ms, 100*ms)), float64(p.StraightDit), float64(time.Microsecond),
+	assert.InDelta(t, float64(follow(60*ms, 100*ms)), float64(p.StraightDit), float64(time.Microsecond),
 		"the dit moves part of the way from the set speed's toward the item's")
 
 	k.Reset()
 	keyMarks(k, spaced("KM", 100*ms, 1, 6))
 	k.LearnItem(k.Item(), patterns("KM"))
-	assert.InDelta(t, float64(Follow(Follow(60*ms, 100*ms), 100*ms)), float64(p.StraightDit), float64(time.Microsecond),
+	assert.InDelta(t, float64(follow(follow(60*ms, 100*ms), 100*ms)), float64(p.StraightDit), float64(time.Microsecond),
 		"the next item moves on from there")
 }
 
@@ -227,7 +227,7 @@ func TestKeyingReadsAnItemWithTheLearnedRhythm(t *testing.T) {
 	assert.NotEqual(t, patterns("KM"), textbook.Item().Patterns(), "the textbook ends a character at 2.5 dits")
 	end, ok := learned.Deadline()
 	require.True(t, ok)
-	want, ok := learned.Item().Done(rhythm)
+	want, ok := learned.Item().done(rhythm)
 	require.True(t, ok)
 	assert.Equal(t, want, end, "an item ends where its last character would")
 }

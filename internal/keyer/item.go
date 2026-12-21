@@ -113,10 +113,10 @@ func (k Keyed) Inside() (float64, bool) { return k.gapMean(false) }
 // no such gap.
 func (k Keyed) Between() (float64, bool) { return k.gapMean(true) }
 
-// Done returns when the item's last character ends if no mark follows: the
+// done returns when the item's last character ends if no mark follows: the
 // end of its last mark plus the rhythm's CharEnd for that mark's element, in
 // the item's dits. It returns false for an item with no mark.
-func (k Keyed) Done(r Rhythm) (time.Time, bool) {
+func (k Keyed) done(r Rhythm) (time.Time, bool) {
 	if len(k.chars) == 0 {
 		return time.Time{}, false
 	}
@@ -140,22 +140,22 @@ func (k Keyed) gapMean(ends bool) (float64, bool) {
 	return math.Exp(sum / float64(n)), true
 }
 
-// ItemReader collects the marks of one keyed item, such as a word.
-type ItemReader struct {
+// itemReader collects the marks of one keyed item, such as a word.
+type itemReader struct {
 	down   bool
 	downAt time.Time
 	marks  []Mark
 }
 
 // Down starts a mark at at. A mark still held starts again from at.
-func (r *ItemReader) Down(at time.Time) {
+func (r *itemReader) Down(at time.Time) {
 	r.down = true
 	r.downAt = at
 }
 
 // Up ends the mark in progress at at. The mark has no element until Read
 // classifies it. An Up with no Down changes nothing.
-func (r *ItemReader) Up(at time.Time) {
+func (r *itemReader) Up(at time.Time) {
 	if !r.down {
 		return
 	}
@@ -164,13 +164,13 @@ func (r *ItemReader) Up(at time.Time) {
 }
 
 // Add records a mark whose element is known, from a paddle.
-func (r *ItemReader) Add(m Mark) { r.marks = append(r.marks, m) }
+func (r *itemReader) Add(m Mark) { r.marks = append(r.marks, m) }
 
 // Marks returns the finished marks, leaving out a mark still held.
-func (r *ItemReader) Marks() []Mark { return r.marks }
+func (r *itemReader) Marks() []Mark { return r.marks }
 
 // Reset forgets the item, a mark still held included.
-func (r *ItemReader) Reset() {
+func (r *itemReader) Reset() {
 	r.down = false
 	r.marks = nil
 }

@@ -17,8 +17,8 @@ type Keying struct {
 	paddle    Paddle // nil for a straight key
 	// Each Keying has a decoder or a reader, as its session keys characters
 	// or sequences.
-	decoder *Decoder
-	reader  *ItemReader
+	decoder *decoder
+	reader  *itemReader
 	// dit is the dit Item reads against: the straight key's learned dit or
 	// the set speed's.
 	dit    time.Duration
@@ -45,10 +45,10 @@ func NewKeying(kind Kind, d timing.Durations, p *Profile, sequence bool) (*Keyin
 		k.paddle = paddle
 	}
 	if sequence {
-		k.reader = &ItemReader{}
+		k.reader = &itemReader{}
 		return k, nil
 	}
-	k.decoder = NewDecoder(k.dit, timing.CharGapDits, kind == Straight)
+	k.decoder = newDecoder(k.dit, timing.CharGapDits, kind == Straight)
 	k.setCharGaps()
 	return k, nil
 }
@@ -100,7 +100,7 @@ func (k *Keying) Element(e Element, at time.Time) (Char, bool) {
 // first mark.
 func (k *Keying) Deadline() (time.Time, bool) {
 	if k.reader != nil {
-		return k.Item().Done(k.rhythm)
+		return k.Item().done(k.rhythm)
 	}
 	return k.decoder.Deadline()
 }
@@ -137,7 +137,7 @@ func (k *Keying) MarkCount() int {
 // keeps the decoder's dit estimate, which follows every mark keyed. It
 // returns c as read, for its timing.
 func (k *Keying) LearnChar(c Char, pattern string) Keyed {
-	keyed := Read(c.Marks, c.Dit, k.rhythm)
+	keyed := Read(c.Marks, c.dit, k.rhythm)
 	if k.learn(keyed, []string{pattern}) {
 		k.setCharGaps()
 	}
@@ -152,7 +152,7 @@ func (k *Keying) LearnChar(c Char, pattern string) Keyed {
 // of the way toward the item's own, so one item read wrong moves it little.
 func (k *Keying) LearnItem(keyed Keyed, patterns []string) {
 	if k.learn(keyed, patterns) && k.kind == Straight {
-		k.dit = Follow(k.dit, keyed.Dit)
+		k.dit = follow(k.dit, keyed.Dit)
 		k.profile.StraightDit = k.dit
 	}
 }
@@ -173,13 +173,13 @@ func (k *Keying) Reset() {
 }
 
 func (k *Keying) setCharGaps() {
-	k.decoder.SetCharGaps(k.rhythm.LoneCharEnd(Dit), k.rhythm.LoneCharEnd(Dah))
+	k.decoder.SetCharGaps(k.rhythm.loneCharEnd(Dit), k.rhythm.loneCharEnd(Dah))
 }
 
 // learn teaches the rhythm from keyed and keeps it in the profile when it
 // learned.
 func (k *Keying) learn(keyed Keyed, target []string) bool {
-	if !k.rhythm.Learn(keyed, target) {
+	if !k.rhythm.learn(keyed, target) {
 		return false
 	}
 	if k.profile.Rhythms == nil {
@@ -208,7 +208,7 @@ func (p *Profile) Validate() error {
 		if _, err := ParseKind(string(kind)); err != nil {
 			return fmt.Errorf("rhythm: %w", err)
 		}
-		if err := rhythm.Validate(); err != nil {
+		if err := rhythm.validate(); err != nil {
 			return fmt.Errorf("%s rhythm: %w", kind, err)
 		}
 	}
