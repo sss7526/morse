@@ -1,5 +1,5 @@
-// Package content holds the items the word-like materials play: an embedded
-// word list, a callsign generator, the learner's own callsigns, and lists of
+// Package content holds the items the word-like materials play: a word
+// list, a callsign generator, the learner's own callsigns, and lists of
 // Q-codes and abbreviations.
 package content
 

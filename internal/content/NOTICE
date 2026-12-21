@@ -1,10 +1,11 @@
-words.txt is adapted from content/2018/en/en_50k.txt in FrequencyWords by
-Hermit Dave, https://github.com/hermitdave/FrequencyWords, at commit
-525f9b560de45753a5ea01069454e72e9aa541c6, licensed under CC BY-SA 4.0,
-https://creativecommons.org/licenses/by-sa/4.0/.
+The word list in frequencywords.go is adapted from content/2018/en/en_50k.txt
+in FrequencyWords by Hermit Dave, https://github.com/hermitdave/FrequencyWords,
+at commit 525f9b560de45753a5ea01069454e72e9aa541c6, licensed under
+CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/.
 
 Changes: from the first 2,000 entries, kept those of two or more lowercase
 letters that appear in lowercase in the wamerican 2020.12.07-2 dictionary;
 removed 82 words chosen by hand: filler words and interjections, fragments
 of contractions, subtitle sound tags, swear words and given names; converted
-the rest to uppercase. words.txt is licensed under CC BY-SA 4.0.
+the rest to uppercase and wrote them as a Go list of strings. The word list in
+frequencywords.go is licensed under CC BY-SA 4.0.

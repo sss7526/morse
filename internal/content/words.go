@@ -1,21 +1,16 @@
 package content
 
 import (
-	_ "embed"
 	"math/rand/v2"
 	"slices"
-	"strings"
 )
 
 // minWords is the fewest words a level must spell for the words course to
 // start there.
 const minWords = 30
 
-//go:embed words.txt
-var wordsFile string
-
-// Words is the embedded list.
-var Words = WordList{words: strings.Fields(wordsFile)}
+// Words holds common English words, adapted from FrequencyWords.
+var Words = WordList{words: frequencyWords}
 
 // WordList is a list of uppercase words, most frequent first.
 type WordList struct{ words []string }
