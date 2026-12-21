@@ -216,7 +216,8 @@ func Meaning(text string) string {
 	if p, ok := prosignOf(text); ok {
 		return p.meaning
 	}
-	if bt := prosignByChar[BT]; text == "=" {
+	if text == "=" {
+		bt := prosignByChar[BT]
 		return bt.name + ", " + bt.meaning
 	}
 	return ""

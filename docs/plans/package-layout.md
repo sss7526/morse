@@ -2980,9 +2980,6 @@ code_test.go
 
 - `index` and `reverse` (`code.go:152`, `:160`) differ only in which
   field keys the map, and neither name says which way it maps.
-- `Meaning` looks up BT before it checks its condition, `if bt :=
-  prosignByChar[BT]; text == "="` (`code.go:243`), so the lookup runs for
-  every text that is no prosign.
 - The tests write the elements as `'-'`, `"."`, `"-"` and `".-"`
   (`code_test.go:41`, `:62`, `:64`, `:185`) where `Dit` and `Dah` name
   them.
