@@ -404,7 +404,7 @@ feedback waits for Enter.
 1. `internal/keyer/rhythm.go`: `learn(k Keyed, target []string)` reads an
    empty string in `target` as a word boundary. The gap across it trains
    neither class. The join that compares patterns skips the empty
-   strings. `Read` splits characters as it does now.
+   strings. `read` splits characters as it does now.
 2. `internal/keyer/item.go`:
    `func (k Keyed) Spacing(target []string) (inside, between, word float64, ok bool)`
    returns the geometric mean of each class of gap, labeled from

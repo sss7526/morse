@@ -19,7 +19,7 @@ const (
 )
 
 // Mark is one key-down interval. A zero Element marks a straight key mark
-// that Read has yet to classify.
+// that read has yet to classify.
 type Mark struct {
 	Element Element
 	Start   time.Time

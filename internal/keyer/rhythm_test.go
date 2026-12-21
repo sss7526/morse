@@ -180,7 +180,7 @@ func TestLearnFromGapsMeasuredTogetherKeepsCharEndInBounds(t *testing.T) {
 	}
 	r := Textbook()
 	for range 20 {
-		require.True(t, r.learn(Read(marks, 60*ms, r), []string{"--"}))
+		require.True(t, r.learn(read(marks, 60*ms, r), []string{"--"}))
 		require.NoError(t, r.validate())
 	}
 	assert.Less(t, r.CharEnd(Dah), 3.0, "twenty gaps of nothing pull the end in, not out")
@@ -193,7 +193,7 @@ func TestLearnLabelsGapsFromTheTarget(t *testing.T) {
 		{Start: testutil.T0.Add(330 * ms), Length: 180 * ms},
 	}
 	r := Textbook()
-	k := Read(marks, 60*ms, r)
+	k := read(marks, 60*ms, r)
 	require.Equal(t, []string{"-", "-"}, k.Patterns())
 
 	require.True(t, r.learn(k, []string{"--"}))
@@ -210,7 +210,7 @@ func TestLearnSkipsOtherElements(t *testing.T) {
 		{Start: testutil.T0.Add(240 * ms), Length: 60 * ms},
 	}
 	r := Textbook()
-	assert.False(t, r.learn(Read(marks, 60*ms, r), []string{"-.-"}))
+	assert.False(t, r.learn(read(marks, 60*ms, r), []string{"-.-"}))
 	assert.Equal(t, Textbook(), r)
 }
 
@@ -220,7 +220,7 @@ func TestLearnMovesTheDahRatio(t *testing.T) {
 		{Start: testutil.T0.Add(300 * ms), Length: 60 * ms},
 	}
 	r := Textbook()
-	require.True(t, r.learn(Read(marks, 60*ms, r), []string{"-."}))
+	require.True(t, r.learn(read(marks, 60*ms, r), []string{"-."}))
 	d, v := math.Log(4.0/3), startSpread*startSpread
 	assert.InDelta(t, 3*math.Exp(learnRate*d), r.Dah, 1e-9, "Dah moves a step toward 4 in log terms")
 	assert.InDelta(t, v+learnRate*(d*d-v), r.DahVar, 1e-12)
@@ -228,7 +228,7 @@ func TestLearnMovesTheDahRatio(t *testing.T) {
 
 func TestLearnClipsAFarDahRatio(t *testing.T) {
 	r := Textbook()
-	k := Read(keyedA(50*time.Microsecond), 60*ms, r)
+	k := read(keyedA(50*time.Microsecond), 60*ms, r)
 	dah, ok := k.Dah()
 	require.True(t, ok)
 	require.InDelta(t, 3600, dah, 1e-6, "a dit the clock measured near zero")
@@ -239,7 +239,7 @@ func TestLearnClipsAFarDahRatio(t *testing.T) {
 	assert.InDelta(t, v+learnRate*(tail*tail*v-v), r.DahVar, 1e-12, "the clipped step widens the class")
 
 	for range 6 {
-		require.True(t, r.learn(Read(keyedA(60*ms), 60*ms, r), []string{".-"}))
+		require.True(t, r.learn(read(keyedA(60*ms), 60*ms, r), []string{".-"}))
 	}
 	assert.InEpsilon(t, 3, r.Dah, 0.05, "six clean answers bring Dah back")
 }
@@ -251,7 +251,7 @@ func TestLearnFollowsAFarDahRatio(t *testing.T) {
 	}
 	r := Textbook()
 	for range 40 {
-		require.True(t, r.learn(Read(marks, 60*ms, r), []string{"-."}))
+		require.True(t, r.learn(read(marks, 60*ms, r), []string{"-."}))
 	}
 	assert.InEpsilon(t, 8, r.Dah, 0.02, "a learner's dahs of 8 dits move Dah past the clip a step at a time")
 }
@@ -263,7 +263,7 @@ func TestLearnKeepsTheDahRatioAboveOne(t *testing.T) {
 	}
 	r := Textbook()
 	for range 30 {
-		k := Read(marks, 60*ms, r)
+		k := read(marks, 60*ms, r)
 		dah, ok := k.Dah()
 		require.True(t, ok)
 		require.Less(t, dah, 1.0)

@@ -21,6 +21,7 @@ import (
 	"github.com/sss7526/morse/internal/store/storetest"
 	"github.com/sss7526/morse/internal/testutil"
 	"github.com/sss7526/morse/internal/timing"
+	"github.com/sss7526/morse/internal/timing/timingtest"
 )
 
 // testLatency is the output latency the harness reports.
@@ -466,6 +467,20 @@ func wrongPattern(pattern string) string {
 		return "-.-"
 	}
 	return "--"
+}
+
+// keyedOf returns what a straight key Keying at 20 WPM with rhythm r reads
+// from marks, keyed as one item.
+func keyedOf(t *testing.T, r keyer.Rhythm, marks ...keyer.Mark) keyer.Keyed {
+	t.Helper()
+	p := &keyer.Profile{Rhythms: map[keyer.Kind]keyer.Rhythm{keyer.Straight: r}}
+	k, err := keyer.NewKeying(keyer.Straight, timingtest.Durations(t, timing.Speed{WPM: 20}), p, true)
+	require.NoError(t, err)
+	for _, m := range marks {
+		k.Down(m.Start)
+		k.Up(m.Start.Add(m.Length))
+	}
+	return k.Item()
 }
 
 // current requires the screen on view to be a T and returns it.

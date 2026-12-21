@@ -25,14 +25,14 @@ type Keyed struct {
 	ends []bool
 }
 
-// Read reads marks, in order, against the learner's dit and rhythm. A mark
+// read reads marks, in order, against the learner's dit and rhythm. A mark
 // with no element is classified: the item's marks divide at the cut that
 // best separates their lengths, when that cut looks more like the rhythm's
 // dah ratio than like one class, and otherwise each mark is a dah when it
 // reaches √Dah times dit. A mark with an element keeps it. A gap ends a
 // character when it reaches the rhythm's CharEnd for the element before it,
 // in the item's dits.
-func Read(marks []Mark, dit time.Duration, r Rhythm) Keyed {
+func read(marks []Mark, dit time.Duration, r Rhythm) Keyed {
 	if len(marks) == 0 {
 		return Keyed{Dit: dit}
 	}
@@ -153,7 +153,7 @@ func (r *itemReader) Down(at time.Time) {
 	r.downAt = at
 }
 
-// Up ends the mark in progress at at. The mark has no element until Read
+// Up ends the mark in progress at at. The mark has no element until read
 // classifies it. An Up with no Down changes nothing.
 func (r *itemReader) Up(at time.Time) {
 	if !r.down {

@@ -663,7 +663,7 @@ func TestKeyedTiming(t *testing.T) {
 		{Element: keyer.Dit, Start: testutil.T0.Add(240 * ms), Length: 60 * ms},
 		{Element: keyer.Dah, Start: testutil.T0.Add(390 * ms), Length: 180 * ms},
 	}}
-	read := func(ch keyer.Char, r keyer.Rhythm) keyer.Keyed { return keyer.Read(ch.Marks, 60*ms, r) }
+	read := func(ch keyer.Char, r keyer.Rhythm) keyer.Keyed { return keyedOf(t, r, ch.Marks...) }
 	assert.Equal(t, []string{"20 WPM   dah/dit 3.0", "gaps 1.0 1.5 dits"}, keyedTiming(read(c, keyer.Textbook()), c))
 
 	dahs := keyer.Char{Marks: []keyer.Mark{{Element: keyer.Dah, Start: testutil.T0, Length: 240 * ms}}}

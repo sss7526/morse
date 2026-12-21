@@ -119,7 +119,7 @@ func (k *Keying) Item() Keyed {
 	if k.reader == nil {
 		return Keyed{}
 	}
-	return Read(k.reader.Marks(), k.dit, k.rhythm)
+	return read(k.reader.Marks(), k.dit, k.rhythm)
 }
 
 // MarkCount returns how many marks the item keyed so far holds.
@@ -137,7 +137,7 @@ func (k *Keying) MarkCount() int {
 // keeps the decoder's dit estimate, which follows every mark keyed. It
 // returns c as read, for its timing.
 func (k *Keying) LearnChar(c Char, pattern string) Keyed {
-	keyed := Read(c.Marks, c.dit, k.rhythm)
+	keyed := read(c.Marks, c.dit, k.rhythm)
 	if k.learn(keyed, []string{pattern}) {
 		k.setCharGaps()
 	}
