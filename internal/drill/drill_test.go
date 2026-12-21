@@ -9,6 +9,7 @@ import (
 
 	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/koch"
+	"github.com/sss7526/morse/internal/koch/kochtest"
 	"github.com/sss7526/morse/internal/testutil"
 )
 
@@ -72,7 +73,7 @@ func TestKnowSkipsTheIntroductionOfAnUnlockedCharacter(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			record := seen(listenCharacters, 2)
-			testutil.Fill(&record.Course, koch.Window-1)
+			kochtest.Fill(&record.Course, koch.Window-1)
 			s := NewSession(Course{Kind: Listen, Material: Groups}, record, 50, testutil.Rand(1, 2))
 			s.Know(seen(listenCharacters, tc.known))
 			sent := next(t, s).Word.Text()
@@ -369,7 +370,7 @@ func TestSessionEndsAfterLength(t *testing.T) {
 
 func TestUnlockQueuesIntroduction(t *testing.T) {
 	r := seen(listenCharacters, 2)
-	testutil.Fill(&r.Course, koch.Window-1)
+	kochtest.Fill(&r.Course, koch.Window-1)
 	s := NewSession(Course{Kind: Listen}, r, 5, testutil.Rand(1, 2))
 	p := next(t, s)
 
@@ -383,7 +384,7 @@ func TestUnlockQueuesIntroduction(t *testing.T) {
 
 func TestSessionUnlocksAProsign(t *testing.T) {
 	r := seen(listenProsigns, 2)
-	testutil.Fill(&r.Course, koch.Window-1)
+	kochtest.Fill(&r.Course, koch.Window-1)
 	s := NewSession(listenProsigns, r, 5, testutil.Rand(1, 2))
 	p := next(t, s)
 

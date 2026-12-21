@@ -12,6 +12,7 @@ import (
 	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/content"
 	"github.com/sss7526/morse/internal/koch"
+	"github.com/sss7526/morse/internal/koch/kochtest"
 	"github.com/sss7526/morse/internal/testutil"
 )
 
@@ -143,7 +144,7 @@ func TestGroupSessionRunsTheFewestGroupsThatReachItsLength(t *testing.T) {
 
 func TestUnlockMidGroupIntroducesBeforeTheNextGroup(t *testing.T) {
 	record := seen(listenCharacters, 2)
-	testutil.Fill(&record.Course, koch.Window-2)
+	kochtest.Fill(&record.Course, koch.Window-2)
 	s := NewSession(Course{Kind: Listen, Material: Groups}, record, 50, testutil.Rand(1, 2))
 	sent := next(t, s).Word.Text()
 
@@ -204,7 +205,7 @@ func TestWordUnlockIntroducesTheLetter(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			record := seen(listenWords, 8)
-			testutil.Fill(&record.Course, koch.Window-1)
+			kochtest.Fill(&record.Course, koch.Window-1)
 			s := NewSession(listenWords, record, 50, testutil.Rand(1, 2))
 			s.Know(seen(listenCharacters, tc.known))
 

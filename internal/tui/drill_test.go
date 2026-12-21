@@ -17,6 +17,7 @@ import (
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/koch"
+	"github.com/sss7526/morse/internal/koch/kochtest"
 	"github.com/sss7526/morse/internal/store"
 	"github.com/sss7526/morse/internal/testutil"
 	"github.com/sss7526/morse/internal/timing"
@@ -835,7 +836,7 @@ func TestProsignIntroShowsTheMeaning(t *testing.T) {
 
 func TestUnlockShowsAndIntroduces(t *testing.T) {
 	progress := seen(2, drill.Listen)
-	testutil.Fill(&progress.Modes["listen"].Course, koch.Window-1)
+	kochtest.Fill(&progress.Modes["listen"].Course, koch.Window-1)
 	h := newHarness(t, progress)
 	h.start(listenCharacters)
 
@@ -850,7 +851,7 @@ func TestUnlockShowsAndIntroduces(t *testing.T) {
 
 func TestFeedbackNamesAnUnlockedProsign(t *testing.T) {
 	progress := prosigns(drill.Listen, 2)
-	testutil.Fill(&progress.Modes["listen:prosigns"].Course, koch.Window-1)
+	kochtest.Fill(&progress.Modes["listen:prosigns"].Course, koch.Window-1)
 	h := newHarness(t, progress)
 	d := h.start(listenProsigns)
 

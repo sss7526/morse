@@ -382,6 +382,7 @@ internal/timing/timingtest/ test helpers for code that uses timing
 internal/running/           moving average and window of the newest values
 internal/enum/              parsing and listing names chosen from a list
 internal/koch/              course order, level, promotion rule
+internal/koch/kochtest/     test helpers for code that uses koch
 internal/drill/             drill engine: prompt selection, scoring, response time, item alignment
 internal/content/           word, Q-code and abbreviation lists; callsign generator, rules and call list
 internal/keyer/             decoder, iambic and tap keyers, Send keying and learning

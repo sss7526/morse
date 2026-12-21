@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/sss7526/morse/internal/koch"
-	"github.com/sss7526/morse/internal/testutil"
+	"github.com/sss7526/morse/internal/koch/kochtest"
 )
 
 func TestProgressLineListsTheNewestCharacters(t *testing.T) {
@@ -19,7 +19,7 @@ func TestProgressLineListsTheNewestCharacters(t *testing.T) {
 		assert.Equal(t, want, progressLine(koch.Progress{Order: koch.Order, Level: level}, true), level)
 	}
 	full := koch.Progress{Order: koch.Order, Level: 41}
-	testutil.Fill(&full, koch.Window)
+	kochtest.Fill(&full, koch.Window)
 	assert.Equal(t, "level 41 of 41  … B ? 4 7 C 1 D 6 0 X  (last 50: 100%, course complete)", progressLine(full, true))
 	assert.Equal(t, "level 11 of 11  … AS SN CL HH CT SOS  (course complete)", progressLine(koch.Progress{Order: koch.Prosigns, Level: 11}, true),
 		"six prosigns fit the 19 columns")

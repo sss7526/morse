@@ -14,8 +14,8 @@ import (
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/koch"
+	"github.com/sss7526/morse/internal/koch/kochtest"
 	"github.com/sss7526/morse/internal/store"
-	"github.com/sss7526/morse/internal/testutil"
 )
 
 // rowProgress returns the progress line under the menu row named name.
@@ -358,7 +358,7 @@ func TestMenuMyCallsProgress(t *testing.T) {
 
 func TestMenuFitsACompleteCourse(t *testing.T) {
 	progress := seen(41, drill.Listen)
-	testutil.Fill(&progress.Modes["listen"].Course, koch.Window)
+	kochtest.Fill(&progress.Modes["listen"].Course, koch.Window)
 	h := newHarness(t, progress)
 
 	for line := range strings.SplitSeq(h.view(), "\n") {
