@@ -13,3 +13,9 @@ const bytesPerSample = 4
 func queued(bytes int64, rate int) time.Duration {
 	return time.Duration(bytes) * time.Second / time.Duration(bytesPerSample*rate)
 }
+
+// bytesFor returns how many bytes of audio play for d at rate samples per
+// second, in whole samples: the reverse of queued.
+func bytesFor(d time.Duration, rate int) int {
+	return int(d.Seconds()*float64(rate)) * bytesPerSample
+}

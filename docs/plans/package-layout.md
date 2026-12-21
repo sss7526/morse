@@ -2697,8 +2697,6 @@ guard.go
 
 ### Noticed, not changed
 
-- oto's `Open` turns the latency into a byte count inline
-  (`output_oto.go:43`), the reverse of `queued`.
 - The second line of the package comment (`output.go:2`) runs to 80
   columns, past the 78 the package's other top-level comments keep
   within.

@@ -40,7 +40,7 @@ func Open(render Render, opts Options) (Stream, error) {
 	player := ctx.NewPlayer(&renderReader{render: g.fill})
 	// oto's default player buffer holds half a second, which would delay
 	// every sample by that much.
-	player.SetBufferSize(int(opts.Latency.Seconds()*float64(opts.SampleRate)) * bytesPerSample)
+	player.SetBufferSize(bytesFor(opts.Latency, opts.SampleRate))
 	player.Play()
 	return &otoStream{guard: g, ctx: ctx, player: player, rate: opts.SampleRate, device: opts.Latency}, nil
 }
