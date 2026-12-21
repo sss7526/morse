@@ -2803,11 +2803,6 @@ progress_test.go
   TestCompleteCourseStopsPromoting
 ```
 
-### Noticed, not changed
-
-- `Validate`'s doc comment (`progress.go:39`) leaves out that it refuses a
-  lowercase character, which its error message names.
-
 ### Step 9.1: Rename order.go and order_test.go
 
 `git mv internal/koch/order.go internal/koch/koch.go` and

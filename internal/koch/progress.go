@@ -36,8 +36,9 @@ func NewProgress(order string) Progress {
 	return Progress{Order: order, Level: StartLevel}
 }
 
-// Validate checks that every character in the order has a Morse pattern and
-// appears once, and that the level and window fit the order.
+// Validate checks that every character in the order has a Morse pattern,
+// is no lowercase letter and appears once, and that the level and window
+// fit the order.
 func (p Progress) Validate() error {
 	order := []rune(p.Order)
 	if len(order) < StartLevel {
