@@ -45,7 +45,7 @@ func Timeline(words []code.Word, d Durations) []Span {
 				case ei > 0:
 					gap(d.ElementGap)
 				case si > 0:
-					gap(d.CharGap)
+					gap(d.charGap)
 				case wi > 0:
 					gap(d.wordGap)
 				}

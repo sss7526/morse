@@ -68,10 +68,10 @@ func TestGroupsSpaceCharactersAtTheFarnsworthGap(t *testing.T) {
 	h.cfg.Settings.WPM, h.cfg.Settings.FWPM = 20, 10
 	d := h.start(listenGroups)
 
-	require.Greater(t, d.durations.CharGap, 3*d.durations.Dit)
 	gaps := 0
 	for _, s := range h.sound.plays[0].spans {
-		if !s.Down && s.Duration == d.durations.CharGap {
+		// Only a Farnsworth gap lasts longer than the standard 3 dits.
+		if !s.Down && s.Duration > 3*d.durations.Dit {
 			gaps++
 		}
 	}

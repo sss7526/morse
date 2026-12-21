@@ -16,7 +16,7 @@ func TestFarnsworth(t *testing.T) {
 }
 
 func TestDurationsStandard(t *testing.T) {
-	want := Durations{Dit: 60 * ms, Dah: 180 * ms, ElementGap: 60 * ms, CharGap: 180 * ms, wordGap: 420 * ms}
+	want := Durations{Dit: 60 * ms, Dah: 180 * ms, ElementGap: 60 * ms, charGap: 180 * ms, wordGap: 420 * ms}
 
 	assert.Equal(t, want, durations(t, Speed{WPM: 20}))
 	assert.Equal(t, want, durations(t, Speed{WPM: 20, FWPM: 20}))
@@ -29,7 +29,7 @@ func TestDurationsFarnsworthKeepsCharacterSpeed(t *testing.T) {
 	assert.Equal(t, standard.Dit, farnsworth.Dit)
 	assert.Equal(t, standard.Dah, farnsworth.Dah)
 	assert.Equal(t, standard.ElementGap, farnsworth.ElementGap)
-	assert.Greater(t, farnsworth.CharGap, standard.CharGap)
+	assert.Greater(t, farnsworth.charGap, standard.charGap)
 	assert.Greater(t, farnsworth.wordGap, standard.wordGap)
 }
 

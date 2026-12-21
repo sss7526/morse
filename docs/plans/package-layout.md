@@ -3355,10 +3355,6 @@ timing_test.go
 
 ### Noticed, not changed
 
-- `Durations` exports `CharGap` (`timing.go:32`), which outside the
-  package only a `tui` test reads (`internal/tui/items_test.go:71`), and
-  keeps `wordGap` (`:33`) unexported. No comment says why the two gaps
-  differ.
 - `Total` (`timing.go:134`) has no test of its own; the two PARIS tests
   call it.
 - `TestParisAt20WPMTakesThreeSeconds` (`timing_test.go:69`) repeats the

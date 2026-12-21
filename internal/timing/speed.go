@@ -49,7 +49,7 @@ func (s Speed) Durations() (Durations, error) {
 		Dit:        seconds(dit),
 		Dah:        seconds(3 * dit),
 		ElementGap: seconds(dit),
-		CharGap:    seconds(3 * ta / 19),
+		charGap:    seconds(3 * ta / 19),
 		wordGap:    seconds(7 * ta / 19),
 	}, nil
 }
@@ -59,7 +59,7 @@ type Durations struct {
 	Dit        time.Duration
 	Dah        time.Duration
 	ElementGap time.Duration
-	CharGap    time.Duration
+	charGap    time.Duration
 	wordGap    time.Duration
 }
 
