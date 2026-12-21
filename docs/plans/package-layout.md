@@ -2657,11 +2657,15 @@ No document outside the package names its files.
 | `guard.go` | `stallLimit`, `errStalled`, `guard` with `newGuard`, `fill` and `failed` | `output.go` |
 
 The guard recovers a panic in the render function and reports a stream
-that stops asking for samples. It serves both backends, and its tests run
-on every platform, so its file has no build constraint, as `output.go`
-has none. It takes a file of its own, the one the name of its test file
-already gives. `output.go` keeps the
-API that callers and the platform files read.
+that stops asking for samples. It serves both backends, and only they use
+it. Its file still has no build constraint, as `output.go` has none,
+because `guard_test.go` has none and runs on every platform: outside
+Linux, macOS and Windows the guard builds only for its tests. It takes a
+file of its own, the one the name of its test file already gives.
+`output.go` keeps the API that callers and the platform files read. D3
+places the entry point in `output.go`, but `Open` differs by platform, so
+each platform file holds its own, and `output.go` holds the package
+comment and the types `Open` takes and returns.
 
 - `ErrClosed` moves above the types of `output.go` (D4).
 - `guard.go` keeps its declarations in their order.
@@ -2693,12 +2697,13 @@ guard.go
 
 ### Noticed, not changed
 
-- `Options` (`output.go:13`) is the package's only exported declaration
-  without a doc comment.
+- `Options` (`output.go:13`) is the package's only exported top-level
+  declaration without a doc comment.
 - oto's `Open` turns the latency into a byte count inline
   (`output_oto.go:43`), the reverse of `queued`.
 - The second line of the package comment (`output.go:2`) runs to 80
-  columns, past the 78 the rest of the package's comments keep within.
+  columns, past the 78 the package's other top-level comments keep
+  within.
 
 ### Step 8.1: Move the declarations
 
