@@ -56,3 +56,8 @@ func TestTimelineEmpty(t *testing.T) {
 	assert.Empty(t, Timeline([]code.Word{{}}, d))
 	assert.Equal(t, []Span{down(60 * ms)}, Timeline([]code.Word{{}, encode(t, "E")[0]}, d))
 }
+
+func TestTotal(t *testing.T) {
+	assert.Zero(t, Total(nil))
+	assert.Equal(t, 300*ms, Total([]Span{down(60 * ms), up(180 * ms), down(60 * ms)}))
+}

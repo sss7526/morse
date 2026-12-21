@@ -3355,8 +3355,6 @@ timing_test.go
 
 ### Noticed, not changed
 
-- `Total` (`timing.go:134`) has no test of its own; the two PARIS tests
-  call it.
 - `TestParisAt20WPMTakesThreeSeconds` (`timing_test.go:69`) repeats the
   `{WPM: 20}` case of `TestParisWordLength` (`:53`), with `Equal` where
   that test uses `InDelta`.
