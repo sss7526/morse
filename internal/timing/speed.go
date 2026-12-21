@@ -15,7 +15,8 @@ var ErrSpeed = errors.New("timing: invalid speed")
 const parisDit = 1.2
 
 // The standard lengths of a dah and of the gaps between characters and
-// between words, in dits. A dit and the gap inside a character last 1 dit.
+// between words, in dits. The gap inside a character lasts 1 dit, as a dit
+// does.
 const (
 	DahDits     = 3
 	CharGapDits = 3

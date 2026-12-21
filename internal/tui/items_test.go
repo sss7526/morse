@@ -70,7 +70,8 @@ func TestGroupsSpaceCharactersAtTheFarnsworthGap(t *testing.T) {
 
 	gaps := 0
 	for _, s := range h.sound.plays[0].spans {
-		// Only a Farnsworth gap lasts longer than the standard one.
+		// Only a Farnsworth gap lasts longer than the standard gap between
+		// characters.
 		if !s.Down && s.Duration > timing.CharGapDits*d.durations.Dit {
 			gaps++
 		}
