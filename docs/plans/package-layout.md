@@ -3445,7 +3445,7 @@ update.go
 |---|---|---|
 | `update_test.go` | `update.go` | `update_test.go`, unchanged |
 
-The five helpers sit above the tests (D5), and the tests of `Newer` come
+The helpers sit above the tests (D5), and the tests of `Newer` come
 before `TestDefaultStatePath`, as the code they test does.
 
 ### Step 16.1: Move the declaration
