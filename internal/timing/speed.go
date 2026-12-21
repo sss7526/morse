@@ -20,7 +20,7 @@ const parisDit = 1.2
 const (
 	DahDits     = 3
 	CharGapDits = 3
-	WordGapDits = 7
+	wordGapDits = 7
 )
 
 // Speed holds a character speed and an optional Farnsworth effective speed,
@@ -59,7 +59,7 @@ func (s Speed) Durations() (Durations, error) {
 		Dah:        seconds(DahDits * dit),
 		ElementGap: seconds(dit),
 		charGap:    seconds(CharGapDits * ta / 19),
-		wordGap:    seconds(WordGapDits * ta / 19),
+		wordGap:    seconds(wordGapDits * ta / 19),
 	}, nil
 }
 
