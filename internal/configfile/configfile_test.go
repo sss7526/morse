@@ -25,6 +25,15 @@ func fixture(t *testing.T, content string) string {
 	return path
 }
 
+// requireOnlyFile checks that dir holds the file name and nothing else.
+func requireOnlyFile(t *testing.T, dir, name string) {
+	t.Helper()
+	entries, err := os.ReadDir(dir)
+	require.NoError(t, err)
+	require.Len(t, entries, 1)
+	assert.Equal(t, name, entries[0].Name())
+}
+
 func TestPath(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	t.Setenv("XDG_CACHE_HOME", t.TempDir())
@@ -161,10 +170,7 @@ func TestWriteLeavesNoTemporaryFile(t *testing.T) {
 	require.NoError(t, Write(path, sample{Name: "a"}))
 	require.NoError(t, Write(path, sample{Name: "b"}))
 
-	entries, err := os.ReadDir(dir)
-	require.NoError(t, err)
-	require.Len(t, entries, 1)
-	assert.Equal(t, "file.json", entries[0].Name())
+	requireOnlyFile(t, dir, "file.json")
 }
 
 func TestWriteRefusesAValueJSONCannotHold(t *testing.T) {
@@ -187,8 +193,5 @@ func TestWriteThatFailsToRenameLeavesNoTemporaryFile(t *testing.T) {
 
 	require.Error(t, Write(path, sample{Name: "a"}), "a directory stands at path")
 
-	entries, err := os.ReadDir(dir)
-	require.NoError(t, err)
-	require.Len(t, entries, 1)
-	assert.Equal(t, "file.json", entries[0].Name())
+	requireOnlyFile(t, dir, "file.json")
 }

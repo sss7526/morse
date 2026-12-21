@@ -3092,9 +3092,6 @@ configfile_test.go
 
 Line numbers in `internal/configfile` hold at d7b1580.
 
-- Two tests of `Write` end in the same four lines, which check that the
-  directory holds `file.json` alone (`configfile_test.go:166` to `:169`,
-  `:192` to `:195`).
 - `TestPath` checks `under` with a directory function that fails
   (`configfile_test.go:30` to `:32`), though step 11.1 puts `under` last
   in `configfile.go` and `TestPath` stays first in its test file.
