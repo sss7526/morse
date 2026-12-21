@@ -3450,8 +3450,6 @@ before `TestDefaultStatePath`, as the code they test does.
 
 ### Noticed, not changed
 
-- `maxBody` (`update.go:28`), `state` (`:43`) and `fetch` (`:71`) have
-  no doc comment. `maxBody` caps the body of GitHub's answer at 1 MiB.
 - `cmd/morse/train_test.go:162` and `internal/tui/tui_test.go:63` and
   `:74` write out the release page's URL, which `PageURL` (`update.go:23`) holds.
   `LatestURL` (`:20`) and `PageURL` both write out the repository path

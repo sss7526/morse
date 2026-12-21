@@ -25,11 +25,15 @@ const PageURL = "https://github.com/sss7526/morse/releases/latest"
 // interval is how long the answer of a successful check lasts.
 const interval = 24 * time.Hour
 
+// maxBody is the most of GitHub's answer fetch reads: 1 MiB, far above the
+// size of a release's answer, so a broken server cannot fill memory.
 const maxBody = 1 << 20
 
 // timeout bounds the whole request. Tests replace it.
 var timeout = 5 * time.Second
 
+// state is what the state file keeps: when the last successful check ran
+// and the latest release it found.
 type state struct {
 	Checked time.Time `json:"checked"`
 	Latest  string    `json:"latest"`
@@ -68,6 +72,9 @@ func (c Checker) Newer() string {
 	return ""
 }
 
+// fetch asks c.URL for the latest release and returns its tag. It fails
+// when the request does, on a status other than 200 OK, on an answer it
+// cannot decode, and on a tag that is not a semantic version.
 func (c Checker) fetch() (string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
