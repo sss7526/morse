@@ -39,9 +39,10 @@ func TestPath(t *testing.T) {
 
 func TestReadMissing(t *testing.T) {
 	v := sample{Name: "kept"}
-	found, err := Read(filepath.Join(t.TempDir(), "none.json"), &v)
+	data, found, err := Read(filepath.Join(t.TempDir(), "none.json"), &v)
 	require.NoError(t, err)
 	assert.False(t, found)
+	assert.Nil(t, data)
 	assert.Equal(t, sample{Name: "kept"}, v, "a missing file leaves the value")
 }
 
@@ -49,7 +50,7 @@ func TestReadBadJSON(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "bad.json")
 	require.NoError(t, os.WriteFile(path, []byte("{"), 0o600))
 	var v sample
-	found, err := Read(path, &v)
+	_, found, err := Read(path, &v)
 	assert.True(t, found)
 	require.ErrorContains(t, err, path)
 }
@@ -57,7 +58,7 @@ func TestReadBadJSON(t *testing.T) {
 func TestReadUnreadable(t *testing.T) {
 	dir := t.TempDir()
 	var v sample
-	found, err := Read(dir, &v)
+	_, found, err := Read(dir, &v)
 	require.Error(t, err, "a directory stands at path")
 	assert.False(t, found)
 }
@@ -66,10 +67,11 @@ func TestReadFillsOnlyTheFieldsTheFileHolds(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "part.json")
 	require.NoError(t, os.WriteFile(path, []byte(`{"count": 3}`), 0o600))
 	v := sample{Name: "kept"}
-	found, err := Read(path, &v)
+	data, found, err := Read(path, &v)
 	require.NoError(t, err)
 	assert.True(t, found)
 	assert.Equal(t, sample{Name: "kept", Count: 3}, v)
+	assert.Equal(t, `{"count": 3}`, string(data), "Read returns the contents for Unknown")
 }
 
 func TestUnknownNamesWhatReadLeavesOut(t *testing.T) {
@@ -89,10 +91,7 @@ func TestUnknownNamesWhatReadLeavesOut(t *testing.T) {
 		`{"": 1, "volume": 2}`:               "",
 		`{"volume": 2, "tone": 700}`:         "volume",
 	} {
-		path := filepath.Join(t.TempDir(), "s.json")
-		require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
-
-		got, found := Unknown[settings](path)
+		got, found := Unknown[settings]([]byte(content))
 
 		assert.True(t, found, content)
 		assert.Equal(t, want, got, content)
@@ -103,24 +102,18 @@ func TestUnknownNamesWhatReadLeavesOut(t *testing.T) {
 		`{"NAME": "a", "Lead_In": 2}`,
 		`{"materials": {"LISTEN": "groups"}}`,
 	} {
-		path := filepath.Join(t.TempDir(), "s.json")
-		require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
-
-		got, found := Unknown[settings](path)
+		got, found := Unknown[settings]([]byte(content))
 
 		assert.False(t, found, content)
 		assert.Empty(t, got, content)
 	}
 }
 
-func TestUnknownFindsNoneInAFileItCannotDecode(t *testing.T) {
-	dir := t.TempDir()
-	bad := filepath.Join(dir, "bad.json")
-	require.NoError(t, os.WriteFile(bad, []byte(`{"name": `), 0o600))
-	_, found := Unknown[sample](bad)
+func TestUnknownFindsNoneInDataItCannotDecode(t *testing.T) {
+	_, found := Unknown[sample]([]byte(`{"name": `))
 	assert.False(t, found, "Read reports the broken file")
 
-	_, found = Unknown[sample](filepath.Join(dir, "none.json"))
+	_, found = Unknown[sample](nil)
 	assert.False(t, found, "a missing file holds no member")
 
 	type twoCases struct {
@@ -128,12 +121,12 @@ func TestUnknownFindsNoneInAFileItCannotDecode(t *testing.T) {
 		NAME  string `json:"NAME"`
 		Count int    `json:"count"`
 	}
-	odd := filepath.Join(dir, "odd.json")
+	odd := filepath.Join(t.TempDir(), "odd.json")
 	require.NoError(t, os.WriteFile(odd, []byte(`{"Name": "a", "volume": 2}`), 0o600))
 	var v twoCases
-	_, err := Read(odd, &v)
+	data, _, err := Read(odd, &v)
 	require.NoError(t, err)
-	_, found = Unknown[twoCases](odd)
+	_, found = Unknown[twoCases](data)
 	assert.False(t, found, "a type the v1 options cannot match a name to without ambiguity")
 }
 
@@ -151,7 +144,7 @@ func TestWriteRoundTrip(t *testing.T) {
 	assert.Equal(t, os.FileMode(0o700), info.Mode().Perm(), "Write makes the directory for the user alone")
 
 	var v sample
-	found, err := Read(path, &v)
+	_, found, err := Read(path, &v)
 	require.NoError(t, err)
 	assert.True(t, found)
 	assert.Equal(t, sample{Name: "a", Count: 2}, v)
@@ -177,7 +170,7 @@ func TestWriteRefusesAValueJSONCannotHold(t *testing.T) {
 	require.Error(t, Write(path, map[string]any{"f": func() {}}))
 
 	var v sample
-	_, err := Read(path, &v)
+	_, _, err := Read(path, &v)
 	require.NoError(t, err)
 	assert.Equal(t, sample{Name: "a"}, v, "a failed write leaves the previous file")
 }

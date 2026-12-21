@@ -20,36 +20,32 @@ func Path(name string) (string, error) { return under(os.UserConfigDir, name) }
 // CachePath returns morse/name under os.UserCacheDir.
 func CachePath(name string) (string, error) { return under(os.UserCacheDir, name) }
 
-// Read decodes the JSON file at path into v and reports whether the file
-// exists. A missing file leaves v as it was and returns no error. An error
-// from decoding names the path.
-func Read(path string, v any) (found bool, err error) {
-	data, err := os.ReadFile(path) // #nosec G304 -- the path is the user's own file.
+// Read decodes the JSON file at path into v, reports whether the file
+// exists, and returns the file's contents for Unknown. A missing file leaves
+// v as it was and returns no error. An error from decoding names the path.
+func Read(path string, v any) (data []byte, found bool, err error) {
+	data, err = os.ReadFile(path) // #nosec G304 -- the path is the user's own file.
 	if errors.Is(err, fs.ErrNotExist) {
-		return false, nil
+		return nil, false, nil
 	}
 	if err != nil {
-		return false, err
+		return nil, false, err
 	}
 	if err := json.Unmarshal(data, v); err != nil {
-		return true, fmt.Errorf("%s: %w", path, err)
+		return data, true, fmt.Errorf("%s: %w", path, err)
 	}
-	return true, nil
+	return data, true, nil
 }
 
-// Unknown returns the first member of the JSON object in the file at path
-// that Read leaves out of a T, with a dot between nested names, as
-// materials.lisen. It finds none in a file it cannot read or decode, which
-// Read reports.
-func Unknown[T any](path string) (name string, found bool) {
-	data, err := os.ReadFile(path) // #nosec G304 -- the path is the user's own file.
-	if err != nil {
-		return "", false
-	}
+// Unknown returns the first member of the JSON object in data, a file's
+// contents as Read returns them, that Read leaves out of a T, with a dot
+// between nested names, as materials.lisen. It finds none in data it cannot
+// decode, which Read reports.
+func Unknown[T any](data []byte) (name string, found bool) {
 	// The v1 options match names as Read does, across case alone, where
 	// encoding/json/v2 matches exactly or, told to ignore case, across
 	// underscores and dashes as well. Legacy errors carry no JSONPointer.
-	err = jsonv2.Unmarshal(data, new(T), json.DefaultOptionsV1(),
+	err := jsonv2.Unmarshal(data, new(T), json.DefaultOptionsV1(),
 		json.ReportErrorsWithLegacySemantics(false), jsonv2.RejectUnknownMembers(true))
 	if serr, ok := errors.AsType[*jsonv2.SemanticError](err); ok && errors.Is(serr.Err, jsonv2.ErrUnknownName) {
 		return strings.Join(slices.Collect(serr.JSONPointer.Tokens()), "."), true

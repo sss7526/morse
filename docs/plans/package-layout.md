@@ -3092,10 +3092,6 @@ configfile_test.go
 
 Line numbers in `internal/configfile` hold at d7b1580.
 
-- `store.LoadSettings` calls `Read` and then `Unknown` on the same path
-  (`internal/store/settings.go:248`, `:255`), and each opens the file
-  with an `os.ReadFile` of its own (`configfile.go:35`, `:53`), so the
-  settings file is read twice.
 - `Write` and `Lock` each make the directory with `os.MkdirAll` and mode
   `0o700` (`configfile.go:78`, `lock.go:30`), and their docs both say
   "readable by the user alone, when it is missing" (`configfile.go:70`,

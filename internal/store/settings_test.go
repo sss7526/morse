@@ -190,12 +190,10 @@ func FuzzUnknownAgreesWithRead(f *testing.F) {
 		if json.Unmarshal(data, new(Settings)) != nil {
 			return
 		}
-		path := filepath.Join(t.TempDir(), "s.json")
-		require.NoError(t, os.WriteFile(path, data, 0o600))
 		strict := json.NewDecoder(bytes.NewReader(data))
 		strict.DisallowUnknownFields()
 
-		name, found := configfile.Unknown[Settings](path)
+		name, found := configfile.Unknown[Settings](data)
 		strictErr := strict.Decode(new(Settings))
 
 		if !found {

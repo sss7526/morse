@@ -245,14 +245,14 @@ func DefaultSettingsPath() (string, error) {
 func LoadSettings(path string) (s Settings, warnings []string, err error) {
 	s = DefaultSettings()
 	s.Version = 0
-	found, err := configfile.Read(path, &s)
+	data, found, err := configfile.Read(path, &s)
 	if err != nil {
 		return s, nil, fmt.Errorf("store: %w", err)
 	}
 	if !found {
 		return DefaultSettings(), nil, nil
 	}
-	if name, ok := configfile.Unknown[Settings](path); ok {
+	if name, ok := configfile.Unknown[Settings](data); ok {
 		warnings = append(warnings, fmt.Sprintf("%s: unknown setting %q, ignored", path, name))
 	}
 	if err := s.check(path); err != nil {

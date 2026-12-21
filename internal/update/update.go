@@ -103,7 +103,7 @@ func (c Checker) fetch() (string, error) {
 // check.
 func (c Checker) load() state {
 	var st state
-	if _, err := configfile.Read(c.StatePath, &st); err != nil {
+	if _, _, err := configfile.Read(c.StatePath, &st); err != nil {
 		return state{}
 	}
 	return st

@@ -135,7 +135,7 @@ func DefaultPath() (string, error) {
 // Load reads the file at path. A missing file loads as empty progress.
 func Load(path string) (*File, error) {
 	var f File
-	found, err := configfile.Read(path, &f)
+	_, found, err := configfile.Read(path, &f)
 	if err != nil {
 		return nil, fmt.Errorf("store: %w", err)
 	}
