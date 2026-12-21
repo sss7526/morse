@@ -77,7 +77,7 @@ func session(t *testing.T, g rhythmGen, seed uint64, letters, words int) (early,
 // characters, as the Send characters drill takes them. With learn, the
 // Keying learns from each answer and ends the characters that follow at its
 // rhythm's LoneCharEnd. Without, it keeps the textbook rhythm, whose
-// LoneCharEnd is StandardCharGap. It counts the answers misread among the
+// LoneCharEnd is timing.CharGapDits. It counts the answers misread among the
 // first 50 and the rest.
 func loneChars(t *testing.T, g rhythmGen, seed uint64, n int, learn bool) (early, late int) {
 	t.Helper()

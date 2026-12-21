@@ -7,14 +7,12 @@ import (
 	"time"
 
 	"github.com/sss7526/morse/internal/running"
+	"github.com/sss7526/morse/internal/timing"
 )
 
 // learnRate is the share of the way each learned gap moves its class, so a
 // class follows roughly the last nine gaps of its kind.
 const learnRate = 0.2
-
-// StandardCharGap is the gap between characters in correct Morse, in dits.
-const StandardCharGap = 3
 
 const (
 	// startSpread is the standard deviation, in log terms, of a class a
@@ -50,8 +48,8 @@ type Rhythm struct {
 func Textbook() Rhythm {
 	v := startSpread * startSpread
 	inside := Spread{Mean: 0, Var: v}
-	between := Spread{Mean: math.Log(3), Var: v}
-	return Rhythm{Dah: 3, DahVar: v, Inside: [2]Spread{inside, inside}, Between: [2]Spread{between, between}}
+	between := Spread{Mean: math.Log(timing.CharGapDits), Var: v}
+	return Rhythm{Dah: timing.DahDits, DahVar: v, Inside: [2]Spread{inside, inside}, Between: [2]Spread{between, between}}
 }
 
 // Validate rejects a rhythm that Learn cannot produce, so a damaged progress
@@ -75,14 +73,14 @@ func (r Rhythm) Validate() error {
 }
 
 // LoneCharEnd returns the gap, in dits, at which a character keyed on its
-// own ends after a mark of element e: CharEnd, but never under
-// StandardCharGap. With no character after it, a later end only delays the
-// answer, and correct keying never leaves that much silence inside a
-// character. A lone character teaches no gap between characters, so
-// without the floor CharEnd would stay at its inside mean plus tail
-// standard deviations, which for a steady keyer falls near 1.5 dits.
+// own ends after a mark of element e: CharEnd, but never under the standard
+// gap between characters. With no character after it, a later end only
+// delays the answer, and correct keying never leaves that much silence
+// inside a character. A lone character teaches no gap between characters, so
+// without the floor CharEnd would stay at its inside mean plus tail standard
+// deviations, which for a steady keyer falls near 1.5 dits.
 func (r Rhythm) LoneCharEnd(e Element) float64 {
-	return max(StandardCharGap, r.CharEnd(e))
+	return max(timing.CharGapDits, r.CharEnd(e))
 }
 
 // CharEnd returns the gap, in dits, at which a character ends after a mark

@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/sss7526/morse/internal/testutil"
+	"github.com/sss7526/morse/internal/timing"
 )
 
 // keyChar keys marks as one character and returns it, ended by the silence
@@ -72,8 +73,8 @@ func TestKeyingEndsCharactersAtTheLearnedRhythm(t *testing.T) {
 	}{
 		"its own rhythm":   {Straight, &Profile{Rhythms: map[Kind]Rhythm{Straight: rhythm}}, 4},
 		"a paddle's own":   {IambicB, &Profile{Rhythms: map[Kind]Rhythm{IambicB: rhythm}}, 4},
-		"another's rhythm": {IambicB, &Profile{Rhythms: map[Kind]Rhythm{Straight: rhythm}}, StandardCharGap},
-		"the textbook's":   {Straight, &Profile{}, StandardCharGap},
+		"another's rhythm": {IambicB, &Profile{Rhythms: map[Kind]Rhythm{Straight: rhythm}}, timing.CharGapDits},
+		"the textbook's":   {Straight, &Profile{}, timing.CharGapDits},
 	} {
 		k := newKeying(t, tc.kind, tc.profile, false)
 		if tc.kind == Straight {

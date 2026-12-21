@@ -5,12 +5,13 @@ import (
 	"time"
 
 	"github.com/sss7526/morse/internal/running"
+	"github.com/sss7526/morse/internal/timing"
 )
 
 const (
 	// A mark at least dahUnits dits long is a dah: the midpoint between a
-	// dit (1) and a dah (3).
-	dahUnits = 2
+	// dit and a dah.
+	dahUnits = (1 + timing.DahDits) / 2
 	// adaptWeight is the share each mark takes in the dit estimate.
 	adaptWeight = 0.25
 	minDit      = 20 * time.Millisecond  // 60 WPM
@@ -81,7 +82,7 @@ func (d *Decoder) Up(at time.Time) {
 	}
 	sample := length
 	if e == Dah {
-		sample /= 3
+		sample /= timing.DahDits
 	}
 	sample = min(max(sample, d.dit/2), 2*d.dit)
 	d.dit = running.Toward(d.dit, sample, adaptWeight)

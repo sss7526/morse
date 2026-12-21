@@ -48,7 +48,7 @@ func NewKeying(kind Kind, d timing.Durations, p *Profile, sequence bool) (*Keyin
 		k.reader = &ItemReader{}
 		return k, nil
 	}
-	k.decoder = NewDecoder(k.dit, StandardCharGap, kind == Straight)
+	k.decoder = NewDecoder(k.dit, timing.CharGapDits, kind == Straight)
 	k.setCharGaps()
 	return k, nil
 }

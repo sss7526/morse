@@ -14,6 +14,14 @@ var ErrSpeed = errors.New("timing: invalid speed")
 // make 50 dits, sent once a minute.
 const parisDit = 1.2
 
+// The standard lengths of a dah and of the gaps between characters and
+// between words, in dits. A dit and the gap inside a character last 1 dit.
+const (
+	DahDits     = 3
+	CharGapDits = 3
+	WordGapDits = 7
+)
+
 // Speed holds a character speed and an optional Farnsworth effective speed,
 // both in words per minute.
 type Speed struct {
@@ -47,10 +55,10 @@ func (s Speed) Durations() (Durations, error) {
 	ta := (60*s.WPM - 37.2*fwpm) / (fwpm * s.WPM)
 	return Durations{
 		Dit:        seconds(dit),
-		Dah:        seconds(3 * dit),
+		Dah:        seconds(DahDits * dit),
 		ElementGap: seconds(dit),
-		charGap:    seconds(3 * ta / 19),
-		wordGap:    seconds(7 * ta / 19),
+		charGap:    seconds(CharGapDits * ta / 19),
+		wordGap:    seconds(WordGapDits * ta / 19),
 	}, nil
 }
 
