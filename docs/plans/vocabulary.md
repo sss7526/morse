@@ -44,8 +44,8 @@ At e09415f:
   a course's order from it. `drill` reads `koch.Prosigns` itself, since
   the Prosigns order derives from no base.
 - `gopls` v0.25.0 resolves every rename below by symbol name: a dry run
-  with `-l` lists 18 files for `koch.Progress`, 24 for
-  `drill.Record.Course` and 13 for `store.File.Modes`.
+  with `-l` lists 17 files for `koch.Progress`, 25 for
+  `drill.Record.Course` and 15 for `store.File.Modes`.
 
 ## Decisions
 
