@@ -1908,12 +1908,6 @@ keytest_test.go
   TestKeytestCommand  <- train_test.go
 ```
 
-### Noticed, not changed
-
-- `play` prints its error and returns in four places, each with the line
-  `fmt.Fprintln(stderr, "morse play:", err)`. `train` and `reset` repeat
-  the same pattern with their own prefixes.
-
 ### Step 4.1: Move the declarations
 
 1. From `cmd/morse`, record the baseline in a directory outside the

@@ -73,3 +73,10 @@ func resolveVersion(linked string, readBuildInfo func() (*debug.BuildInfo, bool)
 	}
 	return "devel"
 }
+
+// failure reports err from running a subcommand and returns code. prefix
+// names the subcommand, as in argFailure.
+func failure(stderr io.Writer, prefix string, err error, code int) int {
+	_, _ = fmt.Fprintln(stderr, prefix+":", err)
+	return code
+}

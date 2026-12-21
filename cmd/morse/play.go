@@ -75,28 +75,24 @@ func play(args []string, stdout, stderr io.Writer) int {
 	}
 	synth, err := audio.NewSynth(sampleRate, cfg.tone)
 	if err != nil {
-		_, _ = fmt.Fprintln(stderr, "morse play:", err)
-		return 2
+		return failure(stderr, "morse play", err, 2)
 	}
 
 	stream, err := openAudio(synth.Render, cfg.latency)
 	if err != nil {
-		_, _ = fmt.Fprintln(stderr, "morse play:", err)
-		return 1
+		return failure(stderr, "morse play", err, 1)
 	}
 	defer func() { _ = stream.Close() }()
 
 	if err := played(synth.Play(cfg.spans, cfg.leadIn), stream); err != nil {
-		_, _ = fmt.Fprintln(stderr, "morse play:", err)
-		return 1
+		return failure(stderr, "morse play", err, 1)
 	}
 
 	// Play's channel closes when the synthesizer renders the last sample,
 	// which then waits in the output buffer for the output latency.
 	latency, err := stream.Latency()
 	if err != nil {
-		_, _ = fmt.Fprintln(stderr, "morse play:", err)
-		return 1
+		return failure(stderr, "morse play", err, 1)
 	}
 	time.Sleep(latency)
 

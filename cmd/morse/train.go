@@ -101,8 +101,7 @@ func train(args []string, stderr io.Writer) int {
 	for _, path := range []string{cfg.progressPath, cfg.settingsPath} {
 		unlock, warning, err := lock(path)
 		if err != nil {
-			_, _ = fmt.Fprintln(stderr, "morse:", err)
-			return 1
+			return failure(stderr, "morse", err, 1)
 		}
 		defer unlock()
 		if warning != "" {
@@ -115,8 +114,7 @@ func train(args []string, stderr io.Writer) int {
 	tone := audio.Tone{Frequency: cfg.settings.Tone, Volume: cfg.settings.Volume, Ramp: audio.DefaultRamp}
 	synth, err := audio.NewSynth(sampleRate, tone)
 	if err != nil {
-		_, _ = fmt.Fprintln(stderr, "morse:", err)
-		return 2
+		return failure(stderr, "morse", err, 2)
 	}
 	progress, err := store.Load(cfg.progressPath)
 	if err != nil {
@@ -151,8 +149,7 @@ func train(args []string, stderr io.Writer) int {
 
 	menu = true
 	if err := runProgram(&c); err != nil {
-		_, _ = fmt.Fprintln(stderr, "morse:", err)
-		return 1
+		return failure(stderr, "morse", err, 1)
 	}
 	return 0
 }

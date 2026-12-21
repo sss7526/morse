@@ -60,8 +60,7 @@ func reset(args []string, stdout, stderr io.Writer) int {
 	}
 	path, err := progressPath()
 	if err != nil {
-		_, _ = fmt.Fprintln(stderr, "morse reset:", err)
-		return 1
+		return failure(stderr, "morse reset", err, 1)
 	}
 	info, err := os.Stat(path)
 	if errors.Is(err, os.ErrNotExist) {
@@ -102,8 +101,7 @@ func reset(args []string, stdout, stderr io.Writer) int {
 	}
 	if targets == nil {
 		if err := os.Rename(path, path+".bak"); err != nil {
-			_, _ = fmt.Fprintln(stderr, "morse reset:", err)
-			return 1
+			return failure(stderr, "morse reset", err, 1)
 		}
 		_, _ = fmt.Fprintf(stdout, "Reset all progress.%s\n", backup)
 		return 0
@@ -112,8 +110,7 @@ func reset(args []string, stdout, stderr io.Writer) int {
 		progress.Clear(t)
 	}
 	if err := store.Save(path, progress); err != nil {
-		_, _ = fmt.Fprintln(stderr, "morse reset:", err)
-		return 1
+		return failure(stderr, "morse reset", err, 1)
 	}
 	_, _ = fmt.Fprintf(stdout, "Reset %s.\n", what)
 	return 0

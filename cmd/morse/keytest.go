@@ -1,7 +1,6 @@
 package main
 
 import (
-	"fmt"
 	"io"
 	"time"
 
@@ -18,8 +17,7 @@ var runKeytest = func() error {
 
 func keytest(stderr io.Writer) int {
 	if err := runKeytest(); err != nil {
-		_, _ = fmt.Fprintln(stderr, "morse keytest:", err)
-		return 1
+		return failure(stderr, "morse keytest", err, 1)
 	}
 	return 0
 }
