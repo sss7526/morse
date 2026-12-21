@@ -992,6 +992,15 @@ declaration and test.
   named for the package, with its comment, and the progress tests follow
   the code they test.
 
+### Vocabulary
+
+**Goal:** course, standing, record and progress each name one thing in
+the code, and the progress file keys its records by course.
+
+`docs/plans/vocabulary.md` holds the plan: the words, the decisions, and
+each step with its renames. It runs once the package layout slices are
+done.
+
 ### Milestone 11: QSO phrases
 
 **Goal:** Listen and Send offer Phrases: lines of a contact drawn from
