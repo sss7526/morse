@@ -376,7 +376,7 @@ and gives its progress for the menu.
 
 ```
 cmd/morse/             entry point and subcommands
-internal/code/         character table, prosigns, text to elements
+internal/code/         character table, prosigns, text to elements, patterns to characters
 internal/timing/       PARIS and Farnsworth timing, element timelines
 internal/running/      moving average and window of the newest values
 internal/enum/         parsing and listing names chosen from a list

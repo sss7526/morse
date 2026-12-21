@@ -1,5 +1,5 @@
-// Package code maps characters and prosigns to Morse patterns and encodes
-// text into words of symbols.
+// Package code maps characters and prosigns to Morse patterns, encodes text
+// into words of symbols, and decodes patterns back to characters.
 //
 // A pattern is a string of Dit and Dah characters.
 package code
