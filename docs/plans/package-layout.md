@@ -1,6 +1,6 @@
 # Package layout
 
-Status: slices 1 to 11 done; slice 12 planned.
+Status: slices 1 to 12 done.
 
 Each package gets files split and named by concern, one order inside every
 file, and tests that sit in the test file of the source file they test. A
@@ -24,7 +24,7 @@ changes no line of it, after a rename commit when the slice renames a file
 | 9 ✓ | `internal/koch` | nothing |
 | 10 ✓ | `internal/code` | nothing |
 | 11 ✓ | `internal/jsonfile` | nothing |
-| 12 | `internal/enum` | nothing |
+| 12 ✓ | `internal/enum` | nothing |
 
 Each other package gets a slice once a survey of it has settled its files.
 Read the code again before building a slice: a commit that lands first can
@@ -3129,7 +3129,7 @@ helper by the outline".
 
 Every check in step 11.2 gives its result.
 
-## Slice 12: internal/enum
+## Slice 12: internal/enum ✓
 
 The package parses the names of choices held as strings, such as the drill
 modes and the keyer kinds, and lists them in prose. At 8d0418e it has 1
