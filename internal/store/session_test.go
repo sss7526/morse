@@ -47,7 +47,7 @@ func TestStartMakesEachCourseFromTheFile(t *testing.T) {
 
 func TestStartResumesARecord(t *testing.T) {
 	f := NewFile()
-	f.Record(listenGroups).Course.Level = 5
+	recordOf(f, listenGroups).Course.Level = 5
 
 	s, err := f.Start(listenGroups, DefaultSettings(), testutil.Rand(1, 2))
 
@@ -61,12 +61,12 @@ func TestStartIntroducesWhatTheModesCharacterCourseHasNotMet(t *testing.T) {
 		listen: "K",
 	} {
 		f := NewFile()
-		chars := f.Record(met)
+		chars := recordOf(f, met)
 		chars.Course.Level = 3
 		for _, ch := range "KMU" {
 			chars.Stats[string(ch)] = &drill.CharStats{Results: []bool{true}}
 		}
-		f.Record(sendGroups).Course.Level = 4
+		recordOf(f, sendGroups).Course.Level = 4
 
 		s, err := f.Start(sendGroups, DefaultSettings(), testutil.Rand(1, 2))
 
@@ -95,7 +95,7 @@ func TestStartPlaysTheCallsignsOfTheSettings(t *testing.T) {
 func TestStartIntroducesTheCallsignCharactersTheModeHasNotMet(t *testing.T) {
 	for met, intro := range map[string]bool{"": true, "W1XYZ": false} {
 		f := NewFile()
-		chars := f.Record(listen)
+		chars := recordOf(f, listen)
 		for _, ch := range met {
 			chars.Stats[string(ch)] = &drill.CharStats{Results: []bool{true}}
 		}

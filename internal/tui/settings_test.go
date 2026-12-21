@@ -14,6 +14,7 @@ import (
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/store"
+	"github.com/sss7526/morse/internal/store/storetest"
 )
 
 // selectScope moves the selected reset row to the scope labeled label.
@@ -189,8 +190,8 @@ func TestSettingsResetReportsAFailedSave(t *testing.T) {
 
 func TestSettingsResetOneListenMaterial(t *testing.T) {
 	progress := seenCourses(4, listenGroups)
-	progress.Record(listenCharacters)
-	progress.Record(readCharacters)
+	storetest.Record(progress, listenCharacters)
+	storetest.Record(progress, readCharacters)
 	h, _ := openSettings(t, progress)
 	h.selectRow("Reset listen progress")
 	assert.Contains(t, h.view(), "Reset listen progress  ‹ All ›")
@@ -252,7 +253,7 @@ func TestSettingsResetNamesQCodes(t *testing.T) {
 
 func TestSettingsResetListenWords(t *testing.T) {
 	progress := seenCourses(8, listenGroups, listenWords)
-	progress.Record(listenCharacters)
+	storetest.Record(progress, listenCharacters)
 	h, _ := openSettings(t, progress)
 	h.selectRow("Reset listen progress")
 	h.selectScope("Words")
@@ -353,7 +354,7 @@ func TestSettingsResetOfAllSendForgetsTheKeying(t *testing.T) {
 
 func TestSettingsResetRowScopeStartsAtAll(t *testing.T) {
 	progress := seenCourses(4, flashGroups)
-	progress.Record(flashCharacters)
+	storetest.Record(progress, flashCharacters)
 	h, _ := openSettings(t, progress)
 	h.selectRow("Reset all progress")
 	assert.NotContains(t, h.view(), "‹", "a row over every skill offers no choice")

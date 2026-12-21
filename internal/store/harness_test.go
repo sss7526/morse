@@ -27,3 +27,10 @@ func writeFile(t *testing.T, content string) string {
 	require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
 	return path
 }
+
+// recordOf returns c's record in f, adding a new one when f has none.
+func recordOf(f *File, c drill.Course) *drill.Record {
+	r := f.record(c)
+	f.Modes[c.Key()] = r
+	return r
+}

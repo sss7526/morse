@@ -198,7 +198,6 @@ format to 2".
    |---|---|
    | `drill.go`, `Session.Standing` | `Standing returns the course's standing now.` |
    | `store.go`, `File.Standing` | `Standing returns c's standing, or the standing a new course starts with when the file has none, without adding a record.` |
-   | `store.go`, `File.Record` | its second sentence reads `A frontend starts a session with Start and reads a course's standing with Standing, which adds nothing.` |
    | `store.go`, `File.Started` | its second sentence reads `Its standing cannot say, since a new level empties the answers Accuracy counts.` |
 
 4. `grep -rnE '\.Course\b' --include='*.go' . | grep -vw 'drill\.Course'`

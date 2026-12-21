@@ -18,6 +18,7 @@ import (
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/store"
+	"github.com/sss7526/morse/internal/store/storetest"
 	"github.com/sss7526/morse/internal/testutil"
 	"github.com/sss7526/morse/internal/timing"
 )
@@ -330,7 +331,7 @@ func seen(level int, kinds ...drill.Kind) *store.File {
 func seenCourses(level int, courses ...drill.Course) *store.File {
 	f := store.NewFile()
 	for _, c := range courses {
-		r := f.Record(c)
+		r := storetest.Record(f, c)
 		r.Course.Level = level
 		answer(r)
 	}
@@ -367,7 +368,7 @@ func prosigns(kind drill.Kind, level int, unseen ...rune) *store.File {
 // every character seen.
 func vocabularyProgress(c drill.Course) *store.File {
 	f := seenCourses(26, drill.Course{Kind: c.Kind, Material: drill.Characters})
-	answer(f.Record(c))
+	answer(storetest.Record(f, c))
 	return f
 }
 

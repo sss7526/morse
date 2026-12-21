@@ -1,0 +1,18 @@
+// Package storetest holds test helpers for code that uses store.
+package storetest
+
+import (
+	"github.com/sss7526/morse/internal/drill"
+	"github.com/sss7526/morse/internal/store"
+)
+
+// Record returns c's record in f, adding the record a new course starts
+// with when f has none.
+func Record(f *store.File, c drill.Course) *drill.Record {
+	r, ok := f.Modes[c.Key()]
+	if !ok {
+		r = &drill.Record{Course: f.Course(c), Stats: map[string]*drill.CharStats{}}
+		f.Modes[c.Key()] = r
+	}
+	return r
+}

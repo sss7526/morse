@@ -17,6 +17,7 @@ import (
 	"github.com/sss7526/morse/internal/jsonfile"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/store"
+	"github.com/sss7526/morse/internal/store/storetest"
 	"github.com/sss7526/morse/internal/testutil"
 	"github.com/sss7526/morse/internal/tui"
 	"github.com/sss7526/morse/internal/update"
@@ -210,7 +211,7 @@ func TestTrainLoadsAndSavesProgress(t *testing.T) {
 	fakeOutput(t)
 	got := fakeProgram(t)
 	path := saveProgress(t, func(f *store.File) {
-		f.Record(drill.Course{Kind: drill.Read, Material: drill.Characters}).Course.Level = 3
+		storetest.Record(f, drill.Course{Kind: drill.Read, Material: drill.Characters}).Course.Level = 3
 	})
 
 	code := run([]string{"train", "-progress", path}, &bytes.Buffer{}, &bytes.Buffer{})

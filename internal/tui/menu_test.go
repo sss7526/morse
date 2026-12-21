@@ -16,6 +16,7 @@ import (
 	"github.com/sss7526/morse/internal/koch"
 	"github.com/sss7526/morse/internal/koch/kochtest"
 	"github.com/sss7526/morse/internal/store"
+	"github.com/sss7526/morse/internal/store/storetest"
 )
 
 // rowProgress returns the progress line under the menu row named name.
@@ -320,7 +321,7 @@ func TestMenuShowsTheSessionLength(t *testing.T) {
 
 func TestMenuProgressFollowsTheMaterial(t *testing.T) {
 	progress := seen(10, drill.Listen)
-	progress.Record(listenGroups).Course.Level = 3
+	storetest.Record(progress, listenGroups).Course.Level = 3
 	h := newHarness(t, progress)
 	assert.Contains(t, h.view(), "level 10 of 41")
 
@@ -344,7 +345,7 @@ func TestFlashRowShowsItsOwnCourses(t *testing.T) {
 
 func TestMenuMyCallsProgress(t *testing.T) {
 	progress := seenCourses(2)
-	progress.Record(listenMyCalls).Course.Recent = []bool{true, true, false}
+	storetest.Record(progress, listenMyCalls).Course.Recent = []bool{true, true, false}
 	h := newHarness(t, progress)
 	h.cfg.Settings = withCallsigns("W1XYZ", "K2ABC")
 	h.cfg.Settings.Materials.Listen = drill.MyCalls

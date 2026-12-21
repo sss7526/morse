@@ -43,15 +43,6 @@ func (f *File) Profile() *keyer.Profile {
 	return f.Keying
 }
 
-// Record returns the record for c, adding a new one when the file has none.
-// A frontend starts a session with Start and reads a course with Course,
-// which adds nothing.
-func (f *File) Record(c drill.Course) *drill.Record {
-	r := f.record(c)
-	f.Modes[c.Key()] = r
-	return r
-}
-
 // Course returns c's progress, or the progress a new course starts with
 // when the file has none, without adding a record.
 func (f *File) Course(c drill.Course) koch.Progress { return f.record(c).Course }

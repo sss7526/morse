@@ -30,9 +30,9 @@ func TestOpensFollowsTheModesCharacterCourse(t *testing.T) {
 				continue
 			}
 			assert.False(t, o.Open(), "%s is locked on a new character course", c.Key())
-			f.Record(chars).Course.Level = o.Level - 1
+			recordOf(f, chars).Course.Level = o.Level - 1
 			assert.False(t, f.Opens(c).Open(), c.Key())
-			f.Record(chars).Course.Level = o.Level
+			recordOf(f, chars).Course.Level = o.Level
 			assert.True(t, f.Opens(c).Open(), c.Key())
 		}
 	}
@@ -40,8 +40,8 @@ func TestOpensFollowsTheModesCharacterCourse(t *testing.T) {
 
 func TestOpensReadsTheCourseOfItsOwnMode(t *testing.T) {
 	f := NewFile()
-	f.Record(send).Course.Level = 40
-	f.Record(listen).Course.Level = 5
+	recordOf(f, send).Course.Level = 40
+	recordOf(f, listen).Course.Level = 5
 
 	o := f.Opens(listenWords)
 

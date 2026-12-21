@@ -390,6 +390,7 @@ internal/audio/             synthesizer
 internal/audio/output/      platform output: pulse on Linux, oto on Windows and macOS
 internal/jsonfile/          finding, reading, writing and locking the JSON files
 internal/store/             settings and progress files; starts sessions, says when a course opens
+internal/store/storetest/   test helpers for code that uses store
 internal/update/            update check against GitHub's latest release
 internal/tui/               terminal frontend
 internal/testutil/          test setup several packages' tests share

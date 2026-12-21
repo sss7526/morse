@@ -18,6 +18,7 @@ import (
 	"github.com/sss7526/morse/internal/koch"
 	"github.com/sss7526/morse/internal/koch/kochtest"
 	"github.com/sss7526/morse/internal/store"
+	"github.com/sss7526/morse/internal/store/storetest"
 	"github.com/sss7526/morse/internal/testutil"
 	"github.com/sss7526/morse/internal/timing"
 )
@@ -120,7 +121,7 @@ func TestWordsSkipIntroductionsTheCharacterCourseGave(t *testing.T) {
 
 func TestGroupsLeaveTheCharacterCourseAlone(t *testing.T) {
 	progress := seenCourses(2, listenGroups)
-	chars := progress.Record(listenCharacters)
+	chars := storetest.Record(progress, listenCharacters)
 	chars.Course.Level = 10
 	h := newHarness(t, progress)
 	d := h.start(listenGroups)
