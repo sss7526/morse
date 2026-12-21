@@ -11,7 +11,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/jsonfile"
 	"github.com/sss7526/morse/internal/keyer"
@@ -264,7 +263,8 @@ func TestSaveAndLoadRoundTrip(t *testing.T) {
 	recordOf(f, listenWords).Course.Recent = []bool{true}
 	prosigns := recordOf(f, listenProsigns)
 	prosigns.Course.Level = 4
-	prosigns.Stats[string(code.SK)] = &drill.CharStats{Results: []bool{false}}
+	sign := string(prosigns.Course.Characters()[0])
+	prosigns.Stats[sign] = &drill.CharStats{Results: []bool{false}}
 	f.Profile().StraightDit = 98 * time.Millisecond
 	rhythm := keyer.Textbook()
 	rhythm.Between[1] = keyer.Spread{Mean: 1.9, Var: 0.04, N: 12}
@@ -279,7 +279,7 @@ func TestSaveAndLoadRoundTrip(t *testing.T) {
 	assert.Equal(t, 3, loaded.Modes["listen:groups"].Course.Level)
 	assert.Equal(t, 8, loaded.Modes["listen:words"].Course.Level)
 	assert.Equal(t, koch.Prosigns, loaded.Modes["listen:prosigns"].Course.Order)
-	assert.Contains(t, loaded.Modes["listen:prosigns"].Stats, string(code.SK))
+	assert.Contains(t, loaded.Modes["listen:prosigns"].Stats, sign)
 	entries, err := os.ReadDir(filepath.Dir(path))
 	require.NoError(t, err)
 	assert.Len(t, entries, 1, "no temporary files left behind")
