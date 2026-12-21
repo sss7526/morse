@@ -3033,6 +3033,10 @@ lines and 2 test files of 272 lines, with 14 tests and 1 helper.
 
 No document outside the package names its files.
 
+The commits this section cites, up to 6f9df88, hold the package as
+`internal/configfile`, with `configfile.go` and `configfile_test.go`.
+9b4e0f7 and 8d0418e renamed the package and those two files.
+
 ### Source files
 
 | file | holds | comes from |
@@ -3158,8 +3162,8 @@ so each function sits below the one that calls it (D4).
 `var colors` moves above `type color` (D5). The tests keep their order,
 which follows the code they test.
 
-The list below gives the declarations of `enum_test.go` in order, as step
-12.1 builds them.
+The list below gives the declarations of `enum_test.go` in order, as
+6a55a5c built them.
 
 ```
 enum_test.go
@@ -3202,8 +3206,9 @@ The commit reads "Put internal/enum's test list above its type".
   ./internal/enum/` reports 0 issues.
 - **CI:** `make ci` passes.
 - **Diff:** after `git add internal/enum`, `git diff --cached -M
-  --color-moved=zebra --color-moved-ws=allow-indentation-change` shows
-  every changed block as moved.
+  --color-moved=plain` shows every changed line as moved. The moved line,
+  `type color string`, is shorter than the 20 characters `zebra` needs to
+  mark a block as moved.
 
 ### Done when
 
