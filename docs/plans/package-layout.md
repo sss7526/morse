@@ -1581,18 +1581,12 @@ keying_test.go
 
 - `Keying.Marks` returns how many marks the item holds, and
   `ItemReader.Marks` returns the marks (`keying.go`, `item.go`).
-- `Keyed.Patterns` and `ItemReader.Down` have no doc comment. The comment
-  above `Keyed.Inside` describes `Between` too, and `go doc` shows it for
-  `Inside` alone. Every other exported method on the package's exported
-  types has a doc comment.
 - The test helpers `learner` and `loneChars` repeat the flows of
   `Keying.LearnItem` and `Keying.LearnChar` by hand: `Read`, `Learn` and
   `Follow`, and a decoder whose character gaps follow `LoneCharEnd`. A
   change to `Keying` leaves the rhythm simulations on the old flow.
 - `spaced` and `rhythmGen.key` each walk a text's patterns into marks with
   the same loop, one at fixed timing and one at drawn timing.
-- The tests of `keyer`, `timing` and `tui` each declare
-  `const ms = time.Millisecond`.
 - `rhythms` holds `rhythmGen` timing generators, and its name reads as a
   list of `Rhythm` values.
 - `rhythm_test.go` puts `testutil` in one import group with testify. The

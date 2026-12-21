@@ -71,6 +71,8 @@ func Read(marks []Mark, dit time.Duration, r Rhythm) Keyed {
 	return k
 }
 
+// Patterns returns the pattern of each character the reading found, in
+// order.
 func (k Keyed) Patterns() []string {
 	out := make([]string, len(k.chars))
 	for i, c := range k.chars {
@@ -101,10 +103,14 @@ func (k Keyed) Dah() (float64, bool) {
 	return dahs / dits, true
 }
 
-// Inside and Between return the geometric mean of the item's gaps inside and
-// between characters, as its reading took them, in its dits. They return
-// false when the item has no such gap.
-func (k Keyed) Inside() (float64, bool)  { return k.gapMean(false) }
+// Inside returns the geometric mean of the item's gaps inside characters, as
+// its reading took them, in its dits. It returns false when the item has no
+// such gap.
+func (k Keyed) Inside() (float64, bool) { return k.gapMean(false) }
+
+// Between returns the geometric mean of the item's gaps between characters,
+// as its reading took them, in its dits. It returns false when the item has
+// no such gap.
 func (k Keyed) Between() (float64, bool) { return k.gapMean(true) }
 
 // Done returns when the item's last character ends if no mark follows: the
@@ -141,6 +147,7 @@ type ItemReader struct {
 	marks  []Mark
 }
 
+// Down starts a mark at at. A mark still held starts again from at.
 func (r *ItemReader) Down(at time.Time) {
 	r.down = true
 	r.downAt = at
