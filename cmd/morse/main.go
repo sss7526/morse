@@ -1,3 +1,8 @@
+// Morse is a Morse code trainer for the terminal. It teaches by the Koch
+// method in four skills: copying by ear, reading dot-dash patterns,
+// reading a flashing lamp and sending from the keyboard.
+//
+// With no command, morse runs the trainer. morse help lists the commands.
 package main
 
 import (

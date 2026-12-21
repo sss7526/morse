@@ -1910,8 +1910,6 @@ keytest_test.go
 
 ### Noticed, not changed
 
-- `cmd/morse` has no package comment, so `go doc` gives no description of
-  the command (D3 puts it in `main.go`).
 - `helpFlags` (`main.go`) and the `case "help", "-h", "-help", "--help"`
   in `run` each list the help flags.
 - `trainConfig.progress` holds a path, and its sibling field is
