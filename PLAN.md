@@ -441,6 +441,34 @@ helpers above its tests: constants, variables, types, then functions.
 A renamed file lands in a commit of its own, with no other change, so git
 detects the rename and `git log --follow` traces the file through it.
 
+### Tests across packages
+
+- A test checks its own package. It takes expected values from its own
+  inputs, or from what its package's code receives from a dependency, such
+  as a prompt or a keying's deadline. The dependency's own tests cover the
+  dependency's rules.
+- A test gets a dependency's value the way its package's code does, when
+  that path is short: `tui`'s tests get a paddle from a `keyer.Keying`, and
+  a keyed item from `Keying.Item`.
+- Setup that several packages' tests share sits beside the package whose
+  values it builds, in a `<package>test` package that uses only exported
+  names, as `net/http/httptest` sits beside `net/http`. `testutil` holds
+  the shared setup that imports no package of this module.
+- A test imports the module packages its package's code imports, their
+  `<package>test` packages, and `testutil`. A test may also import `koch`
+  to check its package's lists or fixtures against the course order.
+
+A package exports the names other packages' code uses. A name that only
+other packages' tests use stays exported when those tests cannot build or
+check a value without it:
+
+| case | example |
+|---|---|
+| the only constructor of a type whose zero value is invalid | `keyer.Textbook`, `store.NewFile` |
+| a parameter of a rule that tests need to build a state at the rule's edge | `koch.Window` |
+| the type of an exported field, or a value such a field holds | `keyer.Rhythm`, `keyer.Mark`, `keyer.IambicB`, `store.Materials` |
+| an error that callers match with `errors.Is` | `timing.ErrSpeed`, `output.ErrClosed` |
+
 ## Local CI
 
 | target | runs |
@@ -998,14 +1026,11 @@ screens; and each bound and flag has one home.
 follows the outline under Layout, and each test sits in the test file of
 the source file it tests.
 
-### Test support
+### Test support ✓
 
 **Goal:** a production package exports only what other packages' code
 uses, and test helpers that serve one package sit beside it in a
 `<package>test` package.
-
-`docs/plans/test-helpers.md` holds the plan: the rules, each name's
-decision, and the steps. It runs before milestone 11.
 
 ### Vocabulary
 
@@ -1097,3 +1122,8 @@ measurements behind them, the phrase lists, and each step with its tests.
 - Paddle speed: the paddle keyers send at the character speed, which the
   listening drills share. A learner who keys slower than they copy would need
   a separate keying speed setting.
+- `tui`'s `TestSendTapPaddle` flushes 119 ms after the last element,
+  which repeats `keyer`'s paddle rule for the end of a character. It is
+  also the only test that the screen gives the paddle the speed of the
+  settings. Moving it onto the keying's deadline needs a second paddle
+  that replays the same keys.
