@@ -38,7 +38,7 @@ func treeLetter(t *testing.T, pattern string) byte {
 	node := 1
 	for _, el := range pattern {
 		node *= 2
-		if el == '-' {
+		if el == Dah {
 			node++
 		}
 	}
@@ -59,7 +59,7 @@ func patterns(words []Word) [][]string {
 func TestPatternsUseOnlyDitsAndDahs(t *testing.T) {
 	for _, sym := range append(allCharacters(), allProsigns()...) {
 		assert.NotEmpty(t, sym.Pattern, sym.Text)
-		assert.Empty(t, strings.Trim(sym.Pattern, ".-"), "%s = %q", sym.Text, sym.Pattern)
+		assert.Empty(t, strings.Trim(sym.Pattern, string(Dit)+string(Dah)), "%s = %q", sym.Text, sym.Pattern)
 	}
 }
 
@@ -76,9 +76,9 @@ func TestDigitsFollowCountRule(t *testing.T) {
 	for n := 1; n <= 10; n++ {
 		var want string
 		if n <= 5 {
-			want = strings.Repeat(".", n) + strings.Repeat("-", 5-n)
+			want = strings.Repeat(string(Dit), n) + strings.Repeat(string(Dah), 5-n)
 		} else {
-			want = strings.Repeat("-", n-5) + strings.Repeat(".", 10-n)
+			want = strings.Repeat(string(Dah), n-5) + strings.Repeat(string(Dit), 10-n)
 		}
 		r := rune('0' + n%10)
 		sym, ok := Character(r)
