@@ -1,6 +1,6 @@
 # Package layout
 
-Status: slices 1 to 15 done.
+Status: slices 1 to 15 done; slice 16 planned.
 
 Each package gets files split and named by concern, one order inside every
 file, and tests that sit in the test file of the source file they test. A
@@ -28,6 +28,7 @@ changes no line of it, after a rename commit when the slice renames a file
 | 13 ✓ | `internal/running` | nothing |
 | 14 ✓ | `internal/testutil` | nothing |
 | 15 ✓ | `internal/timing` | nothing |
+| 16 | `internal/update` | nothing |
 
 Each other package gets a slice once a survey of it has settled its files.
 Read the code again before building a slice: a commit that lands first can
@@ -3390,6 +3391,108 @@ The commit reads "Split internal/timing's speed from its layout".
 ### Done when
 
 Every check in step 15.2 gives its result.
+
+## Slice 16: internal/update
+
+The package asks GitHub whether a newer release of morse is out, and keeps
+a successful answer for a day. At 23bd4f9 it has 1 source file of 128
+lines and 1 test file of 220 lines, with 11 tests and 5 helpers.
+`funcorder` reports 0 issues. Also at 23bd4f9:
+
+- `update.go` declares `state` (`:43`), a type with neither methods nor
+  a constructor, below `Checker` (`:34`), the file's main type (D4).
+
+No document outside the package names its files.
+
+### Source files
+
+| file | holds | comes from |
+|---|---|---|
+| `update.go` | the package comment, `LatestURL`, `PageURL`, `interval`, `maxBody`, `timeout`, `state`, `Checker` with `Newer`, `fetch`, `load` and `save`, `DefaultStatePath` | `update.go` |
+
+The file holds one concern: `Checker.Newer` and the methods it calls,
+which ask for the latest release and keep the answer (D2). Keeping the
+answer is part of how `Newer` works, so `state`, `load`, `save` and
+`DefaultStatePath` stay with it. `state` moves above `Checker` (D4).
+`fetch`, `load` and `save` sit below `Newer`, which calls each of them,
+and `DefaultStatePath`, the one free function, stays last.
+
+No comment changes: no comment in the package names a file or the
+position of a declaration in its file.
+
+The list below gives the top-level declarations of `update.go` in order,
+as step 16.1 builds them.
+
+```
+update.go
+  const LatestURL
+  const PageURL
+  const interval
+  const maxBody
+  var timeout
+  type state
+  type Checker
+  Checker.Newer()
+  Checker.fetch()
+  Checker.load()
+  Checker.save()
+  DefaultStatePath()
+```
+
+### Test files
+
+| test file | tests | comes from |
+|---|---|---|
+| `update_test.go` | `update.go` | `update_test.go`, unchanged |
+
+The five helpers sit above the tests (D5), and the tests of `Newer` come
+before `TestDefaultStatePath`, as the code they test does.
+
+### Noticed, not changed
+
+- `maxBody` (`update.go:28`) has no doc comment. It caps the body of
+  GitHub's answer at 1 MiB, and every other declaration in the file has
+  a comment.
+- `cmd/morse/train_test.go:162` and `internal/tui/tui_test.go:63` write
+  out the release page's URL, which `PageURL` (`update.go:23`) holds.
+  `LatestURL` (`:20`) and `PageURL` both write out the repository path
+  `sss7526/morse`.
+- `TestNewerIgnoresACorruptState` repeats the two file writes of
+  `writeState` (`update_test.go:198`, `:199`) to write content that
+  `writeState`, which takes a `state`, cannot.
+- `tagged` (`update_test.go:34`) adds `"draft":false` to every answer.
+  `fetch` reads no such field, and `LatestURL` leaves drafts out.
+
+### Step 16.1: Move the declaration
+
+1. From `internal/update`, record the baseline in a directory outside the
+   repository:
+   - `cat *.go | sort`
+   - `go doc -all -u . | sort`
+2. Rebuild `update.go` from line ranges of the file at 23bd4f9, in the
+   order the list gives: `state` (`:43`–`:46`) moves, with its blank line,
+   from below `Checker` to above it. Copy its lines; never retype them.
+3. Run `gofmt -l internal/update`; it lists nothing.
+
+The commit reads "Put update's state type above Checker".
+
+### Step 16.2: Verify
+
+- **Lines:** `cat *.go | sort` matches the baseline.
+- **Declarations:** `go doc -all -u . | sort` matches the baseline.
+- **Order:** listing the declarations of `update.go` in order gives the
+  list above.
+- **Tests:** `go test -list . ./internal/update` lists 11 tests, as it
+  does at 23bd4f9.
+- **funcorder:** `golangci-lint run --enable-only funcorder
+  ./internal/update/` reports 0 issues.
+- **CI:** `make ci` passes.
+- **Diff:** `git diff -M --color-moved=zebra` shows every changed line as
+  moved.
+
+### Done when
+
+Every check in step 16.2 gives its result.
 
 ## Do not
 
