@@ -260,7 +260,7 @@ func TestProsignNamesArePrefixFree(t *testing.T) {
 func TestLabel(t *testing.T) {
 	for text, want := range map[string]string{
 		string(AR): "AR", string(BT): "BT", string(SOS): "SOS", "K": "K", "=": "=", "+": "+",
-		"": "", string(AR) + "K": string(AR) + "K", string(rune(0xE00B)): string(rune(0xE00B)),
+		"": "", string(AR) + "K": string(AR) + "K", string(SOS + 1): string(SOS + 1),
 	} {
 		assert.Equal(t, want, Label(text), "%q", text)
 	}

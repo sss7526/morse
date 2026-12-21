@@ -2980,8 +2980,6 @@ code_test.go
 
 - `index` and `reverse` (`code.go:152`, `:160`) differ only in which
   field keys the map, and neither name says which way it maps.
-- `TestLabel` (`code_test.go:151`) writes the rune after `SOS` as
-  `rune(0xE00B)`, where `SOS+1` says which rune it is.
 
 ### Step 10.1: Move the declarations
 
