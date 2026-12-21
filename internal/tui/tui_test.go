@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
-	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -19,7 +18,6 @@ import (
 	"github.com/sss7526/morse/internal/store"
 	"github.com/sss7526/morse/internal/testutil"
 	"github.com/sss7526/morse/internal/timing"
-	"github.com/sss7526/morse/internal/update"
 )
 
 // callsignAt24 matches a callsign spelled with the first 24 characters of
@@ -61,7 +59,7 @@ func TestAppShowsANewerRelease(t *testing.T) {
 	h := newHarness(t, nil)
 	calls := 0
 	h.cfg.NewerRelease = func() string { calls++; return "v9.0.0" }
-	h.cfg.ReleasePage = update.PageURL
+	h.cfg.ReleasePage = "https://example.com/morse/releases/latest"
 
 	cmd := h.app.Init()
 	assert.Zero(t, calls, "Init leaves the request to its command, off the update loop")
@@ -71,11 +69,7 @@ func TestAppShowsANewerRelease(t *testing.T) {
 	require.Contains(t, msgs, releaseMsg("v9.0.0"))
 	h.send(releaseMsg("v9.0.0"))
 	assert.Equal(t, "v9.0.0", h.cfg.newerVersion)
-	view := h.view()
-	assert.Contains(t, view, "morse v9.0.0 is out: "+update.PageURL)
-	for line := range strings.SplitSeq(view, "\n") {
-		assert.LessOrEqual(t, lipgloss.Width(line), 80, line)
-	}
+	assert.Contains(t, h.view(), "morse v9.0.0 is out: https://example.com/morse/releases/latest")
 }
 
 func TestAppNoNewerRelease(t *testing.T) {

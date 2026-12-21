@@ -211,9 +211,11 @@ func (m *menu) view() string {
 		speed += fmt.Sprintf(", Farnsworth %g WPM", s.FWPM)
 	}
 	rows = append(rows, dimStyle.Render(fmt.Sprintf("%s   %s per session", speed, count(s.Session, "answer"))))
-	// A warning names a file or an error, which can run wider than the
-	// rows above and past the window's edge.
-	warning := badStyle.Width(lipgloss.Width(lipgloss.JoinVertical(lipgloss.Left, rows...)))
+	// A warning names a file or an error, and the release notice a version
+	// and a web page, any of which can run wider than the rows above and past
+	// the window's edge.
+	width := lipgloss.Width(lipgloss.JoinVertical(lipgloss.Left, rows...))
+	warning := badStyle.Width(width)
 	if m.cfg.Sound == nil {
 		rows = append(rows, warning.Render(fmt.Sprintf("No audio: %v", m.cfg.SoundError)))
 	}
@@ -221,7 +223,7 @@ func (m *menu) view() string {
 		rows = append(rows, warning.Render(m.notice))
 	}
 	if m.cfg.Settings.UpdateCheck && m.cfg.newerVersion != "" {
-		rows = append(rows, goodStyle.Render(fmt.Sprintf("morse %s is out: %s", m.cfg.newerVersion, m.cfg.ReleasePage)))
+		rows = append(rows, goodStyle.Width(width).Render(fmt.Sprintf("morse %s is out: %s", m.cfg.newerVersion, m.cfg.ReleasePage)))
 	}
 	rows = append(rows, "", helpLine(menuKeys.start, upKey, menuKeys.previous, menuKeys.settings, menuKeys.quit))
 	return lipgloss.JoinVertical(lipgloss.Left, rows...)

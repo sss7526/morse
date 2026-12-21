@@ -385,11 +385,14 @@ func TestTheMenuWrapsAWideNotice(t *testing.T) {
 	width := lipgloss.Width(h.view())
 	h.cfg.Sound, h.cfg.SoundError = nil, errors.New("no device at /run/user/1000/pulse/native "+strings.Repeat("x", 120))
 	h.cfg.Notice = "/home/learner/.config/morse/settings.json: unknown setting " + strings.Repeat("y", 120)
+	h.cfg.ReleasePage = "https://example.com/" + strings.Repeat("z", 120)
 	h.app = New(h.cfg)
+	h.send(releaseMsg("v9.0.0"))
 
-	assert.Equal(t, width, lipgloss.Width(h.view()), "the warnings wrap to the menu's width")
+	assert.Equal(t, width, lipgloss.Width(h.view()), "the warnings and the release wrap to the menu's width")
 	assert.Contains(t, h.view(), "unknown setting")
 	assert.Contains(t, strings.ReplaceAll(h.view(), "\n", ""), strings.Repeat("x", 30), "the audio error wraps too")
+	assert.Contains(t, strings.ReplaceAll(h.view(), "\n", ""), strings.Repeat("z", 30), "the release page wraps too")
 }
 
 func TestMenuHidesTheReleaseWhenTheCheckIsOff(t *testing.T) {
