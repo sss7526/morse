@@ -1579,8 +1579,6 @@ keying_test.go
 
 ### Noticed, not changed
 
-- `Keying.Marks` returns how many marks the item holds, and
-  `ItemReader.Marks` returns the marks (`keying.go`, `item.go`).
 - The test helpers `learner` and `loneChars` repeat the flows of
   `Keying.LearnItem` and `Keying.LearnChar` by hand: `Read`, `Learn` and
   `Follow`, and a decoder whose character gaps follow `LoneCharEnd`. A

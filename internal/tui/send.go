@@ -165,7 +165,7 @@ func (d *drillScreen) checkItem() tea.Cmd {
 	if !ok {
 		return nil
 	}
-	return tick(end.Sub(d.cfg.Now()), itemCheckMsg{d.token, keying.Marks()})
+	return tick(end.Sub(d.cfg.Now()), itemCheckMsg{d.token, keying.MarkCount()})
 }
 
 // itemCheck submits the item when it already reads as the item shown, no
@@ -175,7 +175,7 @@ func (d *drillScreen) checkItem() tea.Cmd {
 // reader holds a mark open, and each release schedules a check of its own.
 func (d *drillScreen) itemCheck(msg itemCheckMsg) (screen, tea.Cmd) {
 	ks := d.keys
-	if msg.token != d.token || d.phase != phasePrompt || len(ks.down) > 0 || ks.keying.Marks() != msg.marks {
+	if msg.token != d.token || d.phase != phasePrompt || len(ks.down) > 0 || ks.keying.MarkCount() != msg.marks {
 		return d, nil
 	}
 	k := ks.keying.Item()
@@ -187,7 +187,7 @@ func (d *drillScreen) itemCheck(msg itemCheckMsg) (screen, tea.Cmd) {
 
 // enterItem submits the item keyed so far, leaving out a mark still held.
 func (d *drillScreen) enterItem() (screen, tea.Cmd) {
-	if d.keys.keying.Marks() == 0 {
+	if d.keys.keying.MarkCount() == 0 {
 		return d, nil
 	}
 	return d.submitKeyed(d.keys.keying.Item())

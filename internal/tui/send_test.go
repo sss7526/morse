@@ -312,7 +312,7 @@ func TestSendWordsRightEndsOnItsOwn(t *testing.T) {
 func TestSendWordsKeyingOnCancelsTheCheck(t *testing.T) {
 	h, d := startSendWords(t)
 	h.keyItem(d.prompt.Word.Text(), 60*ms, 3)
-	stale := itemCheckMsg{d.token, d.keys.keying.Marks()}
+	stale := itemCheckMsg{d.token, d.keys.keying.MarkCount()}
 
 	h.now = h.now.Add(100 * ms)
 	h.press("space")
@@ -328,7 +328,7 @@ func TestSendWordsKeyingOnCancelsTheCheck(t *testing.T) {
 func TestSendWordsCheckFromBeforeTheLastMarkWaits(t *testing.T) {
 	h, d := startSendWords(t)
 	h.keyItem(d.prompt.Word.Text(), 60*ms, 3)
-	early := itemCheckMsg{d.token, d.keys.keying.Marks() - 1}
+	early := itemCheckMsg{d.token, d.keys.keying.MarkCount() - 1}
 
 	h.send(early)
 
@@ -346,7 +346,7 @@ func TestSendWordsCheckFromBeforeAPauseWaits(t *testing.T) {
 	require.Equal(t, phasePrompt, d.phase)
 	h.now = due.Add(-time.Second)
 	h.keyItem(word, 60*ms, 3)
-	require.Equal(t, stale.marks, d.keys.keying.Marks())
+	require.Equal(t, stale.marks, d.keys.keying.MarkCount())
 
 	h.send(stale)
 	assert.Equal(t, phasePrompt, d.phase, "a check from before the pause submits nothing")
@@ -564,7 +564,7 @@ func TestSendWordsPauseClearsTheItem(t *testing.T) {
 	h.keyPattern("--", 60*ms)
 	h.press("esc")
 	require.Equal(t, phasePaused, d.phase)
-	assert.Zero(t, d.keys.keying.Marks())
+	assert.Zero(t, d.keys.keying.MarkCount())
 }
 
 func TestSendWordsEachItemStartsEmpty(t *testing.T) {
@@ -575,7 +575,7 @@ func TestSendWordsEachItemStartsEmpty(t *testing.T) {
 
 	h.nextItem()
 	require.Equal(t, phasePrompt, d.phase)
-	assert.Zero(t, d.keys.keying.Marks())
+	assert.Zero(t, d.keys.keying.MarkCount())
 	h.keyItem(d.prompt.Word.Text(), 60*ms, 3)
 	h.endItem()
 	require.Equal(t, phaseFeedback, d.phase)

@@ -268,15 +268,15 @@ func TestKeyingCountsAndForgetsTheMarksOfAnItem(t *testing.T) {
 	keyMarks(k, spaced("K", 60*ms, 1, 3))
 	k.Down(testutil.T0.Add(time.Second))
 
-	assert.Equal(t, 3, k.Marks(), "a mark still held stays out")
+	assert.Equal(t, 3, k.MarkCount(), "a mark still held stays out")
 	assert.Equal(t, []string{"-.-"}, k.Item().Patterns())
 	_, ok := k.Flush(testutil.T0.Add(time.Hour))
 	assert.False(t, ok, "a sequence flushes no character")
 
 	k.Reset()
-	assert.Zero(t, k.Marks())
+	assert.Zero(t, k.MarkCount())
 	k.Up(testutil.T0.Add(2 * time.Second))
-	assert.Zero(t, k.Marks(), "the reset dropped the held mark")
+	assert.Zero(t, k.MarkCount(), "the reset dropped the held mark")
 }
 
 func TestKeyingResetDropsThePaddlesQueue(t *testing.T) {
@@ -293,7 +293,7 @@ func TestKeyingOfCharactersHoldsNoItem(t *testing.T) {
 	k := newKeying(t, Straight, &Profile{}, false)
 	keyMarks(k, spaced("K", 60*ms, 1, 3))
 
-	assert.Zero(t, k.Marks())
+	assert.Zero(t, k.MarkCount())
 	assert.Empty(t, k.Item().Patterns())
 	k.Reset()
 	_, ok := k.Deadline()

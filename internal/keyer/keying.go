@@ -122,8 +122,8 @@ func (k *Keying) Item() Keyed {
 	return Read(k.reader.Marks(), k.dit, k.rhythm)
 }
 
-// Marks returns how many marks the item keyed so far holds.
-func (k *Keying) Marks() int {
+// MarkCount returns how many marks the item keyed so far holds.
+func (k *Keying) MarkCount() int {
 	if k.reader == nil {
 		return 0
 	}

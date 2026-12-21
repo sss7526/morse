@@ -281,7 +281,7 @@ func (h *harness) endItem() tea.Cmd {
 	end, ok := d.keys.keying.Deadline()
 	require.True(h.t, ok)
 	require.Equal(h.t, end, due, "the check falls at the end of the last character")
-	require.Equal(h.t, itemCheckMsg{d.token, d.keys.keying.Marks()}, msg)
+	require.Equal(h.t, itemCheckMsg{d.token, d.keys.keying.MarkCount()}, msg)
 	if due.After(h.now) {
 		h.now = due
 	}
