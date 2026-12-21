@@ -3237,7 +3237,7 @@ lines and 1 test file of 16 lines, with 1 test and no helpers. `funcorder`
 reports 0 issues.
 
 `testutil.go` holds the package comment and every declaration (D3): `T0`
-first, then the six functions, none of which calls another, so D4 sets no
+first, then the five functions, none of which calls another, so D4 sets no
 order among them. `testutil_test.go` holds the one test, of `Swap` (D5).
 The slice moves nothing and has no step. Whether `Durations`, `Timeline`
 and `Fill` stay in the package is an open decision in
@@ -3264,7 +3264,8 @@ helpers. `funcorder` reports 0 issues. Also at e48fcbf:
   and `up` (`:90`) among them, and its helpers `ms`, `encode` and
   `durations` serve the tests of both concerns.
 
-No document outside the package names its files.
+No document needs a change: outside the package, only this plan's slice
+11 section names `timing.go`, in a statement dated d7b1580.
 
 ### Source files
 
@@ -3318,11 +3319,15 @@ speed.go
 | `timing_test.go` | `timing.go` | `timing_test.go` |
 
 `TestParisWordLength` and `TestParisAt20WPMTakesThreeSeconds` lay out
-PARIS with `Timeline`, but what they check is the Farnsworth formula in
-`Speed.Durations`: the reference word takes 50 dits, and 60/FWPM
-seconds. They join the tests of `Speed.Durations`. `down` and `up` serve
-only the tests of `Timeline` and stay in `timing_test.go`, above its
-tests (D5).
+PARIS with `Timeline` and `Total`, and check the lengths
+`Speed.Durations` gives: the reference word takes 50 dits at the
+character speed, and 60/FWPM seconds. The 60/FWPM check is the only test
+of the Farnsworth constants. The two tests join the tests of
+`Speed.Durations`. As the only callers of `encode` in `speed_test.go`,
+they take `encode` into `harness_test.go`, and as the only callers of
+`Total` in the package, they put its tests in `speed_test.go`. `down`
+and `up` serve only the tests of `Timeline` and stay in
+`timing_test.go`, above its tests (D5).
 
 ```
 harness_test.go
@@ -3356,6 +3361,9 @@ timing_test.go
   differ.
 - `Total` (`timing.go:134`) has no test of its own; the two PARIS tests
   call it.
+- `TestParisAt20WPMTakesThreeSeconds` (`timing_test.go:69`) repeats the
+  `{WPM: 20}` case of `TestParisWordLength` (`:53`), with `Equal` where
+  that test uses `InDelta`.
 
 ### Step 15.1: Move the declarations
 
@@ -3377,7 +3385,7 @@ The commit reads "Split internal/timing's speed from its layout".
 ### Step 15.2: Verify
 
 - **Lines:** `cat *.go | sort` matches the baseline but for the package
-  clauses and imports of the new files.
+  clauses, imports and blank lines of the new files.
 - **Declarations:** `go doc -all -u . | sort` matches the baseline.
 - **Order:** listing the declarations of each file in order gives the
   lists above.
