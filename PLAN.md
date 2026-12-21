@@ -968,6 +968,7 @@ declaration and test.
 - Slice 2: `internal/drill`. Done: the mode, the record, the weighted
   draw and the summary have files of their own, every file follows the
   outline, and each test sits in the test file of the code it tests.
+- Slice 3: `internal/keyer`.
 
 ### Milestone 11: QSO phrases
 

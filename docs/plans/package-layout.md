@@ -1,6 +1,6 @@
 # Package layout
 
-Status: slices 1 and 2 done.
+Status: slices 1 and 2 done; slice 3 planned.
 
 Each package gets files split and named by concern, one order inside every
 file, and tests that sit in the test file of the source file they test. A
@@ -15,6 +15,7 @@ changes no line of it, after a rename commit when the slice renames a file
 |---|---|---|
 | 1 ✓ | `internal/tui` | nothing |
 | 2 ✓ | `internal/drill` | nothing |
+| 3 | `internal/keyer` | nothing |
 
 Each other package gets a slice once a survey of it has settled its files.
 Read the code again before building a slice: a commit that lands first can
@@ -1217,6 +1218,422 @@ reads "Organize internal/drill by concern and mirror its tests".
 ### Done when
 
 Every check in step 2.2 gives its result.
+
+## Slice 3: internal/keyer
+
+The package turns key and paddle presses into Morse elements and reads
+keyed timing: it holds the keyer kinds, the Morse element, the iambic and
+tap paddle keyers, the straight key decoder with the marks and characters
+it reads, the reading of a whole item, the learned rhythm, and the keying
+of a Send session with the profile it learns into. At 239368b it has 6
+source files of 1,090 lines and 6 test files of 1,503 lines, with 80 tests
+and 35 helpers. `funcorder` reports 0 issues. Also at 239368b:
+
+- `keyer.go` holds four of those concerns: `Kind`, `Element`, the `Paddle`
+  interface with `NewPaddle`, and `sender`, the part both paddle keyers
+  share.
+- `newChar`, the constructor of `Char` in `decoder.go`, sits in `item.go`.
+- `item.go` opens with `ItemReader`, and puts its free functions between
+  `Read` and the methods of `Keyed`.
+- `rhythm.go` puts `Spread` above `Rhythm`, and `keying.go` puts `Profile`
+  above `Keying`, though each file centers on the second type.
+- `iambic.wants` sits above `choose`, its one caller.
+- `keyer.go` has no test file: `TestKinds` sits in `paddle_test.go`.
+- `ms`, which every test file uses, and `speed20`, `paddleEvent`, `press`,
+  `release`, `sentMark`, `run` and `newPaddle`, which `decoder_test.go`
+  uses as well, sit in `paddle_test.go`. `exact` and `spaced`, which
+  `decoder_test.go` and `keying_test.go` use as well, sit in
+  `item_test.go`.
+- `gen_test.go` holds the shared timing generator, and with it `learner`,
+  `simWords` and `simLetters`, which only `rhythm_test.go` uses.
+- `rhythm_test.go` puts the tests of `Spread`, `Validate` and the JSON
+  form among those of `Learn`, and keeps three helpers among its tests.
+
+Outside the package, only `docs/plans/milestone-11.md` names its files:
+`rhythm.go` and `item.go`, which keep `Learn` and `Keyed`, and the
+generator in `gen_test.go`, which the rename in step 3.1 makes
+`harness_test.go`.
+
+### Source files
+
+| file | holds | comes from |
+|---|---|---|
+| `keyer.go` | the package comment, `Kinds`, `Kind` and its constants, `Label`, `NeedsReleases`, `ParseKind` | `keyer.go` |
+| `element.go` | `Element` and its constants, `other`, `index` | `keyer.go` |
+| `paddle.go` | `sentBuffer`, `tapQueue`, `Paddle`, `NewPaddle`, the `iambic` and `tapPaddle` keyers, `sender` | `keyer.go`, `paddle.go` |
+| `decoder.go` | the decoder's constants, `Mark`, `Decoder` and its methods, `Char`, `newChar`, `Gaps` | `decoder.go`, `item.go` |
+| `item.go` | `gap`, `Keyed`, `Read`, the methods of `Keyed`, `ItemReader`, the statistics `Read` uses | `item.go` |
+| `rhythm.go` | the learning constants, `Rhythm`, `Textbook`, the methods of `Rhythm`, `Spread`, `Follow`, `finite` | `rhythm.go` |
+| `keying.go` | `Keying`, `NewKeying`, the methods of `Keying`, `Profile`, `Validate` | `keying.go` |
+
+`keyer.go` keeps the package comment and `Kind` (D3): `NewPaddle` and
+`NewKeying` each build the keyer a `Kind` names, and `ParseKind` reads the
+`keyer` setting. `Element` gets a file of its own (D2). The paddles, the
+decoder, items and the rhythm all key or read elements, and none of them
+holds the concern.
+
+Within files:
+
+- `Kinds` moves above `Kind`, and `Label` above `NeedsReleases`, so
+  `keyer.Kind` reads in the order of `drill.Kind`: the list, the type with
+  its constants, its display name.
+- `Paddle` is the type `paddle.go` centers on, and `NewPaddle` its
+  constructor. `sender` follows the two keyers that embed it.
+- `Mark` is plain data and stays at the top of `decoder.go`. `Char` has a
+  constructor and a method, so it follows `Decoder` (D4).
+- `Read` is the constructor of `Keyed`, as `Textbook` is of `Rhythm`, and
+  stays below `Keyed`. `ItemReader` follows the methods of `Keyed`.
+- `Spread` follows the methods of `Rhythm`, each of which calls one of its
+  methods. `Profile` follows the methods of `Keying`.
+
+No comment changes: no comment in the package names a file or the position
+of a declaration in its file.
+
+Each list below gives a file's top-level declarations in order. `f()` is a
+function and `T.m()` a method. `<- x.go` marks a declaration that comes from
+another file; the rest were in this file already.
+
+```
+keyer.go
+  var Kinds
+  type Kind, its constants
+  Kind.Label()
+  Kind.NeedsReleases()
+  ParseKind()
+
+element.go
+  type Element, its constants  <- keyer.go
+  Element.other()              <- keyer.go
+  Element.index()              <- keyer.go
+
+paddle.go
+  const sentBuffer             <- keyer.go
+  const tapQueue
+  type Paddle                  <- keyer.go
+  NewPaddle()                  <- keyer.go
+  type iambic
+  iambic.Press()
+  iambic.Release()
+  iambic.Next()
+  iambic.Reset()
+  iambic.choose()
+  iambic.wants()
+  type tapPaddle
+  tapPaddle.Press()
+  tapPaddle.Release()
+  tapPaddle.Next()
+  tapPaddle.Reset()
+  type sender                  <- keyer.go
+  newSender()                  <- keyer.go
+  sender.Sent()                <- keyer.go
+  sender.Close()               <- keyer.go
+  sender.emit()                <- keyer.go
+
+decoder.go
+  const dahUnits, adaptWeight, minDit, maxDit
+  type Mark
+  type Decoder
+  NewDecoder()
+  Decoder.SetCharGaps()
+  Decoder.Dit()
+  Decoder.Down()
+  Decoder.Up()
+  Decoder.Deadline()
+  Decoder.Flush()
+  Decoder.Reset()
+  type Char
+  newChar()                    <- item.go
+  Char.Gaps()
+
+item.go
+  type gap
+  type Keyed
+  Read()
+  Keyed.Patterns()
+  Keyed.Dah()
+  Keyed.Inside()
+  Keyed.Between()
+  Keyed.Done()
+  Keyed.gapMean()
+  type ItemReader
+  ItemReader.Down()
+  ItemReader.Up()
+  ItemReader.Add()
+  ItemReader.Marks()
+  ItemReader.Reset()
+  itemDit()
+  split()
+  mean()
+  geoMean()
+  positive()
+
+rhythm.go
+  const learnRate
+  const StandardCharGap
+  const startSpread, minVar, tail
+  type Rhythm
+  Textbook()
+  Rhythm.Validate()
+  Rhythm.LoneCharEnd()
+  Rhythm.CharEnd()
+  Rhythm.Learn()
+  type Spread
+  Spread.add()
+  Spread.logDensity()
+  Spread.validate()
+  Follow()
+  finite()
+
+keying.go
+  type Keying
+  NewKeying()
+  Keying.Kind()
+  Keying.Paddle()
+  Keying.Down()
+  Keying.Up()
+  Keying.Element()
+  Keying.Deadline()
+  Keying.Flush()
+  Keying.Item()
+  Keying.Marks()
+  Keying.LearnChar()
+  Keying.LearnItem()
+  Keying.Reset()
+  Keying.setCharGaps()
+  Keying.learn()
+  type Profile
+  Profile.Validate()
+```
+
+### Test files
+
+| test file | tests | comes from |
+|---|---|---|
+| `harness_test.go` | the helpers several test files use | `gen_test.go`, `paddle_test.go`, `item_test.go` |
+| `keyer_test.go` | `keyer.go` | `paddle_test.go` |
+| `paddle_test.go` | `paddle.go` | `paddle_test.go` |
+| `decoder_test.go` | `decoder.go` | `decoder_test.go` |
+| `item_test.go` | `item.go` | `item_test.go` |
+| `rhythm_test.go` | `rhythm.go`, then the simulations that learn a rhythm over many answers | `rhythm_test.go`, `gen_test.go` |
+| `keying_test.go` | `keying.go` | `keying_test.go` |
+
+`gen_test.go` becomes `harness_test.go` (D6), the name `internal/tui` and
+`internal/drill` give their shared helpers (D5). `element.go` gets no test
+file: the tests reach `other` and `index` through the paddles and the
+decoder.
+
+`TestDecoderReadsPaddleOutput` checks that the decoder reads what an iambic
+keyer sent, and stays in `decoder_test.go`. It drives the keyer through
+`run` and `newPaddle`, which makes them shared helpers. The three
+simulations at the end of `rhythm_test.go` read their answers through
+`Read` or the decoder, and check what `Learn` and `LoneCharEnd` make of
+many answers, so they stay there, after the tests of `rhythm.go`. A test
+moves within its file only when it checks one declaration, as
+`TestNewPaddleRejectsStraightKey`, `TestNewKeyingRejectsAnUnknownKeyer`
+and `TestCharGaps` do, or sits among the tests of another declaration, as
+in `rhythm_test.go`.
+
+```
+harness_test.go
+  const ms               <- paddle_test.go
+  var speed20            <- paddle_test.go
+  var rhythms
+  type paddleEvent       <- paddle_test.go
+  type sentMark          <- paddle_test.go
+  type rhythmGen
+  rhythmGen.key()
+  press()                <- paddle_test.go
+  release()              <- paddle_test.go
+  newPaddle()            <- paddle_test.go
+  run()                  <- paddle_test.go
+  exact()                <- item_test.go
+  spaced()               <- item_test.go
+  draw()
+  patterns()
+  spell()
+
+keyer_test.go
+  TestKinds  <- paddle_test.go
+
+paddle_test.go
+  pattern()
+  TestNewPaddleRejectsStraightKey
+  TestIambicSqueezeReleasedDuringElement
+  TestIambicHoldRepeats
+  TestIambicMemoryKeepsATapDuringAnElement
+  TestIambicMemoryKeepsATapDuringTheSpace
+  TestIambicSendsBothTapsInPressOrder
+  TestIambicTapOrderDoesNotDependOnPollTiming
+  TestIambicIgnoresRepeatedPresses
+  TestIambicResetStopsAfterTheCurrentElement
+  TestTapSendsOneElementPerPress
+  TestTapQueueIsCapped
+  TestTapReset
+  TestNextReturnsElementTiming
+  TestSentDeliversElementsUntilClose
+  TestSentDropsWhenFull
+
+decoder_test.go
+  const streamGap
+  const courseText
+  decodeAll()
+  keyEvents()
+  text()
+  keyCourse()
+  TestDecoderReadsTheWholeCourse
+  TestDecoderFollowsSpeed
+  TestFixedDecoderKeepsItsDit
+  TestDecoderClassifiesAtTwoDits
+  TestDecoderDeadline
+  TestDecoderEndsCharactersAtItsGap
+  TestDecoderCharGapsByElement
+  TestDecoderReadsFromTheLearnersDit
+  TestDownAfterTheDeadlineReturnsTheCharacter
+  TestDecoderIgnoresUpWithoutDown
+  TestDecoderReset
+  TestDecoderClipsEachSample
+  TestDecoderClampsItsEstimate
+  TestDecoderReadsPaddleOutput
+  TestCharGaps
+
+item_test.go
+  TestReadSplitsMarksWithinTheItem
+  TestReadOneClassOfMarksFromTheDit
+  TestReadOneClassCutFollowsTheLearnedDah
+  TestReadUnevenDitsStayOneClass
+  TestReadKeepsPaddleElements
+  TestReadClassifiesOnlyMarksWithNoElement
+  TestReadItemWithNoInsideGaps
+  TestReadMeasuresTheItem
+  TestReadItemOfDahsAloneTakesItsDitFromTheRhythm
+  TestReadNoMarks
+  TestDoneWaitsTheLastElementsCharEnd
+  TestItemReader
+
+rhythm_test.go
+  const simLetters       <- gen_test.go
+  var simWords           <- gen_test.go
+  type learner           <- gen_test.go
+  newLearner()           <- gen_test.go
+  learner.answer()       <- gen_test.go
+  keyedA()
+  session()
+  loneChars()
+  TestTextbookCharEnd
+  TestRhythmValidate
+  TestRhythmJSON
+  TestLoneCharEnd
+  TestCharEndBetweenLearnedClasses
+  TestLearnFromGapsMeasuredTogetherKeepsCharEndInBounds
+  TestLearnLabelsGapsFromTheTarget
+  TestLearnSkipsOtherElements
+  TestLearnMovesTheDahRatio
+  TestLearnClipsAFarDahRatio
+  TestLearnFollowsAFarDahRatio
+  TestLearnKeepsTheDahRatioAboveOne
+  TestSpreadNeverNarrowsPastItsFloor
+  TestSpreadClipsAFarGap
+  TestFollow
+  TestRhythmLearnsEachRhythm
+  TestLoneCharactersReadNoWorseThanTheStandardGap
+  TestRhythmFollowsTheLearner
+
+keying_test.go
+  newKeying()
+  keyMarks()
+  keyChar()
+  lastUp()
+  TestNewKeyingRejectsAnUnknownKeyer
+  TestKeyingStartsAStraightKeyFromTheLearnedDit
+  TestKeyingKeysAPaddleAtTheSetSpeed
+  TestKeyingEndsCharactersAtTheLearnedRhythm
+  TestKeyingLearnsFromARightCharacter
+  TestKeyingLearnsNothingFromAWrongCharacter
+  TestKeyingClipsAGlitchInTheDahRatio
+  TestKeyingKeepsNoStraightKeyDitForAPaddle
+  TestKeyingLearnsFromARightItem
+  TestKeyingLearnsNothingFromAMissedItem
+  TestKeyingKeepsNoStraightKeyDitAfterAPaddleItem
+  TestKeyingReadsAnItemWithTheLearnedRhythm
+  TestKeyingReadsAnItemAgainstTheLearnedDit
+  TestKeyingCountsAndForgetsTheMarksOfAnItem
+  TestKeyingResetDropsThePaddlesQueue
+  TestKeyingOfCharactersHoldsNoItem
+  TestKeyingReturnsACharacterTheSilenceEnded
+  TestProfileValidate
+  TestProfileJSON
+```
+
+### Noticed, not changed
+
+- `Keying.Marks` returns how many marks the item holds, and
+  `ItemReader.Marks` returns the marks (`keying.go`, `item.go`).
+- `Keyed.Patterns` and `ItemReader.Down` have no doc comment. Every other
+  exported method on the package's exported types has one.
+- The test helpers `learner` and `loneChars` repeat the flows of
+  `Keying.LearnItem` and `Keying.LearnChar` by hand: `Read`, `Learn` and
+  `Follow`, and a decoder whose character gaps follow `LoneCharEnd`. A
+  change to `Keying` leaves the rhythm simulations on the old flow.
+- `spaced` and `rhythmGen.key` each walk a text's patterns into marks with
+  the same loop, one at fixed timing and one at drawn timing.
+- The tests of `keyer`, `timing` and `tui` each declare
+  `const ms = time.Millisecond`.
+- `rhythms` holds `rhythmGen` timing generators, and its name reads as a
+  list of `Rhythm` values.
+- `rhythm_test.go` puts `testutil` in one import group with testify. The
+  other test files give this module's imports a group of their own.
+
+### Step 3.1: Rename gen_test.go to harness_test.go
+
+`git mv internal/keyer/gen_test.go internal/keyer/harness_test.go`, with
+no other change. `make ci` passes. The commit reads "Rename
+internal/keyer/gen_test.go to harness_test.go".
+
+### Step 3.2: Move the declarations
+
+1. From `internal/keyer`, record the baseline in a directory outside the
+   repository:
+   - `cat *.go | sort`
+   - `go doc -all -u . | sort`
+2. Build each file from line ranges of the files after step 3.1, in the
+   order the lists give. Copy each declaration's lines with its doc
+   comment; never retype one. Two declarations that sit next to each other
+   in both the old file and the new one keep the spacing between them. Any
+   other two declarations get one blank line between them.
+3. `keyer.go` keeps the package comment. Every other file starts at
+   `package keyer`.
+4. Let the compiler settle each file's imports, in the groups the file
+   already uses.
+5. Run `gofmt -l internal/keyer`; it lists nothing.
+6. In `docs/plans/milestone-11.md`, step 11.2.1's test keys its words
+   "through the generator in `harness_test.go`".
+
+The commit reads "Organize internal/keyer by concern and mirror its tests".
+
+### Step 3.3: Verify
+
+- **Lines:** `cat *.go | sort` differs from the baseline only in lines that
+  read `package keyer`, `import (`, `)`, `import "time"`, an import path or
+  nothing.
+- **Declarations:** `go doc -all -u . | sort` matches the baseline.
+- **Order:** listing each file's top-level declarations in order gives the
+  lists above.
+- **Tests:** `go test -list . ./internal/keyer` lists 80 tests, as it does
+  at 239368b.
+- **funcorder:** `golangci-lint run --enable-only funcorder
+  ./internal/keyer/` reports 0 issues.
+- **CI:** `make ci` passes.
+- **Diff:** after `git add internal/keyer docs/plans`,
+  `git diff --cached -M --color-moved=zebra
+  --color-moved-ws=allow-indentation-change` shows every changed block of
+  Go as moved, apart from package clauses, import blocks and blank lines.
+  Git leaves some short lines at the edges of moved blocks uncolored, such
+  as a lone `}` or a setup line that many tests repeat. With the lines
+  check clean, those lines are moves too.
+
+### Done when
+
+Every check in step 3.3 gives its result.
 
 ## Do not
 
