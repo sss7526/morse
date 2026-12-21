@@ -1,7 +1,6 @@
 package content
 
 import (
-	_ "embed"
 	"math/rand/v2"
 	"slices"
 	"strings"
@@ -12,18 +11,83 @@ import (
 const minItems = 10
 
 var (
-	//go:embed qcodes.txt
-	qcodesFile string
-	//go:embed abbreviations.txt
-	abbreviationsFile string
+	// QCodes holds the Q-codes of an ordinary contact.
+	QCodes = newVocabulary([]entry{
+		{"QRG", "exact frequency"},
+		{"QRK", "readability of signals"},
+		{"QRL", "is this frequency in use?"},
+		{"QRM", "interference from stations"},
+		{"QRN", "static, natural noise"},
+		{"QRO", "high power"},
+		{"QRP", "low power"},
+		{"QRQ", "send faster"},
+		{"QRS", "send slower"},
+		{"QRT", "stopping, closing down"},
+		{"QRU", "nothing more for you"},
+		{"QRV", "ready"},
+		{"QRX", "stand by"},
+		{"QRZ", "who is calling me?"},
+		{"QSB", "fading signals"},
+		{"QSK", "full break-in"},
+		{"QSL", "receipt confirmed"},
+		{"QSO", "a contact"},
+		{"QSY", "change frequency"},
+		{"QTH", "location"},
+	})
+	// Abbreviations holds the abbreviations of an ordinary contact.
+	Abbreviations = newVocabulary([]entry{
+		{"ABT", "about"},
+		{"AGN", "again"},
+		{"ANT", "antenna"},
+		{"BCNU", "be seeing you"},
+		{"CFM", "confirm"},
+		{"CPY", "copy"},
+		{"CQ", "calling any station"},
+		{"CUL", "see you later"},
+		{"DE", "from"},
+		{"DR", "dear"},
+		{"ES", "and"},
+		{"FB", "fine business, excellent"},
+		{"FER", "for"},
+		{"GA", "good afternoon, go ahead"},
+		{"GE", "good evening"},
+		{"GL", "good luck"},
+		{"GM", "good morning"},
+		{"GN", "good night"},
+		{"GUD", "good"},
+		{"HI", "laughter"},
+		{"HPE", "hope"},
+		{"HR", "here"},
+		{"HW", "how do you copy?"},
+		{"K", "over, go ahead"},
+		{"NR", "number"},
+		{"NW", "now"},
+		{"OM", "old man, an operator"},
+		{"OP", "operator"},
+		{"PSE", "please"},
+		{"PWR", "power"},
+		{"R", "received"},
+		{"RIG", "radio equipment"},
+		{"RPT", "repeat, report"},
+		{"RST", "signal report"},
+		{"SIG", "signal"},
+		{"SRI", "sorry"},
+		{"TNX", "thanks"},
+		{"TU", "thank you"},
+		{"UR", "your, you are"},
+		{"VY", "very"},
+		{"WKD", "worked"},
+		{"WX", "weather"},
+		{"XYL", "wife"},
+		{"YL", "young lady, an operator"},
+		{"73", "best regards"},
+		{"88", "love and kisses"},
+		{"5NN", "signal report 599"},
+	})
 )
 
-var (
-	// QCodes holds the Q-codes of an ordinary contact.
-	QCodes = parseVocabulary(qcodesFile)
-	// Abbreviations holds the abbreviations of an ordinary contact.
-	Abbreviations = parseVocabulary(abbreviationsFile)
-)
+// entry is an item of a vocabulary and its meaning.
+type entry struct{ item, meaning string }
 
 // Vocabulary is a list of operating shorthand, each item with its meaning.
 type Vocabulary struct {
@@ -32,18 +96,12 @@ type Vocabulary struct {
 	chars    map[rune]bool
 }
 
-// parseVocabulary reads one item per line: the item, a space, and its
-// meaning.
-func parseVocabulary(file string) Vocabulary {
+func newVocabulary(entries []entry) Vocabulary {
 	v := Vocabulary{meanings: map[string]string{}, chars: map[rune]bool{}}
-	for line := range strings.Lines(file) {
-		item, meaning, _ := strings.Cut(strings.TrimSpace(line), " ")
-		if item == "" {
-			continue
-		}
-		v.items = append(v.items, item)
-		v.meanings[item] = meaning
-		for _, r := range item {
+	for _, e := range entries {
+		v.items = append(v.items, e.item)
+		v.meanings[e.item] = e.meaning
+		for _, r := range e.item {
 			v.chars[r] = true
 		}
 	}

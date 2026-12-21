@@ -70,9 +70,12 @@ func TestVocabularyStart(t *testing.T) {
 	assert.Equal(t, 10, Abbreviations.Start(usedOrder(Abbreviations)))
 	assert.Equal(t, 3, QCodes.Start("QRS"), "with fewer than minItems at every level, the course starts at its last")
 
-	letters := parseVocabulary("A a\nB b\nC c\n\nD d\nE e\nF f\nG g\nH h\nI i\nJ j\nK k\nL l\n")
+	var entries []entry
+	for _, r := range "ABCDEFGHIJKL" {
+		entries = append(entries, entry{string(r), strings.ToLower(string(r))})
+	}
+	letters := newVocabulary(entries)
 	assert.Equal(t, 10, letters.Start("ABCDEFGHIJKL"), "level n spells n one-letter items")
-	assert.Len(t, letters.items, 12, "a blank line holds no item")
 	assert.Equal(t, "a", letters.Meaning("A"))
 }
 
