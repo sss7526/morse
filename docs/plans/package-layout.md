@@ -1589,8 +1589,6 @@ keying_test.go
   the same loop, one at fixed timing and one at drawn timing.
 - `rhythms` holds `rhythmGen` timing generators, and its name reads as a
   list of `Rhythm` values.
-- `rhythm_test.go` puts `testutil` in one import group with testify. The
-  other test files give this module's imports a group of their own.
 
 ### Step 3.1: Rename gen_test.go to harness_test.go
 

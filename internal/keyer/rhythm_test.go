@@ -7,9 +7,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sss7526/morse/internal/testutil"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/sss7526/morse/internal/testutil"
 )
 
 const simLetters = "KMURESNAPTLWIJZFOYVGQHBCDX"
