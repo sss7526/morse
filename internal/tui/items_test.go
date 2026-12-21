@@ -389,7 +389,7 @@ func TestListenCallsignsMissWaitsForEnter(t *testing.T) {
 
 func TestSendWordsFeedbackWaitsForEnter(t *testing.T) {
 	h, d := startSendWords(t)
-	h.keyItem(d.prompt.Word.Text(), 60*ms, 3)
+	h.keyItem(d.prompt.Word.Text(), 60*ms)
 	cmd := h.endItem()
 	require.Equal(t, phaseFeedback, d.phase)
 	assert.Nil(t, cmd, "the feedback schedules no next word")
@@ -475,7 +475,7 @@ func TestSendItemWithoutMeaning(t *testing.T) {
 	require.GreaterOrEqual(t, len(panel), 2)
 	assert.Empty(t, panel[1], "a word has no meaning line")
 
-	h.keyItem(d.prompt.Word.Text(), 60*ms, 3)
+	h.keyItem(d.prompt.Word.Text(), 60*ms)
 	h.endItem()
 
 	box := panelBox(t, h.view())
@@ -526,7 +526,7 @@ func TestSendWordsMissShowsThePatterns(t *testing.T) {
 	first := d.prompt.Word[0]
 	wrong, ok := code.Character([]rune(h.other(first.Text))[0])
 	require.True(t, ok)
-	h.keyItem(wrong.Text+d.prompt.Word.Text()[1:], 60*ms, 3)
+	h.keyItem(wrong.Text+d.prompt.Word.Text()[1:], 60*ms)
 
 	h.press("enter")
 
@@ -540,7 +540,7 @@ func TestItemPanelKeepsItsSize(t *testing.T) {
 	kochtest.Fill(&progress.Modes["send:words"].Course, koch.Window-1)
 	h := newHarness(t, progress)
 	d := h.start(sendWords)
-	h.keyItem("EEEE", 60*ms, 3)
+	h.keyItem("EEEE", 60*ms)
 	h.endItem()
 	h.press("enter")
 
@@ -559,7 +559,7 @@ func TestVocabularyPanelKeepsItsSize(t *testing.T) {
 		return f
 	}
 	h, d := startItem(t, progress, sendQCodes, "QRM")
-	h.keyItem("QTN", 60*ms, 3)
+	h.keyItem("QTN", 60*ms)
 	h.endItem()
 	h.press("enter")
 
@@ -595,7 +595,7 @@ func TestSendLongAnswerMovesTheMeaning(t *testing.T) {
 		return f
 	}
 	h, d := startItem(t, progress, sendQCodes, "QRM")
-	h.keyItem("TTNRM", 60*ms, 3)
+	h.keyItem("TTNRM", 60*ms)
 	h.endItem()
 	h.press("enter")
 
@@ -608,7 +608,7 @@ func TestSendLongAnswerMovesTheMeaning(t *testing.T) {
 func TestSendWordsMissKeepsThePanelHeight(t *testing.T) {
 	h, d := startSendWords(t)
 	rows := strings.Count(h.view(), "\n")
-	h.keyItem("EEEEEEEE", 60*ms, 3)
+	h.keyItem("EEEEEEEE", 60*ms)
 
 	h.press("enter")
 

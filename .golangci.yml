@@ -12,6 +12,7 @@ linters:
     - modernize
     - staticcheck
     - testifylint
+    - unparam
     - unused
   settings:
     # modernize runs every analyzer unless told otherwise, and funcorder

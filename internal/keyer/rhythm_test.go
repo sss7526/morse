@@ -73,17 +73,17 @@ func session(t *testing.T, g rhythmGen, seed uint64, letters, words int) (early,
 	return early, late
 }
 
-// loneChars keys n characters one at a time on a straight key Keying of
+// loneChars keys 300 characters one at a time on a straight key Keying of
 // characters, as the Send characters drill takes them. With learn, the
 // Keying learns from each answer and ends the characters that follow at its
 // rhythm's loneCharEnd. Without, it keeps the textbook rhythm, whose
 // loneCharEnd is timing.CharGapDits. It counts the answers misread among the
 // first 50 and the rest.
-func loneChars(t *testing.T, g rhythmGen, seed uint64, n int, learn bool) (early, late int) {
+func loneChars(t *testing.T, g rhythmGen, seed uint64, learn bool) (early, late int) {
 	t.Helper()
 	rng := testutil.Rand(seed, 7)
 	k := newKeying(t, Straight, &Profile{}, false)
-	for i := range n {
+	for i := range 300 {
 		text := string(simLetters[rng.IntN(len(simLetters))])
 		k.Reset()
 		var got Char
@@ -320,9 +320,9 @@ func TestLoneCharactersReadNoWorseThanTheStandardGap(t *testing.T) {
 		t.Run(g.name, func(t *testing.T) {
 			var fixed, learned [2]int
 			for seed := range uint64(10) {
-				e, l := loneChars(t, g, seed, 300, false)
+				e, l := loneChars(t, g, seed, false)
 				fixed[0], fixed[1] = fixed[0]+e, fixed[1]+l
-				e, l = loneChars(t, g, seed, 300, true)
+				e, l = loneChars(t, g, seed, true)
 				learned[0], learned[1] = learned[0]+e, learned[1]+l
 			}
 			t.Logf("misread of 500 and 2500: the standard gap %v, learned %v", fixed, learned)
@@ -332,9 +332,9 @@ func TestLoneCharactersReadNoWorseThanTheStandardGap(t *testing.T) {
 	}
 	var fixed, learned int
 	for seed := range uint64(10) {
-		_, l := loneChars(t, rhythmGens[6], seed, 300, false)
+		_, l := loneChars(t, rhythmGens[6], seed, false)
 		fixed += l
-		_, l = loneChars(t, rhythmGens[6], seed, 300, true)
+		_, l = loneChars(t, rhythmGens[6], seed, true)
 		learned += l
 	}
 	require.Equal(t, "long inside", rhythmGens[6].name)

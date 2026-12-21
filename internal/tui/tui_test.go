@@ -342,7 +342,7 @@ func TestSendCallsignsRun(t *testing.T) {
 	assert.Contains(t, view, "Send · Callsigns")
 	assert.Contains(t, view, "key the callsign shown")
 
-	h.keyItem(call, 60*ms, 3)
+	h.keyItem(call, 60*ms)
 	h.endItem()
 
 	require.Equal(t, phaseFeedback, d.phase, "a right callsign ends on its own")
@@ -422,7 +422,7 @@ func TestSendMyCallsRun(t *testing.T) {
 	require.Equal(t, "W1XYZ", d.prompt.Word.Text())
 	assert.Contains(t, h.view(), "key the callsign shown")
 
-	h.keyItem("W1XYZ", 60*ms, 3)
+	h.keyItem("W1XYZ", 60*ms)
 	h.endItem()
 
 	require.Equal(t, phaseFeedback, d.phase, "a right callsign ends on its own")
@@ -474,7 +474,7 @@ func TestSendAbbreviationsRun(t *testing.T) {
 	assert.Equal(t, meaning, panel[1], "the meaning sits under the item")
 	assert.Contains(t, panel, "key the abbreviation shown")
 
-	h.keyItem(item, 60*ms, 3)
+	h.keyItem(item, 60*ms)
 	h.endItem()
 
 	require.Equal(t, phaseFeedback, d.phase)
@@ -489,11 +489,11 @@ func TestSendWordsSessionRunsToResults(t *testing.T) {
 	h := newHarness(t, seenCourses(8, sendCharacters, sendWords))
 	h.cfg.Settings.Session = 2
 	d := h.start(sendWords)
-	h.keyItem(d.prompt.Word.Text(), 60*ms, 3)
+	h.keyItem(d.prompt.Word.Text(), 60*ms)
 	h.endItem()
 	require.Equal(t, phaseFeedback, d.phase)
 	h.nextItem()
-	h.keyItem("EEEE", 60*ms, 3)
+	h.keyItem("EEEE", 60*ms)
 	h.press("enter")
 	require.Equal(t, phaseFeedback, d.phase)
 

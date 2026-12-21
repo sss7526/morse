@@ -609,7 +609,7 @@ func TestLetterFeedbackMovesOn(t *testing.T) {
 
 func TestSendWordsEnterEndsTheReplay(t *testing.T) {
 	h, d := startSendWords(t)
-	h.keyItem("EEEE", 60*ms, 3)
+	h.keyItem("EEEE", 60*ms)
 	h.press("enter")
 	require.Equal(t, phaseFeedback, d.phase)
 	require.Len(t, h.sound.plays, 1)

@@ -219,9 +219,9 @@ func (h *harness) ended() {
 	h.send(endedMsg{current[*drillScreen](h).token})
 }
 
-func (h *harness) release(key string) tea.Cmd {
+func (h *harness) release(key string) {
 	h.t.Helper()
-	return h.send(tea.KeyReleaseMsg(keyMsg(key)))
+	h.send(tea.KeyReleaseMsg(keyMsg(key)))
 }
 
 // keyStraight keys pattern on the straight key at 20 WPM with exact timing,
@@ -241,16 +241,16 @@ func (h *harness) keyStraightAt(pattern string, dit time.Duration) {
 	h.send(flushMsg{current[*drillScreen](h).token})
 }
 
-// keyItem keys text on the straight key with exact timing at dit, between
-// dits apart from one character to the next, and leaves the clock at the
-// end of the last mark.
-func (h *harness) keyItem(text string, dit time.Duration, between float64) {
+// keyItem keys text on the straight key with exact timing at dit,
+// timing.CharGapDits dits apart from one character to the next, and leaves
+// the clock at the end of the last mark.
+func (h *harness) keyItem(text string, dit time.Duration) {
 	h.t.Helper()
 	for i, r := range text {
 		sym, ok := code.Character(r)
 		require.True(h.t, ok, "no pattern for %q", r)
 		if i > 0 {
-			h.now = h.now.Add(time.Duration(between * float64(dit)))
+			h.now = h.now.Add(timing.CharGapDits * dit)
 		}
 		h.keyPattern(sym.Pattern, dit)
 	}
