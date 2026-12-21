@@ -46,6 +46,23 @@ func treeLetter(t *testing.T, pattern string) byte {
 	return morseTree[node-2]
 }
 
+func patterns(words []Word) [][]string {
+	out := make([][]string, len(words))
+	for i, w := range words {
+		for _, sym := range w {
+			out[i] = append(out[i], sym.Label()+" "+sym.Pattern)
+		}
+	}
+	return out
+}
+
+func TestPatternsUseOnlyDitsAndDahs(t *testing.T) {
+	for _, sym := range append(allCharacters(), allProsigns()...) {
+		assert.NotEmpty(t, sym.Pattern, sym.Text)
+		assert.Empty(t, strings.Trim(sym.Pattern, ".-"), "%s = %q", sym.Text, sym.Pattern)
+	}
+}
+
 func TestLettersMatchTree(t *testing.T) {
 	for r := 'A'; r <= 'Z'; r++ {
 		sym, ok := Character(r)
@@ -86,21 +103,6 @@ func TestPunctuation(t *testing.T) {
 	assert.Len(t, allCharacters(), 26+10+len(want))
 }
 
-func TestProsigns(t *testing.T) {
-	want := map[string]string{
-		"AR": ".-.-.", "AS": ".-...", "BK": "-...-.-", "BT": "-...-",
-		"CL": "-.-..-..", "CT": "-.-.-", "HH": "........", "KN": "-.--.",
-		"SK": "...-.-", "SN": "...-.", "SOS": "...---...",
-	}
-	for name, pattern := range want {
-		sym, ok := Prosign(name)
-		require.True(t, ok, "missing <%s>", name)
-		assert.Equal(t, pattern, sym.Pattern, "<%s>", name)
-		assert.Equal(t, name, sym.Label())
-	}
-	assert.Len(t, allProsigns(), len(want))
-}
-
 func TestProsignRunes(t *testing.T) {
 	assert.Equal(t, []rune{0xE000, 0xE001, 0xE002, 0xE003, 0xE004, 0xE005, 0xE006, 0xE007, 0xE008, 0xE009, 0xE00A},
 		[]rune{AR, AS, BK, BT, CL, CT, HH, KN, SK, SN, SOS}, "the progress file stores these")
@@ -118,22 +120,19 @@ func TestProsignRunes(t *testing.T) {
 	}
 }
 
-func TestProsignNames(t *testing.T) {
-	assert.Equal(t, []string{"AR", "AS", "BK", "BT", "CL", "CT", "HH", "KN", "SK", "SN", "SOS"}, ProsignNames())
-	for _, name := range ProsignNames() {
-		_, ok := Prosign(name)
-		assert.True(t, ok, name)
+func TestProsigns(t *testing.T) {
+	want := map[string]string{
+		"AR": ".-.-.", "AS": ".-...", "BK": "-...-.-", "BT": "-...-",
+		"CL": "-.-..-..", "CT": "-.-.-", "HH": "........", "KN": "-.--.",
+		"SK": "...-.-", "SN": "...-.", "SOS": "...---...",
 	}
-}
-
-func TestProsignNamesArePrefixFree(t *testing.T) {
-	for _, a := range ProsignNames() {
-		for _, b := range ProsignNames() {
-			if a != b {
-				assert.False(t, strings.HasPrefix(b, a), "%s begins %s", a, b)
-			}
-		}
+	for name, pattern := range want {
+		sym, ok := Prosign(name)
+		require.True(t, ok, "missing <%s>", name)
+		assert.Equal(t, pattern, sym.Pattern, "<%s>", name)
+		assert.Equal(t, name, sym.Label())
 	}
+	assert.Len(t, allProsigns(), len(want))
 }
 
 func TestBTSendsAsEquals(t *testing.T) {
@@ -143,47 +142,6 @@ func TestBTSendsAsEquals(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, equals.Pattern, bt.Pattern)
 	assert.NotEqual(t, equals.Text, bt.Text, "BT has a rune of its own")
-}
-
-func TestLabel(t *testing.T) {
-	for text, want := range map[string]string{
-		string(AR): "AR", string(BT): "BT", string(SOS): "SOS", "K": "K", "=": "=", "+": "+",
-		"": "", string(AR) + "K": string(AR) + "K", string(rune(0xE00B)): string(rune(0xE00B)),
-	} {
-		assert.Equal(t, want, Label(text), "%q", text)
-	}
-	sk, ok := Prosign("SK")
-	require.True(t, ok)
-	assert.Equal(t, "SK", sk.Label())
-}
-
-func TestSymbolProsign(t *testing.T) {
-	for _, sym := range allProsigns() {
-		assert.True(t, sym.Prosign(), sym.Label())
-	}
-	for _, sym := range allCharacters() {
-		assert.False(t, sym.Prosign(), sym.Text)
-	}
-}
-
-func TestMeaning(t *testing.T) {
-	for _, sym := range allProsigns() {
-		assert.NotEmpty(t, Meaning(sym.Text), sym.Label())
-	}
-	assert.Equal(t, "end of message", Meaning(string(AR)))
-	assert.Equal(t, "distress call", Meaning(string(SOS)))
-	assert.Equal(t, "new section", Meaning(string(BT)))
-	assert.Equal(t, "BT, new section", Meaning("="))
-	for _, text := range []string{"K", "+", "&", "(", "", string(AR) + string(AR)} {
-		assert.Empty(t, Meaning(text), "%q", text)
-	}
-}
-
-func TestPatternsUseOnlyDitsAndDahs(t *testing.T) {
-	for _, sym := range append(allCharacters(), allProsigns()...) {
-		assert.NotEmpty(t, sym.Pattern, sym.Text)
-		assert.Empty(t, strings.Trim(sym.Pattern, ".-"), "%s = %q", sym.Text, sym.Pattern)
-	}
 }
 
 func TestPatternCollisions(t *testing.T) {
@@ -207,6 +165,40 @@ func TestPatternCollisions(t *testing.T) {
 	assert.Equal(t, map[string]string{"AR": "+", "AS": "&", "BT": "=", "KN": "("}, shared)
 }
 
+func TestSymbolProsign(t *testing.T) {
+	for _, sym := range allProsigns() {
+		assert.True(t, sym.Prosign(), sym.Label())
+	}
+	for _, sym := range allCharacters() {
+		assert.False(t, sym.Prosign(), sym.Text)
+	}
+}
+
+func TestSymbolRune(t *testing.T) {
+	a, ok := Character('A')
+	require.True(t, ok)
+	assert.Equal(t, 'A', a.Rune())
+	ar, ok := Prosign("AR")
+	require.True(t, ok)
+	assert.Equal(t, AR, ar.Rune())
+	assert.Equal(t, utf8.RuneError, Symbol{}.Rune(), "a symbol with no text")
+}
+
+func TestWordTextRunesAndPatterns(t *testing.T) {
+	words, err := Encode("ab <ar>")
+	require.NoError(t, err)
+	require.Len(t, words, 2)
+	assert.Equal(t, "AB", words[0].Text())
+	assert.Equal(t, []rune("AB"), words[0].Runes())
+	assert.Equal(t, []string{".-", "-..."}, words[0].Patterns())
+	assert.Equal(t, string(AR), words[1].Text())
+	assert.Equal(t, []rune{AR}, words[1].Runes())
+	assert.Equal(t, []string{".-.-."}, words[1].Patterns())
+	assert.Empty(t, Word(nil).Text())
+	assert.Empty(t, Word(nil).Runes())
+	assert.Empty(t, Word(nil).Patterns())
+}
+
 func TestDecodeInvertsCharacters(t *testing.T) {
 	for _, sym := range allCharacters() {
 		got, ok := Decode(sym.Pattern)
@@ -221,6 +213,12 @@ func TestDecodeInvertsCharacters(t *testing.T) {
 	sk, ok := Decode("...-.-")
 	assert.False(t, ok, "SK is a prosign with no character")
 	assert.Empty(t, sk)
+}
+
+func TestSpell(t *testing.T) {
+	assert.Equal(t, []rune{'M', 'A', Unreadable, '/'}, Spell([]string{"--", ".-", "........", "-..-."}))
+	assert.Equal(t, []rune{'+'}, Spell([]string{".-.-."}), "the pattern AR shares with + spells +")
+	assert.Empty(t, Spell(nil))
 }
 
 func TestCharacterFoldsCase(t *testing.T) {
@@ -241,14 +239,47 @@ func TestProsignFoldsCase(t *testing.T) {
 	assert.False(t, ok)
 }
 
-func patterns(words []Word) [][]string {
-	out := make([][]string, len(words))
-	for i, w := range words {
-		for _, sym := range w {
-			out[i] = append(out[i], sym.Label()+" "+sym.Pattern)
+func TestProsignNames(t *testing.T) {
+	assert.Equal(t, []string{"AR", "AS", "BK", "BT", "CL", "CT", "HH", "KN", "SK", "SN", "SOS"}, ProsignNames())
+	for _, name := range ProsignNames() {
+		_, ok := Prosign(name)
+		assert.True(t, ok, name)
+	}
+}
+
+func TestProsignNamesArePrefixFree(t *testing.T) {
+	for _, a := range ProsignNames() {
+		for _, b := range ProsignNames() {
+			if a != b {
+				assert.False(t, strings.HasPrefix(b, a), "%s begins %s", a, b)
+			}
 		}
 	}
-	return out
+}
+
+func TestLabel(t *testing.T) {
+	for text, want := range map[string]string{
+		string(AR): "AR", string(BT): "BT", string(SOS): "SOS", "K": "K", "=": "=", "+": "+",
+		"": "", string(AR) + "K": string(AR) + "K", string(rune(0xE00B)): string(rune(0xE00B)),
+	} {
+		assert.Equal(t, want, Label(text), "%q", text)
+	}
+	sk, ok := Prosign("SK")
+	require.True(t, ok)
+	assert.Equal(t, "SK", sk.Label())
+}
+
+func TestMeaning(t *testing.T) {
+	for _, sym := range allProsigns() {
+		assert.NotEmpty(t, Meaning(sym.Text), sym.Label())
+	}
+	assert.Equal(t, "end of message", Meaning(string(AR)))
+	assert.Equal(t, "distress call", Meaning(string(SOS)))
+	assert.Equal(t, "new section", Meaning(string(BT)))
+	assert.Equal(t, "BT, new section", Meaning("="))
+	for _, text := range []string{"K", "+", "&", "(", "", string(AR) + string(AR)} {
+		assert.Empty(t, Meaning(text), "%q", text)
+	}
 }
 
 func TestEncode(t *testing.T) {
@@ -296,35 +327,4 @@ func TestEncodeErrors(t *testing.T) {
 			assert.Nil(t, words)
 		})
 	}
-}
-
-func TestSymbolRune(t *testing.T) {
-	a, ok := Character('A')
-	require.True(t, ok)
-	assert.Equal(t, 'A', a.Rune())
-	ar, ok := Prosign("AR")
-	require.True(t, ok)
-	assert.Equal(t, AR, ar.Rune())
-	assert.Equal(t, utf8.RuneError, Symbol{}.Rune(), "a symbol with no text")
-}
-
-func TestWordTextRunesAndPatterns(t *testing.T) {
-	words, err := Encode("ab <ar>")
-	require.NoError(t, err)
-	require.Len(t, words, 2)
-	assert.Equal(t, "AB", words[0].Text())
-	assert.Equal(t, []rune("AB"), words[0].Runes())
-	assert.Equal(t, []string{".-", "-..."}, words[0].Patterns())
-	assert.Equal(t, string(AR), words[1].Text())
-	assert.Equal(t, []rune{AR}, words[1].Runes())
-	assert.Equal(t, []string{".-.-."}, words[1].Patterns())
-	assert.Empty(t, Word(nil).Text())
-	assert.Empty(t, Word(nil).Runes())
-	assert.Empty(t, Word(nil).Patterns())
-}
-
-func TestSpell(t *testing.T) {
-	assert.Equal(t, []rune{'M', 'A', Unreadable, '/'}, Spell([]string{"--", ".-", "........", "-..-."}))
-	assert.Equal(t, []rune{'+'}, Spell([]string{".-.-."}), "the pattern AR shares with + spells +")
-	assert.Empty(t, Spell(nil))
 }

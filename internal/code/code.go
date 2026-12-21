@@ -17,6 +17,72 @@ const (
 	Dah = '-'
 )
 
+// Unreadable stands for a keyed pattern that no character has.
+const Unreadable = utf8.RuneError
+
+var characters = []entry{
+	{"A", ".-"}, {"B", "-..."}, {"C", "-.-."}, {"D", "-.."}, {"E", "."},
+	{"F", "..-."}, {"G", "--."}, {"H", "...."}, {"I", ".."}, {"J", ".---"},
+	{"K", "-.-"}, {"L", ".-.."}, {"M", "--"}, {"N", "-."}, {"O", "---"},
+	{"P", ".--."}, {"Q", "--.-"}, {"R", ".-."}, {"S", "..."}, {"T", "-"},
+	{"U", "..-"}, {"V", "...-"}, {"W", ".--"}, {"X", "-..-"}, {"Y", "-.--"},
+	{"Z", "--.."},
+
+	{"0", "-----"}, {"1", ".----"}, {"2", "..---"}, {"3", "...--"}, {"4", "....-"},
+	{"5", "....."}, {"6", "-...."}, {"7", "--..."}, {"8", "---.."}, {"9", "----."},
+
+	{".", ".-.-.-"}, {",", "--..--"}, {"?", "..--.."}, {"'", ".----."},
+	{"!", "-.-.--"}, {"/", "-..-."}, {"(", "-.--."}, {")", "-.--.-"},
+	{"&", ".-..."}, {":", "---..."}, {";", "-.-.-."}, {"=", "-...-"},
+	{"+", ".-.-."}, {"-", "-....-"}, {"_", "..--.-"}, {"\"", ".-..-."},
+	{"$", "...-..-"}, {"@", ".--.-."},
+}
+
+// The prosigns' runes, from the Unicode private use area. The drill engine
+// keys courses and statistics by rune, and the progress file stores these,
+// so each keeps its value.
+const (
+	AR rune = 0xE000 + iota
+	AS
+	BK
+	BT
+	CL
+	CT
+	HH
+	KN
+	SK
+	SN
+	SOS
+)
+
+// prosigns is in alphabetical order. AR, AS, BT and KN share their patterns
+// with +, &, = and (.
+var prosigns = []prosign{
+	{"AR", AR, ".-.-.", "end of message"},
+	{"AS", AS, ".-...", "wait"},
+	{"BK", BK, "-...-.-", "break, back to you"},
+	{"BT", BT, "-...-", "new section"},
+	{"CL", CL, "-.-..-..", "closing down"},
+	{"CT", CT, "-.-.-", "start of message (also KA)"},
+	{"HH", HH, "........", "error, sending again"},
+	{"KN", KN, "-.--.", "go ahead, named station only"},
+	{"SK", SK, "...-.-", "end of contact"},
+	{"SN", SN, "...-.", "understood (also VE)"},
+	{"SOS", SOS, "...---...", "distress call"},
+}
+
+var (
+	characterIndex = index(characters)
+	patternIndex   = reverse(characters)
+	prosignByName  = map[string]prosign{}
+	prosignByChar  = map[rune]prosign{}
+)
+
+type entry struct {
+	text    string
+	pattern string
+}
+
 // Symbol is one character or prosign and its pattern. Text holds the
 // character, a prosign's rune for a prosign (see AR). Label gives the text to
 // show.
@@ -68,46 +134,6 @@ func (w Word) Runes() []rune {
 	return out
 }
 
-type entry struct {
-	text    string
-	pattern string
-}
-
-var characters = []entry{
-	{"A", ".-"}, {"B", "-..."}, {"C", "-.-."}, {"D", "-.."}, {"E", "."},
-	{"F", "..-."}, {"G", "--."}, {"H", "...."}, {"I", ".."}, {"J", ".---"},
-	{"K", "-.-"}, {"L", ".-.."}, {"M", "--"}, {"N", "-."}, {"O", "---"},
-	{"P", ".--."}, {"Q", "--.-"}, {"R", ".-."}, {"S", "..."}, {"T", "-"},
-	{"U", "..-"}, {"V", "...-"}, {"W", ".--"}, {"X", "-..-"}, {"Y", "-.--"},
-	{"Z", "--.."},
-
-	{"0", "-----"}, {"1", ".----"}, {"2", "..---"}, {"3", "...--"}, {"4", "....-"},
-	{"5", "....."}, {"6", "-...."}, {"7", "--..."}, {"8", "---.."}, {"9", "----."},
-
-	{".", ".-.-.-"}, {",", "--..--"}, {"?", "..--.."}, {"'", ".----."},
-	{"!", "-.-.--"}, {"/", "-..-."}, {"(", "-.--."}, {")", "-.--.-"},
-	{"&", ".-..."}, {":", "---..."}, {";", "-.-.-."}, {"=", "-...-"},
-	{"+", ".-.-."}, {"-", "-....-"}, {"_", "..--.-"}, {"\"", ".-..-."},
-	{"$", "...-..-"}, {"@", ".--.-."},
-}
-
-// The prosigns' runes, from the Unicode private use area. The drill engine
-// keys courses and statistics by rune, and the progress file stores these,
-// so each keeps its value.
-const (
-	AR rune = 0xE000 + iota
-	AS
-	BK
-	BT
-	CL
-	CT
-	HH
-	KN
-	SK
-	SN
-	SOS
-)
-
 type prosign struct {
 	name    string
 	char    rune
@@ -115,54 +141,15 @@ type prosign struct {
 	meaning string
 }
 
-// prosigns is in alphabetical order. AR, AS, BT and KN share their patterns
-// with +, &, = and (.
-var prosigns = []prosign{
-	{"AR", AR, ".-.-.", "end of message"},
-	{"AS", AS, ".-...", "wait"},
-	{"BK", BK, "-...-.-", "break, back to you"},
-	{"BT", BT, "-...-", "new section"},
-	{"CL", CL, "-.-..-..", "closing down"},
-	{"CT", CT, "-.-.-", "start of message (also KA)"},
-	{"HH", HH, "........", "error, sending again"},
-	{"KN", KN, "-.--.", "go ahead, named station only"},
-	{"SK", SK, "...-.-", "end of contact"},
-	{"SN", SN, "...-.", "understood (also VE)"},
-	{"SOS", SOS, "...---...", "distress call"},
+func (p prosign) symbol() Symbol {
+	return Symbol{Text: string(p.char), Pattern: p.pattern}
 }
-
-var (
-	characterIndex = index(characters)
-	patternIndex   = reverse(characters)
-	prosignByName  = map[string]prosign{}
-	prosignByChar  = map[rune]prosign{}
-)
 
 func init() {
 	for _, p := range prosigns {
 		prosignByName[p.name] = p
 		prosignByChar[p.char] = p
 	}
-}
-
-func (p prosign) symbol() Symbol {
-	return Symbol{Text: string(p.char), Pattern: p.pattern}
-}
-
-func index(entries []entry) map[string]string {
-	m := make(map[string]string, len(entries))
-	for _, e := range entries {
-		m[e.text] = e.pattern
-	}
-	return m
-}
-
-func reverse(entries []entry) map[string]string {
-	m := make(map[string]string, len(entries))
-	for _, e := range entries {
-		m[e.pattern] = e.text
-	}
-	return m
 }
 
 // Decode returns the character whose pattern is pattern. A pattern shared
@@ -174,9 +161,6 @@ func Decode(pattern string) (Symbol, bool) {
 	}
 	return Symbol{Text: text, Pattern: pattern}, true
 }
-
-// Unreadable stands for a keyed pattern that no character has.
-const Unreadable = utf8.RuneError
 
 // Spell returns the character each pattern stands for, or Unreadable.
 func Spell(patterns []string) []rune {
@@ -246,16 +230,6 @@ func Meaning(text string) string {
 	return ""
 }
 
-// prosignOf returns the prosign whose rune is all of text.
-func prosignOf(text string) (prosign, bool) {
-	r, size := utf8.DecodeRuneInString(text)
-	if size == 0 || size != len(text) {
-		return prosign{}, false
-	}
-	p, ok := prosignByChar[r]
-	return p, ok
-}
-
 // Encode splits text into words. Whitespace separates words, letters fold to
 // uppercase, and a name in angle brackets, such as <AR>, encodes a prosign.
 // The error names the first rune or prosign the table lacks and its byte
@@ -298,4 +272,30 @@ func Encode(text string) ([]Word, error) {
 		words = append(words, word)
 	}
 	return words, nil
+}
+
+// prosignOf returns the prosign whose rune is all of text.
+func prosignOf(text string) (prosign, bool) {
+	r, size := utf8.DecodeRuneInString(text)
+	if size == 0 || size != len(text) {
+		return prosign{}, false
+	}
+	p, ok := prosignByChar[r]
+	return p, ok
+}
+
+func index(entries []entry) map[string]string {
+	m := make(map[string]string, len(entries))
+	for _, e := range entries {
+		m[e.text] = e.pattern
+	}
+	return m
+}
+
+func reverse(entries []entry) map[string]string {
+	m := make(map[string]string, len(entries))
+	for _, e := range entries {
+		m[e.pattern] = e.text
+	}
+	return m
 }
