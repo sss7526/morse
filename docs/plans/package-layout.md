@@ -2576,11 +2576,6 @@ audio_test.go
   TestNoClicks
 ```
 
-### Noticed, not changed
-
-- The tests of `SetKeyer` take three prefixes: `TestKeyer`,
-  `TestSetKeyer`, and `TestTapPaddle` or `TestPaddle`.
-
 ### Step 7.1: Rename synth.go and synth_test.go
 
 `git mv internal/audio/synth.go internal/audio/audio.go` and

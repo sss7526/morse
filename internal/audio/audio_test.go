@@ -249,7 +249,7 @@ func TestKeyerElementEndingMidBlockContinuesInBlock(t *testing.T) {
 	assert.Equal(t, []int64{0, 720, 1440}, k.calls)
 }
 
-func TestSetKeyerNilEndsTheMark(t *testing.T) {
+func TestKeyerDetachEndsTheMark(t *testing.T) {
 	s := newSynth(t, testTone)
 	ramp := len(s.gain) - 1
 	k := &scriptKeyer{s: s, marks: []time.Duration{time.Second}, space: 0}
@@ -263,7 +263,7 @@ func TestSetKeyerNilEndsTheMark(t *testing.T) {
 	assert.Len(t, k.calls, 1)
 }
 
-func TestTapPaddleSendsAtSetSpeed(t *testing.T) {
+func TestKeyerTapPaddleSendsAtSetSpeed(t *testing.T) {
 	d := testutil.Durations(t, timing.Speed{WPM: 20})
 	paddle, err := keyer.NewPaddle(keyer.Tap, d)
 	require.NoError(t, err)
