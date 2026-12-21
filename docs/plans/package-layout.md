@@ -1,6 +1,6 @@
 # Package layout
 
-Status: slices 1, 2 and 3 done.
+Status: slices 1, 2 and 3 done; slice 4 planned.
 
 Each package gets files split and named by concern, one order inside every
 file, and tests that sit in the test file of the source file they test. A
@@ -16,6 +16,7 @@ changes no line of it, after a rename commit when the slice renames a file
 | 1 ✓ | `internal/tui` | nothing |
 | 2 ✓ | `internal/drill` | nothing |
 | 3 ✓ | `internal/keyer` | nothing |
+| 4 | `cmd/morse` | nothing |
 
 Each other package gets a slice once a survey of it has settled its files.
 Read the code again before building a slice: a commit that lands first can
@@ -1628,6 +1629,345 @@ The commit reads "Organize internal/keyer by concern and mirror its tests".
 ### Done when
 
 Every check in step 3.3 gives its result.
+
+## Slice 4: cmd/morse
+
+The package is the `morse` command: it reads the command line, runs the
+trainer, plays text, resets progress and runs the key test. At a52b23a it
+has 8 source files of 825 lines and 6 test files of 1,196 lines, with 59
+tests, `TestMain` and 13 helpers. `funcorder` reports 0 issues. Also at
+a52b23a:
+
+- `args.go` holds two concerns: the argument errors (`printed`,
+  `usageError`, `parseFlags`, `argFailure`) and the progress file
+  (`addProgressFlag`, `lock`, `loadFailure`, `resetAllCommand`,
+  `commandArg`).
+- `stdin`, which only `reset` reads, sits in `main.go`.
+- `args.go` puts `parseFlags` above `printed` and `usageError`.
+- `settings.go` puts `override` between `addSettingFlags` and the methods
+  of `settingFlags`.
+- `play.go` declares `stopPoll` between `parsePlay` and `played`, and puts
+  `play` last, below its helper `played`.
+- `train.go` puts `train` last, below `sameFile`, a helper of `parseTrain`.
+- `fakeStream` and `fakeOutput`, which `play_test.go`, `train_test.go` and
+  `reset_test.go` use, sit in `play_test.go`. `fakeProgram`, which
+  `train_test.go` and `reset_test.go` use, sits in `train_test.go`.
+  `saveProgress`, which `reset_test.go` and `train_test.go` use, sits in
+  `reset_test.go`.
+- `reset_test.go` holds four tests of the progress file, and `unloadable`,
+  the files the first of them loads.
+- `TestKeytestCommand` sits in `train_test.go`.
+- `main_test.go` puts `TestResolveVersion` above the tests of `run`.
+- `play_test.go` declares `stoppedStream` among its tests, and
+  `reset_test.go` declares `without` among its tests.
+
+Outside the package, no document names its files.
+
+### Source files
+
+| file | holds | comes from |
+|---|---|---|
+| `main.go` | `version`, `usage`, `helpFlags`, `main`, `run`, `resolveVersion` | `main.go` |
+| `args.go` | `printed`, `usageError`, `parseFlags`, `argFailure` | `args.go` |
+| `progress.go` | `addProgressFlag`, `lock`, `loadFailure`, `resetAllCommand`, `commandArg` | `args.go` |
+| `output.go` | `sampleRate`, `defaultLatency`, `openOutput`, `latencyFlag`, `addLatencyFlag`, `openAudio` | `output.go` |
+| `settings.go` | `settingsUsage`, `settingFlags`, `addSettingFlags`, the methods of `settingFlags`, `override` | `settings.go` |
+| `play.go` | `stopPoll`, `playConfig`, `parsePlay`, `play`, `played` | `play.go` |
+| `train.go` | the update check's hooks, `runProgram`, `trainConfig`, `parseTrain`, `loadSettings`, `train`, `sameFile` | `train.go` |
+| `reset.go` | `stdin`, `resetUsage`, `offerNames`, `reset`, `kept`, `resetTargets` | `reset.go`, `main.go` |
+| `keytest.go` | `runKeytest`, `keytest` | `keytest.go` |
+
+`progress.go` holds the progress file as `output.go` holds the audio
+output and `settings.go` the settings file: each registers the flag that
+names or tunes what it holds. `lock` joins the progress file. `reset` locks
+the progress file alone, and `train` locks it and the settings file.
+
+The command files `play.go`, `train.go`, `reset.go` and `keytest.go`
+share one outline: the command's constants and variables, its config type
+with the parser that builds it and the type's methods, the command
+function, and last the command's helpers, each below every function that
+calls it.
+
+- `stopPoll` moves to the top of `play.go` (D4).
+- `parsePlay` builds a `playConfig` and `parseTrain` a `trainConfig`, so
+  each follows its type as its constructor, as `Read` follows `Keyed` in
+  slice 3.
+- `play` moves above `played`, and `train` above `sameFile`, so each
+  command function leads its helpers.
+- `stdin` moves to the top of `reset.go`, above `resetUsage`, so
+  `offerNames` stays under the one variable that calls it.
+- `override` moves below the methods of `settingFlags` (D4).
+- `printed` and `usageError` move above `parseFlags` (D4).
+
+No comment changes: no comment in the package names a file or the position
+of a declaration in its file.
+
+Each list below gives a file's top-level declarations in order, as step
+4.1 builds them. `<- x.go` marks a declaration that comes from another
+file.
+
+```
+main.go
+  var version
+  const usage
+  var helpFlags
+  main()
+  run()
+  resolveVersion()
+
+args.go
+  type printed
+  type usageError
+  parseFlags()
+  argFailure()
+
+progress.go
+  addProgressFlag()  <- args.go
+  lock()             <- args.go
+  loadFailure()      <- args.go
+  resetAllCommand()  <- args.go
+  commandArg()       <- args.go
+
+output.go
+  const sampleRate, defaultLatency
+  var openOutput
+  type latencyFlag
+  latencyFlag.String()
+  latencyFlag.Set()
+  addLatencyFlag()
+  openAudio()
+
+settings.go
+  const settingsUsage
+  type settingFlags
+  addSettingFlags()
+  settingFlags.path()
+  settingFlags.load()
+  override()
+
+play.go
+  const stopPoll
+  type playConfig
+  parsePlay()
+  play()
+  played()
+
+train.go
+  var latestURL, updateState
+  var runProgram
+  type trainConfig
+  parseTrain()
+  trainConfig.loadSettings()
+  train()
+  sameFile()
+
+reset.go
+  var stdin          <- main.go
+  var resetUsage
+  offerNames()
+  reset()
+  kept()
+  resetTargets()
+
+keytest.go
+  var runKeytest
+  keytest()
+```
+
+### Test files
+
+| test file | tests | comes from |
+|---|---|---|
+| `harness_test.go` | the helpers several test files use | `play_test.go`, `train_test.go`, `reset_test.go` |
+| `main_test.go` | `main.go`, then the argument errors of every command | `main_test.go` |
+| `progress_test.go` | `progress.go` | `reset_test.go` |
+| `output_test.go` | `output.go` | `output_test.go` |
+| `settings_test.go` | `settings.go` | `settings_test.go` |
+| `play_test.go` | `play.go` | `play_test.go` |
+| `train_test.go` | `train.go` | `train_test.go` |
+| `reset_test.go` | `reset.go` | `reset_test.go` |
+| `keytest_test.go` | `keytest.go` | `train_test.go` |
+
+`harness_test.go` takes the name the other packages give their shared
+helpers (D5). `args.go` gets no test file.
+`TestSubcommandsReportArgumentErrorsOneWay` runs every command through
+`run` and checks that each prints its error and its usage once, so it
+stays in `main_test.go`, after the tests of `main.go` (D5). `TestMain`
+points the config directory of every test at a temporary one, and stays
+in `main_test.go`.
+
+Three of the four tests of the progress file run `train` or `reset`
+through `run` and check what `loadFailure` and `resetAllCommand` print,
+and `TestCommandArg` calls `commandArg`. They take the order of those
+functions in `progress.go`. The tests of
+each command keep their order, since nearly all of them drive the whole
+command through `run`. `TestResolveVersion` moves below the tests of
+`run`, as `resolveVersion` follows `run`. `stoppedStream` and `without`
+move up to their files' helpers (D5), and `fakeOutput` follows
+`fakeStream` as its constructor.
+
+The lists below give every test file's declarations in order, as step 4.1
+builds them.
+
+```
+harness_test.go
+  type fakeStream        <- play_test.go
+  fakeOutput()           <- play_test.go
+  fakeStream.Latency()   <- play_test.go
+  fakeStream.Err()       <- play_test.go
+  fakeStream.Close()     <- play_test.go
+  fakeProgram()          <- train_test.go
+  saveProgress()         <- reset_test.go
+
+main_test.go
+  buildInfo()
+  noBuildInfo()
+  TestMain
+  TestRunVersion
+  TestRunUsage
+  TestResolveVersion
+  TestSubcommandsReportArgumentErrorsOneWay
+
+progress_test.go
+  var unloadable                              <- reset_test.go
+  TestAFileThatFailsToLoadNamesTheWayOut      <- reset_test.go
+  TestTrainOffersNoResetForAFileItCannotOpen  <- reset_test.go
+  TestTheWayOutOfTheDefaultFileNeedsNoPath    <- reset_test.go
+  TestCommandArg                              <- reset_test.go
+
+output_test.go
+  TestLatencyFlag
+
+settings_test.go
+  TestEverySettingFlagApplies
+
+play_test.go
+  type stoppedStream
+  stoppedStream.Latency()
+  stoppedStream.Err()
+  stoppedStream.Close()
+  TestParsePlay
+  TestParsePlayUsesSavedSettings
+  TestParsePlayErrors
+  TestParsePlayChecksTheSettingsBeforeTheText
+  TestParsePlayWarnsOfAnUnknownSetting
+  TestParsePlayWarnsBeforeASettingsError
+  TestPlayRendersWholeTimeline
+  TestPlayOutputError
+  TestPlayEndsWhenTheOutputStops
+  TestPlayHelp
+
+train_test.go
+  parseAndLoad()
+  TestParseTrainDefaults
+  TestParseTrainFlags
+  TestParseTrainFlagsGoPastTheSettingsScreen
+  TestParseTrainReadsSavedSettings
+  TestParseTrainRejectsBadSettingsFile
+  TestTrainHelpNamesTheKeyers
+  TestParseTrainErrors
+  TestBareMorseRunsTrainer
+  TestTrainChecksForUpdates
+  TestTrainFlagsWithoutSubcommand
+  TestTrainSavesSettingsToTheSettingsFile
+  TestTrainWithoutAudio
+  TestTrainLoadsAndSavesProgress
+  TestTrainRejectsBadProgress
+  TestTrainHoldsItsFilesWhileItRuns
+  TestTrainRefusesFilesAnotherMorseHolds
+  TestTrainLocksTheSettingsBeforeReadingThem
+  TestTrainRefusesOneFileForBoth
+  TestTrainWarnsOfALockItCannotTake
+  TestTrainPrintsItsWarningsWhenItStopsBeforeTheMenu
+  TestTrainShowsItsWarningsOnTheMenu
+
+reset_test.go
+  savedProgress()
+  withStdin()
+  modes()
+  without()
+  TestResetOneModeAfterConfirmation
+  TestResetDeclined
+  TestResetAllWithoutAsking
+  TestResetAllReplacesAnOlderBackup
+  TestResetSeveralModes
+  TestResetOneMaterial
+  TestResetKeepsTheKeyingUnlessItClearsAllOfSend
+  TestResetVocabulary
+  TestResetProsigns
+  TestResetNamesEachCourseOfAMixedList
+  TestResetRefusesADirectory
+  TestResetWarnsOfALockItCannotTake
+  TestResetRefusesAFileAnotherMorseHolds
+  TestResetWithNoFile
+  TestResetUsage
+  TestResetRefusesACourseTheModeNeverPlays
+  TestResetTakesEveryCourseTheMenuPlays
+
+keytest_test.go
+  TestKeytestCommand  <- train_test.go
+```
+
+### Noticed, not changed
+
+- `cmd/morse` has no package comment, so `go doc` gives no description of
+  the command (D3 puts it in `main.go`).
+- `helpFlags` (`main.go`) and the `case "help", "-h", "-help", "--help"`
+  in `run` each list the help flags.
+- `trainConfig.progress` holds a path, and its sibling field is
+  `settingsPath`. In `train`, the local `progress` holds the loaded
+  `*store.File`.
+- `reset` names its flag set `flags`, and `play` and `train` name theirs
+  `fs`. In `args.go`, and in `progress.go` after the move, a parameter
+  `fs *flag.FlagSet` shadows the `io/fs` import.
+- `TestSubcommandsReportArgumentErrorsOneWay` covers both cases of
+  `TestRunUsage` (`bogus`, `version extra`), and the `keytest extra` check
+  in `TestKeytestCommand`.
+- `play` prints its error and returns in four places, each with the line
+  `fmt.Fprintln(stderr, "morse play:", err)`. `train` and `reset` repeat
+  the same pattern with their own prefixes.
+
+### Step 4.1: Move the declarations
+
+1. From `cmd/morse`, record the baseline in a directory outside the
+   repository:
+   - `cat *.go | sort`
+   - `go doc -cmd -all -u . | sort`
+2. Build each file from line ranges of the files at a52b23a, in the order
+   the lists give. Copy each declaration's lines with its doc comment;
+   never retype one. Two declarations that sit next to each other in both
+   the old file and the new one keep the spacing between them. Any other
+   two declarations get one blank line between them.
+3. Every file starts at `package main`.
+4. Let the compiler settle each file's imports, in the groups the file
+   already uses.
+5. Run `gofmt -l cmd/morse`; it lists nothing.
+
+The commit reads "Organize cmd/morse by concern and mirror its tests".
+
+### Step 4.2: Verify
+
+- **Lines:** `cat *.go | sort` differs from the baseline only in lines that
+  read `package main`, `import (`, `)`, a one-line import such as
+  `import "time"`, an import path or nothing.
+- **Declarations:** `go doc -cmd -all -u . | sort` matches the baseline.
+- **Order:** listing each file's top-level declarations in order gives the
+  lists above.
+- **Tests:** `go test -list . ./cmd/morse` lists 59 tests, as it does at
+  a52b23a.
+- **funcorder:** `golangci-lint run --enable-only funcorder ./cmd/morse/`
+  reports 0 issues.
+- **CI:** `make ci` passes.
+- **Diff:** after `git add cmd/morse`, `git diff --cached -M
+  --color-moved=zebra --color-moved-ws=allow-indentation-change` shows
+  every changed block of Go as moved, apart from package clauses, import
+  blocks and blank lines. Git leaves some short lines at the edges of moved
+  blocks uncolored, such as a lone `}` or a setup line that many tests
+  repeat. With the lines check clean, those lines are moves too.
+
+### Done when
+
+Every check in step 4.2 gives its result.
 
 ## Do not
 

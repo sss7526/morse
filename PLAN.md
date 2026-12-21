@@ -972,6 +972,7 @@ declaration and test.
   own, the paddle keyers share one file with the interface they
   implement, every file follows the outline, and each test sits in the
   test file of the code it tests.
+- Slice 4: `cmd/morse`.
 
 ### Milestone 11: QSO phrases
 
