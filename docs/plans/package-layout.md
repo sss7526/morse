@@ -2765,10 +2765,12 @@ entries elsewhere in this plan belong to `internal/tui` and `cmd/morse`.
 | `progress.go` | `StartLevel`, `Window`, `passPercent`, `ErrProgress`, `Progress` with `NewProgress` and its methods | `progress.go` |
 
 Step 9.1 renames `order.go` to `koch.go`, the file that holds the package
-comment (D3), and its test file to `koch_test.go`. The orders are the
-course the package is named for, and `Order` is the package's most used
-identifier: other packages name `koch.Order` 83 times and `koch.Progress`
-37 times. `progress.go` names its own concern and keeps its name.
+comment (D3), and its test file to `koch_test.go`. The package is named
+for the Koch method, whose course is the order `Order` gives, so the file
+named for the package holds the orders. `progress.go` names its own
+concern, a mode's place in that order, and keeps its name. The package has
+no single entry point: its one constructor, `NewProgress`, stays with
+`Progress`, as slice 8's `Open` stays in the platform files.
 
 Both source files keep their order. No comment changes: no comment in the
 package names a file or the position of a declaration in its file.
