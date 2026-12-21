@@ -1,6 +1,7 @@
 package keyer
 
 import (
+	"strings"
 	"time"
 
 	"github.com/sss7526/morse/internal/running"
@@ -22,26 +23,6 @@ type Mark struct {
 	Element Element
 	Start   time.Time
 	Length  time.Duration
-}
-
-// Char is one decoded character and the timing it was keyed with.
-type Char struct {
-	Pattern string
-	Marks   []Mark
-	// Dit is the decoder's dit estimate when the character ended.
-	Dit time.Duration
-}
-
-// Gaps returns the silences between consecutive marks.
-func (c Char) Gaps() []time.Duration {
-	if len(c.Marks) < 2 {
-		return nil
-	}
-	gaps := make([]time.Duration, len(c.Marks)-1)
-	for i := range gaps {
-		gaps[i] = c.Marks[i+1].Start.Sub(c.Marks[i].Start) - c.Marks[i].Length
-	}
-	return gaps
 }
 
 // Decoder turns key-down and key-up times into characters. It classifies a
@@ -133,4 +114,32 @@ func (d *Decoder) Flush(now time.Time) (Char, bool) {
 func (d *Decoder) Reset() {
 	d.down = false
 	d.marks = nil
+}
+
+// Char is one decoded character and the timing it was keyed with.
+type Char struct {
+	Pattern string
+	Marks   []Mark
+	// Dit is the decoder's dit estimate when the character ended.
+	Dit time.Duration
+}
+
+func newChar(marks []Mark, dit time.Duration) Char {
+	var p strings.Builder
+	for _, m := range marks {
+		p.WriteByte(byte(m.Element))
+	}
+	return Char{Pattern: p.String(), Marks: marks, Dit: dit}
+}
+
+// Gaps returns the silences between consecutive marks.
+func (c Char) Gaps() []time.Duration {
+	if len(c.Marks) < 2 {
+		return nil
+	}
+	gaps := make([]time.Duration, len(c.Marks)-1)
+	for i := range gaps {
+		gaps[i] = c.Marks[i+1].Start.Sub(c.Marks[i].Start) - c.Marks[i].Length
+	}
+	return gaps
 }

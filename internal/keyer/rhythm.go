@@ -32,42 +32,6 @@ const (
 	tail = 3
 )
 
-// Spread is a running estimate of one class of gaps: the mean and variance
-// of their natural logarithm in dits, and how many gaps it has learned.
-type Spread struct {
-	Mean float64 `json:"mean"`
-	Var  float64 `json:"var"`
-	N    int     `json:"n"`
-}
-
-// add moves s toward x, first clipping x to within tail standard deviations
-// of the mean. A gap measured far off, such as two key events that reached
-// the drill together, then moves the class no further than a gap at its
-// edge, while a learner whose gaps keep landing past the edge still moves
-// it there a step at a time. Learn moves the dah ratio the same way.
-func (s *Spread) add(x float64) {
-	edge := tail * math.Sqrt(s.Var)
-	x = min(max(x, s.Mean-edge), s.Mean+edge)
-	d := x - s.Mean
-	s.Mean = running.Toward(s.Mean, x, learnRate)
-	s.Var = max(running.Toward(s.Var, d*d, learnRate), minVar)
-	s.N++
-}
-
-func (s Spread) logDensity(x float64) float64 {
-	return -0.5*math.Log(s.Var) - (x-s.Mean)*(x-s.Mean)/(2*s.Var)
-}
-
-func (s Spread) validate(name string) error {
-	if !finite(s.Mean) || !finite(s.Var) || s.Var <= 0 {
-		return fmt.Errorf("keyer: %s mean %v and variance %v, want finite with a positive variance", name, s.Mean, s.Var)
-	}
-	if s.N < 0 {
-		return fmt.Errorf("keyer: %s count %d is negative", name, s.N)
-	}
-	return nil
-}
-
 // Rhythm is a learner's keying on one keyer: the dah length in dits, and the
 // gaps inside and between characters after a dit (index 0) and after a dah
 // (index 1). Learners differ in each of these, and each learner's values
@@ -181,6 +145,42 @@ func (r *Rhythm) Learn(k Keyed, target []string) bool {
 		r.Dah, r.DahVar = math.Exp(s.Mean), s.Var
 	}
 	return true
+}
+
+// Spread is a running estimate of one class of gaps: the mean and variance
+// of their natural logarithm in dits, and how many gaps it has learned.
+type Spread struct {
+	Mean float64 `json:"mean"`
+	Var  float64 `json:"var"`
+	N    int     `json:"n"`
+}
+
+// add moves s toward x, first clipping x to within tail standard deviations
+// of the mean. A gap measured far off, such as two key events that reached
+// the drill together, then moves the class no further than a gap at its
+// edge, while a learner whose gaps keep landing past the edge still moves
+// it there a step at a time. Learn moves the dah ratio the same way.
+func (s *Spread) add(x float64) {
+	edge := tail * math.Sqrt(s.Var)
+	x = min(max(x, s.Mean-edge), s.Mean+edge)
+	d := x - s.Mean
+	s.Mean = running.Toward(s.Mean, x, learnRate)
+	s.Var = max(running.Toward(s.Var, d*d, learnRate), minVar)
+	s.N++
+}
+
+func (s Spread) logDensity(x float64) float64 {
+	return -0.5*math.Log(s.Var) - (x-s.Mean)*(x-s.Mean)/(2*s.Var)
+}
+
+func (s Spread) validate(name string) error {
+	if !finite(s.Mean) || !finite(s.Var) || s.Var <= 0 {
+		return fmt.Errorf("keyer: %s mean %v and variance %v, want finite with a positive variance", name, s.Mean, s.Var)
+	}
+	if s.N < 0 {
+		return fmt.Errorf("keyer: %s count %d is negative", name, s.N)
+	}
+	return nil
 }
 
 // Follow moves a learned dit learnRate of the way to the dit of an answer

@@ -410,7 +410,7 @@ feedback waits for Enter.
 3. Tests:
    - `TestLearnSkipsWordGaps`:
      - Key three words with 7-dit word gaps through the generator in
-       `gen_test.go`, and learn them as a phrase.
+       `harness_test.go`, and learn them as a phrase.
      - Between's count grows by the character gaps alone, and its mean
        stays within 0.1 dits of the same words learned one by one.
    - `TestSpacing`: the three means from a keyed phrase, and `ok` false

@@ -9,61 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/sss7526/morse/internal/testutil"
-	"github.com/sss7526/morse/internal/timing"
 )
-
-const ms = time.Millisecond
-
-// speed20 keys a 60 ms dit, a 180 ms dah and a 60 ms element gap.
-var speed20 = timing.Speed{WPM: 20}
-
-type paddleEvent struct {
-	at   time.Duration
-	e    Element
-	down bool
-}
-
-func press(at time.Duration, e Element) paddleEvent   { return paddleEvent{at, e, true} }
-func release(at time.Duration, e Element) paddleEvent { return paddleEvent{at, e, false} }
-
-type sentMark struct {
-	at time.Duration
-	e  Element
-}
-
-// run drives k the way the synthesizer does: Next at each element boundary,
-// and once a millisecond while idle. Events at a millisecond apply before
-// that millisecond's call.
-func run(k Paddle, d timing.Durations, events []paddleEvent, until time.Duration) []sentMark {
-	var out []sentMark
-	var free time.Duration
-	for t := time.Duration(0); t <= until; t += ms {
-		for _, ev := range events {
-			if ev.at != t {
-				continue
-			}
-			if ev.down {
-				k.Press(ev.e)
-			} else {
-				k.Release(ev.e)
-			}
-		}
-		if t < free {
-			continue
-		}
-		mark, space, ok := k.Next()
-		if !ok {
-			continue
-		}
-		e := Dit
-		if mark == d.Dah {
-			e = Dah
-		}
-		out = append(out, sentMark{t, e})
-		free = t + mark + space
-	}
-	return out
-}
 
 func pattern(marks []sentMark) string {
 	var b strings.Builder
@@ -73,11 +19,10 @@ func pattern(marks []sentMark) string {
 	return b.String()
 }
 
-func newPaddle(t *testing.T, kind Kind) Paddle {
-	t.Helper()
-	k, err := NewPaddle(kind, testutil.Durations(t, speed20))
-	require.NoError(t, err)
-	return k
+func TestNewPaddleRejectsStraightKey(t *testing.T) {
+	_, err := NewPaddle(Straight, testutil.Durations(t, speed20))
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "straight key is not a paddle keyer")
 }
 
 func TestIambicSqueezeReleasedDuringElement(t *testing.T) {
@@ -227,26 +172,4 @@ func TestSentDropsWhenFull(t *testing.T) {
 		k.Next()
 	}
 	assert.Len(t, k.Sent(), sentBuffer)
-}
-
-func TestNewPaddleRejectsStraightKey(t *testing.T) {
-	_, err := NewPaddle(Straight, testutil.Durations(t, speed20))
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "straight key is not a paddle keyer")
-}
-
-func TestKinds(t *testing.T) {
-	for _, k := range Kinds {
-		got, err := ParseKind(string(k))
-		require.NoError(t, err)
-		assert.Equal(t, k, got)
-		assert.NotEqual(t, string(k), k.Label())
-	}
-	_, err := ParseKind("bug")
-	require.EqualError(t, err, `keyer: unknown keyer "bug", want straight, iambic-a, iambic-b or tap`)
-
-	assert.True(t, Straight.NeedsReleases())
-	assert.True(t, IambicA.NeedsReleases())
-	assert.True(t, IambicB.NeedsReleases())
-	assert.False(t, Tap.NeedsReleases())
 }

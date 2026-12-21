@@ -51,6 +51,11 @@ func lastUp(marks []Mark) time.Time {
 	return m.Start.Add(m.Length)
 }
 
+func TestNewKeyingRejectsAnUnknownKeyer(t *testing.T) {
+	_, err := NewKeying("bug", testutil.Durations(t, speed20), &Profile{}, false)
+	require.Error(t, err)
+}
+
 func TestKeyingStartsAStraightKeyFromTheLearnedDit(t *testing.T) {
 	mark := []Mark{{Start: testutil.T0, Length: 150 * ms}}
 
@@ -310,11 +315,6 @@ func TestKeyingReturnsACharacterTheSilenceEnded(t *testing.T) {
 	assert.Equal(t, ".", c.Pattern)
 	_, pending := paddle.Deadline()
 	assert.False(t, pending, "the element that ended the character starts nothing")
-}
-
-func TestNewKeyingRejectsAnUnknownKeyer(t *testing.T) {
-	_, err := NewKeying("bug", testutil.Durations(t, speed20), &Profile{}, false)
-	require.Error(t, err)
 }
 
 func TestProfileValidate(t *testing.T) {

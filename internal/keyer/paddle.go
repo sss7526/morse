@@ -1,6 +1,52 @@
 package keyer
 
-import "time"
+import (
+	"fmt"
+	"sync"
+	"time"
+
+	"github.com/sss7526/morse/internal/timing"
+)
+
+// sentBuffer holds more elements than any character has, so a reader that
+// falls a character behind loses nothing.
+const sentBuffer = 16
+
+// tapQueue caps the elements a tapPaddle holds. A terminal without release
+// events repeats a held key, and the cap stops the repeats from queuing
+// seconds of elements.
+const tapQueue = 8
+
+// Paddle is a keyer driven by a dit paddle and a dah paddle. Press and
+// Release run on the input goroutine, Next on the audio goroutine.
+type Paddle interface {
+	Press(Element)
+	Release(Element)
+	// Next returns the next element's mark and the space after it, or false
+	// when no element is due. Each element it returns is also delivered on
+	// Sent.
+	Next() (mark, space time.Duration, ok bool)
+	// Sent delivers each element as Next starts it. A full channel drops
+	// elements, and Close closes it.
+	Sent() <-chan Element
+	// Reset releases both paddles and forgets pending elements. An element
+	// already started finishes.
+	Reset()
+	Close()
+}
+
+// NewPaddle returns the paddle keyer for kind, sending at the speed of d.
+func NewPaddle(kind Kind, d timing.Durations) (Paddle, error) {
+	switch kind {
+	case IambicA:
+		return &iambic{sender: newSender(d)}, nil
+	case IambicB:
+		return &iambic{sender: newSender(d), modeB: true}, nil
+	case Tap:
+		return &tapPaddle{sender: newSender(d)}, nil
+	}
+	return nil, fmt.Errorf("keyer: %s is not a paddle keyer", kind.Label())
+}
 
 // iambic is an iambic keyer with element memory. Holding one paddle repeats
 // its element; holding both alternates dits and dahs. Every press queues its
@@ -69,10 +115,6 @@ func (k *iambic) Reset() {
 	k.squeeze = false
 }
 
-func (k *iambic) wants(e Element) bool {
-	return k.down[e.index()] || k.memory[e.index()]
-}
-
 func (k *iambic) choose() (Element, bool) {
 	if !k.sending {
 		switch {
@@ -98,10 +140,9 @@ func (k *iambic) choose() (Element, bool) {
 	return 0, false
 }
 
-// tapQueue caps the elements a tapPaddle holds. A terminal without release
-// events repeats a held key, and the cap stops the repeats from queuing
-// seconds of elements.
-const tapQueue = 8
+func (k *iambic) wants(e Element) bool {
+	return k.down[e.index()] || k.memory[e.index()]
+}
 
 // tapPaddle sends one element per press, in press order, at the set speed.
 // It ignores releases, so it works on terminals that report presses only.
@@ -135,4 +176,38 @@ func (t *tapPaddle) Reset() {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	t.queue = nil
+}
+
+// sender holds what both paddle keyers share. Its methods expect the
+// embedding keyer's lock to be held.
+type sender struct {
+	mu     sync.Mutex
+	d      timing.Durations
+	sent   chan Element
+	closed bool
+}
+
+func newSender(d timing.Durations) sender {
+	return sender{d: d, sent: make(chan Element, sentBuffer)}
+}
+
+func (s *sender) Sent() <-chan Element { return s.sent }
+
+func (s *sender) Close() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !s.closed {
+		s.closed = true
+		close(s.sent)
+	}
+}
+
+func (s *sender) emit(e Element) (time.Duration, time.Duration, bool) {
+	if !s.closed {
+		select {
+		case s.sent <- e:
+		default:
+		}
+	}
+	return s.d.Mark(e == Dah), s.d.ElementGap, true
 }

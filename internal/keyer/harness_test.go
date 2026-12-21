@@ -2,20 +2,20 @@ package keyer
 
 import (
 	"math/rand/v2"
-	"strings"
+	"testing"
 	"time"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/sss7526/morse/internal/code"
+	"github.com/sss7526/morse/internal/testutil"
+	"github.com/sss7526/morse/internal/timing"
 )
 
-// rhythmGen keys text with random timing in set ranges, each in dits: the
-// dah, the gap inside a character after a dit and after a dah, and the gap
-// between characters. Every dit runs 0.85 to 1.2 dits.
-type rhythmGen struct {
-	name                               string
-	dit                                time.Duration
-	dah, insideDit, insideDah, between [2]float64
-}
+const ms = time.Millisecond
+
+// speed20 keys a 60 ms dit, a 180 ms dah and a 60 ms element gap.
+var speed20 = timing.Speed{WPM: 20}
 
 // rhythms covers textbook keying to a beginner's: long gaps after dahs, short
 // dahs, and spacing whose classes overlap (sloppy). Each test draws its timing
@@ -32,13 +32,28 @@ var rhythms = []rhythmGen{
 	{"sloppy", 100 * ms, [2]float64{2.2, 4.2}, [2]float64{0.5, 2.0}, [2]float64{0.5, 2.0}, [2]float64{3.5, 9}},
 }
 
-// simWords mixes common words, groups, an item of dits alone (HISS), one of
-// dahs alone (MOM) and one with no gap inside a character (EETTE).
-var simWords = strings.Fields("SEE MAKE NAME TIME LIKE KNOW THINK GOOD WANT RIGHT COME BACK JUST WORK HERE WELL DOWN NEED LOOK THANK PEOPLE NEVER QUITE ZERO JAZZ FOX VERY HELP SORRY MONEY WATER QUIZ HOUSE NIGHT KMRSU EETTE HISS MOM")
+type paddleEvent struct {
+	at   time.Duration
+	e    Element
+	down bool
+}
 
-const simLetters = "KMURESNAPTLWIJZFOYVGQHBCDX"
+func press(at time.Duration, e Element) paddleEvent   { return paddleEvent{at, e, true} }
+func release(at time.Duration, e Element) paddleEvent { return paddleEvent{at, e, false} }
 
-func draw(rng *rand.Rand, r [2]float64) float64 { return r[0] + rng.Float64()*(r[1]-r[0]) }
+type sentMark struct {
+	at time.Duration
+	e  Element
+}
+
+// rhythmGen keys text with random timing in set ranges, each in dits: the
+// dah, the gap inside a character after a dit and after a dah, and the gap
+// between characters. Every dit runs 0.85 to 1.2 dits.
+type rhythmGen struct {
+	name                               string
+	dit                                time.Duration
+	dah, insideDit, insideDah, between [2]float64
+}
 
 // key keys text from start as straight key marks, with no elements.
 func (g rhythmGen) key(text string, start time.Time, rng *rand.Rand) []Mark {
@@ -72,6 +87,79 @@ func (g rhythmGen) key(text string, start time.Time, rng *rand.Rand) []Mark {
 	return marks
 }
 
+func newPaddle(t *testing.T, kind Kind) Paddle {
+	t.Helper()
+	k, err := NewPaddle(kind, testutil.Durations(t, speed20))
+	require.NoError(t, err)
+	return k
+}
+
+// run drives k the way the synthesizer does: Next at each element boundary,
+// and once a millisecond while idle. Events at a millisecond apply before
+// that millisecond's call.
+func run(k Paddle, d timing.Durations, events []paddleEvent, until time.Duration) []sentMark {
+	var out []sentMark
+	var free time.Duration
+	for t := time.Duration(0); t <= until; t += ms {
+		for _, ev := range events {
+			if ev.at != t {
+				continue
+			}
+			if ev.down {
+				k.Press(ev.e)
+			} else {
+				k.Release(ev.e)
+			}
+		}
+		if t < free {
+			continue
+		}
+		mark, space, ok := k.Next()
+		if !ok {
+			continue
+		}
+		e := Dit
+		if mark == d.Dah {
+			e = Dah
+		}
+		out = append(out, sentMark{t, e})
+		free = t + mark + space
+	}
+	return out
+}
+
+// exact keys text with textbook timing at dit, as straight key marks with no
+// elements.
+func exact(text string, dit time.Duration) []Mark { return spaced(text, dit, 1, 3) }
+
+// spaced keys text at dit as straight key marks with no elements, inside
+// dits apart within a character and between dits apart from one character
+// to the next.
+func spaced(text string, dit time.Duration, inside, between float64) []Mark {
+	var marks []Mark
+	at := testutil.T0
+	for i, r := range text {
+		sym, _ := code.Character(r)
+		if i > 0 {
+			at = at.Add(time.Duration(between * float64(dit)))
+		}
+		for j, e := range sym.Pattern {
+			if j > 0 {
+				at = at.Add(time.Duration(inside * float64(dit)))
+			}
+			length := dit
+			if e == '-' {
+				length = 3 * dit
+			}
+			marks = append(marks, Mark{Start: at, Length: length})
+			at = at.Add(length)
+		}
+	}
+	return marks
+}
+
+func draw(rng *rand.Rand, r [2]float64) float64 { return r[0] + rng.Float64()*(r[1]-r[0]) }
+
 // patterns returns text's character patterns.
 func patterns(text string) []string {
 	out := make([]string, 0, len(text))
@@ -85,22 +173,3 @@ func patterns(text string) []string {
 // spell returns the text patterns key, with code.Unreadable for a pattern
 // that keys no character.
 func spell(patterns []string) string { return string(code.Spell(patterns)) }
-
-// learner keys answers the way the send drill learns from them: it reads
-// each against its dit and rhythm, and when the rhythm learns from it, moves
-// the dit toward the answer's.
-type learner struct {
-	dit    time.Duration
-	rhythm Rhythm
-}
-
-func newLearner() *learner { return &learner{dit: 60 * ms, rhythm: Textbook()} }
-
-// answer reads marks keyed for text and reports whether they read as text.
-func (l *learner) answer(text string, marks []Mark) bool {
-	k := Read(marks, l.dit, l.rhythm)
-	if l.rhythm.Learn(k, patterns(text)) {
-		l.dit = Follow(l.dit, k.Dit)
-	}
-	return spell(k.Patterns()) == text
-}

@@ -4,43 +4,8 @@ import (
 	"cmp"
 	"math"
 	"slices"
-	"strings"
 	"time"
 )
-
-// ItemReader collects the marks of one keyed item, such as a word.
-type ItemReader struct {
-	down   bool
-	downAt time.Time
-	marks  []Mark
-}
-
-func (r *ItemReader) Down(at time.Time) {
-	r.down = true
-	r.downAt = at
-}
-
-// Up ends the mark in progress at at. The mark has no element until Read
-// classifies it. An Up with no Down changes nothing.
-func (r *ItemReader) Up(at time.Time) {
-	if !r.down {
-		return
-	}
-	r.down = false
-	r.marks = append(r.marks, Mark{Start: r.downAt, Length: at.Sub(r.downAt)})
-}
-
-// Add records a mark whose element is known, from a paddle.
-func (r *ItemReader) Add(m Mark) { r.marks = append(r.marks, m) }
-
-// Marks returns the finished marks, leaving out a mark still held.
-func (r *ItemReader) Marks() []Mark { return r.marks }
-
-// Reset forgets the item, a mark still held included.
-func (r *ItemReader) Reset() {
-	r.down = false
-	r.marks = nil
-}
 
 // gap is one silence between the marks of an item: its natural logarithm in
 // the item's dits, and the element before it.
@@ -106,12 +71,101 @@ func Read(marks []Mark, dit time.Duration, r Rhythm) Keyed {
 	return k
 }
 
-func newChar(marks []Mark, dit time.Duration) Char {
-	var p strings.Builder
-	for _, m := range marks {
-		p.WriteByte(byte(m.Element))
+func (k Keyed) Patterns() []string {
+	out := make([]string, len(k.chars))
+	for i, c := range k.chars {
+		out[i] = c.Pattern
 	}
-	return Char{Pattern: p.String(), Marks: marks, Dit: dit}
+	return out
+}
+
+// Dah returns the item's dah length in its dits, false when it lacks dits or
+// dahs.
+func (k Keyed) Dah() (float64, bool) {
+	var lengths []float64
+	var elements []Element
+	for _, c := range k.chars {
+		for _, m := range c.Marks {
+			lengths = append(lengths, positive(m.Length.Seconds()))
+			elements = append(elements, m.Element)
+		}
+	}
+	dits, ok := geoMean(lengths, func(i int) bool { return elements[i] == Dit })
+	if !ok {
+		return 0, false
+	}
+	dahs, ok := geoMean(lengths, func(i int) bool { return elements[i] == Dah })
+	if !ok {
+		return 0, false
+	}
+	return dahs / dits, true
+}
+
+// Inside and Between return the geometric mean of the item's gaps inside and
+// between characters, as its reading took them, in its dits. They return
+// false when the item has no such gap.
+func (k Keyed) Inside() (float64, bool)  { return k.gapMean(false) }
+func (k Keyed) Between() (float64, bool) { return k.gapMean(true) }
+
+// Done returns when the item's last character ends if no mark follows: the
+// end of its last mark plus the rhythm's CharEnd for that mark's element, in
+// the item's dits. It returns false for an item with no mark.
+func (k Keyed) Done(r Rhythm) (time.Time, bool) {
+	if len(k.chars) == 0 {
+		return time.Time{}, false
+	}
+	marks := k.chars[len(k.chars)-1].Marks
+	last := marks[len(marks)-1]
+	wait := time.Duration(r.CharEnd(last.Element) * float64(k.Dit))
+	return last.Start.Add(last.Length + wait), true
+}
+
+func (k Keyed) gapMean(ends bool) (float64, bool) {
+	sum, n := 0.0, 0
+	for i, g := range k.gaps {
+		if k.ends[i] == ends {
+			sum += g.log
+			n++
+		}
+	}
+	if n == 0 {
+		return 0, false
+	}
+	return math.Exp(sum / float64(n)), true
+}
+
+// ItemReader collects the marks of one keyed item, such as a word.
+type ItemReader struct {
+	down   bool
+	downAt time.Time
+	marks  []Mark
+}
+
+func (r *ItemReader) Down(at time.Time) {
+	r.down = true
+	r.downAt = at
+}
+
+// Up ends the mark in progress at at. The mark has no element until Read
+// classifies it. An Up with no Down changes nothing.
+func (r *ItemReader) Up(at time.Time) {
+	if !r.down {
+		return
+	}
+	r.down = false
+	r.marks = append(r.marks, Mark{Start: r.downAt, Length: at.Sub(r.downAt)})
+}
+
+// Add records a mark whose element is known, from a paddle.
+func (r *ItemReader) Add(m Mark) { r.marks = append(r.marks, m) }
+
+// Marks returns the finished marks, leaving out a mark still held.
+func (r *ItemReader) Marks() []Mark { return r.marks }
+
+// Reset forgets the item, a mark still held included.
+func (r *ItemReader) Reset() {
+	r.down = false
+	r.marks = nil
 }
 
 // itemDit returns the geometric mean of the dits, or of the dahs over dah
@@ -188,66 +242,3 @@ func geoMean(values []float64, keep func(int) bool) (float64, bool) {
 // positive keeps a length a logarithm can take: a mark or gap the clock saw
 // as zero or negative counts as a microsecond.
 func positive(seconds float64) float64 { return max(seconds, 1e-6) }
-
-func (k Keyed) Patterns() []string {
-	out := make([]string, len(k.chars))
-	for i, c := range k.chars {
-		out[i] = c.Pattern
-	}
-	return out
-}
-
-// Dah returns the item's dah length in its dits, false when it lacks dits or
-// dahs.
-func (k Keyed) Dah() (float64, bool) {
-	var lengths []float64
-	var elements []Element
-	for _, c := range k.chars {
-		for _, m := range c.Marks {
-			lengths = append(lengths, positive(m.Length.Seconds()))
-			elements = append(elements, m.Element)
-		}
-	}
-	dits, ok := geoMean(lengths, func(i int) bool { return elements[i] == Dit })
-	if !ok {
-		return 0, false
-	}
-	dahs, ok := geoMean(lengths, func(i int) bool { return elements[i] == Dah })
-	if !ok {
-		return 0, false
-	}
-	return dahs / dits, true
-}
-
-// Inside and Between return the geometric mean of the item's gaps inside and
-// between characters, as its reading took them, in its dits. They return
-// false when the item has no such gap.
-func (k Keyed) Inside() (float64, bool)  { return k.gapMean(false) }
-func (k Keyed) Between() (float64, bool) { return k.gapMean(true) }
-
-// Done returns when the item's last character ends if no mark follows: the
-// end of its last mark plus the rhythm's CharEnd for that mark's element, in
-// the item's dits. It returns false for an item with no mark.
-func (k Keyed) Done(r Rhythm) (time.Time, bool) {
-	if len(k.chars) == 0 {
-		return time.Time{}, false
-	}
-	marks := k.chars[len(k.chars)-1].Marks
-	last := marks[len(marks)-1]
-	wait := time.Duration(r.CharEnd(last.Element) * float64(k.Dit))
-	return last.Start.Add(last.Length + wait), true
-}
-
-func (k Keyed) gapMean(ends bool) (float64, bool) {
-	sum, n := 0.0, 0
-	for i, g := range k.gaps {
-		if k.ends[i] == ends {
-			sum += g.log
-			n++
-		}
-	}
-	if n == 0 {
-		return 0, false
-	}
-	return math.Exp(sum / float64(n)), true
-}

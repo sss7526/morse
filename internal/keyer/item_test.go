@@ -8,39 +8,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/testutil"
 )
-
-// exact keys text with textbook timing at dit, as straight key marks with no
-// elements.
-func exact(text string, dit time.Duration) []Mark { return spaced(text, dit, 1, 3) }
-
-// spaced keys text at dit as straight key marks with no elements, inside
-// dits apart within a character and between dits apart from one character
-// to the next.
-func spaced(text string, dit time.Duration, inside, between float64) []Mark {
-	var marks []Mark
-	at := testutil.T0
-	for i, r := range text {
-		sym, _ := code.Character(r)
-		if i > 0 {
-			at = at.Add(time.Duration(between * float64(dit)))
-		}
-		for j, e := range sym.Pattern {
-			if j > 0 {
-				at = at.Add(time.Duration(inside * float64(dit)))
-			}
-			length := dit
-			if e == '-' {
-				length = 3 * dit
-			}
-			marks = append(marks, Mark{Start: at, Length: length})
-			at = at.Add(length)
-		}
-	}
-	return marks
-}
 
 func TestReadSplitsMarksWithinTheItem(t *testing.T) {
 	for _, word := range []string{"K", "SAM"} {

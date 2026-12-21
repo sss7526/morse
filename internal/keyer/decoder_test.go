@@ -17,6 +17,9 @@ import (
 // gap (3).
 const streamGap = 2
 
+// courseText is the whole Koch course in groups of six.
+const courseText = "KMURES NAPTLW I.JZ=F OY,VG5 /Q92H3 8B?47 C1D60X"
+
 // decodeAll feeds a decoder and collects its characters, flushing the last.
 func decodeAll(d *Decoder, events []paddleEvent) []Char {
 	var out []Char
@@ -47,9 +50,6 @@ func keyEvents(marks []Mark) []paddleEvent {
 }
 
 func text(chars []Char) string { return spell(Keyed{chars: chars}.Patterns()) }
-
-// courseText is the whole Koch course in groups of six.
-const courseText = "KMURES NAPTLW I.JZ=F OY,VG5 /Q92H3 8B?47 C1D60X"
 
 // keyCourse keys courseText on a straight key at wpm with the textbook
 // spacing of rhythms[0], word gaps of 6 to 9 dits, and the dit growing 10
@@ -247,19 +247,6 @@ func TestDecoderClampsItsEstimate(t *testing.T) {
 	assert.Equal(t, minDit, d.Dit())
 }
 
-func TestCharGaps(t *testing.T) {
-	c := Char{Marks: []Mark{
-		{Element: Dah, Start: testutil.T0, Length: 200 * ms},
-		{Element: Dit, Start: testutil.T0.Add(260 * ms), Length: 50 * ms},
-		{Element: Dah, Start: testutil.T0.Add(400 * ms), Length: 160 * ms},
-		{Element: Dit, Start: testutil.T0.Add(620 * ms), Length: 70 * ms},
-	}}
-	assert.Equal(t, []time.Duration{60 * ms, 90 * ms, 60 * ms}, c.Gaps())
-
-	one := Char{Marks: []Mark{{Element: Dit, Start: testutil.T0, Length: 50 * ms}}}
-	assert.Empty(t, one.Gaps())
-}
-
 func TestDecoderReadsPaddleOutput(t *testing.T) {
 	// An iambic B squeeze keys C; a fixed decoder at the keyer's speed reads
 	// the marks the keyer sent.
@@ -273,4 +260,17 @@ func TestDecoderReadsPaddleOutput(t *testing.T) {
 		marks = append(marks, Mark{Start: testutil.T0.Add(m.at), Length: d20.Mark(m.e == Dah)})
 	}
 	assert.Equal(t, "C", text(decodeAll(d, keyEvents(marks))))
+}
+
+func TestCharGaps(t *testing.T) {
+	c := Char{Marks: []Mark{
+		{Element: Dah, Start: testutil.T0, Length: 200 * ms},
+		{Element: Dit, Start: testutil.T0.Add(260 * ms), Length: 50 * ms},
+		{Element: Dah, Start: testutil.T0.Add(400 * ms), Length: 160 * ms},
+		{Element: Dit, Start: testutil.T0.Add(620 * ms), Length: 70 * ms},
+	}}
+	assert.Equal(t, []time.Duration{60 * ms, 90 * ms, 60 * ms}, c.Gaps())
+
+	one := Char{Marks: []Mark{{Element: Dit, Start: testutil.T0, Length: 50 * ms}}}
+	assert.Empty(t, one.Gaps())
 }

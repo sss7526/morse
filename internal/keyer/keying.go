@@ -7,32 +7,6 @@ import (
 	"github.com/sss7526/morse/internal/timing"
 )
 
-// Profile holds what keying learns about a learner between sessions.
-type Profile struct {
-	// StraightDit is the learner's dit length on a straight key, as the
-	// Send drills last estimated it. Zero means no estimate yet.
-	StraightDit time.Duration `json:"straight_dit,omitempty"`
-	// Rhythms holds the rhythm the Send drills learned for each keyer.
-	Rhythms map[Kind]Rhythm `json:"rhythms,omitempty"`
-}
-
-// Validate checks that the straight key dit is not negative and that every
-// rhythm belongs to a keyer and is valid.
-func (p *Profile) Validate() error {
-	if p.StraightDit < 0 {
-		return fmt.Errorf("straight key dit %v is negative", p.StraightDit)
-	}
-	for kind, rhythm := range p.Rhythms {
-		if _, err := ParseKind(string(kind)); err != nil {
-			return fmt.Errorf("rhythm: %w", err)
-		}
-		if err := rhythm.Validate(); err != nil {
-			return fmt.Errorf("%s rhythm: %w", kind, err)
-		}
-	}
-	return nil
-}
-
 // Keying reads the keying of one Send session and learns the learner's
 // timing from it into a Profile. It decodes one character at a time, or
 // for a sequence collects a whole item, which Item reads.
@@ -213,4 +187,30 @@ func (k *Keying) learn(keyed Keyed, target []string) bool {
 	}
 	k.profile.Rhythms[k.kind] = k.rhythm
 	return true
+}
+
+// Profile holds what keying learns about a learner between sessions.
+type Profile struct {
+	// StraightDit is the learner's dit length on a straight key, as the
+	// Send drills last estimated it. Zero means no estimate yet.
+	StraightDit time.Duration `json:"straight_dit,omitempty"`
+	// Rhythms holds the rhythm the Send drills learned for each keyer.
+	Rhythms map[Kind]Rhythm `json:"rhythms,omitempty"`
+}
+
+// Validate checks that the straight key dit is not negative and that every
+// rhythm belongs to a keyer and is valid.
+func (p *Profile) Validate() error {
+	if p.StraightDit < 0 {
+		return fmt.Errorf("straight key dit %v is negative", p.StraightDit)
+	}
+	for kind, rhythm := range p.Rhythms {
+		if _, err := ParseKind(string(kind)); err != nil {
+			return fmt.Errorf("rhythm: %w", err)
+		}
+		if err := rhythm.Validate(); err != nil {
+			return fmt.Errorf("%s rhythm: %w", kind, err)
+		}
+	}
+	return nil
 }
