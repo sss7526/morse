@@ -37,10 +37,10 @@ func Read(path string, v any) (data []byte, found bool, err error) {
 	return data, true, nil
 }
 
-// Unknown returns the first member of the JSON object in data, a file's
-// contents as Read returns them, that Read leaves out of a T, with a dot
-// between nested names, as materials.lisen. It finds none in data it cannot
-// decode, which Read reports.
+// Unknown returns the first member of the JSON object in data that Read
+// leaves out of a T, with a dot between nested names, as materials.lisen.
+// data is a file's contents as Read returns them. Unknown finds none in data
+// it cannot decode, which Read reports.
 func Unknown[T any](data []byte) (name string, found bool) {
 	// The v1 options match names as Read does, across case alone, where
 	// encoding/json/v2 matches exactly or, told to ignore case, across
