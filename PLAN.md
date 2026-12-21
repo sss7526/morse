@@ -1093,3 +1093,8 @@ measurements behind them, the phrase lists, and each step with its tests.
 - Paddle speed: the paddle keyers send at the character speed, which the
   listening drills share. A learner who keys slower than they copy would need
   a separate keying speed setting.
+- Test helpers: whether `internal/testutil` keeps `Durations`,
+  `Timeline` and `Fill`, which tie it to `timing` and `koch`, or they move
+  to `timingtest` and `kochtest` beside the packages they serve.
+  `docs/plans/test-helpers.md` holds the measurements and the options. It
+  waits until the package layout slices are done.
