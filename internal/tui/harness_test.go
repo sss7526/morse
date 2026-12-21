@@ -470,7 +470,8 @@ func wrongPattern(pattern string) string {
 }
 
 // keyedOf returns what a straight key Keying at 20 WPM with rhythm r reads
-// from marks, keyed as one item.
+// from marks, keyed as one item. The keying classifies each mark from its
+// length and leaves the mark's Element unread.
 func keyedOf(t *testing.T, r keyer.Rhythm, marks ...keyer.Mark) keyer.Keyed {
 	t.Helper()
 	p := &keyer.Profile{Rhythms: map[keyer.Kind]keyer.Rhythm{keyer.Straight: r}}

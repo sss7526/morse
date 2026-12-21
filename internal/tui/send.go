@@ -43,7 +43,7 @@ type keyState struct {
 	down  map[string]bool
 	first time.Time // the current prompt's first key press
 	char  keyer.Char
-	// keyedChar is char as Read reads it, for its timing line.
+	// keyedChar is char as LearnChar read it, for its timing line.
 	keyedChar keyer.Keyed
 	// keyedItem is the last Send item submitted, for its timing line.
 	keyedItem keyer.Keyed
@@ -316,8 +316,8 @@ func charSpans(c keyer.Char) []timing.Span {
 }
 
 // keyedTiming summarizes a straight key character c against k, its marks
-// as Read reads them: speedLine on one line, and each gap in k's dits on
-// the next.
+// as the keying read them: speedLine on one line, and each gap in k's dits
+// on the next.
 func keyedTiming(k keyer.Keyed, c keyer.Char) []string {
 	lines := []string{speedLine(k)}
 	if gaps := c.Gaps(); len(gaps) > 0 {
