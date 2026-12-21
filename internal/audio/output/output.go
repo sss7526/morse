@@ -1,6 +1,6 @@
 // Package output opens the platform's audio output and fills it from a render
-// function: PulseAudio on Linux (PipeWire serves the same protocol), and oto on
-// macOS and Windows.
+// function: PulseAudio on Linux (PipeWire serves the same protocol), and oto
+// on macOS and Windows.
 package output
 
 import (

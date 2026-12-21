@@ -2695,12 +2695,6 @@ guard.go
   guard.failed()                   <- output.go
 ```
 
-### Noticed, not changed
-
-- The second line of the package comment (`output.go:2`) runs to 80
-  columns, past the 78 the package's other top-level comments keep
-  within.
-
 ### Step 8.1: Move the declarations
 
 1. From `internal/audio/output`, record the baseline in a directory
