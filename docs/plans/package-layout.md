@@ -1,6 +1,6 @@
 # Package layout
 
-Status: slices 1 to 6 done.
+Status: slices 1 to 6 done; slice 7 planned.
 
 Each package gets files split and named by concern, one order inside every
 file, and tests that sit in the test file of the source file they test. A
@@ -19,6 +19,7 @@ changes no line of it, after a rename commit when the slice renames a file
 | 4 ✓ | `cmd/morse` | nothing |
 | 5 ✓ | `internal/content` | nothing |
 | 6 ✓ | `internal/store` | nothing |
+| 7 | `internal/audio` | nothing |
 
 Each other package gets a slice once a survey of it has settled its files.
 Read the code again before building a slice: a commit that lands first can
@@ -2453,6 +2454,190 @@ tests".
 ### Done when
 
 Every check in step 6.2 gives its result.
+
+## Slice 7: internal/audio
+
+The package renders Morse tone: `Synth` turns scheduled timelines, a live
+key and a keyer into samples, with a ramp on every key edge. At d70a81a it
+has 1 source file of 242 lines and 2 test files of 401 lines, with 18
+tests and 6 helpers. `funcorder` reports 0 issues. Also at d70a81a:
+
+- `synth.go` carries the package comment, and the package has no
+  `audio.go` (D3).
+- `synth.go` declares `DefaultRamp` and `errTone` below the `Tone` type,
+  and the free function `checkTone` between `NewSynth` and `SetTone`.
+- `keyer_test.go` holds two tests of `SetKeyer` that drive `Synth` with a
+  paddle from `internal/keyer`. The package has no `keyer.go`. Both tests
+  use `newSynth`, `testTone` and `render` from `synth_test.go`, and the
+  first uses `downRuns` from there too.
+- `synth_test.go` declares `scriptKeyer` and `downRuns` among its tests and
+  puts `TestSetTone` last. `TestStopFallsWithoutCutting` follows
+  `TestPendingCountsDownToTheLastDone`, though `Stop` comes before
+  `Pending`.
+- Of the tests that check what `Render` writes,
+  `TestSilentWithNothingScheduled` sits before the tests of `Play`,
+  `TestMarkEnvelope` among them, and `TestFrequency` and `TestNoClicks`
+  between `TestLiveKey` and the tests of `SetKeyer`.
+
+No document outside the package names its files.
+
+### Source files
+
+| file | holds | comes from |
+|---|---|---|
+| `audio.go` | the package comment, `DefaultRamp`, `errTone`, `Tone`, `mark`, `waiter`, `Keyer`, `Synth` with `NewSynth` and its methods, `checkTone` | `synth.go` |
+
+The package has one concern, the synthesizer, in 242 lines, so it keeps
+one file. Step 7.1 renames that file to `audio.go`, the file that holds
+the package comment (D3), and its test file to `audio_test.go`.
+
+- `DefaultRamp` and `errTone` move above the types (D4).
+- `checkTone` moves to the end, with the free functions (D4).
+
+The types and the methods of `Synth` keep their order. No comment changes:
+no comment in the package names a file or the position of a declaration
+in its file.
+
+The list below gives the file's top-level declarations in order, as step
+7.2 builds them.
+
+```
+audio.go
+  const DefaultRamp
+  var errTone
+  type Tone
+  type mark
+  type waiter
+  type Keyer
+  type Synth
+  NewSynth()
+  Synth.SetTone()
+  Synth.Play()
+  Synth.Stop()
+  Synth.Pending()
+  Synth.SetKey()
+  Synth.SetKeyer()
+  Synth.Render()
+  Synth.samples()
+  Synth.next()
+  checkTone()
+```
+
+### Test files
+
+| test file | tests | comes from |
+|---|---|---|
+| `audio_test.go` | `audio.go` | `synth_test.go`, `keyer_test.go` |
+
+The two tests of `keyer_test.go` join the tests of `SetKeyer`, after the
+four that use `scriptKeyer`, and `keyer_test.go` goes. `TestMarkEnvelope`
+checks the ramp that `next` applies, which keeps each mark its timeline
+length as the comment on `Tone.Ramp` says, and joins the other tests of
+what `Render` writes. Each test follows the order of the code it tests,
+and tests of one function keep their order.
+
+The list below gives the test file's declarations in order, as step 7.2
+builds them.
+
+```
+audio_test.go
+  const rate
+  var testTone
+  type scriptKeyer
+  scriptKeyer.Next()
+  newSynth()
+  gains()
+  render()
+  closed()
+  downRuns()
+  TestNewSynthErrors
+  TestSetTone
+  TestPlaySchedulesMarksOnSamples
+  TestPlayQueuesAfterScheduledTimeline
+  TestDoneClosesAfterFinalFall
+  TestStopFallsWithoutCutting
+  TestPendingCountsDownToTheLastDone
+  TestLiveKey
+  TestKeyerElementsLandOnSamples
+  TestKeyerPollsOncePerRenderWhileIdle
+  TestKeyerElementEndingMidBlockContinuesInBlock
+  TestSetKeyerNilEndsTheMark
+  TestTapPaddleSendsAtSetSpeed                     <- keyer_test.go
+  TestPaddleWithConcurrentRender                   <- keyer_test.go
+  TestSilentWithNothingScheduled
+  TestMarkEnvelope
+  TestFrequency
+  TestNoClicks
+```
+
+### Noticed, not changed
+
+- `TestPaddleWithConcurrentRender` (`keyer_test.go:33`) tests the promise
+  in `Paddle`'s doc comment that Press and Release run on the input
+  goroutine and Next on the audio goroutine. It uses only the public API
+  of `Synth`, and belongs in `internal/keyer`. No target runs the tests
+  with `-race`, so it catches a deadlock or a panic but not a data race.
+- `NewSynth` (`synth.go:73`) and `Render` (`synth.go:191`) are the
+  package's only exported declarations without a doc comment.
+- `errTone`'s doc comment (`synth.go:29`) names `NewSynth`, but `SetTone`
+  returns it too.
+- `Pending` turns a sample count into a duration inline (`synth.go:171`),
+  the reverse of `samples`, and the `duration` closure in
+  `TestPendingCountsDownToTheLastDone` (`synth_test.go:154`) repeats it.
+- `TestFrequency` counts every sign change (`synth_test.go:203`) and
+  `TestSetTone` only the rising ones (`synth_test.go:327`): two ways to
+  measure one frequency.
+- The tests of `SetKeyer` take three prefixes: `TestKeyer`,
+  `TestSetKeyer`, and `TestTapPaddle` or `TestPaddle`.
+
+### Step 7.1: Rename synth.go and synth_test.go
+
+`git mv internal/audio/synth.go internal/audio/audio.go` and
+`git mv internal/audio/synth_test.go internal/audio/audio_test.go`, with no
+other change. `make ci` passes. The commit reads "Rename internal/audio's
+synth.go and synth_test.go to audio.go and audio_test.go".
+
+### Step 7.2: Move the declarations
+
+1. From `internal/audio`, record the baseline in a directory outside the
+   repository:
+   - `cat *.go | sort`
+   - `go doc -all -u . | sort`
+2. Build each file from line ranges of the files after step 7.1, in the
+   order the lists give. Copy each declaration's lines with its doc
+   comment; never retype one. Two declarations that sit next to each other
+   in both the old file and the new one keep the spacing between them. Any
+   other two declarations get one blank line between them.
+3. Remove `keyer_test.go`.
+4. Let the compiler settle the imports of `audio_test.go`, in the groups
+   the file already uses.
+5. Run `gofmt -l internal/audio`; it lists nothing.
+
+The commit reads "Order internal/audio by the outline and gather its tests
+in audio_test.go".
+
+### Step 7.3: Verify
+
+- **Lines:** `cat *.go | sort` differs from the baseline only in lines that
+  read `package audio`, `import (`, `)`, an import path or nothing.
+- **Declarations:** `go doc -all -u . | sort` matches the baseline.
+- **Order:** listing each file's top-level declarations in order gives the
+  lists above.
+- **Tests:** `go test -list . ./internal/audio` lists 18 tests, as it does
+  at d70a81a.
+- **funcorder:** `golangci-lint run --enable-only funcorder
+  ./internal/audio/` reports 0 issues.
+- **CI:** `make ci` passes.
+- **Diff:** after `git add internal/audio`, `git diff --cached -M
+  --color-moved=zebra --color-moved-ws=allow-indentation-change` shows
+  every changed block of Go as moved, apart from package clauses, import
+  blocks and blank lines. Git leaves some short lines at the edges of moved
+  blocks uncolored, such as a lone `}` or a setup line that many tests
+  repeat. With the lines check clean, those lines are moves too.
+
+### Done when
+
+Every check in step 7.3 gives its result.
 
 ## Do not
 

@@ -982,6 +982,7 @@ declaration and test.
   own, `store.go` holds the methods that read and change the records,
   every file follows the outline, and each test sits in the test file of
   the code it tests.
+- Slice 7: `internal/audio`.
 
 ### Milestone 11: QSO phrases
 
