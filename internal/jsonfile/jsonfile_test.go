@@ -31,7 +31,7 @@ func requireOnlyFile(t *testing.T, dir, name string) {
 	entries, err := os.ReadDir(dir)
 	require.NoError(t, err)
 	require.Len(t, entries, 1)
-	assert.Equal(t, name, entries[0].Name())
+	require.Equal(t, name, entries[0].Name())
 }
 
 func TestPath(t *testing.T) {
@@ -126,7 +126,7 @@ func TestUnknownFindsNoneInDataItCannotDecode(t *testing.T) {
 	assert.False(t, found, "Read reports the broken file")
 
 	_, found = Unknown[sample](nil)
-	assert.False(t, found, "a missing file holds no member")
+	assert.False(t, found, "Read gives a missing file no contents")
 
 	type twoCases struct {
 		Name  string `json:"name"`
