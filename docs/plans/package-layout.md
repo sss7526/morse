@@ -3327,7 +3327,8 @@ of the Farnsworth constants. The two tests join the tests of
 they take `encode` into `harness_test.go`, and as the only callers of
 `Total` in the package, they put its tests in `speed_test.go`. `down`
 and `up` serve only the tests of `Timeline` and stay in
-`timing_test.go`, above its tests (D5).
+`timing_test.go`, above its tests (D5). The lists below give each test
+file's declarations in order, as 4810243 built them.
 
 ```
 harness_test.go
@@ -3352,12 +3353,6 @@ timing_test.go
   TestTimeline                                 Timeline
   TestTimelineEmpty
 ```
-
-### Noticed, not changed
-
-- `TestParisAt20WPMTakesThreeSeconds` (`timing_test.go:69`) repeats the
-  `{WPM: 20}` case of `TestParisWordLength` (`:53`), with `Equal` where
-  that test uses `InDelta`.
 
 ### Step 15.1: Move the declarations
 

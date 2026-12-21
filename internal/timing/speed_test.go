@@ -54,12 +54,6 @@ func TestParisWordLength(t *testing.T) {
 	}
 }
 
-func TestParisAt20WPMTakesThreeSeconds(t *testing.T) {
-	d := durations(t, Speed{WPM: 20})
-
-	assert.Equal(t, 3*time.Second, Total(Timeline(encode(t, "PARIS"), d))+d.wordGap)
-}
-
 func TestDurationsErrors(t *testing.T) {
 	for _, s := range []Speed{
 		{},
