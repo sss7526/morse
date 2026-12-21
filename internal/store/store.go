@@ -124,11 +124,7 @@ func (f *File) check(path string) error {
 
 // DefaultPath returns morse/progress.json under os.UserConfigDir.
 func DefaultPath() (string, error) {
-	path, err := configfile.Path("progress.json")
-	if err != nil {
-		return "", fmt.Errorf("store: %w", err)
-	}
-	return path, nil
+	return configPath("progress.json")
 }
 
 // Load reads the file at path. A missing file loads as empty progress.
@@ -165,6 +161,15 @@ func Save(path string, f *File) error {
 		return fmt.Errorf("store: %w", err)
 	}
 	return nil
+}
+
+// configPath is configfile.Path with the package's error prefix.
+func configPath(name string) (string, error) {
+	path, err := configfile.Path(name)
+	if err != nil {
+		return "", fmt.Errorf("store: %w", err)
+	}
+	return path, nil
 }
 
 // checkVersion refuses a file at path whose format version got is not

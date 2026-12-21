@@ -2411,8 +2411,6 @@ settings_test.go
 
 ### Noticed, not changed
 
-- `DefaultPath` and `DefaultSettingsPath` have one body but for the file
-  name.
 - `Load`'s missing-file branch, `emptyFile`, and three literals in
   `store_test.go` (in `TestRecordCreatesPerCourse`,
   `TestRecordStartsAMaterialAtItsLevel` and `everyCourse`) each build an

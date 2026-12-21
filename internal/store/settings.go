@@ -234,11 +234,7 @@ func (e *BindingError) Error() string {
 
 // DefaultSettingsPath returns morse/settings.json under os.UserConfigDir.
 func DefaultSettingsPath() (string, error) {
-	path, err := configfile.Path("settings.json")
-	if err != nil {
-		return "", fmt.Errorf("store: %w", err)
-	}
-	return path, nil
+	return configPath("settings.json")
 }
 
 // LoadSettings reads the settings file at path. A missing file loads as the
