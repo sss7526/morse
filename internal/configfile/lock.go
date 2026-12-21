@@ -3,8 +3,6 @@ package configfile
 import (
 	"errors"
 	"fmt"
-	"os"
-	"path/filepath"
 	"syscall"
 
 	"github.com/gofrs/flock"
@@ -27,7 +25,7 @@ var ErrLocked = errors.New("open in another morse")
 // warn of and go on.
 func Lock(path string) (unlock func(), err error) {
 	none := func() {}
-	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+	if _, err := makeDir(path); err != nil {
 		return none, fmt.Errorf("cannot lock %s: %w", path, err)
 	}
 	f := flock.New(path + ".lock")

@@ -3092,10 +3092,6 @@ configfile_test.go
 
 Line numbers in `internal/configfile` hold at d7b1580.
 
-- `Write` and `Lock` each make the directory with `os.MkdirAll` and mode
-  `0o700` (`configfile.go:78`, `lock.go:30`), and their docs both say
-  "readable by the user alone, when it is missing" (`configfile.go:70`,
-  `lock.go:17`).
 - `Lock` and `lockError` both format `"cannot lock %s: %w"` (`lock.go:31`,
   `:48`).
 - Four tests make six calls of the form `require.NoError(t,

@@ -62,8 +62,8 @@ func Write(path string, v any) error {
 	if err != nil {
 		return err
 	}
-	dir := filepath.Dir(path)
-	if err := os.MkdirAll(dir, 0o700); err != nil {
+	dir, err := makeDir(path)
+	if err != nil {
 		return err
 	}
 	tmp, err := os.CreateTemp(dir, "."+filepath.Base(path)+"-*")
@@ -91,4 +91,11 @@ func under(dir func() (string, error), name string) (string, error) {
 		return "", err
 	}
 	return filepath.Join(d, "morse", name), nil
+}
+
+// makeDir makes the directory that holds path, readable by the user alone,
+// when it is missing, and returns it.
+func makeDir(path string) (dir string, err error) {
+	dir = filepath.Dir(path)
+	return dir, os.MkdirAll(dir, 0o700)
 }
