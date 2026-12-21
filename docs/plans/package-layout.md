@@ -1910,8 +1910,6 @@ keytest_test.go
 
 ### Noticed, not changed
 
-- `helpFlags` (`main.go`) and the `case "help", "-h", "-help", "--help"`
-  in `run` each list the help flags.
 - `trainConfig.progress` holds a path, and its sibling field is
   `settingsPath`. In `train`, the local `progress` holds the loaded
   `*store.File`.

@@ -37,6 +37,10 @@ func run(args []string, stdout, stderr io.Writer) int {
 	if len(args) == 0 || strings.HasPrefix(args[0], "-") && !helpFlags[args[0]] {
 		return train(args, stderr)
 	}
+	if args[0] == "help" || helpFlags[args[0]] {
+		_, _ = fmt.Fprint(stdout, usage)
+		return 0
+	}
 	printUsage := func() { _, _ = fmt.Fprint(stderr, usage) }
 	switch args[0] {
 	case "train":
@@ -53,9 +57,6 @@ func run(args []string, stdout, stderr io.Writer) int {
 			return keytest(stderr)
 		}
 		_, _ = fmt.Fprintf(stdout, "morse %s\n", resolveVersion(version, debug.ReadBuildInfo))
-		return 0
-	case "help", "-h", "-help", "--help":
-		_, _ = fmt.Fprint(stdout, usage)
 		return 0
 	}
 	return argFailure(stderr, "morse", usageError{fmt.Errorf("unknown command %q", args[0]), printUsage})

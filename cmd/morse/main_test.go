@@ -35,6 +35,18 @@ func TestMain(m *testing.M) {
 	os.Exit(code)
 }
 
+func TestRunHelp(t *testing.T) {
+	for _, arg := range []string{"help", "-h", "-help", "--help"} {
+		var stdout, stderr bytes.Buffer
+
+		code := run([]string{arg}, &stdout, &stderr)
+
+		assert.Equal(t, 0, code, arg)
+		assert.Equal(t, usage, stdout.String(), arg)
+		assert.Empty(t, stderr.String(), arg)
+	}
+}
+
 func TestRunVersion(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 
