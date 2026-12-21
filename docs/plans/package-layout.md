@@ -3174,11 +3174,6 @@ enum_test.go
   TestStrings
 ```
 
-### Noticed, not changed
-
-- `Series`' doc (`enum.go:21`) says it "writes all as a list in prose",
-  but it returns the list and writes nothing.
-
 ### Step 12.1: Move the declarations
 
 1. From `internal/enum`, record the baseline in a directory outside the

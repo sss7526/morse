@@ -18,7 +18,7 @@ func Parse[T ~string](what, name string, all []T) (T, error) {
 	return "", fmt.Errorf("unknown %s %q, want %s", what, name, Series(all, "or"))
 }
 
-// Series writes all as a list in prose, as in "a, b or c".
+// Series returns all as a list in prose, as in "a, b or c".
 func Series[T ~string](all []T, conjunction string) string {
 	return english.WordSeries(Strings(all), conjunction)
 }
