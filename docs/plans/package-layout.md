@@ -1,6 +1,6 @@
 # Package layout
 
-Status: slices 1 to 6 done; slice 7 planned.
+Status: slices 1 to 7 done.
 
 Each package gets files split and named by concern, one order inside every
 file, and tests that sit in the test file of the source file they test. A
@@ -19,7 +19,7 @@ changes no line of it, after a rename commit when the slice renames a file
 | 4 ✓ | `cmd/morse` | nothing |
 | 5 ✓ | `internal/content` | nothing |
 | 6 ✓ | `internal/store` | nothing |
-| 7 | `internal/audio` | nothing |
+| 7 ✓ | `internal/audio` | nothing |
 
 Each other package gets a slice once a survey of it has settled its files.
 Read the code again before building a slice: a commit that lands first can
@@ -2455,7 +2455,7 @@ tests".
 
 Every check in step 6.2 gives its result.
 
-## Slice 7: internal/audio
+## Slice 7: internal/audio ✓
 
 The package renders Morse tone: `Synth` turns scheduled timelines, a live
 key and a keyer into samples, with a ramp on every key edge. At d70a81a it
@@ -2499,8 +2499,8 @@ The types and the methods of `Synth` keep their order. No comment changes:
 no comment in the package names a file or the position of a declaration
 in its file.
 
-The list below gives the file's top-level declarations in order, as step
-7.2 builds them.
+The list below gives the file's top-level declarations in order, as
+e7d33ab built them.
 
 ```
 audio.go
@@ -2542,8 +2542,8 @@ length as the comment on `Tone.Ramp` says, and joins the other tests of
 what `Render` writes. Each test follows the order of the code it tests,
 and tests of one function keep their order.
 
-The list below gives the test file's declarations in order, as step 7.2
-builds them.
+The list below gives the test file's declarations in order, as e7d33ab
+built them.
 
 ```
 audio_test.go

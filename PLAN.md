@@ -982,7 +982,9 @@ declaration and test.
   own, `store.go` holds the methods that read and change the records,
   every file follows the outline, and each test sits in the test file of
   the code it tests.
-- Slice 7: `internal/audio`.
+- Slice 7: `internal/audio`. Done: the synthesizer's file is named for
+  the package and holds its comment, the file follows the outline, and
+  every test of the synthesizer sits in `audio_test.go`.
 
 ### Milestone 11: QSO phrases
 
