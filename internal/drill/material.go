@@ -58,7 +58,7 @@ const (
 	// Prosigns presents one prosign at a time, from a course of its own
 	// (koch.Prosigns) that is open from the start.
 	Prosigns Material = "prosigns"
-	// Words presents one word from the embedded list at a time.
+	// Words presents one word at a time, from content.Words.
 	Words Material = "words"
 	// Callsigns presents one generated callsign at a time.
 	Callsigns Material = "callsigns"
@@ -67,10 +67,10 @@ const (
 	// outside the Koch progression, with every character its callsigns use
 	// open from the start.
 	MyCalls Material = "mycalls"
-	// QCodes presents one Q-code from the embedded list at a time.
+	// QCodes presents one Q-code at a time, from content.QCodes.
 	QCodes Material = "qcodes"
-	// Abbreviations presents one abbreviation from the embedded list at a
-	// time.
+	// Abbreviations presents one abbreviation at a time, from
+	// content.Abbreviations.
 	Abbreviations Material = "abbreviations"
 )
 
