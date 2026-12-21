@@ -7,9 +7,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-type color string
-
 var colors = []color{"red", "green", "blue"}
+
+type color string
 
 func TestParse(t *testing.T) {
 	for _, c := range colors {
