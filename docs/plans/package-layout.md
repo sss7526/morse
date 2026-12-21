@@ -1,6 +1,6 @@
 # Package layout
 
-Status: slices 1 to 14 done.
+Status: slices 1 to 14 done; slice 15 planned.
 
 Each package gets files split and named by concern, one order inside every
 file, and tests that sit in the test file of the source file they test. A
@@ -27,6 +27,7 @@ changes no line of it, after a rename commit when the slice renames a file
 | 12 ✓ | `internal/enum` | nothing |
 | 13 ✓ | `internal/running` | nothing |
 | 14 ✓ | `internal/testutil` | nothing |
+| 15 | `internal/timing` | nothing |
 
 Each other package gets a slice once a survey of it has settled its files.
 Read the code again before building a slice: a commit that lands first can
@@ -3241,6 +3242,157 @@ order among them. `testutil_test.go` holds the one test, of `Swap` (D5).
 The slice moves nothing and has no step. Whether `Durations`, `Timeline`
 and `Fill` stay in the package is an open decision in
 `docs/plans/test-helpers.md`.
+
+## Slice 15: internal/timing
+
+The package turns a speed into the lengths of Morse elements and gaps, by
+the PARIS standard and the Farnsworth formula, and lays encoded words out
+as key-down and key-up spans at those lengths. At e48fcbf it has 1 source
+file of 140 lines and 1 test file of 155 lines, with 11 tests and 5
+helpers. `funcorder` reports 0 issues. Also at e48fcbf:
+
+- `timing.go` interleaves its two concerns. `Speed` (`:16`) and its
+  method `Durations` (`:52`) sit 36 lines apart, with the type
+  `Durations` (`:28`) and `ErrSpeed` (`:45`) between them, and `parisDit`
+  (`:76`) sits between `Speed.Durations` and `WPM`.
+- `seconds` (`:81`), unexported, sits above `Span`, `Timeline`,
+  `TextTimeline` and `Total`. It is the last unexported free function in
+  the repository above an exported one in its file (D4).
+- `Timeline` (`:94`) sits above `TextTimeline` (`:121`), which calls it
+  (D4).
+- `timing_test.go` takes its tests in an order of its own, with `down`
+  and `up` (`:90`) among them, and its helpers `ms`, `encode` and
+  `durations` serve the tests of both concerns.
+
+No document outside the package names its files.
+
+### Source files
+
+| file | holds | comes from |
+|---|---|---|
+| `timing.go` | the package comment, `Span`, `TextTimeline`, `Timeline`, `Total` | `timing.go` |
+| `speed.go` | `ErrSpeed`, `parisDit`, `Speed` with `Farnsworth` and `Durations`, `Durations` with `Mark`, `WPM`, `seconds` | `timing.go` |
+
+The package comment names both concerns: the layout, which it names
+first, stays in `timing.go` with the comment (D3), and the lengths a
+speed gives move to `speed.go`, named for its main type (D2). Each file
+follows D4:
+
+- `speed.go` puts `ErrSpeed` and `parisDit` first, then `Speed` with its
+  methods in their order, then the type `Durations` with `Mark`, then
+  `WPM` and last `seconds`, below the exported function.
+- `timing.go` puts `Span`, a type with no methods, first, then
+  `TextTimeline` above `Timeline`, which it calls, then `Total`.
+
+No comment changes: no comment in the package names a file or the
+position of a declaration in its file.
+
+The lists below give each source file's top-level declarations in order,
+as step 15.1 builds them.
+
+```
+timing.go
+  type Span
+  TextTimeline()
+  Timeline()
+  Total()
+
+speed.go
+  var ErrSpeed
+  const parisDit
+  type Speed
+  Speed.Farnsworth()
+  Speed.Durations()
+  type Durations
+  Durations.Mark()
+  WPM()
+  seconds()
+```
+
+### Test files
+
+| test file | tests | comes from |
+|---|---|---|
+| `harness_test.go` | the helpers both test files use: `ms`, `encode`, `durations` | `timing_test.go` |
+| `speed_test.go` | `speed.go` | `timing_test.go` |
+| `timing_test.go` | `timing.go` | `timing_test.go` |
+
+`TestParisWordLength` and `TestParisAt20WPMTakesThreeSeconds` lay out
+PARIS with `Timeline`, but what they check is the Farnsworth formula in
+`Speed.Durations`: the reference word takes 50 dits, and 60/FWPM
+seconds. They join the tests of `Speed.Durations`. `down` and `up` serve
+only the tests of `Timeline` and stay in `timing_test.go`, above its
+tests (D5).
+
+```
+harness_test.go
+  const ms
+  encode()
+  durations()
+
+speed_test.go
+  TestFarnsworth                               Speed.Farnsworth
+  TestDurationsStandard                        Speed.Durations
+  TestDurationsFarnsworthKeepsCharacterSpeed
+  TestParisWordLength
+  TestParisAt20WPMTakesThreeSeconds
+  TestDurationsErrors
+  TestMark                                     Durations.Mark
+  TestWPMInvertsDurations                      WPM
+
+timing_test.go
+  down()
+  up()
+  TestTextTimeline                             TextTimeline
+  TestTimeline                                 Timeline
+  TestTimelineEmpty
+```
+
+### Noticed, not changed
+
+- `Durations` exports `CharGap` (`timing.go:32`), which outside the
+  package only a `tui` test reads (`internal/tui/items_test.go:71`), and
+  keeps `wordGap` (`:33`) unexported. No comment says why the two gaps
+  differ.
+- `Total` (`timing.go:134`) has no test of its own; the two PARIS tests
+  call it.
+
+### Step 15.1: Move the declarations
+
+1. From `internal/timing`, record the baseline in a directory outside the
+   repository:
+   - `cat *.go | sort`
+   - `go doc -all -u . | sort`
+2. Build `speed.go`, `harness_test.go` and `speed_test.go`, and rebuild
+   `timing.go` and `timing_test.go`, from line ranges of the files at
+   e48fcbf, in the order the lists give. Copy each declaration's lines,
+   doc comment included; never retype one. Two declarations that sit next
+   to each other in both the old file and the new one keep the spacing
+   between them. Any other two declarations get one blank line between
+   them. Each file imports what its declarations use.
+3. Run `gofmt -l internal/timing`; it lists nothing.
+
+The commit reads "Split internal/timing's speed from its layout".
+
+### Step 15.2: Verify
+
+- **Lines:** `cat *.go | sort` matches the baseline but for the package
+  clauses and imports of the new files.
+- **Declarations:** `go doc -all -u . | sort` matches the baseline.
+- **Order:** listing the declarations of each file in order gives the
+  lists above.
+- **Tests:** `go test -list . ./internal/timing` lists 11 tests, as it does
+  at e48fcbf.
+- **funcorder:** `golangci-lint run --enable-only funcorder
+  ./internal/timing/` reports 0 issues.
+- **CI:** `make ci` passes.
+- **Diff:** after `git add internal/timing`, `git diff --cached -M
+  --color-moved=plain` shows every changed line as moved but for the
+  package clauses and imports.
+
+### Done when
+
+Every check in step 15.2 gives its result.
 
 ## Do not
 

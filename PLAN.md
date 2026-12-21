@@ -1001,6 +1001,7 @@ declaration and test.
   tests follow the outline.
 - Slice 14: `internal/testutil`. Done with no change: the file and its
   test follow the outline.
+- Slice 15: `internal/timing`.
 
 ### Vocabulary
 
