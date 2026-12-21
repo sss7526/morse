@@ -1,7 +1,6 @@
 # Vocabulary: course, standing, progress
 
-Status: planned. It runs after the package layout slices and before
-milestone 11.
+Status: planned. It runs before milestone 11.
 
 The words course, mode and progress each name more than one thing in the
 code. This plan gives each word one meaning and renames the identifiers,
@@ -55,7 +54,7 @@ At e09415f:
 state, and `internal/tui`'s `Config.Progress` keeps its name, since it
 holds the progress file. `progress.go` and `progress_test.go` in
 `internal/koch` become `standing.go` and `standing_test.go`, in a commit
-of their own (D6 of the package layout plan).
+of their own (PLAN.md, "Inside a package").
 
 **V2. A field or method that holds a standing is named `Standing`:**
 `Record.Standing`, `Summary.Standing`, `Session.Standing()` and

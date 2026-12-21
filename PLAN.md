@@ -401,6 +401,43 @@ items, and learns the dit and rhythm into a `keyer.Profile`, which the
 progress file keeps beside the courses. Frontends turn key events and timers
 into engine calls and render what the engine returns.
 
+### Inside a package
+
+Each file holds one concern, named in the package's own words: a screen, a
+type with its methods, a feature, or a family of functions with one job. A
+small concern joins the concern it serves, and no file collects leftovers
+under a name such as `util`, `helpers`, `misc`, `common`, `types` or
+`constants`. `<package>.go` holds the package comment and the package's
+entry point.
+
+Every source file follows one outline:
+
+1. Constants and variables.
+2. Types with neither methods nor a constructor: enumerations with their
+   constants, messages, interfaces, and plain data such as a menu row.
+3. The main type, the one the file's concern centers on, with its
+   constructor and methods.
+4. Methods of a type declared in another file, as `items.go` and `send.go`
+   hold `drillScreen` methods.
+5. Other types, each with its constructor and methods.
+6. Free functions, the exported ones before the unexported.
+
+A type's exported methods come first, in the order a caller uses them
+(`Init`, `Update`, `View`). A screen's methods follow with `init`, then
+`update` and the methods it leads to, then `view` and the methods it leads
+to, and last the methods that several others call. A method or function
+sits below the first one that calls it, and a helper with one caller sits
+close under it. Files carry no section banner comments.
+
+`x_test.go` holds the tests of `x.go`, in the order of the code they test.
+`<package>_test.go` also holds the tests that run a whole session, which
+cross every file. A helper that one test file uses sits in that file, and
+one that several use goes to `harness_test.go`. A test file puts its
+helpers above its tests: constants, variables, types, then functions.
+
+A renamed file lands in a commit of its own, with no other change, so git
+detects the rename and `git log --follow` traces the file through it.
+
 ## Local CI
 
 | target | runs |
@@ -952,60 +989,11 @@ itself and a file it cannot read; settings report what they ignore; no
 screen relies on color alone; keying and session rules live below the
 screens; and each bound and flag has one home.
 
-### Package layout
+### Package layout ✓
 
 **Goal:** each package's files are split and named by concern, every file
-follows one order, and each test sits in the test file of the source file
-it tests. One package at a time, with no line of code changed.
-
-`docs/plans/package-layout.md` holds the slice plan: the outline every
-file follows and, for each package, the file and place of every
-declaration and test.
-
-- Slice 1: `internal/tui`. Done: `Config`, the progress lines and the
-  timing bars have files of their own, every file follows the outline,
-  and each test sits in the test file of the code it tests.
-- Slice 2: `internal/drill`. Done: the mode, the record, the weighted
-  draw and the summary have files of their own, every file follows the
-  outline, and each test sits in the test file of the code it tests.
-- Slice 3: `internal/keyer`. Done: the Morse element has a file of its
-  own, the paddle keyers share one file with the interface they
-  implement, every file follows the outline, and each test sits in the
-  test file of the code it tests.
-- Slice 4: `cmd/morse`. Done: the progress file's flag, lock and load
-  failure report have a file of their own, the command files share one
-  outline, and each test sits in the test file of the code it tests.
-- Slice 5: `internal/content`. Done: the functions the lists share have
-  a file of their own with the package comment, the material files share
-  one outline, and each test sits in the test file of the code it tests.
-- Slice 6: `internal/store`. Done: when a course opens has a file of its
-  own, `store.go` holds the methods that read and change the records,
-  every file follows the outline, and each test sits in the test file of
-  the code it tests.
-- Slice 7: `internal/audio`. Done: the synthesizer's file is named for
-  the package and holds its comment, the file follows the outline, and
-  every test of the synthesizer sits in `audio_test.go`.
-- Slice 8: `internal/audio/output`. Done: the render guard has a file of
-  its own beside the API in `output.go`, and each test file mirrors a
-  source file.
-- Slice 9: `internal/koch`. Done: the course orders sit in the file
-  named for the package, with its comment, and the progress tests follow
-  the code they test.
-- Slice 10: `internal/code`. Done: the file follows the outline, with
-  the tables above the types, and the tests follow the code they test.
-- Slice 11: `internal/jsonfile`. Done: each file puts its exported
-  functions first and its test helper above its tests.
-- Slice 12: `internal/enum`. Done: the test file puts its list above
-  its type, as the packages that use it do.
-- Slice 13: `internal/running`. Done with no change: the file and its
-  tests follow the outline.
-- Slice 14: `internal/testutil`. Done with no change: the file and its
-  test follow the outline.
-- Slice 15: `internal/timing`. Done: `speed.go` turns a speed into
-  lengths, `timing.go` lays text out at them, and the tests split the
-  same way.
-- Slice 16: `internal/update`. Done: the state type sits above the
-  checker that keeps it.
+follows the outline under Layout, and each test sits in the test file of
+the source file it tests.
 
 ### Vocabulary
 
@@ -1013,8 +1001,7 @@ declaration and test.
 the code, and the progress file keys its records by course.
 
 `docs/plans/vocabulary.md` holds the plan: the words, the decisions, and
-each step with its renames. It runs once the package layout slices are
-done.
+each step with its renames. It runs before milestone 11.
 
 ### Milestone 11: QSO phrases
 
@@ -1101,5 +1088,4 @@ measurements behind them, the phrase lists, and each step with its tests.
 - Test helpers: whether `internal/testutil` keeps `Durations`,
   `Timeline` and `Fill`, which tie it to `timing` and `koch`, or they move
   to `timingtest` and `kochtest` beside the packages they serve.
-  `docs/plans/test-helpers.md` holds the measurements and the options. It
-  waits until the package layout slices are done.
+  `docs/plans/test-helpers.md` holds the measurements and the options.

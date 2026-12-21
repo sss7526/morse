@@ -1,7 +1,6 @@
 # Test helpers
 
-Status: undecided. The decision waits until the package layout slices are
-done.
+Status: undecided.
 
 `internal/testutil` holds the setup that several packages' tests share.
 Three of its six helpers serve one package each and import it, which ties
