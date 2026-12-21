@@ -978,6 +978,7 @@ declaration and test.
 - Slice 5: `internal/content`. Done: the functions the lists share have
   a file of their own with the package comment, the material files share
   one outline, and each test sits in the test file of the code it tests.
+- Slice 6: `internal/store`.
 
 ### Milestone 11: QSO phrases
 

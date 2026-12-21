@@ -1,6 +1,6 @@
 # Package layout
 
-Status: slices 1 to 5 done.
+Status: slices 1 to 5 done; slice 6 planned.
 
 Each package gets files split and named by concern, one order inside every
 file, and tests that sit in the test file of the source file they test. A
@@ -18,6 +18,7 @@ changes no line of it, after a rename commit when the slice renames a file
 | 3 ✓ | `internal/keyer` | nothing |
 | 4 ✓ | `cmd/morse` | nothing |
 | 5 ✓ | `internal/content` | nothing |
+| 6 | `internal/store` | nothing |
 
 Each other package gets a slice once a survey of it has settled its files.
 Read the code again before building a slice: a commit that lands first can
@@ -2200,6 +2201,270 @@ tests".
 ### Done when
 
 Every check in step 5.2 gives its result.
+
+## Slice 6: internal/store
+
+The package saves settings and training progress as JSON, starts drill
+sessions from that progress, and says when a course opens. At e7191c9 it
+has 3 source files of 508 lines and 3 test files of 800 lines, with 46
+tests, a fuzz target and 6 helpers. `funcorder` reports 0 issues. Also at
+e7191c9:
+
+- `session.go` holds four `File` methods, and only `Start` makes a
+  session. `Course` and `Started` read a course's record, as `Record` in
+  `store.go` does, and `Record`'s doc comment names `Course`. `Opens` and
+  its `Opening` say when a course opens, a duty the package comment names
+  apart from starting sessions.
+- `store.go` puts the `check` method between `Load` and `Save`, among the
+  free functions.
+- `settings.go` declares `reservedKeys` between `BindingError` and
+  `Validate`, and puts `Materials` and `BindingError` between `Settings`
+  and its methods.
+- The course variables (`listen` through `send`) and `writeFile`, which
+  other test files use, sit in `store_test.go`. `emptyFile` sits in
+  `session_test.go`, and the tests that leave it for `store_test.go` and
+  `opening_test.go` use it too.
+- `store_test.go` declares the course variables and `everyCourse` among
+  its tests, and mixes the tests of `Load` with those of `Record`, `Save`
+  and `Clear`.
+- `settings_test.go` mixes the tests of `LoadSettings` with those of
+  `Validate`, `Materials` and `BindingError`.
+
+Outside the package, only `docs/plans/milestone-11.md` names its files:
+`session.go`, for `File.Start`, which stays there.
+
+### Source files
+
+| file | holds | comes from |
+|---|---|---|
+| `store.go` | the package comment, `Version`, `base`, `File` and its record methods, `DefaultPath`, `Load`, `Save`, `checkVersion` | `store.go`, `session.go` |
+| `opening.go` | `Opening`, `Open`, `File.Opens` | `session.go` |
+| `session.go` | `File.Start` | `session.go` |
+| `settings.go` | the settings constants, `reservedKeys`, `Settings` and its methods, `Materials`, `BindingError`, `DefaultSettingsPath`, `LoadSettings`, `SaveSettings`, `canonical` | `settings.go` |
+
+`store.go` keeps `File` with every method that reads or changes its
+records. `opening.go` holds when a course opens, named for the type the
+menu reads. `session.go` keeps `Start`, which milestone 11 extends.
+
+`Load` and `Save` stay at the end of `store.go` as free functions, as
+`LoadSettings` and `SaveSettings` do in `settings.go`: both files end with
+the default path, the load and the save, then the helper the load calls.
+
+- `Course` and `Started` follow `Record` among the methods of `File`.
+- `check` moves up to follow `record`, the other unexported method of
+  `File` (D4).
+- `reservedKeys` moves to the top of `settings.go` (D4).
+- `Materials` and `BindingError` move below the methods of `Settings`
+  (D4), which brings `DefaultSettings` up to follow `Settings` as its
+  constructor.
+- `canonical` moves below `SaveSettings`, with the free functions.
+
+No comment changes: no comment in the package names a file or the position
+of a declaration in its file.
+
+Each list below gives a file's top-level declarations in order, as step
+6.1 builds them. `<- x.go` marks a declaration that comes from another
+file.
+
+```
+store.go
+  const Version
+  const base
+  type File
+  File.Profile()
+  File.Record()
+  File.Course()                <- session.go
+  File.Started()               <- session.go
+  File.Clear()
+  File.ClearAll()
+  File.record()
+  File.check()
+  DefaultPath()
+  Load()
+  Save()
+  checkVersion()
+
+opening.go
+  type Opening                 <- session.go
+  Opening.Open()               <- session.go
+  File.Opens()                 <- session.go
+
+session.go
+  File.Start()
+
+settings.go
+  const SettingsVersion
+  const MinTone, MaxTone, MaxVolume, MinWPM, MaxWPM, MinSession,
+        MaxSession, MaxPause
+  const MaxContacts
+  var reservedKeys
+  type Settings
+  DefaultSettings()
+  Settings.Calls()
+  Settings.Speed()
+  Settings.Pause()
+  Settings.Validate()
+  Settings.validateCallsigns()
+  type Materials
+  Materials.For()
+  type BindingError
+  BindingError.Clash()
+  BindingError.Error()
+  DefaultSettingsPath()
+  LoadSettings()
+  SaveSettings()
+  canonical()
+```
+
+### Test files
+
+| test file | tests | comes from |
+|---|---|---|
+| `harness_test.go` | the helpers several test files use | `store_test.go`, `session_test.go` |
+| `store_test.go` | `store.go` | `store_test.go`, `session_test.go` |
+| `opening_test.go` | `opening.go` | `session_test.go` |
+| `session_test.go` | `session.go` | `session_test.go` |
+| `settings_test.go` | `settings.go` | `settings_test.go` |
+
+`TestCourseAddsNoRecord` and `TestStartedNeedsAnAnswer` follow `Course` and
+`Started` to `store_test.go`, and the two `TestOpens` tests go to
+`opening_test.go`. `emptyFile` and the course variables then serve three
+test files, and `writeFile` two.
+
+Each test file takes its tests in the order of the code they test, and
+tests of one function keep their order. `TestSaveAndLoadRoundTrip` leads
+the tests of `Save`, and `FuzzUnknownAgreesWithRead`, which checks the
+unknown-setting warning `LoadSettings` gives, stays among the tests of
+`LoadSettings`.
+
+The lists below give every test file's declarations in order, as step 6.1
+builds them.
+
+```
+harness_test.go
+  var listen, listenGroups, listenWords,
+      listenProsigns, read, send                   <- store_test.go
+  emptyFile()                                      <- session_test.go
+  writeFile()                                      <- store_test.go
+
+store_test.go
+  everyCourse()
+  TestProfileStartsOnce
+  TestRecordCreatesPerCourse
+  TestRecordStartsAMaterialAtItsLevel
+  TestCourseAddsNoRecord                           <- session_test.go
+  TestStartedNeedsAnAnswer                         <- session_test.go
+  TestClearAModeClearsEveryCourseInIt
+  TestClearACourseClearsItAlone
+  TestClearKeepsTheKeyingUnlessItClearsAllOfSend
+  TestClearAll
+  TestDefaultPath
+  TestLoadMissingFile
+  TestLoadReadsAFileWithoutMaterials
+  TestLoadRefusesACourseItsModeDoesNotOffer
+  TestLoadNamesTheFilesOwnKey
+  TestLoadRejectsANewerOrMissingFormat
+  TestLoadRejectsBadFiles
+  TestLoadRefusesARhythmWithoutDahVar
+  TestLoadLeavesOutKeyingOnACourseRecord
+  TestLoadFillsMissingMaps
+  TestSaveAndLoadRoundTrip
+  TestSaveRefusesWhatLoadRefuses
+
+opening_test.go
+  TestOpensFollowsTheModesCharacterCourse          <- session_test.go
+  TestOpensReadsTheCourseOfItsOwnMode              <- session_test.go
+
+session_test.go
+  var listenMyCalls, sendGroups
+  shortSessions()
+  TestStartMakesEachCourseFromTheFile
+  TestStartResumesARecord
+  TestStartIntroducesWhatTheModesCharacterCourseHasNotMet
+  TestStartPlaysTheCallsignsOfTheSettings
+  TestStartIntroducesTheCallsignCharactersTheModeHasNotMet
+  TestStartRefusesMyCallsWithNoCallsigns
+
+settings_test.go
+  TestDefaultSettingsAreValid
+  TestSettingsCalls
+  TestValidateReturnsABindingError
+  TestValidateRefusesAMaterialTheModeLacks
+  TestSettingsValidate
+  TestSettingsValidateCallsigns
+  TestSettingsValidateAcceptsCallsigns
+  TestMaterialsFor
+  TestBindingErrorText
+  TestDefaultSettingsPath
+  TestLoadSettingsMissingFile
+  TestLoadSettingsFillsMissingFields
+  FuzzUnknownAgreesWithRead
+  TestLoadSettingsReadsMaterials
+  TestLoadSettingsWarnsOfAnUnknownSetting
+  TestLoadSettingsWarnsAlongsideAnError
+  TestLoadSettingsRejectsBadFiles
+  TestSettingsRoundTrip
+```
+
+### Noticed, not changed
+
+- `SaveSettings` writes settings `Validate` refuses, while `Save` refuses
+  a file `Load` would refuse. Its doc comment says it writes "the way Save
+  writes progress".
+- `DefaultPath` and `DefaultSettingsPath` have one body but for the file
+  name.
+- `Load`'s missing-file branch, `emptyFile`, and three literals in
+  `store_test.go` (in `TestRecordCreatesPerCourse`,
+  `TestRecordStartsAMaterialAtItsLevel` and `everyCourse`) each build an
+  empty `File` by hand.
+- The tests of `Validate` take two prefixes, `TestValidate` and
+  `TestSettingsValidate`. `TestDefaultPath` checks the base names of the
+  path, and `TestDefaultSettingsPath` the whole path.
+- The second line of the bounds comment in `settings.go` runs past the
+  width the rest of the comment wraps at.
+
+### Step 6.1: Move the declarations
+
+1. From `internal/store`, record the baseline in a directory outside the
+   repository:
+   - `cat *.go | sort`
+   - `go doc -all -u . | sort`
+2. Build each file from line ranges of the files at e7191c9, in the order
+   the lists give. Copy each declaration's lines with its doc comment;
+   never retype one. Two declarations that sit next to each other in both
+   the old file and the new one keep the spacing between them. Any other
+   two declarations get one blank line between them.
+3. `store.go` keeps the package comment. Every other file starts at
+   `package store`.
+4. Let the compiler settle each file's imports, in the groups the file
+   already uses.
+5. Run `gofmt -l internal/store`; it lists nothing.
+
+The commit reads "Organize internal/store by concern and mirror its
+tests".
+
+### Step 6.2: Verify
+
+- **Lines:** `cat *.go | sort` differs from the baseline only in lines that
+  read `package store`, `import (`, `)`, an import path or nothing.
+- **Declarations:** `go doc -all -u . | sort` matches the baseline.
+- **Order:** listing each file's top-level declarations in order gives the
+  lists above.
+- **Tests:** `go test -list . ./internal/store` lists 46 tests and
+  `FuzzUnknownAgreesWithRead`, as it does at e7191c9.
+- **funcorder:** `golangci-lint run --enable-only funcorder
+  ./internal/store/` reports 0 issues.
+- **CI:** `make ci` passes.
+- **Diff:** after `git add internal/store`, `git diff --cached -M
+  --color-moved=zebra --color-moved-ws=allow-indentation-change` shows
+  every changed block of Go as moved, apart from package clauses, import
+  blocks and blank lines. Git leaves some short lines at the edges of moved
+  blocks uncolored, such as a lone `}` or a setup line that many tests
+  repeat. With the lines check clean, those lines are moves too.
+
+### Done when
+
+Every check in step 6.2 gives its result.
 
 ## Do not
 
