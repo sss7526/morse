@@ -1583,8 +1583,6 @@ keying_test.go
   `Keying.LearnItem` and `Keying.LearnChar` by hand: `Read`, `Learn` and
   `Follow`, and a decoder whose character gaps follow `LoneCharEnd`. A
   change to `Keying` leaves the rhythm simulations on the old flow.
-- `spaced` and `rhythmGen.key` each walk a text's patterns into marks with
-  the same loop, one at fixed timing and one at drawn timing.
 
 ### Step 3.1: Rename gen_test.go to harness_test.go
 

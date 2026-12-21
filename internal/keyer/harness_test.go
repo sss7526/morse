@@ -17,19 +17,23 @@ const ms = time.Millisecond
 // speed20 keys a 60 ms dit, a 180 ms dah and a 60 ms element gap.
 var speed20 = timing.Speed{WPM: 20}
 
+// ditSpread is the range of dit lengths, in dits, that each generator in
+// rhythmGens keys.
+var ditSpread = [2]float64{0.85, 1.2}
+
 // rhythmGens covers textbook keying to a beginner's: long gaps after dahs,
 // short dahs, and spacing whose classes overlap (sloppy). Each test draws its
 // timing from testutil.Rand with its own stream, and a change of seed or
 // stream changes the misread counts the rhythm tests log.
 var rhythmGens = []rhythmGen{
-	{"textbook 20", 60 * ms, [2]float64{2.7, 3.5}, [2]float64{0.7, 1.5}, [2]float64{0.7, 1.5}, [2]float64{2.8, 4.5}},
-	{"textbook 30", 40 * ms, [2]float64{2.7, 3.5}, [2]float64{0.7, 1.5}, [2]float64{0.7, 1.5}, [2]float64{2.8, 4.5}},
-	{"farnsworth", 67 * ms, [2]float64{2.8, 3.3}, [2]float64{0.8, 1.2}, [2]float64{0.8, 1.2}, [2]float64{7, 12}},
-	{"beginner 10", 120 * ms, [2]float64{2.5, 4}, [2]float64{0.4, 1.2}, [2]float64{1.5, 2.6}, [2]float64{5, 10}},
-	{"beginner 6", 200 * ms, [2]float64{2.5, 4}, [2]float64{0.4, 1.2}, [2]float64{1.5, 2.6}, [2]float64{4, 12}},
-	{"short dahs", 80 * ms, [2]float64{2.0, 2.5}, [2]float64{0.7, 1.3}, [2]float64{0.7, 1.3}, [2]float64{3, 5}},
-	{"long inside", 150 * ms, [2]float64{2.6, 3.4}, [2]float64{1.8, 3.0}, [2]float64{1.8, 3.0}, [2]float64{7, 11}},
-	{"sloppy", 100 * ms, [2]float64{2.2, 4.2}, [2]float64{0.5, 2.0}, [2]float64{0.5, 2.0}, [2]float64{3.5, 9}},
+	{"textbook 20", 60 * ms, ditSpread, [2]float64{2.7, 3.5}, [2]float64{0.7, 1.5}, [2]float64{0.7, 1.5}, [2]float64{2.8, 4.5}},
+	{"textbook 30", 40 * ms, ditSpread, [2]float64{2.7, 3.5}, [2]float64{0.7, 1.5}, [2]float64{0.7, 1.5}, [2]float64{2.8, 4.5}},
+	{"farnsworth", 67 * ms, ditSpread, [2]float64{2.8, 3.3}, [2]float64{0.8, 1.2}, [2]float64{0.8, 1.2}, [2]float64{7, 12}},
+	{"beginner 10", 120 * ms, ditSpread, [2]float64{2.5, 4}, [2]float64{0.4, 1.2}, [2]float64{1.5, 2.6}, [2]float64{5, 10}},
+	{"beginner 6", 200 * ms, ditSpread, [2]float64{2.5, 4}, [2]float64{0.4, 1.2}, [2]float64{1.5, 2.6}, [2]float64{4, 12}},
+	{"short dahs", 80 * ms, ditSpread, [2]float64{2.0, 2.5}, [2]float64{0.7, 1.3}, [2]float64{0.7, 1.3}, [2]float64{3, 5}},
+	{"long inside", 150 * ms, ditSpread, [2]float64{2.6, 3.4}, [2]float64{1.8, 3.0}, [2]float64{1.8, 3.0}, [2]float64{7, 11}},
+	{"sloppy", 100 * ms, ditSpread, [2]float64{2.2, 4.2}, [2]float64{0.5, 2.0}, [2]float64{0.5, 2.0}, [2]float64{3.5, 9}},
 }
 
 type paddleEvent struct {
@@ -47,12 +51,13 @@ type sentMark struct {
 }
 
 // rhythmGen keys text with random timing in set ranges, each in dits: the
-// dah, the gap inside a character after a dit and after a dah, and the gap
-// between characters. Every dit runs 0.85 to 1.2 dits.
+// dit, the dah, the gap inside a character after a dit and after a dah, and
+// the gap between characters. A range whose ends are equal keys that length
+// exactly.
 type rhythmGen struct {
-	name                               string
-	dit                                time.Duration
-	dah, insideDit, insideDah, between [2]float64
+	name                                       string
+	dit                                        time.Duration
+	ditLen, dah, insideDit, insideDah, between [2]float64
 }
 
 // key keys text from start as straight key marks, with no elements.
@@ -76,7 +81,7 @@ func (g rhythmGen) key(text string, start time.Time, rng *rand.Rand) []Mark {
 				}
 				at = at.Add(units(draw(rng, inside)))
 			}
-			length := units(draw(rng, [2]float64{0.85, 1.2}))
+			length := units(draw(rng, g.ditLen))
 			if e == '-' {
 				length = units(draw(rng, g.dah))
 			}
@@ -136,26 +141,15 @@ func exact(text string, dit time.Duration) []Mark { return spaced(text, dit, 1, 
 // dits apart within a character and between dits apart from one character
 // to the next.
 func spaced(text string, dit time.Duration, inside, between float64) []Mark {
-	var marks []Mark
-	at := testutil.T0
-	for i, r := range text {
-		sym, _ := code.Character(r)
-		if i > 0 {
-			at = at.Add(time.Duration(between * float64(dit)))
-		}
-		for j, e := range sym.Pattern {
-			if j > 0 {
-				at = at.Add(time.Duration(inside * float64(dit)))
-			}
-			length := dit
-			if e == '-' {
-				length = 3 * dit
-			}
-			marks = append(marks, Mark{Start: at, Length: length})
-			at = at.Add(length)
-		}
+	g := rhythmGen{
+		dit:       dit,
+		ditLen:    [2]float64{1, 1},
+		dah:       [2]float64{3, 3},
+		insideDit: [2]float64{inside, inside},
+		insideDah: [2]float64{inside, inside},
+		between:   [2]float64{between, between},
 	}
-	return marks
+	return g.key(text, testutil.T0, testutil.Rand(0, 0))
 }
 
 func draw(rng *rand.Rand, r [2]float64) float64 { return r[0] + rng.Float64()*(r[1]-r[0]) }
