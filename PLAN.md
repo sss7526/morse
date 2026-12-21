@@ -1004,7 +1004,8 @@ declaration and test.
 - Slice 15: `internal/timing`. Done: `speed.go` turns a speed into
   lengths, `timing.go` lays text out at them, and the tests split the
   same way.
-- Slice 16: `internal/update`.
+- Slice 16: `internal/update`. Done: the state type sits above the
+  checker that keeps it.
 
 ### Vocabulary
 
