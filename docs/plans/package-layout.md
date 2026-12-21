@@ -2578,11 +2578,6 @@ audio_test.go
 
 ### Noticed, not changed
 
-- `TestPaddleWithConcurrentRender` (`keyer_test.go:33`) tests the promise
-  in `Paddle`'s doc comment that Press and Release run on the input
-  goroutine and Next on the audio goroutine. It uses only the public API
-  of `Synth`, and belongs in `internal/keyer`. No target runs the tests
-  with `-race`, so it catches a deadlock or a panic but not a data race.
 - `NewSynth` (`synth.go:73`) and `Render` (`synth.go:191`) are the
   package's only exported declarations without a doc comment.
 - `errTone`'s doc comment (`synth.go:29`) names `NewSynth`, but `SetTone`

@@ -173,3 +173,43 @@ func TestSentDropsWhenFull(t *testing.T) {
 	}
 	assert.Len(t, k.Sent(), sentBuffer)
 }
+
+func TestPaddleTakesInputWhileAnotherGoroutineCallsNext(t *testing.T) {
+	for _, kind := range []Kind{IambicA, IambicB, Tap} {
+		k := newPaddle(t, kind)
+		stop := make(chan struct{})
+		done := make(chan struct{})
+		// The goroutine calls Next until stop closes and an element has
+		// come, so an element reaches Sent however the goroutines
+		// interleave.
+		go func() {
+			defer close(done)
+			started := false
+			for {
+				_, _, ok := k.Next()
+				started = started || ok
+				select {
+				case <-stop:
+					if started {
+						return
+					}
+				default:
+				}
+			}
+		}()
+		for range 200 {
+			k.Press(Dit)
+			k.Press(Dah)
+			k.Release(Dit)
+			k.Release(Dah)
+		}
+		close(stop)
+		<-done
+		k.Close()
+		n := 0
+		for range k.Sent() {
+			n++
+		}
+		assert.Positive(t, n, kind.Label())
+	}
+}
