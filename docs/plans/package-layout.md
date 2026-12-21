@@ -3092,9 +3092,6 @@ configfile_test.go
 
 Line numbers in `internal/configfile` hold at d7b1580.
 
-- `TestPath` checks `under` with a directory function that fails
-  (`configfile_test.go:30` to `:32`), though step 11.1 puts `under` last
-  in `configfile.go` and `TestPath` stays first in its test file.
 - `TestLockErrorPassesOverMissingLocks` (`lock_test.go:61`) also checks
   the two other cases of `lockError`, a lock refused and a lock held
   elsewhere, which its name leaves out.

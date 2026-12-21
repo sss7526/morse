@@ -49,10 +49,6 @@ func TestPath(t *testing.T) {
 	got, err = CachePath("update.json")
 	require.NoError(t, err)
 	assert.Equal(t, filepath.Join(cache, "morse", "update.json"), got)
-
-	failed := errors.New("no home")
-	_, err = under(func() (string, error) { return "", failed }, "settings.json")
-	assert.ErrorIs(t, err, failed)
 }
 
 func TestReadMissing(t *testing.T) {
@@ -194,4 +190,10 @@ func TestWriteThatFailsToRenameLeavesNoTemporaryFile(t *testing.T) {
 	require.Error(t, Write(path, sample{Name: "a"}), "a directory stands at path")
 
 	requireOnlyFile(t, dir, "file.json")
+}
+
+func TestUnderReturnsTheDirectoryError(t *testing.T) {
+	failed := errors.New("no home")
+	_, err := under(func() (string, error) { return "", failed }, "settings.json")
+	assert.ErrorIs(t, err, failed)
 }
