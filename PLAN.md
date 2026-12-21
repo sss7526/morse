@@ -999,6 +999,8 @@ declaration and test.
   its type, as the packages that use it do.
 - Slice 13: `internal/running`. Done with no change: the file and its
   tests follow the outline.
+- Slice 14: `internal/testutil`. Done with no change: the file and its
+  test follow the outline.
 
 ### Vocabulary
 

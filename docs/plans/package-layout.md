@@ -1,6 +1,6 @@
 # Package layout
 
-Status: slices 1 to 13 done.
+Status: slices 1 to 14 done.
 
 Each package gets files split and named by concern, one order inside every
 file, and tests that sit in the test file of the source file they test. A
@@ -26,6 +26,7 @@ changes no line of it, after a rename commit when the slice renames a file
 | 11 ✓ | `internal/jsonfile` | nothing |
 | 12 ✓ | `internal/enum` | nothing |
 | 13 ✓ | `internal/running` | nothing |
+| 14 ✓ | `internal/testutil` | nothing |
 
 Each other package gets a slice once a survey of it has settled its files.
 Read the code again before building a slice: a commit that lands first can
@@ -3223,6 +3224,33 @@ of them calls another, so D4 sets no order among them, and
 `running_test.go` tests them in the order `running.go` declares them (D5).
 No other package computes a moving average, a window or a count of right
 answers by hand. The slice moves nothing and has no step.
+
+## Slice 14: internal/testutil ✓
+
+The package holds the test setup that several packages' tests share: a
+fixed start time, `T0`; a repeatable random source, `Rand`; `Swap`, which
+replaces a variable for one test; `Fill`, which sets a course's recent
+answers; and `Durations` and `Timeline`, which fail the test where
+`timing` would return an error. At c33685d it has 1 source file of 55
+lines and 1 test file of 16 lines, with 1 test and no helpers. `funcorder`
+reports 0 issues.
+
+`testutil.go` holds the package comment and every declaration (D3): `T0`
+first, then the six functions, none of which calls another, so D4 sets no
+order among them. `testutil_test.go` holds the one test, of `Swap` (D5).
+The slice moves nothing and has no step. Whether `Durations`, `Timeline`
+and `Fill` stay in the package is an open decision in
+`docs/plans/test-helpers.md`.
+
+### Noticed, not changed
+
+- The package comment (`testutil.go:2`) says the package "imports code,
+  koch, running and timing". It imports `koch` and `timing`, which import
+  `code` and `running`. The rule it draws, that no test inside the four
+  can import `testutil`, holds.
+- `internal/update/update_test.go:20` declares a fixed time of its own,
+  `now`, though the file imports `testutil` for `Swap`. No other test
+  declares one.
 
 ## Do not
 
