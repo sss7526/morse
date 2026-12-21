@@ -391,7 +391,6 @@ internal/store/        settings and progress files; starts sessions, says when a
 internal/update/       update check against GitHub's latest release
 internal/tui/          terminal frontend
 internal/testutil/     test setup several packages' tests share
-internal/cmd/linkcheck binary inspection for make dist and release builds
 ```
 
 The drill engine and the decoder take timestamps as input and never read the
@@ -414,8 +413,9 @@ into engine calls and render what the engine returns.
 | `make vuln` | govulncheck |
 | `make deps-check` | fails when the Linux dependency graph contains purego |
 | `make build` | `go build ./...`, outside `make ci` |
-| `make dist` | `goreleaser build --snapshot`: the six release binaries, `CGO_ENABLED=0` on linux, darwin and windows for amd64 and arm64, written to `dist/` with each platform's license files. `internal/cmd/linkcheck` fails the build when a binary's build info records cgo, or when a Linux binary has an ELF interpreter or a `DT_NEEDED` entry |
+| `make dist` | `goreleaser build --snapshot`: the six release binaries, `CGO_ENABLED=0` on linux, darwin and windows for amd64 and arm64, written to `dist/` with each platform's license files. `make static-check` runs on each binary and fails the build |
 | `make licenses` | `go-licenses save` for one platform, `LICENSE_OS` and `LICENSE_ARCH` (the host's by default), into `dist/licenses/OS_ARCH/`, plus Go's own `LICENSE` in `go/` and the word list's `NOTICE` in `words/` |
+| `make static-check` | fails unless `go version -m` finds `CGO_ENABLED=0` in the build info of the binary at `STATIC_PATH` and, when `STATIC_OS` is linux, `file` reports it statically linked |
 | `make release-check` | `goreleaser check` on `.goreleaser.yaml` |
 | `make release-snapshot` | the release archives for HEAD, written to `dist/` without publishing |
 | `make release` | publishes the GitHub release for the tag at HEAD; the release workflow runs it |
@@ -432,7 +432,7 @@ request. Pushing a tag that starts with `v` runs only
 release`. `make release` runs GoReleaser through `go run`, which
 builds the six `make dist` targets with `CGO_ENABLED=0` and `-trimpath`.
 Before each build GoReleaser runs `make licenses` for that target, and after
-it `internal/cmd/linkcheck` on the binary. It then publishes a GitHub
+it `make static-check` on the binary. It then publishes a GitHub
 release with:
 
 - one archive per platform, tar.gz for Linux and macOS and zip for Windows,
@@ -476,9 +476,9 @@ that installs go-licenses renames its own copy into `bin/`.
 - `make ci` passes on the stub and fails on a Linux build that links oto.
 
 **Result:** `make ci` passes. The Linux binaries are 1.6 MB and statically
-linked. `internal/cmd/linkcheck` rejects a `CGO_ENABLED=0` Linux build that
-links oto v3.5.1: it names `/lib64/ld-linux-x86-64.so.2`, `libdl.so.2`,
-`libpthread.so.0` and `libc.so.6`, and that build's dependency graph contains
+linked. `make static-check` rejects a `CGO_ENABLED=0` Linux build that links
+oto v3.5.1, which `file` reports dynamically linked with the interpreter
+`/lib64/ld-linux-x86-64.so.2`, and that build's dependency graph contains
 `github.com/ebitengine/purego`.
 
 ### Milestone 1: Code and timing ✓

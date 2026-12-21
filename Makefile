@@ -38,6 +38,9 @@ GO_LICENSES := bin/go-licenses-$(GO_LICENSES_VERSION)
 LICENSE_OS   ?= $(shell go env GOOS)
 LICENSE_ARCH ?= $(shell go env GOARCH)
 
+# GoReleaser's build post-hook sets these for each binary.
+STATIC_OS ?= $(shell go env GOOS)
+
 # coverage-report reads PROFILE, or what test-coverage writes when PROFILE is
 # empty.
 COVERAGE_PROFILE := coverage/project.coverprofile
@@ -81,6 +84,8 @@ help:
 	@echo "  VERSION=<string>     version linked into install builds (default: the tag at HEAD of a clean tree)"
 	@echo "  LICENSE_OS=<goos>    operating system whose license files licenses writes (default: the host's)"
 	@echo "  LICENSE_ARCH=<arch>  architecture whose license files licenses writes (default: the host's)"
+	@echo "  STATIC_PATH=<path>   binary static-check checks"
+	@echo "  STATIC_OS=<goos>     operating system the binary was built for (default: the host's)"
 	@echo "  PROFILE=<path>       coverage profile for coverage-report (default: $(COVERAGE_PROFILE))"
 	@echo ""
 
@@ -148,7 +153,7 @@ $(GOLANGCI_LINT):
 build:
 	go build ./...
 
-## dist: build the release binaries, license files and linkcheck included, as a snapshot into dist/
+## dist: build the release binaries and their license files as a snapshot into dist/, running static-check on each binary
 .PHONY: dist
 dist:
 	$(GORELEASER) build --snapshot --clean
@@ -168,6 +173,27 @@ licenses: $(GO_LICENSES)
 
 $(GO_LICENSES):
 	$(call go-install-tool,github.com/google/go-licenses/v2@$(GO_LICENSES_VERSION))
+
+## static-check: fail unless the binary at STATIC_PATH records CGO_ENABLED=0 and, built for Linux, is statically linked
+.PHONY: static-check
+static-check:
+	$(if $(STATIC_PATH),,$(error static-check: set STATIC_PATH to a binary))
+	@if ! go version -m "$(STATIC_PATH)" | grep -qx '[[:space:]]*build[[:space:]]*CGO_ENABLED=0'; then \
+		echo "static-check: $(STATIC_PATH): the build info records no CGO_ENABLED=0"; \
+		exit 1; \
+	fi
+	@if [ "$(STATIC_OS)" = linux ]; then \
+		if ! command -v file >/dev/null; then \
+			echo "static-check: needs file, which is not installed"; \
+			exit 1; \
+		fi; \
+		desc=$$(file -b "$(STATIC_PATH)") || exit 1; \
+		case "$$desc" in \
+		*"statically linked"*) ;; \
+		*) echo "static-check: $(STATIC_PATH): $$desc"; exit 1 ;; \
+		esac; \
+	fi
+	@echo "static-check: $(STATIC_PATH): ok"
 
 ## release-check: validate .goreleaser.yaml
 .PHONY: release-check

@@ -27,7 +27,7 @@ builds:
       pre:
         - make licenses LICENSE_OS={{ .Os }} LICENSE_ARCH={{ .Arch }}
       post:
-        - go run ./internal/cmd/linkcheck {{ .Path }}
+        - make static-check STATIC_PATH={{ .Path }} STATIC_OS={{ .Os }}
 
 archives:
   - formats: [tar.gz]
