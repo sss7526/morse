@@ -1,6 +1,6 @@
 # Test support
 
-Status: ready to build.
+Status: built.
 
 Tests in one package often need values and rules that belong to another:
 a speed's durations, a course one answer short of a promotion, a progress
@@ -26,10 +26,12 @@ file at some level, a keyed item.
    `net/http/httptest` sits beside `net/http`. It uses only exported names.
    `testutil` keeps the helpers that import no package of this module.
 4. **A name that only tests in other packages use stays exported when
-   nothing exported can build the value without copying the package's
-   internals.** Two cases qualify: the only constructor of a type
-   whose zero value is invalid, and a parameter of a rule that tests need
-   in order to build a state at the rule's edge.
+   those tests cannot build or check a value without it.** The cases:
+   - the only constructor of a type whose zero value is invalid
+   - a parameter of a rule that tests need in order to build a state at
+     the rule's edge
+   - the type of an exported field, or a value such a field holds
+   - an error that callers match with `errors.Is`
 5. **A test imports the module packages its package's code imports, their
    test packages, and `testutil`.** A test may also import `koch` to check
    its package's own lists or fixtures against the course order.
@@ -46,8 +48,13 @@ file at some level, a keyed item.
   gives the progress a new course starts with, and adds it to `File.Modes`.
   It uses only names that production code uses.
 - `store`'s tests are in package `store`, which `storetest` imports, so
-  they cannot import `storetest`. Their 22 calls go to `recordOf(f, c)` in
+  they cannot import `storetest`. Their 18 calls go to `recordOf(f, c)` in
   `store`'s `harness_test.go`, with the body `File.Record` has now.
+- `TestRecordCreatesPerCourse` and `TestRecordStartsAMaterialAtItsLevel`
+  test `File.Record` itself and go with it. `TestCourseAddsNoRecord`
+  checks a material's starting level, and `TestStartResumesARecord`,
+  `TestStartedNeedsAnAnswer` and the round trip fail when two courses
+  share a record.
 - `timing`'s tests keep their own `durations` in `harness_test.go` for the
   same reason.
 - `testutil` keeps `T0`, `Rand` and `Swap` and imports no package of this
@@ -97,6 +104,7 @@ changed by hand.
 | `output.ErrClosed`, `timing.ErrSpeed`, `koch.ErrProgress` | Callers check them with `errors.Is`. |
 | `keyer.IambicA`, `keyer.IambicB` | Members of `keyer.Kind`, which `store.Settings` holds. |
 | `keyer.Mark` and its fields | `Char.Marks` holds marks. |
+| `keyer.Rhythm`, `keyer.Spread`, `store.Materials` | The types of `Profile.Rhythms`, `Rhythm.Inside` and `Rhythm.Between`, and `Settings.Materials`. Tests build them by name. |
 
 ## Test imports
 
@@ -120,10 +128,12 @@ changed by hand.
 ## The vocabulary plan
 
 The vocabulary plan renames `koch.Progress` to `koch.Standing` and
-`drill.Record.Course` to `Record.Standing`, and rewrites `File.Record`'s
-doc comment. Whichever plan lands second works from the code the first one
-leaves. When this plan lands first, the vocabulary plan's `File.Record` row
-applies to `storetest.Record` and `recordOf`.
+`drill.Record.Course` to `Record.Standing`. Its `gopls` renames reach
+`storetest.Record` and `recordOf`. Its row for `File.Record`'s doc
+comment goes with the method in step 3: neither helper's comment holds
+the sentence the row rewrites. Steps 4, 5 and 8 rename `version`,
+`settingsVersion` and `read` where the vocabulary and milestone 11 plans
+name them.
 
 ## Steps
 
@@ -171,7 +181,8 @@ PLAN.md's Layout, on the line after the package it serves.
      `f.Record(c)`.
    - `cmd/morse`'s `savedProgress` sets `Order` and `Level` on the My
      calls record, and its tests drop `koch`.
-   - Delete `File.Record`.
+   - Delete `File.Record`, its two tests, and the vocabulary plan's row
+     for its doc comment.
 4. **Progress fixtures.** `tui`'s `progressOver` starts from
    `store.NewFile()`, takes its record from `storetest.Record`, and sets
    the record's `Order` and `Level`. Rename `drill.NewRecord` to
