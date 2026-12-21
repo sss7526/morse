@@ -65,6 +65,7 @@ func spelled(items []string, chars []rune) []string {
 	return out
 }
 
+// spelledWith reports whether every character of w is in chars.
 func spelledWith(w string, chars []rune) bool {
 	for _, r := range w {
 		if !slices.Contains(chars, r) {

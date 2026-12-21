@@ -2158,8 +2158,6 @@ callsigns_test.go
 
 ### Noticed, not changed
 
-- `spelledWith` has no doc comment. Every other function beside it has
-  one.
 - `level` (`words_test.go`) and `callsignLevel` (`callsigns_test.go`)
   each return `[]rune(order[:n])` over their own order.
 
