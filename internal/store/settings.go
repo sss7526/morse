@@ -62,7 +62,7 @@ type Settings struct {
 	// Contacts holds the callsigns of stations the learner works often.
 	Contacts []string `json:"contacts,omitempty"`
 	// UpdateCheck lets the trainer ask GitHub at start whether a newer
-	// release is out.
+	// release is available.
 	UpdateCheck bool `json:"update_check"`
 }
 

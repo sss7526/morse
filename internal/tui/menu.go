@@ -223,7 +223,7 @@ func (m *menu) view() string {
 		rows = append(rows, warning.Render(m.notice))
 	}
 	if m.cfg.Settings.UpdateCheck && m.cfg.newerVersion != "" {
-		rows = append(rows, goodStyle.Width(width).Render(fmt.Sprintf("morse %s is out: %s", m.cfg.newerVersion, m.cfg.ReleasePage)))
+		rows = append(rows, goodStyle.Width(width).Render(fmt.Sprintf("morse %s is available: %s", m.cfg.newerVersion, m.cfg.ReleasePage)))
 	}
 	rows = append(rows, "", helpLine(menuKeys.start, upKey, menuKeys.previous, menuKeys.settings, menuKeys.quit))
 	return lipgloss.JoinVertical(lipgloss.Left, rows...)

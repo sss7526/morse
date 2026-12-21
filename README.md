@@ -349,9 +349,9 @@ and Reset flash rows, left and right choose every course of the skill or a
 single material.
 
 **Update check.** With Check for updates on, morse asks GitHub for its newest
-release when it starts, and the menu shows a line when a newer one is out.
-After an answer, it waits a day before it asks again. With no network, the
-check fails quietly and the trainer works as usual.
+release when it starts, and the menu shows a line when a newer one is
+available. After an answer, it waits a day before it asks again. With no
+network, the check fails quietly and the trainer works as usual.
 
 <details>
 <summary>What the update check sends and keeps</summary>

@@ -69,7 +69,7 @@ func TestAppShowsANewerRelease(t *testing.T) {
 	require.Contains(t, msgs, releaseMsg("v9.0.0"))
 	h.send(releaseMsg("v9.0.0"))
 	assert.Equal(t, "v9.0.0", h.cfg.newerVersion)
-	assert.Contains(t, h.view(), "morse v9.0.0 is out: https://example.com/morse/releases/latest")
+	assert.Contains(t, h.view(), "morse v9.0.0 is available: https://example.com/morse/releases/latest")
 }
 
 func TestAppNoNewerRelease(t *testing.T) {
@@ -80,7 +80,7 @@ func TestAppNoNewerRelease(t *testing.T) {
 		h.send(msg)
 	}
 
-	assert.NotContains(t, h.view(), "is out")
+	assert.NotContains(t, h.view(), "is available")
 }
 
 func TestAppSkipsTheCheckWhenOff(t *testing.T) {

@@ -398,11 +398,11 @@ func TestTheMenuWrapsAWideNotice(t *testing.T) {
 func TestMenuHidesTheReleaseWhenTheCheckIsOff(t *testing.T) {
 	h := newHarness(t, nil)
 	h.send(releaseMsg("v9.0.0"))
-	require.Contains(t, h.view(), "morse v9.0.0 is out")
+	require.Contains(t, h.view(), "morse v9.0.0 is available")
 
 	h.cfg.Settings.UpdateCheck = false
 
-	assert.NotContains(t, h.view(), "is out")
+	assert.NotContains(t, h.view(), "is available")
 }
 
 func TestMenuShowsKeyer(t *testing.T) {

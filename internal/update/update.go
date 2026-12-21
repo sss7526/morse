@@ -1,5 +1,5 @@
-// Package update asks GitHub whether a newer release of morse is out, and
-// keeps a successful answer for a day.
+// Package update asks GitHub whether a newer release of morse is available,
+// and keeps a successful answer for a day.
 package update
 
 import (
@@ -42,7 +42,7 @@ type state struct {
 	Latest  string    `json:"latest"`
 }
 
-// Checker finds out whether a release newer than Version is out.
+// Checker finds out whether a release newer than Version is available.
 type Checker struct {
 	Version string
 	URL     string
