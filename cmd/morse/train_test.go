@@ -51,10 +51,10 @@ func TestParseTrainFlags(t *testing.T) {
 		"-keyer", "iambic-b", "-dit-key", "z", "-dah-key", "x", "-straight-key", "ctrl+space",
 	})
 	require.NoError(t, err)
-	want := store.Settings{
-		Version: store.SettingsVersion, WPM: 25, FWPM: 15, Tone: 700, Volume: 0.2, Session: 30, PauseMS: 1000,
-		Keyer: keyer.IambicB, StraightKey: "ctrl+space", DitKey: "z", DahKey: "x", UpdateCheck: true,
-	}
+	want := store.DefaultSettings()
+	want.WPM, want.FWPM, want.Tone, want.Volume = 25, 15, 700, 0.2
+	want.Session, want.PauseMS = 30, 1000
+	want.Keyer, want.StraightKey, want.DitKey, want.DahKey = keyer.IambicB, "ctrl+space", "z", "x"
 	assert.Equal(t, want, cfg.settings)
 	assert.Equal(t, store.DefaultSettings(), cfg.saved, "flags leave the saved settings alone")
 }

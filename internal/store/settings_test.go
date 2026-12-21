@@ -284,7 +284,7 @@ func TestSettingsRoundTrip(t *testing.T) {
 
 func TestSaveSettingsRefusesWhatLoadSettingsRefuses(t *testing.T) {
 	for name, edit := range map[string]func(*Settings){
-		"another format":  func(s *Settings) { s.Version = SettingsVersion + 1 },
+		"another format":  func(s *Settings) { s.Version = settingsVersion + 1 },
 		"no version":      func(s *Settings) { s.Version = 0 },
 		"a tone too high": func(s *Settings) { s.Tone = MaxTone + 1 },
 		"a reserved key":  func(s *Settings) { s.DitKey = "tab" },

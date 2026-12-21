@@ -11,9 +11,9 @@ import (
 	"github.com/sss7526/morse/internal/timing"
 )
 
-// SettingsVersion is the settings file format that LoadSettings accepts and
+// settingsVersion is the settings file format that LoadSettings accepts and
 // SaveSettings writes.
-const SettingsVersion = 1
+const settingsVersion = 1
 
 // The bounds the settings screen steps within. Validate holds the tone and
 // the volume within theirs too, but lets a flag set the speeds, the session
@@ -69,7 +69,7 @@ type Settings struct {
 // DefaultSettings returns the settings a new learner starts with.
 func DefaultSettings() Settings {
 	return Settings{
-		Version:     SettingsVersion,
+		Version:     settingsVersion,
 		WPM:         20,
 		Tone:        600,
 		Volume:      0.4,
@@ -175,7 +175,7 @@ func (s Settings) validateCallsigns() error {
 // version, or settings Validate refuses. LoadSettings reads, and
 // SaveSettings writes, only settings check passes.
 func (s Settings) check(path string) error {
-	if err := checkVersion(path, s.Version, SettingsVersion); err != nil {
+	if err := checkVersion(path, s.Version, settingsVersion); err != nil {
 		return err
 	}
 	if err := s.Validate(); err != nil {

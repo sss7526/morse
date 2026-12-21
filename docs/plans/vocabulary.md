@@ -239,6 +239,6 @@ done.
 - Rename `drill.Course`, `drill.Kind`, `store.File`, `Config.Progress`,
   the progress lines, `progress.json` or the `-progress` flag.
 - Change progress in text the learner reads.
-- Change `SettingsVersion` or the settings file.
+- Change `settingsVersion` or the settings file.
 - Migrate or convert a format 1 progress file.
 - Settle the mode, skill and `Kind` names in these steps.
