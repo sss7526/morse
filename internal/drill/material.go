@@ -114,15 +114,6 @@ func (m Material) Noun() string {
 	return info.noun
 }
 
-// Meaning returns what item stands for in a material whose items have
-// meanings, Q-codes and abbreviations, or "".
-func (m Material) Meaning(item string) string {
-	if v, ok := m.source().(content.Vocabulary); ok {
-		return v.Meaning(item)
-	}
-	return ""
-}
-
 // Opens returns the level of the skill's character course over base at which
 // m opens: the position in base of the last character of m's first lesson,
 // so the character course has unlocked every character that lesson plays. It
@@ -134,6 +125,15 @@ func (m Material) Opens(base string) int {
 	order := []rune(m.order(base))
 	last := order[m.startLevel(base)-1]
 	return slices.Index([]rune(base), last) + 1
+}
+
+// meaning returns what item stands for in a material whose items have
+// meanings, Q-codes and abbreviations, or "".
+func (m Material) meaning(item string) string {
+	if v, ok := m.source().(content.Vocabulary); ok {
+		return v.Meaning(item)
+	}
+	return ""
 }
 
 func (m Material) info() (materialInfo, bool) {

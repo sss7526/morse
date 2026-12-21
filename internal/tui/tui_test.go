@@ -439,7 +439,7 @@ func TestListenVocabularyRun(t *testing.T) {
 		c := drill.Course{Kind: drill.Listen, Material: m}
 		h, d := startItem(t, func() *store.File { return vocabularyProgress(c) }, c, "")
 		item := d.prompt.Word.Text()
-		meaning := m.Meaning(item)
+		meaning := d.prompt.Meaning
 		require.NotEmpty(t, meaning, item)
 		assert.NotContains(t, h.view(), meaning, "%s: the Listen prompt keeps the meaning back", item)
 
@@ -467,7 +467,7 @@ func TestSendAbbreviationsRun(t *testing.T) {
 	progress := func() *store.File { return vocabularyProgress(sendAbbreviations) }
 	h, d := startItem(t, progress, sendAbbreviations, "")
 	item := d.prompt.Word.Text()
-	meaning := drill.Abbreviations.Meaning(item)
+	meaning := d.prompt.Meaning
 	require.NotEmpty(t, meaning, item)
 	panel := strings.Split(ansi.Strip(d.keyingPanel()), "\n")
 	require.GreaterOrEqual(t, len(panel), 2)

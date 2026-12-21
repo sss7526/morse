@@ -61,14 +61,6 @@ func TestMaterialName(t *testing.T) {
 	assert.Equal(t, "prosigns", Prosigns.Name())
 }
 
-func TestMaterialMeaning(t *testing.T) {
-	assert.Equal(t, "interference from stations", QCodes.Meaning("QRM"))
-	assert.Equal(t, "thanks", Abbreviations.Meaning("TNX"))
-	assert.Empty(t, Abbreviations.Meaning("QRM"))
-	assert.Empty(t, Words.Meaning("THE"))
-	assert.Empty(t, Characters.Meaning("K"))
-}
-
 func TestMaterialOpens(t *testing.T) {
 	assert.Equal(t, 8, Words.Opens(koch.Order), "A is the eighth character of the base order")
 	assert.Equal(t, 9, Words.Opens("KM.URESNAPTLWIJZFOYVGQHBCDX"), "the base order puts . before A")
@@ -79,6 +71,14 @@ func TestMaterialOpens(t *testing.T) {
 	assert.Zero(t, MyCalls.Opens(koch.Order))
 	assert.Equal(t, 26, QCodes.Opens(koch.Order), "Q is the 26th character of the base order")
 	assert.Equal(t, 10, Abbreviations.Opens(koch.Order), "T is the tenth")
+}
+
+func TestMaterialMeaning(t *testing.T) {
+	assert.Equal(t, "interference from stations", QCodes.meaning("QRM"))
+	assert.Equal(t, "thanks", Abbreviations.meaning("TNX"))
+	assert.Empty(t, Abbreviations.meaning("QRM"))
+	assert.Empty(t, Words.meaning("THE"))
+	assert.Empty(t, Characters.meaning("K"))
 }
 
 func TestMaterialOrder(t *testing.T) {

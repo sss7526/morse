@@ -111,7 +111,7 @@ func (s *Session) nextItem() Prompt {
 			s.item[i] = symbol(r)
 		}
 	}
-	return Prompt{Word: s.item, Meaning: s.material.Meaning(s.item.Text())}
+	return Prompt{Word: s.item, Meaning: s.material.meaning(s.item.Text())}
 }
 
 // drawItem draws a whole item from src. When the source spells nothing at
