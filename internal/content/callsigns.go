@@ -5,10 +5,6 @@ import (
 	"slices"
 )
 
-// CallsignGen makes callsigns in real formats from a table of real amateur
-// prefixes. Any match with an assigned callsign is coincidental.
-type CallsignGen struct{}
-
 // Callsigns is the generator.
 var Callsigns CallsignGen
 
@@ -43,6 +39,10 @@ var prefixes = []string{
 	"VU", // India
 	"XE", // Mexico
 }
+
+// CallsignGen makes callsigns in real formats from a table of real amateur
+// prefixes. Any match with an assigned callsign is coincidental.
+type CallsignGen struct{}
 
 // Uses reports whether r can appear in a callsign: A to Z, 0 to 9, or /.
 func (CallsignGen) Uses(r rune) bool { return isLetter(r) || isDigit(r) || r == '/' }

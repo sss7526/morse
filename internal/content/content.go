@@ -1,0 +1,69 @@
+// Package content holds the items the word-like materials play: an embedded
+// word list, a callsign generator, the learner's own callsigns, and lists of
+// Q-codes and abbreviations.
+package content
+
+import (
+	"math/rand/v2"
+	"slices"
+	"strings"
+)
+
+// Usable returns the characters of base that uses accepts, in base's order.
+func Usable(base string, uses func(rune) bool) string {
+	return strings.Map(func(r rune) rune {
+		if uses(r) {
+			return r
+		}
+		return -1
+	}, base)
+}
+
+// start serves Start for WordList and Vocabulary, with least items.
+func start(items []string, order string, least int) int {
+	runes := []rune(order)
+	for n := 1; n <= len(runes); n++ {
+		if len(spelled(items, runes[:n])) >= least {
+			return n
+		}
+	}
+	return len(runes)
+}
+
+// draw serves Draw for WordList and Vocabulary.
+func draw(items []string, chars []rune, favor rune, rng *rand.Rand) string {
+	pool := spelled(items, chars)
+	if len(pool) == 0 {
+		return ""
+	}
+	var holding []string
+	for _, w := range pool {
+		if strings.ContainsRune(w, favor) {
+			holding = append(holding, w)
+		}
+	}
+	if len(holding) > 0 {
+		pool = holding
+	}
+	return pool[rng.IntN(len(pool))]
+}
+
+// spelled returns the items spelled only with chars, in list order.
+func spelled(items []string, chars []rune) []string {
+	var out []string
+	for _, w := range items {
+		if spelledWith(w, chars) {
+			out = append(out, w)
+		}
+	}
+	return out
+}
+
+func spelledWith(w string, chars []rune) bool {
+	for _, r := range w {
+		if !slices.Contains(chars, r) {
+			return false
+		}
+	}
+	return true
+}

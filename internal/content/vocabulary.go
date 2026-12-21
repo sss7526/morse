@@ -18,19 +18,19 @@ var (
 	abbreviationsFile string
 )
 
-// Vocabulary is a list of operating shorthand, each item with its meaning.
-type Vocabulary struct {
-	items    []string
-	meanings map[string]string
-	chars    map[rune]bool
-}
-
 var (
 	// QCodes holds the Q-codes of an ordinary contact.
 	QCodes = parseVocabulary(qcodesFile)
 	// Abbreviations holds the abbreviations of an ordinary contact.
 	Abbreviations = parseVocabulary(abbreviationsFile)
 )
+
+// Vocabulary is a list of operating shorthand, each item with its meaning.
+type Vocabulary struct {
+	items    []string
+	meanings map[string]string
+	chars    map[rune]bool
+}
 
 // parseVocabulary reads one item per line: the item, a space, and its
 // meaning.

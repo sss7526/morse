@@ -14,8 +14,10 @@ import (
 	"github.com/sss7526/morse/internal/testutil"
 )
 
-// usedOrder returns the characters of koch.Order that src uses, in its order.
-func usedOrder(src interface{ Uses(rune) bool }) string { return Usable(koch.Order, src.Uses) }
+func uniq(s []string) []string {
+	slices.Sort(s)
+	return slices.Compact(s)
+}
 
 func TestVocabularyLists(t *testing.T) {
 	item := regexp.MustCompile(`^[A-Z0-9]+$`)
@@ -40,6 +42,25 @@ func TestVocabularyLists(t *testing.T) {
 	}
 	assert.NotContains(t, Abbreviations.items, "BK", "the character course teaches BK as a prosign")
 	assert.NotContains(t, Abbreviations.items, "CL", "the character course teaches CL as a prosign")
+}
+
+func TestVocabularyMeaning(t *testing.T) {
+	assert.Equal(t, "interference from stations", QCodes.Meaning("QRM"))
+	assert.Equal(t, "best regards", Abbreviations.Meaning("73"))
+	assert.Equal(t, "who is calling me?", QCodes.Meaning("QRZ"))
+	assert.Empty(t, QCodes.Meaning("73"))
+	assert.Empty(t, Abbreviations.Meaning("NOPE"))
+}
+
+func TestVocabularyUses(t *testing.T) {
+	for _, r := range "QRSTZ" {
+		assert.True(t, QCodes.Uses(r), "%c", r)
+	}
+	for _, r := range "AEW7q/" {
+		assert.False(t, QCodes.Uses(r), "no Q-code holds %c", r)
+	}
+	assert.True(t, Abbreviations.Uses('7'))
+	assert.False(t, Abbreviations.Uses('9'))
 }
 
 func TestVocabularyStart(t *testing.T) {
@@ -74,17 +95,6 @@ func TestVocabularyOrder(t *testing.T) {
 	}
 }
 
-func TestVocabularyUses(t *testing.T) {
-	for _, r := range "QRSTZ" {
-		assert.True(t, QCodes.Uses(r), "%c", r)
-	}
-	for _, r := range "AEW7q/" {
-		assert.False(t, QCodes.Uses(r), "no Q-code holds %c", r)
-	}
-	assert.True(t, Abbreviations.Uses('7'))
-	assert.False(t, Abbreviations.Uses('9'))
-}
-
 func TestVocabularyDraw(t *testing.T) {
 	chars := []rune(Abbreviations.Order(koch.Order)[:10])
 	rng := testutil.Rand(1, 2)
@@ -99,17 +109,4 @@ func TestVocabularyDraw(t *testing.T) {
 	assert.ElementsMatch(t, []string{"ANT", "RPT", "RST", "TU"}, uniq(drawn), "every item holding T comes")
 	assert.Empty(t, QCodes.Draw([]rune("KM"), 'M', rng))
 	assert.Equal(t, "M", Abbreviations.Draw(chars, 'M', rng), "no item at level 10 holds M, so it comes alone")
-}
-
-func uniq(s []string) []string {
-	slices.Sort(s)
-	return slices.Compact(s)
-}
-
-func TestVocabularyMeaning(t *testing.T) {
-	assert.Equal(t, "interference from stations", QCodes.Meaning("QRM"))
-	assert.Equal(t, "best regards", Abbreviations.Meaning("73"))
-	assert.Equal(t, "who is calling me?", QCodes.Meaning("QRZ"))
-	assert.Empty(t, QCodes.Meaning("73"))
-	assert.Empty(t, Abbreviations.Meaning("NOPE"))
 }

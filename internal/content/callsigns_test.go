@@ -27,6 +27,13 @@ func TestCallsignsUses(t *testing.T) {
 	}
 }
 
+func TestCallsignsStart(t *testing.T) {
+	assert.Equal(t, 21, Callsigns.Start(callsignOrder))
+	assert.Equal(t, 2, Callsigns.Start("5K"), "the digit comes before the prefix")
+	assert.Equal(t, 3, Callsigns.Start("5QK"), "Q spells no prefix")
+	assert.Equal(t, 6, Callsigns.Start("KMURES"), "no level holds a digit")
+}
+
 func TestCallsignsMatchTheirFormat(t *testing.T) {
 	known := map[string]bool{}
 	for _, p := range prefixes {
@@ -105,13 +112,6 @@ func TestCallsignsPortableNeedsItsLetter(t *testing.T) {
 	for range 500 {
 		assert.Regexp(t, `/P$`, Callsigns.Draw(chars, '/', rng))
 	}
-}
-
-func TestCallsignsStart(t *testing.T) {
-	assert.Equal(t, 21, Callsigns.Start(callsignOrder))
-	assert.Equal(t, 2, Callsigns.Start("5K"), "the digit comes before the prefix")
-	assert.Equal(t, 3, Callsigns.Start("5QK"), "Q spells no prefix")
-	assert.Equal(t, 6, Callsigns.Start("KMURES"), "no level holds a digit")
 }
 
 func TestCallsignsWithNoDigit(t *testing.T) {
