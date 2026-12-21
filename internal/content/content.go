@@ -21,9 +21,15 @@ func Usable(base string, uses func(rune) bool) string {
 
 // start serves Start for WordList and Vocabulary, with least items.
 func start(items []string, order string, least int) int {
+	return firstLevel(order, func(chars []rune) bool { return len(spelled(items, chars)) >= least })
+}
+
+// firstLevel returns the first level n at which ready(order[:n]) reports
+// true, or len(order) when no level does.
+func firstLevel(order string, ready func(chars []rune) bool) int {
 	runes := []rune(order)
 	for n := 1; n <= len(runes); n++ {
-		if len(spelled(items, runes[:n])) >= least {
+		if ready(runes[:n]) {
 			return n
 		}
 	}

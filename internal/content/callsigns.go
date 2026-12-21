@@ -51,13 +51,9 @@ func (CallsignGen) Uses(r rune) bool { return isLetter(r) || isDigit(r) || r == 
 // spells a prefix, or len(order) when no level does. order holds only runes
 // Uses accepts.
 func (CallsignGen) Start(order string) int {
-	runes := []rune(order)
-	for n := 1; n <= len(runes); n++ {
-		if len(spelled(prefixes, runes[:n])) > 0 && slices.ContainsFunc(runes[:n], isDigit) {
-			return n
-		}
-	}
-	return len(runes)
+	return firstLevel(order, func(chars []rune) bool {
+		return len(spelled(prefixes, chars)) > 0 && slices.ContainsFunc(chars, isDigit)
+	})
 }
 
 // Draw returns a callsign spelled only with chars, holding favor when chars
