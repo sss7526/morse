@@ -11,7 +11,7 @@ import (
 	"unicode/utf8"
 )
 
-// Dit and Dah spell every pattern.
+// Dit and Dah are the short and the long element of a pattern.
 const (
 	Dit = '.'
 	Dah = '-'

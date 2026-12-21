@@ -2980,9 +2980,6 @@ code_test.go
 
 - `index` and `reverse` (`code.go:152`, `:160`) differ only in which
   field keys the map, and neither name says which way it maps.
-- The package comment (`code.go:4`) and the doc of `Dit` and `Dah`
-  (`code.go:14`) say the same thing: "A pattern is a string of Dit and Dah
-  characters" and "Dit and Dah spell every pattern".
 - `Symbol`'s doc (`code.go:21`) reads "Text holds the character, a
   prosign's rune for a prosign", with no "or" between the two.
 - `Meaning`'s doc (`code.go:236` to `:238`) runs three clauses in one
