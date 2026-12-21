@@ -58,7 +58,7 @@ func TestLockReportsALockItCannotTake(t *testing.T) {
 	}
 }
 
-func TestLockErrorPassesOverMissingLocks(t *testing.T) {
+func TestLockError(t *testing.T) {
 	for _, err := range []error{
 		&fs.PathError{Op: "flock", Path: "p.json.lock", Err: syscall.ENOTSUP},
 		fmt.Errorf("lock: %w", syscall.ENOLCK),

@@ -3088,14 +3088,6 @@ configfile_test.go
   TestWriteThatFailsToRenameLeavesNoTemporaryFile
 ```
 
-### Noticed, not changed
-
-Line numbers in `internal/configfile` hold at d7b1580.
-
-- `TestLockErrorPassesOverMissingLocks` (`lock_test.go:61`) also checks
-  the two other cases of `lockError`, a lock refused and a lock held
-  elsewhere, which its name leaves out.
-
 ### Step 11.1: Move the declarations
 
 1. From `internal/configfile`, record the baseline in a directory outside
