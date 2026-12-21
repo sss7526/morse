@@ -12,14 +12,7 @@ import (
 func TestOrder(t *testing.T) {
 	assert.Len(t, Order, 41)
 	assert.Equal(t, "KM", Order[:2])
-
-	seen := map[rune]bool{}
-	for _, r := range Order {
-		assert.False(t, seen[r], "%c appears twice", r)
-		seen[r] = true
-		_, ok := code.Character(r)
-		assert.True(t, ok, "%c has no Morse code", r)
-	}
+	require.NoError(t, NewProgress(Order).Validate())
 }
 
 func TestProsignsOrder(t *testing.T) {

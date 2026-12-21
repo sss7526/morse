@@ -2805,10 +2805,6 @@ progress_test.go
 
 ### Noticed, not changed
 
-- `TestOrder` (`order_test.go:12`) checks by hand that each character of
-  `Order` has a Morse pattern and appears once. `Validate` makes those
-  checks and refuses a lowercase character as well, which `TestOrder`
-  leaves out. `TestProsignsOrder` calls `Validate`.
 - Three tests compute the wrong answers a passing window allows by hand,
   `Window * (100 - passPercent) / 100` (`progress_test.go:47`, `:54`,
   `:67`).
