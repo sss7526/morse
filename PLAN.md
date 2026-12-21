@@ -993,7 +993,8 @@ declaration and test.
   the code they test.
 - Slice 10: `internal/code`. Done: the file follows the outline, with
   the tables above the types, and the tests follow the code they test.
-- Slice 11: `internal/configfile`.
+- Slice 11: `internal/configfile`. Done: each file puts its exported
+  functions first and its test helper above its tests.
 
 ### Vocabulary
 

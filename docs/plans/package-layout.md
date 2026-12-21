@@ -1,6 +1,6 @@
 # Package layout
 
-Status: slices 1 to 10 done; slice 11 planned.
+Status: slices 1 to 11 done.
 
 Each package gets files split and named by concern, one order inside every
 file, and tests that sit in the test file of the source file they test. A
@@ -23,7 +23,7 @@ changes no line of it, after a rename commit when the slice renames a file
 | 8 ✓ | `internal/audio/output` | nothing |
 | 9 ✓ | `internal/koch` | nothing |
 | 10 ✓ | `internal/code` | nothing |
-| 11 | `internal/configfile` | nothing |
+| 11 ✓ | `internal/configfile` | nothing |
 
 Each other package gets a slice once a survey of it has settled its files.
 Read the code again before building a slice: a commit that lands first can
@@ -3016,7 +3016,7 @@ the order of the code".
 
 Every check in step 10.2 gives its result.
 
-## Slice 11: internal/configfile
+## Slice 11: internal/configfile ✓
 
 The package finds, reads and writes the JSON files the trainer keeps
 between runs, and locks them. At d7b1580 it has 2 source files of 149
