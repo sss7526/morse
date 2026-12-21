@@ -997,6 +997,8 @@ declaration and test.
   functions first and its test helper above its tests.
 - Slice 12: `internal/enum`. Done: the test file puts its list above
   its type, as the packages that use it do.
+- Slice 13: `internal/running`. Done with no change: the file and its
+  tests follow the outline.
 
 ### Vocabulary
 

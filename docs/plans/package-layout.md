@@ -1,6 +1,6 @@
 # Package layout
 
-Status: slices 1 to 12 done.
+Status: slices 1 to 13 done.
 
 Each package gets files split and named by concern, one order inside every
 file, and tests that sit in the test file of the source file they test. A
@@ -25,6 +25,7 @@ changes no line of it, after a rename commit when the slice renames a file
 | 10 ✓ | `internal/code` | nothing |
 | 11 ✓ | `internal/jsonfile` | nothing |
 | 12 ✓ | `internal/enum` | nothing |
+| 13 ✓ | `internal/running` | nothing |
 
 Each other package gets a slice once a survey of it has settled its files.
 Read the code again before building a slice: a commit that lands first can
@@ -3208,6 +3209,20 @@ The commit reads "Put internal/enum's test list above its type".
 ### Done when
 
 Every check in step 12.2 gives its result.
+
+## Slice 13: internal/running ✓
+
+The package steps the summaries a caller keeps of a stream of samples: an
+exponential moving average, through `Toward`, and a window of the newest
+values, through `Append` and `Count`. At 1c6a714 it has 1 source file of
+33 lines and 1 test file of 40 lines, with 3 tests and no helpers.
+`funcorder` reports 0 issues.
+
+`running.go` holds the package comment and the three functions (D3). None
+of them calls another, so D4 sets no order among them, and
+`running_test.go` tests them in the order `running.go` declares them (D5).
+No other package computes a moving average, a window or a count of right
+answers by hand. The slice moves nothing and has no step.
 
 ## Do not
 
