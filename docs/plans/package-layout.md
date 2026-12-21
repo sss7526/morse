@@ -2578,9 +2578,6 @@ audio_test.go
 
 ### Noticed, not changed
 
-- `Pending` turns a sample count into a duration inline (`synth.go:171`),
-  the reverse of `samples`, and the `duration` closure in
-  `TestPendingCountsDownToTheLastDone` (`synth_test.go:154`) repeats it.
 - `TestFrequency` counts every sign change (`synth_test.go:205`) and
   `TestSetTone` only the rising ones (`synth_test.go:330`): two ways to
   measure one frequency.

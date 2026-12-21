@@ -163,7 +163,7 @@ func (s *Synth) Pending() time.Duration {
 	// Play schedules each timeline after the one before, so the last waiter
 	// closes last, and Render has dropped every waiter it passed.
 	end := s.waiters[len(s.waiters)-1].at
-	return time.Duration(float64(end-s.pos) / s.rate * float64(time.Second))
+	return s.duration(end - s.pos)
 }
 
 // SetKey sets the live key state, which sounds on top of scheduled timelines.
@@ -207,6 +207,10 @@ func (s *Synth) Render(out []float32) {
 
 func (s *Synth) samples(d time.Duration) int64 {
 	return int64(math.Round(d.Seconds() * s.rate))
+}
+
+func (s *Synth) duration(n int64) time.Duration {
+	return time.Duration(float64(n) / s.rate * float64(time.Second))
 }
 
 // next advances one sample and returns it. The caller holds s.mu.

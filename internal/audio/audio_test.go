@@ -186,11 +186,10 @@ func TestPendingCountsDownToTheLastDone(t *testing.T) {
 	s.Play(spans, 0)
 	done := s.Play(spans, time.Second)
 	samples += s.samples(time.Second) + s.samples(timing.Total(spans))
-	duration := func(n int64) time.Duration { return time.Duration(float64(n) / rate * float64(time.Second)) }
-	assert.Equal(t, duration(samples), s.Pending(), "Pending runs to the later timeline's done")
+	assert.Equal(t, s.duration(samples), s.Pending(), "Pending runs to the later timeline's done")
 
 	render(s, rate/2)
-	assert.Equal(t, duration(samples-rate/2), s.Pending())
+	assert.Equal(t, s.duration(samples-rate/2), s.Pending())
 
 	render(s, int(samples-rate/2))
 	assert.True(t, closed(done))
