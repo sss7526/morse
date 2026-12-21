@@ -2460,14 +2460,15 @@ Every check in step 6.2 gives its result.
 The package renders Morse tone: `Synth` turns scheduled timelines, a live
 key and a keyer into samples, with a ramp on every key edge. At d70a81a it
 has 1 source file of 242 lines and 2 test files of 401 lines, with 18
-tests and 6 helpers. `funcorder` reports 0 issues. Also at d70a81a:
+tests and 8 helpers, a constant and a variable among them. `funcorder`
+reports 0 issues. Also at d70a81a:
 
 - `synth.go` carries the package comment, and the package has no
   `audio.go` (D3).
 - `synth.go` declares `DefaultRamp` and `errTone` below the `Tone` type,
   and the free function `checkTone` between `NewSynth` and `SetTone`.
-- `keyer_test.go` holds two tests of `SetKeyer` that drive `Synth` with a
-  paddle from `internal/keyer`. The package has no `keyer.go`. Both tests
+- `keyer_test.go` holds two tests that drive `Synth` through `SetKeyer`
+  with a paddle from `internal/keyer`. The package has no `keyer.go`. Both tests
   use `newSynth`, `testTone` and `render` from `synth_test.go`, and the
   first uses `downRuns` from there too.
 - `synth_test.go` declares `scriptKeyer` and `downRuns` among its tests and
@@ -2530,7 +2531,12 @@ audio.go
 | `audio_test.go` | `audio.go` | `synth_test.go`, `keyer_test.go` |
 
 The two tests of `keyer_test.go` join the tests of `SetKeyer`, after the
-four that use `scriptKeyer`, and `keyer_test.go` goes. `TestMarkEnvelope`
+four that use `scriptKeyer`, and `keyer_test.go` goes.
+`TestTapPaddleSendsAtSetSpeed` tests `SetKeyer`.
+`TestPaddleWithConcurrentRender` tests the paddle, as the first item
+under "Noticed, not changed" says, and sits with the tests of `SetKeyer`,
+through which it drives the paddle, until a change of its own rewrites it
+for `internal/keyer`. `TestMarkEnvelope`
 checks the ramp that `next` applies, which keeps each mark its timeline
 length as the comment on `Tone.Ramp` says, and joins the other tests of
 what `Render` writes. Each test follows the order of the code it tests,
@@ -2584,8 +2590,8 @@ audio_test.go
 - `Pending` turns a sample count into a duration inline (`synth.go:171`),
   the reverse of `samples`, and the `duration` closure in
   `TestPendingCountsDownToTheLastDone` (`synth_test.go:154`) repeats it.
-- `TestFrequency` counts every sign change (`synth_test.go:203`) and
-  `TestSetTone` only the rising ones (`synth_test.go:327`): two ways to
+- `TestFrequency` counts every sign change (`synth_test.go:205`) and
+  `TestSetTone` only the rising ones (`synth_test.go:330`): two ways to
   measure one frequency.
 - The tests of `SetKeyer` take three prefixes: `TestKeyer`,
   `TestSetKeyer`, and `TestTapPaddle` or `TestPaddle`.
