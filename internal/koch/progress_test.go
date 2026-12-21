@@ -30,6 +30,30 @@ func TestNewProgress(t *testing.T) {
 	assert.False(t, p.Complete())
 }
 
+func TestValidate(t *testing.T) {
+	for _, p := range []Progress{
+		{Order: "K", Level: 1},
+		{Order: "KK", Level: 2},
+		{Order: "Km", Level: 2},
+		{Order: "K#", Level: 2},
+		{Order: "KMU", Level: 1},
+		{Order: "KMU", Level: 4},
+		{Order: "KMU", Level: 2, Recent: make([]bool, Window+1)},
+	} {
+		assert.ErrorIs(t, p.Validate(), ErrProgress, "%+v", p)
+	}
+}
+
+func TestAccuracy(t *testing.T) {
+	right, total := Progress{}.Accuracy()
+	assert.Zero(t, right)
+	assert.Zero(t, total)
+
+	right, total = Progress{Recent: []bool{true, false, true}}.Accuracy()
+	assert.Equal(t, 2, right)
+	assert.Equal(t, 3, total)
+}
+
 func TestPromotionNeedsAFullWindow(t *testing.T) {
 	p := NewProgress(Order)
 
@@ -76,28 +100,4 @@ func TestCompleteCourseStopsPromoting(t *testing.T) {
 
 	assert.Zero(t, record(&p, Window, 0))
 	assert.Equal(t, 3, p.Level)
-}
-
-func TestValidate(t *testing.T) {
-	for _, p := range []Progress{
-		{Order: "K", Level: 1},
-		{Order: "KK", Level: 2},
-		{Order: "Km", Level: 2},
-		{Order: "K#", Level: 2},
-		{Order: "KMU", Level: 1},
-		{Order: "KMU", Level: 4},
-		{Order: "KMU", Level: 2, Recent: make([]bool, Window+1)},
-	} {
-		assert.ErrorIs(t, p.Validate(), ErrProgress, "%+v", p)
-	}
-}
-
-func TestAccuracy(t *testing.T) {
-	right, total := Progress{}.Accuracy()
-	assert.Zero(t, right)
-	assert.Zero(t, total)
-
-	right, total = Progress{Recent: []bool{true, false, true}}.Accuracy()
-	assert.Equal(t, 2, right)
-	assert.Equal(t, 3, total)
 }
