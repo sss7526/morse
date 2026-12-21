@@ -11,9 +11,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sss7526/morse/internal/testutil"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/sss7526/morse/internal/testutil"
 )
 
 var now = time.Date(2026, 12, 16, 12, 0, 0, 0, time.UTC)
