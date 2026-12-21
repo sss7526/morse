@@ -11,6 +11,11 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+type sample struct {
+	Name  string `json:"name"`
+	Count int    `json:"count"`
+}
+
 func TestPath(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	t.Setenv("XDG_CACHE_HOME", t.TempDir())
@@ -30,11 +35,6 @@ func TestPath(t *testing.T) {
 	failed := errors.New("no home")
 	_, err = under(func() (string, error) { return "", failed }, "settings.json")
 	assert.ErrorIs(t, err, failed)
-}
-
-type sample struct {
-	Name  string `json:"name"`
-	Count int    `json:"count"`
 }
 
 func TestReadMissing(t *testing.T) {

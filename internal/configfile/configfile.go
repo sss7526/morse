@@ -20,14 +20,6 @@ func Path(name string) (string, error) { return under(os.UserConfigDir, name) }
 // CachePath returns morse/name under os.UserCacheDir.
 func CachePath(name string) (string, error) { return under(os.UserCacheDir, name) }
 
-func under(dir func() (string, error), name string) (string, error) {
-	d, err := dir()
-	if err != nil {
-		return "", err
-	}
-	return filepath.Join(d, "morse", name), nil
-}
-
 // Read decodes the JSON file at path into v and reports whether the file
 // exists. A missing file leaves v as it was and returns no error. An error
 // from decoding names the path.
@@ -95,4 +87,12 @@ func Write(path string, v any) error {
 		return err
 	}
 	return os.Rename(tmp.Name(), path)
+}
+
+func under(dir func() (string, error), name string) (string, error) {
+	d, err := dir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(d, "morse", name), nil
 }
