@@ -1910,9 +1910,6 @@ keytest_test.go
 
 ### Noticed, not changed
 
-- `TestSubcommandsReportArgumentErrorsOneWay` covers both cases of
-  `TestRunUsage` (`bogus`, `version extra`), and the `keytest extra` check
-  in `TestKeytestCommand`.
 - `play` prints its error and returns in four places, each with the line
   `fmt.Fprintln(stderr, "morse play:", err)`. `train` and `reset` repeat
   the same pattern with their own prefixes.

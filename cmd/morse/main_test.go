@@ -57,18 +57,6 @@ func TestRunVersion(t *testing.T) {
 	assert.Empty(t, stderr.String())
 }
 
-func TestRunUsage(t *testing.T) {
-	for _, args := range [][]string{{"bogus"}, {"version", "extra"}} {
-		var stdout, stderr bytes.Buffer
-
-		code := run(args, &stdout, &stderr)
-
-		assert.Equal(t, 2, code, "args %q", args)
-		assert.Empty(t, stdout.String(), "args %q", args)
-		assert.Contains(t, stderr.String(), "usage: morse", "args %q", args)
-	}
-}
-
 func TestResolveVersion(t *testing.T) {
 	tests := []struct {
 		name      string
