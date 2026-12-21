@@ -70,6 +70,10 @@ type Synth struct {
 	keyPoll bool  // whether to ask the keyer again in this Render call
 }
 
+// NewSynth returns a Synth that renders sampleRate samples a second in
+// tone, silent until something keys it. It refuses a sample rate below 1,
+// a frequency that is not above 0 and below half the sample rate, a volume
+// outside 0 to 1 and a negative ramp.
 func NewSynth(sampleRate int, tone Tone) (*Synth, error) {
 	if sampleRate <= 0 {
 		return nil, fmt.Errorf("%w: sample rate %d", errTone, sampleRate)
@@ -178,6 +182,8 @@ func (s *Synth) SetKeyer(k Keyer) {
 	s.keyFree = s.pos
 }
 
+// Render fills out with the next len(out) samples, then closes each channel
+// Play returned whose final fall it has written.
 func (s *Synth) Render(out []float32) {
 	s.mu.Lock()
 	defer s.mu.Unlock()

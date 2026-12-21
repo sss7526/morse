@@ -2578,8 +2578,6 @@ audio_test.go
 
 ### Noticed, not changed
 
-- `NewSynth` (`synth.go:73`) and `Render` (`synth.go:191`) are the
-  package's only exported declarations without a doc comment.
 - `errTone`'s doc comment (`synth.go:29`) names `NewSynth`, but `SetTone`
   returns it too.
 - `Pending` turns a sample count into a duration inline (`synth.go:171`),
