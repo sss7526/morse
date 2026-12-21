@@ -29,7 +29,7 @@ func TestStartMakesEachCourseFromTheFile(t *testing.T) {
 			}
 			c := drill.Course{Kind: k, Material: m}
 			t.Run(c.Key(), func(t *testing.T) {
-				f := emptyFile()
+				f := NewFile()
 				want := f.Course(c)
 
 				s, err := f.Start(c, shortSessions(), testutil.Rand(1, 2))
@@ -46,7 +46,7 @@ func TestStartMakesEachCourseFromTheFile(t *testing.T) {
 }
 
 func TestStartResumesARecord(t *testing.T) {
-	f := emptyFile()
+	f := NewFile()
 	f.Record(listenGroups).Course.Level = 5
 
 	s, err := f.Start(listenGroups, DefaultSettings(), testutil.Rand(1, 2))
@@ -60,7 +60,7 @@ func TestStartIntroducesWhatTheModesCharacterCourseHasNotMet(t *testing.T) {
 		send:   "R",
 		listen: "K",
 	} {
-		f := emptyFile()
+		f := NewFile()
 		chars := f.Record(met)
 		chars.Course.Level = 3
 		for _, ch := range "KMU" {
@@ -79,7 +79,7 @@ func TestStartIntroducesWhatTheModesCharacterCourseHasNotMet(t *testing.T) {
 }
 
 func TestStartPlaysTheCallsignsOfTheSettings(t *testing.T) {
-	f := emptyFile()
+	f := NewFile()
 	settings := shortSessions()
 	settings.Callsign = "W1XYZ"
 
@@ -94,7 +94,7 @@ func TestStartPlaysTheCallsignsOfTheSettings(t *testing.T) {
 
 func TestStartIntroducesTheCallsignCharactersTheModeHasNotMet(t *testing.T) {
 	for met, intro := range map[string]bool{"": true, "W1XYZ": false} {
-		f := emptyFile()
+		f := NewFile()
 		chars := f.Record(listen)
 		for _, ch := range met {
 			chars.Stats[string(ch)] = &drill.CharStats{Results: []bool{true}}
@@ -112,7 +112,7 @@ func TestStartIntroducesTheCallsignCharactersTheModeHasNotMet(t *testing.T) {
 }
 
 func TestStartRefusesMyCallsWithNoCallsigns(t *testing.T) {
-	f := emptyFile()
+	f := NewFile()
 
 	_, err := f.Start(listenMyCalls, DefaultSettings(), testutil.Rand(1, 2))
 

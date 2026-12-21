@@ -20,7 +20,7 @@ import (
 )
 
 func everyCourse() *File {
-	f := &File{Version: Version, Modes: map[string]*drill.Record{}}
+	f := NewFile()
 	for _, c := range []drill.Course{listen, listenGroups, read, send} {
 		f.Record(c)
 	}
@@ -39,7 +39,7 @@ func TestProfileStartsOnce(t *testing.T) {
 }
 
 func TestRecordCreatesPerCourse(t *testing.T) {
-	f := &File{Version: Version, Modes: map[string]*drill.Record{}}
+	f := NewFile()
 
 	chars := f.Record(listen)
 	groups := f.Record(listenGroups)
@@ -52,7 +52,7 @@ func TestRecordCreatesPerCourse(t *testing.T) {
 }
 
 func TestRecordStartsAMaterialAtItsLevel(t *testing.T) {
-	f := &File{Version: Version, Modes: map[string]*drill.Record{}}
+	f := NewFile()
 
 	words := f.Record(listenWords)
 
@@ -61,7 +61,7 @@ func TestRecordStartsAMaterialAtItsLevel(t *testing.T) {
 }
 
 func TestCourseAddsNoRecord(t *testing.T) {
-	f := emptyFile()
+	f := NewFile()
 
 	assert.Equal(t, koch.NewProgress(koch.Order), f.Course(listen))
 	assert.Equal(t, koch.Progress{Order: "KMURESNAPTLWIJZFOYVGQHBCDX", Level: 8}, f.Course(listenWords))
@@ -72,7 +72,7 @@ func TestCourseAddsNoRecord(t *testing.T) {
 }
 
 func TestStartedNeedsAnAnswer(t *testing.T) {
-	f := emptyFile()
+	f := NewFile()
 	assert.False(t, f.Started(listen), "a new course")
 
 	s, err := f.Start(listen, DefaultSettings(), testutil.Rand(1, 2))

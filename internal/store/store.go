@@ -29,6 +29,11 @@ type File struct {
 	Keying *keyer.Profile `json:"keying,omitempty"`
 }
 
+// NewFile returns empty progress, as Load gives for a missing file.
+func NewFile() *File {
+	return &File{Version: Version, Modes: map[string]*drill.Record{}}
+}
+
 // Profile returns the keying profile, starting an empty one when the file
 // has none.
 func (f *File) Profile() *keyer.Profile {
@@ -135,7 +140,7 @@ func Load(path string) (*File, error) {
 		return nil, fmt.Errorf("store: %w", err)
 	}
 	if !found {
-		return &File{Version: Version, Modes: map[string]*drill.Record{}}, nil
+		return NewFile(), nil
 	}
 	if f.Modes == nil {
 		f.Modes = map[string]*drill.Record{}

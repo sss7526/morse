@@ -20,7 +20,7 @@ func TestOpensFollowsTheModesCharacterCourse(t *testing.T) {
 		chars := drill.Course{Kind: k, Material: drill.Characters}
 		for _, m := range drill.Offers(k) {
 			c := drill.Course{Kind: k, Material: m}
-			f := emptyFile()
+			f := NewFile()
 
 			o := f.Opens(c)
 
@@ -39,7 +39,7 @@ func TestOpensFollowsTheModesCharacterCourse(t *testing.T) {
 }
 
 func TestOpensReadsTheCourseOfItsOwnMode(t *testing.T) {
-	f := emptyFile()
+	f := NewFile()
 	f.Record(send).Course.Level = 40
 	f.Record(listen).Course.Level = 5
 

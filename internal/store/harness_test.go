@@ -19,10 +19,6 @@ var (
 	send           = drill.Course{Kind: drill.Send, Material: drill.Characters}
 )
 
-func emptyFile() *File {
-	return &File{Version: Version, Modes: map[string]*drill.Record{}}
-}
-
 // writeFile writes content to a file in a new temporary directory and
 // returns its path.
 func writeFile(t *testing.T, content string) string {

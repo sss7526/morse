@@ -126,7 +126,7 @@ func newHarness(t *testing.T, progress *store.File) *harness {
 	t.Helper()
 	h := &harness{t: t, sound: &fakeSound{}, output: &fakeOutput{latency: testLatency}, now: testutil.T0}
 	if progress == nil {
-		progress = &store.File{Version: store.Version, Modes: map[string]*drill.Record{}}
+		progress = store.NewFile()
 	}
 	h.cfg = &Config{
 		Sound:    h.sound,
@@ -328,7 +328,7 @@ func seen(level int, kinds ...drill.Kind) *store.File {
 // seenCourses returns progress with each course at level and an answer for
 // each of its characters.
 func seenCourses(level int, courses ...drill.Course) *store.File {
-	f := &store.File{Version: store.Version, Modes: map[string]*drill.Record{}}
+	f := store.NewFile()
 	for _, c := range courses {
 		r := f.Record(c)
 		r.Course.Level = level

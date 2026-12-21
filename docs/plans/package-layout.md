@@ -2411,10 +2411,6 @@ settings_test.go
 
 ### Noticed, not changed
 
-- `Load`'s missing-file branch, `emptyFile`, and three literals in
-  `store_test.go` (in `TestRecordCreatesPerCourse`,
-  `TestRecordStartsAMaterialAtItsLevel` and `everyCourse`) each build an
-  empty `File` by hand.
 - The tests of `Validate` take two prefixes, `TestValidate` and
   `TestSettingsValidate`. `TestDefaultPath` checks the base names of the
   path, and `TestDefaultSettingsPath` the whole path.
