@@ -8,8 +8,8 @@ import (
 	"unicode/utf8"
 )
 
-// MaxCallsign is the longest callsign a learner can enter. It equals
-// drill.MaxWholeTyped, the longest answer a whole item takes.
+// MaxCallsign is the longest callsign a learner can enter. It equals the
+// longest answer a drill takes for a whole item.
 const MaxCallsign = 16
 
 // ownShare is the chance that a draw returns the own callsign when the list

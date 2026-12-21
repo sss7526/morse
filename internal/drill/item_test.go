@@ -28,18 +28,18 @@ func setItem(s *Session, text string) {
 }
 
 func TestMaxCallsignFitsTheAnswer(t *testing.T) {
-	assert.LessOrEqual(t, content.MaxCallsign, MaxWholeTyped)
+	assert.LessOrEqual(t, content.MaxCallsign, maxWholeTyped)
 }
 
 func TestWordAnswerRefusesLongAnswers(t *testing.T) {
 	s := NewSession(listenWords, seen(listenWords, 8), 50, testutil.Rand(1, 2))
 	setItem(s, "MAKE")
 
-	_, ok := s.AnswerItem(strings.Repeat("M", MaxWholeTyped+1))
+	_, ok := s.AnswerItem(strings.Repeat("M", maxWholeTyped+1))
 	assert.False(t, ok)
 	assert.Empty(t, s.Course().Recent)
 
-	_, ok = s.AnswerItem(strings.Repeat("M", MaxWholeTyped))
+	_, ok = s.AnswerItem(strings.Repeat("M", maxWholeTyped))
 	assert.True(t, ok)
 }
 
@@ -280,7 +280,7 @@ func TestAnswerKeyedUnreadablePattern(t *testing.T) {
 func TestAnswerKeyedTakesAnyLength(t *testing.T) {
 	s := NewSession(sendWords, seen(listenWords, 8), 50, testutil.Rand(1, 2))
 	setItem(s, "MAKE")
-	keyed := make([]string, MaxWholeTyped+4)
+	keyed := make([]string, maxWholeTyped+4)
 	for i := range keyed {
 		keyed[i] = "--"
 	}

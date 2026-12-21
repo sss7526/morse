@@ -5,9 +5,9 @@ import "github.com/sss7526/morse/internal/code"
 // GroupLength is the number of characters in a group.
 const GroupLength = 5
 
-// MaxWholeTyped is the longest answer a word-like material takes: one more
+// maxWholeTyped is the longest answer a word-like material takes: one more
 // than the longest word in the list.
-const MaxWholeTyped = 16
+const maxWholeTyped = 16
 
 // ItemResult is one scored item.
 type ItemResult struct {
@@ -41,10 +41,10 @@ func (r ItemResult) Correct() int {
 }
 
 // MaxTyped returns the most characters AnswerItem takes: GroupLength for
-// groups, MaxWholeTyped for a whole material.
+// groups, maxWholeTyped for a whole material.
 func (s *Session) MaxTyped() int {
 	if s.material.Whole() {
-		return MaxWholeTyped
+		return maxWholeTyped
 	}
 	return GroupLength
 }

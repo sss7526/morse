@@ -87,7 +87,7 @@ callsign always holds a digit.
   Farnsworth spacing the settings give.
 - Typing: Space types a space, except first or after another space. Enter
   submits once the phrase has played, Backspace deletes, and Tab replays.
-  The answer holds at most `MaxPhraseTyped` (40) runes, spaces included.
+  The answer holds at most `maxPhraseTyped` (40) runes, spaces included.
 - The prompt hides the gloss. The feedback shows it, waits for Enter, and
   plays a missed phrase again.
 
@@ -290,7 +290,7 @@ Add the list and its draw to `internal/content`.
      prompt. `Word` keeps every character of a phrase in order, with no
      word boundary.
    - `ItemResult` gains `Words []bool`, one per sent word, for Phrases.
-   - `MaxPhraseTyped = 40`. `Session.MaxTyped` returns it for Phrases.
+   - `maxPhraseTyped = 40`. `Session.MaxTyped` returns it for Phrases.
    - `NewPhraseSession(kind Kind, own string, record *Record, length int,
      rng *rand.Rand) *Session` starts the Phrases course of `kind`, as
      `NewCallsSession` starts the My calls course, and keeps `own` for
@@ -302,7 +302,7 @@ Add the list and its draw to `internal/content`.
        becomes the prosign (D6).
      - Each character becomes the course's character with its pattern,
        through `decode`.
-     - It refuses text longer than `MaxPhraseTyped`, and a character with
+     - It refuses text longer than `maxPhraseTyped`, and a character with
        no pattern.
    - `Session.KeyedText(patterns []string) []rune` reads each pattern
      through `decode`, or as `code.Unreadable`. It replaces `code.Spell`
@@ -351,7 +351,7 @@ Add the list and its draw to `internal/content`.
    - `itemKey` for Phrases:
      - Space types a space, except first or after another space.
      - Enter submits once the phrase has played.
-     - Typing stops at `MaxPhraseTyped`.
+     - Typing stops at the session's `MaxTyped`.
    - `typingPanel` for Phrases shows the typed text, spaces kept, with the
      cursor, over `type the phrase you hear`.
    - `itemPanel` lays Phrases out as D10 says. Its verdict reads
