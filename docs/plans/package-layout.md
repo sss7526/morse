@@ -1,6 +1,6 @@
 # Package layout
 
-Status: slices 1 to 7 done.
+Status: slices 1 to 7 done; slice 8 planned.
 
 Each package gets files split and named by concern, one order inside every
 file, and tests that sit in the test file of the source file they test. A
@@ -20,6 +20,7 @@ changes no line of it, after a rename commit when the slice renames a file
 | 5 ✓ | `internal/content` | nothing |
 | 6 ✓ | `internal/store` | nothing |
 | 7 ✓ | `internal/audio` | nothing |
+| 8 | `internal/audio/output` | nothing |
 
 Each other package gets a slice once a survey of it has settled its files.
 Read the code again before building a slice: a commit that lands first can
@@ -2624,6 +2625,124 @@ in audio_test.go".
 ### Done when
 
 Every check in step 7.3 gives its result.
+
+## Slice 8: internal/audio/output
+
+The package opens the platform's audio output and fills it from a render
+function: PulseAudio on Linux, and oto on macOS and Windows. At f48259c it
+has 5 source files of 311 lines and 4 test files of 126 lines, with 7
+tests and 1 helper. The tests build by platform: 5 on Linux, 5 on macOS
+and Windows, and 3 elsewhere. `funcorder` reports 0 issues. Also at
+f48259c:
+
+- `output.go` holds the package's API (`Options`, `Stream`, `ErrClosed`,
+  `Render`) and the guard that both backends wrap their render function
+  in: `stallLimit`, `errStalled`, and `guard` with its constructor and
+  methods. The guard's tests sit in `guard_test.go`, and the package has
+  no `guard.go`.
+- `output.go` declares `ErrClosed`, `stallLimit` and `errStalled` below
+  the types `Options` and `Stream`, and `Render` below them.
+- `output_linux.go` and `output_oto.go` share one outline: the stream
+  type, `Open`, then `Latency`, `Err` and `Close` in the order of
+  `Stream`. `output_oto.go` ends with `renderReader`, which the oto player
+  reads its samples from.
+
+No document outside the package names its files.
+
+### Source files
+
+| file | holds | comes from |
+|---|---|---|
+| `output.go` | the package comment, `ErrClosed`, `Options`, `Stream`, `Render` | `output.go` |
+| `guard.go` | `stallLimit`, `errStalled`, `guard` with `newGuard`, `fill` and `failed` | `output.go` |
+
+The guard recovers a panic in the render function and reports a stream
+that stops asking for samples. It serves both backends, and its tests run
+on every platform, so its file has no build constraint, as `output.go`
+has none. It takes a file of its own, the one the name of its test file
+already gives. `output.go` keeps the
+API that callers and the platform files read.
+
+- `ErrClosed` moves above the types of `output.go` (D4).
+- `guard.go` keeps its declarations in their order.
+
+`queue.go`, `output_linux.go`, `output_oto.go` and `output_other.go` stay
+as they are, and so do the four test files: `guard_test.go` now holds the
+tests of `guard.go`. No comment changes: no comment in the package names a
+file or the position of a declaration in its file.
+
+The lists below give each changed file's top-level declarations in order,
+as step 8.1 builds them. `<- x.go` marks a declaration that comes from
+another file.
+
+```
+output.go
+  var ErrClosed
+  type Options
+  type Stream
+  type Render
+
+guard.go
+  const stallLimit                 <- output.go
+  var errStalled                   <- output.go
+  type guard                       <- output.go
+  newGuard()                       <- output.go
+  guard.fill()                     <- output.go
+  guard.failed()                   <- output.go
+```
+
+### Noticed, not changed
+
+- `Options` (`output.go:13`) is the package's only exported declaration
+  without a doc comment.
+- oto's `Open` turns the latency into a byte count inline
+  (`output_oto.go:43`), the reverse of `queued`.
+- The second line of the package comment (`output.go:2`) runs to 80
+  columns, past the 78 the rest of the package's comments keep within.
+
+### Step 8.1: Move the declarations
+
+1. From `internal/audio/output`, record the baseline in a directory
+   outside the repository:
+   - `cat *.go | sort`
+   - `GOOS=x go doc -all -u . | sort`, for `x` each of `linux`,
+     `darwin`, `windows` and `freebsd`
+2. Build `output.go` and `guard.go` from line ranges of `output.go` at
+   f48259c, in the order the lists give. Copy each declaration's lines with
+   its doc comment; never retype one. Two declarations that sit next to
+   each other in both the old file and the new one keep the spacing between
+   them. Any other two declarations get one blank line between them.
+3. `output.go` keeps the package comment. `guard.go` starts at
+   `package output`, with no build constraint.
+4. Let the compiler settle each file's imports.
+5. Run `gofmt -l internal/audio/output`; it lists nothing.
+
+The commit reads "Give internal/audio/output's render guard a file of its
+own".
+
+### Step 8.2: Verify
+
+- **Lines:** `cat *.go | sort` differs from the baseline only in lines that
+  read `package output`, `import (`, `)`, an import path or nothing.
+- **Declarations:** `GOOS=x go doc -all -u . | sort` matches the baseline
+  for each of the four platforms.
+- **Order:** listing each changed file's top-level declarations in order
+  gives the lists above.
+- **Tests:** `go test -list . ./internal/audio/output` lists the same 5
+  tests as at f48259c. The test files that `GOOS=x go list -f
+  '{{.TestGoFiles}}'` names hold 5 tests for `darwin` and `windows` and 3
+  for `freebsd`, as they do at f48259c.
+- **funcorder:** `golangci-lint run --enable-only funcorder
+  ./internal/audio/output/` reports 0 issues.
+- **CI:** `make ci` passes. Its lint runs for Linux, macOS and Windows.
+- **Diff:** after `git add internal/audio/output`, `git diff --cached -M
+  --color-moved=zebra --color-moved-ws=allow-indentation-change` shows
+  every changed block of Go as moved, apart from package clauses, import
+  blocks and blank lines.
+
+### Done when
+
+Every check in step 8.2 gives its result.
 
 ## Do not
 

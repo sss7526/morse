@@ -985,6 +985,7 @@ declaration and test.
 - Slice 7: `internal/audio`. Done: the synthesizer's file is named for
   the package and holds its comment, the file follows the outline, and
   every test of the synthesizer sits in `audio_test.go`.
+- Slice 8: `internal/audio/output`.
 
 ### Milestone 11: QSO phrases
 
