@@ -19,6 +19,7 @@ import (
 	"github.com/sss7526/morse/internal/store"
 	"github.com/sss7526/morse/internal/testutil"
 	"github.com/sss7526/morse/internal/timing"
+	"github.com/sss7526/morse/internal/update"
 )
 
 // callsignAt24 matches a callsign spelled with the first 24 characters of
@@ -60,7 +61,7 @@ func TestAppShowsANewerRelease(t *testing.T) {
 	h := newHarness(t, nil)
 	calls := 0
 	h.cfg.NewerRelease = func() string { calls++; return "v9.0.0" }
-	h.cfg.ReleasePage = "https://github.com/sss7526/morse/releases/latest"
+	h.cfg.ReleasePage = update.PageURL
 
 	cmd := h.app.Init()
 	assert.Zero(t, calls, "Init leaves the request to its command, off the update loop")
@@ -71,7 +72,7 @@ func TestAppShowsANewerRelease(t *testing.T) {
 	h.send(releaseMsg("v9.0.0"))
 	assert.Equal(t, "v9.0.0", h.cfg.newerVersion)
 	view := h.view()
-	assert.Contains(t, view, "morse v9.0.0 is out: https://github.com/sss7526/morse/releases/latest")
+	assert.Contains(t, view, "morse v9.0.0 is out: "+update.PageURL)
 	for line := range strings.SplitSeq(view, "\n") {
 		assert.LessOrEqual(t, lipgloss.Width(line), 80, line)
 	}

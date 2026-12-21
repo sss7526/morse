@@ -3450,10 +3450,6 @@ before `TestDefaultStatePath`, as the code they test does.
 
 ### Noticed, not changed
 
-- `cmd/morse/train_test.go:162` and `internal/tui/tui_test.go:63` and
-  `:74` write out the release page's URL, which `PageURL` (`update.go:23`) holds.
-  `LatestURL` (`:20`) and `PageURL` both write out the repository path
-  `sss7526/morse`.
 - `TestNewerIgnoresACorruptState` repeats the two file writes of
   `writeState` (`update_test.go:198`, `:199`) to write content that
   `writeState`, which takes a `state`, cannot.

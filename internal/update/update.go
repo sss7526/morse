@@ -15,12 +15,15 @@ import (
 	"github.com/sss7526/morse/internal/jsonfile"
 )
 
+// repository is morse's owner and name on GitHub.
+const repository = "sss7526/morse"
+
 // LatestURL is GitHub's API address for morse's newest release that is
 // neither a draft nor a prerelease.
-const LatestURL = "https://api.github.com/repos/sss7526/morse/releases/latest"
+const LatestURL = "https://api.github.com/repos/" + repository + "/releases/latest"
 
 // PageURL is the web page of morse's newest release.
-const PageURL = "https://github.com/sss7526/morse/releases/latest"
+const PageURL = "https://github.com/" + repository + "/releases/latest"
 
 // interval is how long the answer of a successful check lasts.
 const interval = 24 * time.Hour

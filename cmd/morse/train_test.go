@@ -19,6 +19,7 @@ import (
 	"github.com/sss7526/morse/internal/store"
 	"github.com/sss7526/morse/internal/testutil"
 	"github.com/sss7526/morse/internal/tui"
+	"github.com/sss7526/morse/internal/update"
 )
 
 // parseAndLoad parses args as train does and reads the settings file.
@@ -159,7 +160,7 @@ func TestTrainChecksForUpdates(t *testing.T) {
 	require.Equal(t, 0, code)
 	require.NotNil(t, (*got).NewerRelease)
 	assert.Equal(t, "v0.3.0", (*got).NewerRelease())
-	assert.Equal(t, "https://github.com/sss7526/morse/releases/latest", (*got).ReleasePage)
+	assert.Equal(t, update.PageURL, (*got).ReleasePage)
 	assert.FileExists(t, state)
 }
 
