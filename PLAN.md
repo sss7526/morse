@@ -985,7 +985,9 @@ declaration and test.
 - Slice 7: `internal/audio`. Done: the synthesizer's file is named for
   the package and holds its comment, the file follows the outline, and
   every test of the synthesizer sits in `audio_test.go`.
-- Slice 8: `internal/audio/output`.
+- Slice 8: `internal/audio/output`. Done: the render guard has a file of
+  its own beside the API in `output.go`, and each test file mirrors a
+  source file.
 
 ### Milestone 11: QSO phrases
 

@@ -1,6 +1,6 @@
 # Package layout
 
-Status: slices 1 to 7 done; slice 8 planned.
+Status: slices 1 to 8 done.
 
 Each package gets files split and named by concern, one order inside every
 file, and tests that sit in the test file of the source file they test. A
@@ -20,7 +20,7 @@ changes no line of it, after a rename commit when the slice renames a file
 | 5 ✓ | `internal/content` | nothing |
 | 6 ✓ | `internal/store` | nothing |
 | 7 ✓ | `internal/audio` | nothing |
-| 8 | `internal/audio/output` | nothing |
+| 8 ✓ | `internal/audio/output` | nothing |
 
 Each other package gets a slice once a survey of it has settled its files.
 Read the code again before building a slice: a commit that lands first can
@@ -2626,7 +2626,7 @@ in audio_test.go".
 
 Every check in step 7.3 gives its result.
 
-## Slice 8: internal/audio/output
+## Slice 8: internal/audio/output ✓
 
 The package opens the platform's audio output and fills it from a render
 function: PulseAudio on Linux, and oto on macOS and Windows. At f48259c it
@@ -2676,7 +2676,7 @@ tests of `guard.go`. No comment changes: no comment in the package names a
 file or the position of a declaration in its file.
 
 The lists below give each changed file's top-level declarations in order,
-as step 8.1 builds them. `<- x.go` marks a declaration that comes from
+as 1d41871 built them. `<- x.go` marks a declaration that comes from
 another file.
 
 ```
