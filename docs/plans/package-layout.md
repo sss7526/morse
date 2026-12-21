@@ -2861,8 +2861,6 @@ helpers. `funcorder` reports 0 issues. Also at fb3587b:
 - `Unreadable` (`code.go:179`) sits between `Decode` and `Spell`.
 - `prosign`'s `symbol` method (`code.go:148`) sits below `init`, 37 lines
   under its type.
-- `index` and `reverse` (`code.go:152`, `:160`) sit above the exported
-  functions.
 - `code_test.go` declares `patterns` (`:244`) among its tests, and puts
   its tests in an order of their own: `TestSymbolProsign` between
   `TestLabel` and `TestMeaning`, and `TestSpell` last.

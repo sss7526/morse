@@ -72,10 +72,10 @@ var prosigns = []prosign{
 }
 
 var (
-	characterIndex = index(characters)
-	patternIndex   = reverse(characters)
-	prosignByName  = keyBy(prosigns, func(p prosign) string { return p.name })
-	prosignByChar  = keyBy(prosigns, func(p prosign) rune { return p.char })
+	characterByText    = keyBy(characters, func(e entry) string { return e.text })
+	characterByPattern = keyBy(characters, func(e entry) string { return e.pattern })
+	prosignByName      = keyBy(prosigns, func(p prosign) string { return p.name })
+	prosignByChar      = keyBy(prosigns, func(p prosign) rune { return p.char })
 )
 
 type entry struct {
@@ -148,11 +148,11 @@ func (p prosign) symbol() Symbol {
 // Decode returns the character whose pattern is pattern. A pattern shared
 // with a prosign decodes to the character.
 func Decode(pattern string) (Symbol, bool) {
-	text, ok := patternIndex[pattern]
+	e, ok := characterByPattern[pattern]
 	if !ok {
 		return Symbol{}, false
 	}
-	return Symbol{Text: text, Pattern: pattern}, true
+	return Symbol{Text: e.text, Pattern: e.pattern}, true
 }
 
 // Spell returns the character each pattern stands for, or Unreadable.
@@ -173,12 +173,11 @@ func Character(r rune) (Symbol, bool) {
 	if p, ok := prosignByChar[r]; ok {
 		return p.symbol(), true
 	}
-	text := string(unicode.ToUpper(r))
-	pattern, ok := characterIndex[text]
+	e, ok := characterByText[string(unicode.ToUpper(r))]
 	if !ok {
 		return Symbol{}, false
 	}
-	return Symbol{Text: text, Pattern: pattern}, true
+	return Symbol{Text: e.text, Pattern: e.pattern}, true
 }
 
 // Prosign returns the symbol for the prosign name, given without angle
@@ -275,22 +274,6 @@ func prosignOf(text string) (prosign, bool) {
 	}
 	p, ok := prosignByChar[r]
 	return p, ok
-}
-
-func index(entries []entry) map[string]string {
-	m := make(map[string]string, len(entries))
-	for _, e := range entries {
-		m[e.text] = e.pattern
-	}
-	return m
-}
-
-func reverse(entries []entry) map[string]string {
-	m := make(map[string]string, len(entries))
-	for _, e := range entries {
-		m[e.pattern] = e.text
-	}
-	return m
 }
 
 // keyBy maps each item to the key that key gives it.
