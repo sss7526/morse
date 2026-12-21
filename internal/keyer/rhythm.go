@@ -52,31 +52,6 @@ func Textbook() Rhythm {
 	return Rhythm{Dah: timing.DahDits, DahVar: v, Inside: [2]Spread{inside, inside}, Between: [2]Spread{between, between}}
 }
 
-// CharEnd returns the gap, in dits, at which a character ends after a mark
-// of element e: where the densities of the inside and between classes for
-// e are equal. Until the between class has learned a gap, it returns the
-// inside mean plus tail standard deviations.
-func (r Rhythm) CharEnd(e Element) float64 {
-	in, bt := r.Inside[e.index()], r.Between[e.index()]
-	if bt.N == 0 {
-		return math.Exp(in.Mean + tail*math.Sqrt(in.Var))
-	}
-	lo, hi := in.Mean, bt.Mean
-	f := func(x float64) float64 { return bt.logDensity(x) - in.logDensity(x) }
-	if hi <= lo || f(lo) >= 0 || f(hi) <= 0 {
-		return math.Exp((lo + hi) / 2)
-	}
-	for range 60 {
-		mid := (lo + hi) / 2
-		if f(mid) > 0 {
-			hi = mid
-		} else {
-			lo = mid
-		}
-	}
-	return math.Exp((lo + hi) / 2)
-}
-
 // validate rejects a rhythm that learn cannot produce, so a damaged progress
 // file fails to load.
 func (r Rhythm) validate() error {
@@ -98,14 +73,39 @@ func (r Rhythm) validate() error {
 }
 
 // loneCharEnd returns the gap, in dits, at which a character keyed on its
-// own ends after a mark of element e: CharEnd, but never under the standard
+// own ends after a mark of element e: charEnd, but never under the standard
 // gap between characters. With no character after it, a later end only
 // delays the answer, and correct keying never leaves that much silence
 // inside a character. A lone character teaches no gap between characters, so
-// without the floor CharEnd would stay at its inside mean plus tail standard
+// without the floor charEnd would stay at its inside mean plus tail standard
 // deviations, which for a steady keyer falls near 1.5 dits.
 func (r Rhythm) loneCharEnd(e Element) float64 {
-	return max(timing.CharGapDits, r.CharEnd(e))
+	return max(timing.CharGapDits, r.charEnd(e))
+}
+
+// charEnd returns the gap, in dits, at which a character ends after a mark
+// of element e: where the densities of the inside and between classes for
+// e are equal. Until the between class has learned a gap, it returns the
+// inside mean plus tail standard deviations.
+func (r Rhythm) charEnd(e Element) float64 {
+	in, bt := r.Inside[e.index()], r.Between[e.index()]
+	if bt.N == 0 {
+		return math.Exp(in.Mean + tail*math.Sqrt(in.Var))
+	}
+	lo, hi := in.Mean, bt.Mean
+	f := func(x float64) float64 { return bt.logDensity(x) - in.logDensity(x) }
+	if hi <= lo || f(lo) >= 0 || f(hi) <= 0 {
+		return math.Exp((lo + hi) / 2)
+	}
+	for range 60 {
+		mid := (lo + hi) / 2
+		if f(mid) > 0 {
+			hi = mid
+		} else {
+			lo = mid
+		}
+	}
+	return math.Exp((lo + hi) / 2)
 }
 
 // learn moves r toward k when k's elements match target's patterns element

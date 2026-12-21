@@ -116,8 +116,8 @@ func loneChars(t *testing.T, g rhythmGen, seed uint64, n int, learn bool) (early
 func TestTextbookCharEnd(t *testing.T) {
 	r := Textbook()
 	require.NoError(t, r.validate())
-	assert.InDelta(t, math.Exp(0.9), r.CharEnd(Dit), 1e-9)
-	assert.InDelta(t, math.Exp(0.9), r.CharEnd(Dah), 1e-9)
+	assert.InDelta(t, math.Exp(0.9), r.charEnd(Dit), 1e-9)
+	assert.InDelta(t, math.Exp(0.9), r.charEnd(Dah), 1e-9)
 }
 
 func TestRhythmValidate(t *testing.T) {
@@ -162,15 +162,15 @@ func TestCharEndBetweenLearnedClasses(t *testing.T) {
 	r := Textbook()
 	r.Inside[0] = Spread{Mean: 0, Var: 0.09, N: 1}
 	r.Between[0] = Spread{Mean: math.Log(3), Var: 0.09, N: 1}
-	assert.InDelta(t, math.Sqrt(3), r.CharEnd(Dit), 1e-6, "equal spreads meet halfway in log terms")
+	assert.InDelta(t, math.Sqrt(3), r.charEnd(Dit), 1e-6, "equal spreads meet halfway in log terms")
 
 	r.Between[0].Var = 0.36
-	assert.Less(t, r.CharEnd(Dit), math.Sqrt(3), "a wider between class reaches further down")
+	assert.Less(t, r.charEnd(Dit), math.Sqrt(3), "a wider between class reaches further down")
 
 	r.Between[0] = Spread{Mean: -0.5, Var: 0.09, N: 1}
-	assert.InDelta(t, math.Exp(-0.25), r.CharEnd(Dit), 1e-9, "a between class below the inside one meets it halfway")
+	assert.InDelta(t, math.Exp(-0.25), r.charEnd(Dit), 1e-9, "a between class below the inside one meets it halfway")
 
-	assert.InDelta(t, math.Exp(0.9), r.CharEnd(Dah), 1e-9, "each element keeps its own classes")
+	assert.InDelta(t, math.Exp(0.9), r.charEnd(Dah), 1e-9, "each element keeps its own classes")
 }
 
 func TestLearnFromGapsMeasuredTogetherKeepsCharEndInBounds(t *testing.T) {
@@ -183,7 +183,7 @@ func TestLearnFromGapsMeasuredTogetherKeepsCharEndInBounds(t *testing.T) {
 		require.True(t, r.learn(read(marks, 60*ms, r), []string{"--"}))
 		require.NoError(t, r.validate())
 	}
-	assert.Less(t, r.CharEnd(Dah), 3.0, "twenty gaps of nothing pull the end in, not out")
+	assert.Less(t, r.charEnd(Dah), 3.0, "twenty gaps of nothing pull the end in, not out")
 }
 
 func TestLearnLabelsGapsFromTheTarget(t *testing.T) {

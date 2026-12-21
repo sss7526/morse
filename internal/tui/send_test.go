@@ -17,6 +17,7 @@ import (
 	"github.com/sss7526/morse/internal/koch"
 	"github.com/sss7526/morse/internal/koch/kochtest"
 	"github.com/sss7526/morse/internal/testutil"
+	"github.com/sss7526/morse/internal/timing"
 )
 
 // runPaddle stands in for the synthesizer: it asks the keyer for elements
@@ -477,18 +478,20 @@ func TestSendGroupsCountEachCharacter(t *testing.T) {
 	assert.Contains(t, ansi.Strip(d.itemPanel()), "5 of 5 right")
 }
 
-func TestSendCharactersWaitTheStandardGap(t *testing.T) {
+func TestSendCharactersEndAtTheDeadline(t *testing.T) {
 	h := newHarness(t, seen(2, drill.Send))
 	d := h.start(sendCharacters)
-	require.Less(t, keyer.Textbook().CharEnd(keyer.Dah), 3.0)
 	h.press("space")
 	h.now = h.now.Add(180 * ms)
 	h.release("space")
-	h.now = h.now.Add(179 * ms)
-	h.send(flushMsg{d.token})
-	assert.Equal(t, phasePrompt, d.phase, "179 ms is under the standard 3 dits")
+	end, ok := d.keys.keying.Deadline()
+	require.True(t, ok)
 
-	h.now = h.now.Add(ms)
+	h.now = end.Add(-ms)
+	h.send(flushMsg{d.token})
+	assert.Equal(t, phasePrompt, d.phase, "a flush before the keying's deadline keeps the character open")
+
+	h.now = end
 	h.send(flushMsg{d.token})
 	assert.Equal(t, phaseFeedback, d.phase)
 	assert.Equal(t, "-", d.keys.char.Pattern)
@@ -497,8 +500,7 @@ func TestSendCharactersWaitTheStandardGap(t *testing.T) {
 func TestSendCharactersEndAtTheLearnedGap(t *testing.T) {
 	progress := seen(2, drill.Send)
 	rhythm := keyer.Textbook()
-	rhythm.Inside[1].Mean = math.Log(4) - 3*math.Sqrt(rhythm.Inside[1].Var)
-	require.InDelta(t, 4, rhythm.CharEnd(keyer.Dah), 1e-9)
+	rhythm.Inside[1].Mean = math.Log(3)
 	progress.Profile().Rhythms = map[keyer.Kind]keyer.Rhythm{keyer.Straight: rhythm}
 	h := newHarness(t, progress)
 	d := h.start(sendCharacters)
@@ -507,11 +509,16 @@ func TestSendCharactersEndAtTheLearnedGap(t *testing.T) {
 	h.press("space")
 	h.now = h.now.Add(180 * ms)
 	h.release("space")
-	h.now = h.now.Add(210 * ms)
-	h.send(flushMsg{d.token})
-	assert.Equal(t, phasePrompt, d.phase, "3.5 dits after a dah keeps the character open")
+	end, ok := d.keys.keying.Deadline()
+	require.True(t, ok)
+	assert.Greater(t, end.Sub(h.now), timing.CharGapDits*d.durations.Dit,
+		"gaps of 3 dits inside a character keep it open past the standard gap")
 
-	h.now = h.now.Add(30 * ms)
+	h.now = end.Add(-ms)
+	h.send(flushMsg{d.token})
+	assert.Equal(t, phasePrompt, d.phase)
+
+	h.now = end
 	h.send(flushMsg{d.token})
 	assert.Equal(t, phaseFeedback, d.phase)
 }

@@ -110,7 +110,7 @@ func TestDoneWaitsTheLastElementsCharEnd(t *testing.T) {
 	last := marks[len(marks)-1]
 	done, ok := k.done(r)
 	require.True(t, ok)
-	wait := time.Duration(r.CharEnd(Dah) * float64(100*ms))
+	wait := time.Duration(r.charEnd(Dah) * float64(100*ms))
 	assert.Equal(t, last.Start.Add(last.Length+wait), done)
 }
 

@@ -30,7 +30,7 @@ type Keyed struct {
 // best separates their lengths, when that cut looks more like the rhythm's
 // dah ratio than like one class, and otherwise each mark is a dah when it
 // reaches √Dah times dit. A mark with an element keeps it. A gap ends a
-// character when it reaches the rhythm's CharEnd for the element before it,
+// character when it reaches the rhythm's charEnd for the element before it,
 // in the item's dits.
 func read(marks []Mark, dit time.Duration, r Rhythm) Keyed {
 	if len(marks) == 0 {
@@ -59,7 +59,7 @@ func read(marks []Mark, dit time.Duration, r Rhythm) Keyed {
 		prev := marks[i-1]
 		silence := marks[i].Start.Sub(prev.Start) - prev.Length
 		g := gap{log: math.Log(positive(silence.Seconds()) / itemDit), after: prev.Element}
-		end := g.log >= math.Log(r.CharEnd(prev.Element))
+		end := g.log >= math.Log(r.charEnd(prev.Element))
 		k.gaps = append(k.gaps, g)
 		k.ends = append(k.ends, end)
 		if end {
@@ -114,7 +114,7 @@ func (k Keyed) Inside() (float64, bool) { return k.gapMean(false) }
 func (k Keyed) Between() (float64, bool) { return k.gapMean(true) }
 
 // done returns when the item's last character ends if no mark follows: the
-// end of its last mark plus the rhythm's CharEnd for that mark's element, in
+// end of its last mark plus the rhythm's charEnd for that mark's element, in
 // the item's dits. It returns false for an item with no mark.
 func (k Keyed) done(r Rhythm) (time.Time, bool) {
 	if len(k.chars) == 0 {
@@ -122,7 +122,7 @@ func (k Keyed) done(r Rhythm) (time.Time, bool) {
 	}
 	marks := k.chars[len(k.chars)-1].Marks
 	last := marks[len(marks)-1]
-	wait := time.Duration(r.CharEnd(last.Element) * float64(k.Dit))
+	wait := time.Duration(r.charEnd(last.Element) * float64(k.Dit))
 	return last.Start.Add(last.Length + wait), true
 }
 
