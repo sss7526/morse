@@ -2409,11 +2409,6 @@ settings_test.go
   TestSettingsRoundTrip
 ```
 
-### Noticed, not changed
-
-- The second line of the bounds comment in `settings.go` runs past the
-  width the rest of the comment wraps at.
-
 ### Step 6.1: Move the declarations
 
 1. From `internal/store`, record the baseline in a directory outside the

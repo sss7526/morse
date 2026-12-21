@@ -16,8 +16,8 @@ import (
 const SettingsVersion = 1
 
 // The bounds the settings screen steps within. Validate holds the tone and
-// the volume within theirs too, but lets a flag set the speeds, the session and the
-// pause past theirs, where a drill still runs: -session 1000 plays a
+// the volume within theirs too, but lets a flag set the speeds, the session
+// and the pause past theirs, where a drill still runs: -session 1000 plays a
 // thousand answers.
 const (
 	// MinTone and MaxTone bound the tone, in hertz.
