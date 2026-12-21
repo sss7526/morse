@@ -35,7 +35,7 @@ func TestSettingsCalls(t *testing.T) {
 	assert.Equal(t, content.CallList{Own: "W1XYZ", Contacts: []string{"K2ABC"}}, s.Calls())
 }
 
-func TestValidateReturnsABindingError(t *testing.T) {
+func TestSettingsValidateReturnsABindingError(t *testing.T) {
 	for name, tc := range map[string]struct {
 		change func(*Settings)
 		want   BindingError
@@ -55,7 +55,7 @@ func TestValidateReturnsABindingError(t *testing.T) {
 	}
 }
 
-func TestValidateRefusesAMaterialTheModeLacks(t *testing.T) {
+func TestSettingsValidateRefusesAMaterialTheModeLacks(t *testing.T) {
 	s := DefaultSettings()
 	s.Materials.Read = drill.Groups
 	require.EqualError(t, s.Validate(), "drill: read has no groups course; want characters")
@@ -141,10 +141,14 @@ func TestBindingErrorText(t *testing.T) {
 }
 
 func TestDefaultSettingsPath(t *testing.T) {
-	t.Setenv("XDG_CONFIG_HOME", "/config")
-	path, err := DefaultSettingsPath()
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	config, err := os.UserConfigDir()
 	require.NoError(t, err)
-	assert.Equal(t, filepath.Join("/config", "morse", "settings.json"), path)
+
+	path, err := DefaultSettingsPath()
+
+	require.NoError(t, err)
+	assert.Equal(t, filepath.Join(config, "morse", "settings.json"), path)
 }
 
 func TestLoadSettingsMissingFile(t *testing.T) {

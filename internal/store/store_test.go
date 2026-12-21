@@ -148,14 +148,14 @@ func TestClearAll(t *testing.T) {
 }
 
 func TestDefaultPath(t *testing.T) {
-	t.Setenv("XDG_CONFIG_HOME", "/tmp/config-home")
-	t.Setenv("HOME", "/tmp/home")
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	config, err := os.UserConfigDir()
+	require.NoError(t, err)
 
 	path, err := DefaultPath()
 
 	require.NoError(t, err)
-	assert.Equal(t, "progress.json", filepath.Base(path))
-	assert.Equal(t, "morse", filepath.Base(filepath.Dir(path)))
+	assert.Equal(t, filepath.Join(config, "morse", "progress.json"), path)
 }
 
 func TestLoadMissingFile(t *testing.T) {

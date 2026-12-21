@@ -2411,9 +2411,6 @@ settings_test.go
 
 ### Noticed, not changed
 
-- The tests of `Validate` take two prefixes, `TestValidate` and
-  `TestSettingsValidate`. `TestDefaultPath` checks the base names of the
-  path, and `TestDefaultSettingsPath` the whole path.
 - The second line of the bounds comment in `settings.go` runs past the
   width the rest of the comment wraps at.
 
