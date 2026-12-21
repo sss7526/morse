@@ -26,7 +26,7 @@ var ErrLocked = errors.New("open in another morse")
 func Lock(path string) (unlock func(), err error) {
 	none := func() {}
 	if _, err := makeDir(path); err != nil {
-		return none, fmt.Errorf("cannot lock %s: %w", path, err)
+		return none, cannotLock(path, err)
 	}
 	f := flock.New(path + ".lock")
 	locked, err := f.TryLock()
@@ -43,7 +43,13 @@ func lockError(path string, err error) error {
 	case errors.Is(err, errors.ErrUnsupported), errors.Is(err, syscall.ENOLCK):
 		return nil
 	case err != nil:
-		return fmt.Errorf("cannot lock %s: %w", path, err)
+		return cannotLock(path, err)
 	}
 	return fmt.Errorf("%s is %w", path, ErrLocked)
+}
+
+// cannotLock reports a lock on path that failed with err, for a reason
+// other than another holder.
+func cannotLock(path string, err error) error {
+	return fmt.Errorf("cannot lock %s: %w", path, err)
 }

@@ -3092,8 +3092,6 @@ configfile_test.go
 
 Line numbers in `internal/configfile` hold at d7b1580.
 
-- `Lock` and `lockError` both format `"cannot lock %s: %w"` (`lock.go:31`,
-  `:48`).
 - Four tests make six calls of the form `require.NoError(t,
   os.WriteFile(file, []byte(...), 0o600))` to write their fixtures
   (`configfile_test.go:50`, `:67`, `:93`, `:107`, `:119`, `:132`).
