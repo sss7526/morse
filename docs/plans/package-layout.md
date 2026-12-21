@@ -2980,8 +2980,6 @@ code_test.go
 
 - `index` and `reverse` (`code.go:152`, `:160`) differ only in which
   field keys the map, and neither name says which way it maps.
-- `Meaning`'s doc (`code.go:236` to `:238`) runs three clauses in one
-  sentence.
 - `Meaning` looks up BT before it checks its condition, `if bt :=
   prosignByChar[BT]; text == "="` (`code.go:243`), so the lookup runs for
   every text that is no prosign.

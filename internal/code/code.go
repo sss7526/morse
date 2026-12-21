@@ -209,9 +209,9 @@ func Label(text string) string {
 	return text
 }
 
-// Meaning returns what a prosign stands for, given its symbol's Text, or ""
-// for any other text but =, the character that sends BT, whose meaning
-// starts with BT's name.
+// Meaning returns what a prosign stands for, given its symbol's Text. For =,
+// the character that sends BT, it returns BT's name and meaning, and for any
+// other text "".
 func Meaning(text string) string {
 	if p, ok := prosignOf(text); ok {
 		return p.meaning
