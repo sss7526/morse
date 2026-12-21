@@ -2411,9 +2411,6 @@ settings_test.go
 
 ### Noticed, not changed
 
-- `SaveSettings` writes settings `Validate` refuses, while `Save` refuses
-  a file `Load` would refuse. Its doc comment says it writes "the way Save
-  writes progress".
 - `DefaultPath` and `DefaultSettingsPath` have one body but for the file
   name.
 - `Load`'s missing-file branch, `emptyFile`, and three literals in

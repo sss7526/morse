@@ -171,6 +171,19 @@ func (s Settings) validateCallsigns() error {
 	return nil
 }
 
+// check refuses settings that are not this build's format: another format
+// version, or settings Validate refuses. LoadSettings reads, and
+// SaveSettings writes, only settings check passes.
+func (s Settings) check(path string) error {
+	if err := checkVersion(path, s.Version, SettingsVersion); err != nil {
+		return err
+	}
+	if err := s.Validate(); err != nil {
+		return fmt.Errorf("store: %s: %w", path, err)
+	}
+	return nil
+}
+
 // Materials holds the material each menu row plays. An empty field means
 // characters.
 type Materials struct {
@@ -246,17 +259,19 @@ func LoadSettings(path string) (s Settings, warnings []string, err error) {
 	if name, ok := configfile.Unknown[Settings](path); ok {
 		warnings = append(warnings, fmt.Sprintf("%s: unknown setting %q, ignored", path, name))
 	}
-	if err := checkVersion(path, s.Version, SettingsVersion); err != nil {
+	if err := s.check(path); err != nil {
 		return s, warnings, err
-	}
-	if err := s.Validate(); err != nil {
-		return s, warnings, fmt.Errorf("store: %s: %w", path, err)
 	}
 	return s, warnings, nil
 }
 
-// SaveSettings writes s to path the way Save writes progress.
+// SaveSettings writes s to path through configfile.Write, so a crash
+// mid-write leaves the previous file intact. It refuses settings
+// LoadSettings would refuse.
 func SaveSettings(path string, s Settings) error {
+	if err := s.check(path); err != nil {
+		return err
+	}
 	if err := configfile.Write(path, s); err != nil {
 		return fmt.Errorf("store: %w", err)
 	}

@@ -279,3 +279,27 @@ func TestSettingsRoundTrip(t *testing.T) {
 	require.NoError(t, err)
 	assert.Len(t, entries, 1, "no temporary file left behind")
 }
+
+func TestSaveSettingsRefusesWhatLoadSettingsRefuses(t *testing.T) {
+	for name, edit := range map[string]func(*Settings){
+		"another format":  func(s *Settings) { s.Version = SettingsVersion + 1 },
+		"no version":      func(s *Settings) { s.Version = 0 },
+		"a tone too high": func(s *Settings) { s.Tone = MaxTone + 1 },
+		"a reserved key":  func(s *Settings) { s.DitKey = "tab" },
+		"one key twice":   func(s *Settings) { s.DahKey = s.DitKey },
+		"a contact twice": func(s *Settings) { s.Contacts = []string{"K2ABC", "K2ABC"} },
+	} {
+		s := DefaultSettings()
+		edit(&s)
+		path := filepath.Join(t.TempDir(), "settings.json")
+
+		saveErr := SaveSettings(path, s)
+
+		require.Error(t, saveErr, name)
+		assert.NoFileExists(t, path, name)
+		require.NoError(t, configfile.Write(path, s))
+		_, _, loadErr := LoadSettings(path)
+		require.Error(t, loadErr, name)
+		assert.Equal(t, loadErr.Error(), saveErr.Error(), "%s: SaveSettings refuses with LoadSettings' error", name)
+	}
+}
