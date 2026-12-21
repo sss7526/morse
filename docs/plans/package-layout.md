@@ -1577,13 +1577,6 @@ keying_test.go
   TestProfileJSON
 ```
 
-### Noticed, not changed
-
-- The test helpers `learner` and `loneChars` repeat the flows of
-  `Keying.LearnItem` and `Keying.LearnChar` by hand: `Read`, `Learn` and
-  `Follow`, and a decoder whose character gaps follow `LoneCharEnd`. A
-  change to `Keying` leaves the rhythm simulations on the old flow.
-
 ### Step 3.1: Rename gen_test.go to harness_test.go
 
 `git mv internal/keyer/gen_test.go internal/keyer/harness_test.go`, with

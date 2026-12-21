@@ -13,26 +13,6 @@ import (
 	"github.com/sss7526/morse/internal/testutil"
 )
 
-func newKeying(t *testing.T, kind Kind, p *Profile, sequence bool) *Keying {
-	t.Helper()
-	k, err := NewKeying(kind, testutil.Durations(t, speed20), p, sequence)
-	require.NoError(t, err)
-	return k
-}
-
-// keyMarks presses and releases a straight key for each mark, and returns
-// the characters the presses ended.
-func keyMarks(k *Keying, marks []Mark) []Char {
-	var out []Char
-	for _, m := range marks {
-		if c, ok := k.Down(m.Start); ok {
-			out = append(out, c)
-		}
-		k.Up(m.Start.Add(m.Length))
-	}
-	return out
-}
-
 // keyChar keys marks as one character and returns it, ended by the silence
 // after it.
 func keyChar(t *testing.T, k *Keying, marks []Mark) Char {

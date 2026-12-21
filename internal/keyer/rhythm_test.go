@@ -19,23 +19,26 @@ const simLetters = "KMURESNAPTLWIJZFOYVGQHBCDX"
 // dahs alone (MOM) and one with no gap inside a character (EETTE).
 var simWords = strings.Fields("SEE MAKE NAME TIME LIKE KNOW THINK GOOD WANT RIGHT COME BACK JUST WORK HERE WELL DOWN NEED LOOK THANK PEOPLE NEVER QUITE ZERO JAZZ FOX VERY HELP SORRY MONEY WATER QUIZ HOUSE NIGHT KMRSU EETTE HISS MOM")
 
-// learner keys answers the way the send drill learns from them: it reads
-// each against its dit and rhythm, and when the rhythm learns from it, moves
-// the dit toward the answer's.
+// learner keys answers on a straight key Keying of items, as the Send drill
+// keys a word, and learns from each into profile the way the drill does.
 type learner struct {
-	dit    time.Duration
-	rhythm Rhythm
+	keying  *Keying
+	profile *Profile
 }
 
-func newLearner() *learner { return &learner{dit: 60 * ms, rhythm: Textbook()} }
+func newLearner(t *testing.T) *learner {
+	t.Helper()
+	p := &Profile{}
+	return &learner{keying: newKeying(t, Straight, p, true), profile: p}
+}
 
-// answer reads marks keyed for text and reports whether they read as text.
+// answer keys marks for text and reports whether they read as text.
 func (l *learner) answer(text string, marks []Mark) bool {
-	k := Read(marks, l.dit, l.rhythm)
-	if l.rhythm.Learn(k, patterns(text)) {
-		l.dit = Follow(l.dit, k.Dit)
-	}
-	return spell(k.Patterns()) == text
+	l.keying.Reset()
+	keyMarks(l.keying, marks)
+	keyed := l.keying.Item()
+	l.keying.LearnItem(keyed, patterns(text))
+	return spell(keyed.Patterns()) == text
 }
 
 // keyedA returns an A whose marks the decoder named, keyed with a dit of
@@ -49,9 +52,10 @@ func keyedA(dit time.Duration) []Mark {
 
 // session keys letters single letters, then words words, from a new learner,
 // and counts the words misread among the first five and the rest.
-func session(g rhythmGen, seed uint64, letters, words int) (early, late int) {
+func session(t *testing.T, g rhythmGen, seed uint64, letters, words int) (early, late int) {
+	t.Helper()
 	rng := testutil.Rand(seed, 11)
-	l := newLearner()
+	l := newLearner(t)
 	for range letters {
 		c := string(simLetters[rng.IntN(len(simLetters))])
 		l.answer(c, g.key(c, testutil.T0, rng))
@@ -69,32 +73,30 @@ func session(g rhythmGen, seed uint64, letters, words int) (early, late int) {
 	return early, late
 }
 
-// loneChars keys n characters one at a time, as the Send characters drill
-// takes them, into a decoder that starts at 60 ms and adapts. A decoder
-// that learns ends each character at the rhythm's LoneCharEnd; one that
-// does not waits StandardCharGap. It counts the answers misread among the
+// loneChars keys n characters one at a time on a straight key Keying of
+// characters, as the Send characters drill takes them. With learn, the
+// Keying learns from each answer and ends the characters that follow at its
+// rhythm's LoneCharEnd. Without, it keeps the textbook rhythm, whose
+// LoneCharEnd is StandardCharGap. It counts the answers misread among the
 // first 50 and the rest.
-func loneChars(g rhythmGen, seed uint64, n int, learn bool) (early, late int) {
+func loneChars(t *testing.T, g rhythmGen, seed uint64, n int, learn bool) (early, late int) {
+	t.Helper()
 	rng := testutil.Rand(seed, 7)
-	d := NewDecoder(60*ms, StandardCharGap, true)
-	r := Textbook()
-	if learn {
-		d.SetCharGaps(r.LoneCharEnd(Dit), r.LoneCharEnd(Dah))
-	}
+	k := newKeying(t, Straight, &Profile{}, false)
 	for i := range n {
 		text := string(simLetters[rng.IntN(len(simLetters))])
-		d.Reset()
+		k.Reset()
 		var got Char
 		ended := false
 		for _, m := range g.key(text, testutil.T0, rng) {
-			if got, ended = d.Down(m.Start); ended {
+			if got, ended = k.Down(m.Start); ended {
 				break
 			}
-			d.Up(m.Start.Add(m.Length))
+			k.Up(m.Start.Add(m.Length))
 		}
 		if !ended {
-			end, _ := d.Deadline()
-			got, _ = d.Flush(end)
+			end, _ := k.Deadline()
+			got, _ = k.Flush(end)
 		}
 		want := patterns(text)
 		if got.Pattern != want[0] {
@@ -104,8 +106,8 @@ func loneChars(g rhythmGen, seed uint64, n int, learn bool) (early, late int) {
 				late++
 			}
 		}
-		if learn && r.Learn(Read(got.Marks, got.Dit, r), want) {
-			d.SetCharGaps(r.LoneCharEnd(Dit), r.LoneCharEnd(Dah))
+		if learn {
+			k.LearnChar(got, want[0])
 		}
 	}
 	return early, late
@@ -298,7 +300,7 @@ func TestRhythmLearnsEachRhythm(t *testing.T) {
 			t.Parallel()
 			early, late := 0, 0
 			for seed := range uint64(100) {
-				e, l := session(g, seed, 30, 50)
+				e, l := session(t, g, seed, 30, 50)
 				early += e
 				late += l
 			}
@@ -318,9 +320,9 @@ func TestLoneCharactersReadNoWorseThanTheStandardGap(t *testing.T) {
 		t.Run(g.name, func(t *testing.T) {
 			var fixed, learned [2]int
 			for seed := range uint64(10) {
-				e, l := loneChars(g, seed, 300, false)
+				e, l := loneChars(t, g, seed, 300, false)
 				fixed[0], fixed[1] = fixed[0]+e, fixed[1]+l
-				e, l = loneChars(g, seed, 300, true)
+				e, l = loneChars(t, g, seed, 300, true)
 				learned[0], learned[1] = learned[0]+e, learned[1]+l
 			}
 			t.Logf("misread of 500 and 2500: the standard gap %v, learned %v", fixed, learned)
@@ -330,9 +332,9 @@ func TestLoneCharactersReadNoWorseThanTheStandardGap(t *testing.T) {
 	}
 	var fixed, learned int
 	for seed := range uint64(10) {
-		_, l := loneChars(rhythmGens[6], seed, 300, false)
+		_, l := loneChars(t, rhythmGens[6], seed, 300, false)
 		fixed += l
-		_, l = loneChars(rhythmGens[6], seed, 300, true)
+		_, l = loneChars(t, rhythmGens[6], seed, 300, true)
 		learned += l
 	}
 	require.Equal(t, "long inside", rhythmGens[6].name)
@@ -346,7 +348,7 @@ func TestRhythmFollowsTheLearner(t *testing.T) {
 	var means []float64
 	for seed := range uint64(20) {
 		rng := testutil.Rand(seed, 5)
-		l := newLearner()
+		l := newLearner(t)
 		for i := range 100 {
 			g := beginner
 			if i >= 50 {
@@ -361,7 +363,8 @@ func TestRhythmFollowsTheLearner(t *testing.T) {
 				}
 			}
 		}
-		means = append(means, l.rhythm.Between[0].Mean)
+		require.Contains(t, l.profile.Rhythms, Straight)
+		means = append(means, l.profile.Rhythms[Straight].Between[0].Mean)
 	}
 	assert.LessOrEqual(t, misread, words/100, "at most 1 percent of the last 25 words misread")
 	for _, m := range means {
