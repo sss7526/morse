@@ -1,6 +1,6 @@
 # Package layout
 
-Status: slices 1 to 10 done.
+Status: slices 1 to 10 done; slice 11 planned.
 
 Each package gets files split and named by concern, one order inside every
 file, and tests that sit in the test file of the source file they test. A
@@ -23,6 +23,7 @@ changes no line of it, after a rename commit when the slice renames a file
 | 8 ✓ | `internal/audio/output` | nothing |
 | 9 ✓ | `internal/koch` | nothing |
 | 10 ✓ | `internal/code` | nothing |
+| 11 | `internal/configfile` | nothing |
 
 Each other package gets a slice once a survey of it has settled its files.
 Read the code again before building a slice: a commit that lands first can
@@ -3013,6 +3014,137 @@ the order of the code".
 ### Done when
 
 Every check in step 10.2 gives its result.
+
+## Slice 11: internal/configfile
+
+The package finds, reads and writes the JSON files the trainer keeps
+between runs, and locks them. At d7b1580 it has 2 source files of 149
+lines and 2 test files of 272 lines, with 14 tests and 1 helper.
+`funcorder` reports 0 issues. Also at d7b1580:
+
+- `configfile.go` declares `under` (`:23`), which `Path` and `CachePath`
+  call, above `Read`, `Unknown` and `Write`. In every package slices 1 to
+  10 ordered, the exported free functions of a file come before its
+  unexported ones; `configfile.go` and `internal/timing`'s `timing.go` are
+  the two files in the repository that differ.
+- `configfile_test.go` declares its helper type `sample` (`:35`) between
+  `TestPath` and `TestReadMissing`.
+
+No document outside the package names its files.
+
+### Source files
+
+| file | holds | comes from |
+|---|---|---|
+| `configfile.go` | the package comment, `Path`, `CachePath`, `Read`, `Unknown`, `Write`, `under` | `configfile.go` |
+| `lock.go` | `ErrLocked`, `Lock`, `lockError` | `lock.go` |
+
+The package has two concerns, each in a file named for it: the files
+themselves, found, read and written, in `configfile.go`, and their locks
+in `lock.go`. `configfile.go` holds the package comment (D3).
+
+- `under` moves to the end of `configfile.go`, below the exported
+  functions, as the files of the earlier slices order theirs.
+- `lock.go` keeps its order.
+
+No comment changes: no comment in the package names a file or the
+position of a declaration in its file.
+
+### Test files
+
+| test file | tests | comes from |
+|---|---|---|
+| `configfile_test.go` | `configfile.go` | `configfile_test.go` |
+| `lock_test.go` | `lock.go` | `lock_test.go` |
+
+`sample` moves up above `TestPath`, since a test file puts its helpers
+above its tests (D5). The tests keep their order, which follows the code
+they test. `lock_test.go` stays as it is.
+
+The lists below give each changed file's top-level declarations in order,
+as step 11.1 builds them.
+
+```
+configfile.go
+  Path()
+  CachePath()
+  Read()
+  Unknown()
+  Write()
+  under()
+
+configfile_test.go
+  type sample
+  TestPath
+  TestReadMissing
+  TestReadBadJSON
+  TestReadUnreadable
+  TestReadFillsOnlyTheFieldsTheFileHolds
+  TestUnknownNamesWhatReadLeavesOut
+  TestUnknownFindsNoneInAFileItCannotDecode
+  TestWriteRoundTrip
+  TestWriteLeavesNoTemporaryFile
+  TestWriteRefusesAValueJSONCannotHold
+  TestWriteThatFailsToRenameLeavesNoTemporaryFile
+```
+
+### Noticed, not changed
+
+- `store.LoadSettings` calls `Read` and then `Unknown` on the same path
+  (`internal/store/settings.go:248`, `:255`), and each opens the file
+  with an `os.ReadFile` of its own (`configfile.go:35`, `:53`), so the
+  settings file is read twice.
+- `Write` and `Lock` each make the directory with `os.MkdirAll` and mode
+  `0o700` (`configfile.go:78`, `lock.go:30`), and their docs both say
+  "readable by the user alone, when it is missing" (`configfile.go:70`,
+  `lock.go:17`).
+- `Lock` and `lockError` both format `"cannot lock %s: %w"` (`lock.go:31`,
+  `:48`).
+- Six tests write their fixture with `require.NoError(t,
+  os.WriteFile(path, []byte(...), 0o600))` (`configfile_test.go:50`,
+  `:67`, `:93`, `:107`, `:119`, `:132`).
+- Two tests of `Write` end in the same four lines, which check that the
+  directory holds `file.json` alone (`configfile_test.go:166` to `:169`,
+  `:192` to `:195`).
+- `TestLockErrorPassesOverMissingLocks` (`lock_test.go:61`) also checks
+  the two other cases of `lockError`, a lock refused and a lock held
+  elsewhere, which its name leaves out.
+
+### Step 11.1: Move the declarations
+
+1. From `internal/configfile`, record the baseline in a directory outside
+   the repository:
+   - `cat *.go | sort`
+   - `go doc -all -u . | sort`
+2. Rebuild `configfile.go` and `configfile_test.go` from line ranges of
+   the files at d7b1580, in the order the lists give. Copy each
+   declaration's lines, doc comment included; never retype one. Two
+   declarations that sit next to each other in both the old file and the
+   new one keep the spacing between them. Any other two declarations get
+   one blank line between them.
+3. Run `gofmt -l internal/configfile`; it lists nothing.
+
+The commit reads "Order internal/configfile's free functions and test
+helper by the outline".
+
+### Step 11.2: Verify
+
+- **Lines:** `cat *.go | sort` matches the baseline.
+- **Declarations:** `go doc -all -u . | sort` matches the baseline.
+- **Order:** listing the declarations of each changed file in order gives
+  the lists above.
+- **Tests:** `go test -list . ./internal/configfile` lists 14 tests, as it
+  does at d7b1580.
+- **funcorder:** `golangci-lint run --enable-only funcorder
+  ./internal/configfile/` reports 0 issues.
+- **CI:** `make ci` passes.
+- **Diff:** after `git add internal/configfile`, `git diff --cached -M
+  --color-moved=zebra --color-moved-ws=allow-indentation-change` shows
+  every changed block as moved.
+
+### Done when
+
+Every check in step 11.2 gives its result.
 
 ## Do not
 
