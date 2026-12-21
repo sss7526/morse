@@ -1001,7 +1001,9 @@ declaration and test.
   tests follow the outline.
 - Slice 14: `internal/testutil`. Done with no change: the file and its
   test follow the outline.
-- Slice 15: `internal/timing`.
+- Slice 15: `internal/timing`. Done: `speed.go` turns a speed into
+  lengths, `timing.go` lays text out at them, and the tests split the
+  same way.
 
 ### Vocabulary
 

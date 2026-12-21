@@ -1,6 +1,6 @@
 # Package layout
 
-Status: slices 1 to 14 done; slice 15 planned.
+Status: slices 1 to 15 done.
 
 Each package gets files split and named by concern, one order inside every
 file, and tests that sit in the test file of the source file they test. A
@@ -27,7 +27,7 @@ changes no line of it, after a rename commit when the slice renames a file
 | 12 ✓ | `internal/enum` | nothing |
 | 13 ✓ | `internal/running` | nothing |
 | 14 ✓ | `internal/testutil` | nothing |
-| 15 | `internal/timing` | nothing |
+| 15 ✓ | `internal/timing` | nothing |
 
 Each other package gets a slice once a survey of it has settled its files.
 Read the code again before building a slice: a commit that lands first can
@@ -3243,7 +3243,7 @@ The slice moves nothing and has no step. Whether `Durations`, `Timeline`
 and `Fill` stay in the package is an open decision in
 `docs/plans/test-helpers.md`.
 
-## Slice 15: internal/timing
+## Slice 15: internal/timing ✓
 
 The package turns a speed into the lengths of Morse elements and gaps, by
 the PARIS standard and the Farnsworth formula, and lays encoded words out
@@ -3289,7 +3289,7 @@ No comment changes: no comment in the package names a file or the
 position of a declaration in its file.
 
 The lists below give each source file's top-level declarations in order,
-as step 15.1 builds them.
+as 4810243 built them.
 
 ```
 timing.go
