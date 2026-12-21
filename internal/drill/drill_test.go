@@ -109,8 +109,8 @@ func TestScoreCountsAnswers(t *testing.T) {
 
 		right, answered := s.Score()
 
-		assert.Equal(t, GroupLength, right)
-		assert.Equal(t, GroupLength, answered)
+		assert.Equal(t, groupLength, right)
+		assert.Equal(t, groupLength, answered)
 	})
 }
 

@@ -84,7 +84,7 @@ func TestAnswerGroupRecordsEachSentCharacter(t *testing.T) {
 	scored, ok := s.AnswerItem("kmmk")
 
 	require.True(t, ok)
-	require.Len(t, scored.Results, GroupLength)
+	require.Len(t, scored.Results, groupLength)
 	assert.Equal(t, 4, scored.Correct())
 	assert.False(t, scored.Full())
 	for i, res := range scored.Results {
@@ -93,14 +93,14 @@ func TestAnswerGroupRecordsEachSentCharacter(t *testing.T) {
 		assert.Zero(t, res.Response)
 	}
 	assert.Empty(t, scored.Results[2].Answer.Text, "the missed character has no answer")
-	assert.Len(t, record.Course.Recent, GroupLength)
+	assert.Len(t, record.Course.Recent, groupLength)
 	assert.Equal(t, 300*time.Millisecond, record.Stats["K"].Response, "group answers leave response times alone")
 	answers := 0
 	for _, r := range "KM" {
 		answers += len(record.Stats[string(r)].Results) - 1
 	}
-	assert.Equal(t, GroupLength, answers)
-	assert.Len(t, s.results, GroupLength)
+	assert.Equal(t, groupLength, answers)
+	assert.Len(t, s.results, groupLength)
 }
 
 func TestAnswerGroupCountsFullGroups(t *testing.T) {
@@ -138,7 +138,7 @@ func TestGroupSessionRunsTheFewestGroupsThatReachItsLength(t *testing.T) {
 		}
 		assert.Equal(t, tt.groups, groups, "length %d", tt.length)
 		assert.True(t, s.done())
-		assert.Len(t, s.results, tt.groups*GroupLength)
+		assert.Len(t, s.results, tt.groups*groupLength)
 	}
 }
 
@@ -153,7 +153,7 @@ func TestUnlockMidGroupIntroducesBeforeTheNextGroup(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, 'U', scored.Results[1].Unlocked, "the second character fills the window")
 	assert.Equal(t, []rune{'U'}, scored.Unlocked)
-	assert.Len(t, record.Course.Recent, GroupLength-2, "the rest of the group starts the next window")
+	assert.Len(t, record.Course.Recent, groupLength-2, "the rest of the group starts the next window")
 	intro := next(t, s)
 	assert.Equal(t, Prompt{Word: code.Word{symbol('U')}, Intro: true}, intro)
 	assert.Equal(t, []rune{'U'}, s.Summary().Unlocked)
@@ -301,7 +301,7 @@ func TestAnswerKeyedGroupCountsEachCharacter(t *testing.T) {
 
 	require.True(t, ok)
 	assert.Equal(t, 4, scored.Correct())
-	assert.Len(t, record.Course.Recent, GroupLength, "each character is one answer")
+	assert.Len(t, record.Course.Recent, groupLength, "each character is one answer")
 }
 
 func TestNextGroupDrawsFromTheUnlockedSet(t *testing.T) {
@@ -312,7 +312,7 @@ func TestNextGroupDrawsFromTheUnlockedSet(t *testing.T) {
 	for range 100 {
 		p := next(t, s)
 		assert.False(t, p.Intro)
-		require.Len(t, p.Word, GroupLength)
+		require.Len(t, p.Word, groupLength)
 		for _, sym := range p.Word {
 			assert.Contains(t, unlocked, sym.Text)
 			stream = append(stream, sym.Rune())
@@ -323,7 +323,7 @@ func TestNextGroupDrawsFromTheUnlockedSet(t *testing.T) {
 
 	for i := 2; i < len(stream); i++ {
 		assert.False(t, stream[i] == stream[i-1] && stream[i] == stream[i-2],
-			"%c three times in a row at %d, across groups of %d", stream[i], i, GroupLength)
+			"%c three times in a row at %d, across groups of %d", stream[i], i, groupLength)
 	}
 }
 

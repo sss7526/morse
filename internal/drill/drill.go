@@ -120,7 +120,7 @@ func (s *Session) Length() int { return s.length }
 // Next chooses the next prompt, or returns false once the session is done.
 // Introductions come first. After them a session of Characters or Prosigns
 // asks for one unlocked character, drawn with a weight from its stats. A
-// session of Groups asks for GroupLength characters drawn with the same
+// session of Groups asks for groupLength characters drawn with the same
 // weights, with no character three times in a row across groups. A session
 // of a whole material asks for an item from the material's source, holding a
 // character drawn with the same weights, that differs from the item before

@@ -57,7 +57,7 @@ func TestGroupsPlaysAGroupAsOneWord(t *testing.T) {
 	h := newHarness(t, seenCourses(4, listenGroups))
 	d := h.start(listenGroups)
 
-	require.Len(t, d.prompt.Word, drill.GroupLength)
+	require.Greater(t, len(d.prompt.Word), 1)
 	require.Len(t, h.sound.plays, 1)
 	assert.Equal(t, timing.Timeline([]code.Word{d.prompt.Word}, d.durations), h.sound.plays[0].spans)
 	assert.Contains(t, h.view(), "Listen · Groups")
@@ -78,7 +78,7 @@ func TestGroupsSpaceCharactersAtTheFarnsworthGap(t *testing.T) {
 			gaps++
 		}
 	}
-	assert.Equal(t, drill.GroupLength-1, gaps)
+	assert.Equal(t, len(d.prompt.Word)-1, gaps)
 }
 
 func TestWordsPlayAWordAsOneWord(t *testing.T) {
@@ -130,10 +130,10 @@ func TestGroupsLeaveTheCharacterCourseAlone(t *testing.T) {
 
 	h.press("enter")
 
-	assert.Equal(t, drill.GroupLength, d.item.Correct())
+	assert.Equal(t, len(d.prompt.Word), d.item.Correct())
 	assert.Empty(t, chars.Course.Recent)
 	assert.Empty(t, chars.Stats)
-	assert.Len(t, progress.Modes["listen:groups"].Course.Recent, drill.GroupLength)
+	assert.Len(t, progress.Modes["listen:groups"].Course.Recent, len(d.prompt.Word))
 }
 
 func TestGroupsIgnoreTextOfSeveralCharacters(t *testing.T) {
@@ -263,7 +263,7 @@ func TestGroupsEmptyAnswerScoresFiveMisses(t *testing.T) {
 
 	require.NotNil(t, d.item)
 	assert.Zero(t, d.item.Correct())
-	assert.Len(t, h.cfg.Progress.Modes["listen:groups"].Course.Recent, drill.GroupLength)
+	assert.Len(t, h.cfg.Progress.Modes["listen:groups"].Course.Recent, len(d.prompt.Word))
 }
 
 func TestGroupsMissReplaysTheGroup(t *testing.T) {

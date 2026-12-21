@@ -201,7 +201,6 @@ func TestMenuStartsTheSavedMaterial(t *testing.T) {
 
 	d := current[*drillScreen](h)
 	assert.Equal(t, drill.Groups, d.material)
-	assert.Len(t, d.prompt.Word, drill.GroupLength)
 }
 
 func TestMenuShowsCharactersForAMaterialTheRowLacks(t *testing.T) {

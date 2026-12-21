@@ -473,7 +473,7 @@ func TestSendGroupsCountEachCharacter(t *testing.T) {
 
 	require.Equal(t, phaseFeedback, d.phase)
 	assert.True(t, d.item.Full())
-	assert.Len(t, h.cfg.Progress.Modes["send:groups"].Course.Recent, drill.GroupLength)
+	assert.Len(t, h.cfg.Progress.Modes["send:groups"].Course.Recent, len(d.prompt.Word))
 	assert.Contains(t, ansi.Strip(d.itemPanel()), "5 of 5 right")
 }
 

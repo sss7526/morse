@@ -187,7 +187,6 @@ func TestFlashGroupsRun(t *testing.T) {
 	h.mute()
 	d := h.start(flashGroups)
 	group := d.prompt.Word.Text()
-	require.Len(t, group, drill.GroupLength)
 	spans := timing.Timeline([]code.Word{d.prompt.Word}, d.durations)
 	edges := lampEdges(h, 0)
 	require.Len(t, edges, len(spans)+1, "an edge per span, then the lamp goes dark")
@@ -224,7 +223,7 @@ func TestFlashGroupsRun(t *testing.T) {
 	require.Equal(t, phaseFeedback, d.phase)
 	assert.True(t, d.item.Full())
 	progress := h.cfg.Progress
-	assert.Equal(t, slices.Repeat([]bool{true}, drill.GroupLength), progress.Modes["flash:groups"].Course.Recent)
+	assert.Equal(t, slices.Repeat([]bool{true}, len(group)), progress.Modes["flash:groups"].Course.Recent)
 	assert.Empty(t, progress.Modes["flash"].Course.Recent)
 	assert.Contains(t, h.view(), "5 of 5 right")
 	next, due, ok := lastTick[nextMsg](h)

@@ -53,7 +53,7 @@ type Material string
 const (
 	// Characters presents one character at a time.
 	Characters Material = "characters"
-	// Groups presents GroupLength characters at a time.
+	// Groups presents groupLength characters at a time.
 	Groups Material = "groups"
 	// Prosigns presents one prosign at a time, from a course of its own
 	// (koch.Prosigns) that is open from the start.

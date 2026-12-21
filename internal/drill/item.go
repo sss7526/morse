@@ -2,8 +2,8 @@ package drill
 
 import "github.com/sss7526/morse/internal/code"
 
-// GroupLength is the number of characters in a group.
-const GroupLength = 5
+// groupLength is the number of characters in a group.
+const groupLength = 5
 
 // maxWholeTyped is the longest answer a word-like material takes: one more
 // than the longest word in the list.
@@ -40,13 +40,13 @@ func (r ItemResult) Correct() int {
 	return n
 }
 
-// MaxTyped returns the most characters AnswerItem takes: GroupLength for
+// MaxTyped returns the most characters AnswerItem takes: groupLength for
 // groups, maxWholeTyped for a whole material.
 func (s *Session) MaxTyped() int {
 	if s.material.Whole() {
 		return maxWholeTyped
 	}
-	return GroupLength
+	return groupLength
 }
 
 // AnswerItem scores typed as the answer to the current item. It aligns typed
@@ -104,7 +104,7 @@ func (s *Session) nextItem() Prompt {
 		}
 		s.item = symbols(item)
 	default:
-		s.item = make(code.Word, GroupLength)
+		s.item = make(code.Word, groupLength)
 		for i := range s.item {
 			r := s.pick()
 			s.remember(r)
