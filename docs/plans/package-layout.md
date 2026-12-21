@@ -2219,6 +2219,6 @@ Every check in step 5.2 gives its result.
 - Split a `const`, `var` or `type` block, or join two.
 - Act on an item under "Noticed, not changed" in a slice's commit.
 - Add section banner comments.
-- Leave a test in a file named for a material or a skill.
+- Leave a test outside the test file of the source file it tests (D5).
 - Add a file named `util`, `helpers`, `misc`, `common`, `types` or
   `constants`.
