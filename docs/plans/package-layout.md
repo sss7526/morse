@@ -2980,11 +2980,6 @@ code_test.go
 
 ### Noticed, not changed
 
-- `init` (`code.go:141`) fills `prosignByName` and `prosignByChar`, and
-  it is the only `init` in the repository. `characterIndex` and
-  `patternIndex` take their values from functions in the var block, and
-  two more such functions would leave the package no `init`. The outline
-  puts `init` below the types, 74 lines under the var block it fills.
 - `index` and `reverse` (`code.go:152`, `:160`) differ only in which
   field keys the map, and neither name says which way it maps.
 - The package comment (`code.go:1`) names one direction: it maps

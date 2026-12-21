@@ -74,8 +74,8 @@ var prosigns = []prosign{
 var (
 	characterIndex = index(characters)
 	patternIndex   = reverse(characters)
-	prosignByName  = map[string]prosign{}
-	prosignByChar  = map[rune]prosign{}
+	prosignByName  = keyBy(prosigns, func(p prosign) string { return p.name })
+	prosignByChar  = keyBy(prosigns, func(p prosign) rune { return p.char })
 )
 
 type entry struct {
@@ -143,13 +143,6 @@ type prosign struct {
 
 func (p prosign) symbol() Symbol {
 	return Symbol{Text: string(p.char), Pattern: p.pattern}
-}
-
-func init() {
-	for _, p := range prosigns {
-		prosignByName[p.name] = p
-		prosignByChar[p.char] = p
-	}
 }
 
 // Decode returns the character whose pattern is pattern. A pattern shared
@@ -296,6 +289,15 @@ func reverse(entries []entry) map[string]string {
 	m := make(map[string]string, len(entries))
 	for _, e := range entries {
 		m[e.pattern] = e.text
+	}
+	return m
+}
+
+// keyBy maps each item to the key that key gives it.
+func keyBy[K comparable, T any](items []T, key func(T) K) map[K]T {
+	m := make(map[K]T, len(items))
+	for _, item := range items {
+		m[key(item)] = item
 	}
 	return m
 }
