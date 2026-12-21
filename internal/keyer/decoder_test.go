@@ -52,11 +52,11 @@ func keyEvents(marks []Mark) []paddleEvent {
 func text(chars []Char) string { return spell(Keyed{chars: chars}.Patterns()) }
 
 // keyCourse keys courseText on a straight key at wpm with the textbook
-// spacing of rhythms[0], word gaps of 6 to 9 dits, and the dit growing 10
+// spacing of rhythmGens[0], word gaps of 6 to 9 dits, and the dit growing 10
 // percent longer from the first group to the last.
 func keyCourse(wpm int, seed uint64) []paddleEvent {
 	rng := testutil.Rand(seed, 3)
-	g := rhythms[0]
+	g := rhythmGens[0]
 	base := float64(1200/wpm) * float64(time.Millisecond)
 	groups := strings.Fields(courseText)
 	var events []paddleEvent
@@ -72,7 +72,7 @@ func keyCourse(wpm int, seed uint64) []paddleEvent {
 }
 
 func TestDecoderReadsTheWholeCourse(t *testing.T) {
-	require.Equal(t, "textbook 20", rhythms[0].name)
+	require.Equal(t, "textbook 20", rhythmGens[0].name)
 	require.Equal(t, koch.Order, strings.ReplaceAll(courseText, " ", ""))
 	for _, wpm := range []int{15, 20, 25} {
 		for seed := range uint64(100) {

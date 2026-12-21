@@ -1587,8 +1587,6 @@ keying_test.go
   change to `Keying` leaves the rhythm simulations on the old flow.
 - `spaced` and `rhythmGen.key` each walk a text's patterns into marks with
   the same loop, one at fixed timing and one at drawn timing.
-- `rhythms` holds `rhythmGen` timing generators, and its name reads as a
-  list of `Rhythm` values.
 
 ### Step 3.1: Rename gen_test.go to harness_test.go
 

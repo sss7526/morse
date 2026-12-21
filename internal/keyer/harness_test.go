@@ -17,11 +17,11 @@ const ms = time.Millisecond
 // speed20 keys a 60 ms dit, a 180 ms dah and a 60 ms element gap.
 var speed20 = timing.Speed{WPM: 20}
 
-// rhythms covers textbook keying to a beginner's: long gaps after dahs, short
-// dahs, and spacing whose classes overlap (sloppy). Each test draws its timing
-// from testutil.Rand with its own stream, and a change of seed or stream
-// changes the misread counts the rhythm tests log.
-var rhythms = []rhythmGen{
+// rhythmGens covers textbook keying to a beginner's: long gaps after dahs,
+// short dahs, and spacing whose classes overlap (sloppy). Each test draws its
+// timing from testutil.Rand with its own stream, and a change of seed or
+// stream changes the misread counts the rhythm tests log.
+var rhythmGens = []rhythmGen{
 	{"textbook 20", 60 * ms, [2]float64{2.7, 3.5}, [2]float64{0.7, 1.5}, [2]float64{0.7, 1.5}, [2]float64{2.8, 4.5}},
 	{"textbook 30", 40 * ms, [2]float64{2.7, 3.5}, [2]float64{0.7, 1.5}, [2]float64{0.7, 1.5}, [2]float64{2.8, 4.5}},
 	{"farnsworth", 67 * ms, [2]float64{2.8, 3.3}, [2]float64{0.8, 1.2}, [2]float64{0.8, 1.2}, [2]float64{7, 12}},

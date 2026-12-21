@@ -293,7 +293,7 @@ func TestFollow(t *testing.T) {
 }
 
 func TestRhythmLearnsEachRhythm(t *testing.T) {
-	for _, g := range rhythms {
+	for _, g := range rhythmGens {
 		t.Run(g.name, func(t *testing.T) {
 			t.Parallel()
 			early, late := 0, 0
@@ -314,7 +314,7 @@ func TestRhythmLearnsEachRhythm(t *testing.T) {
 }
 
 func TestLoneCharactersReadNoWorseThanTheStandardGap(t *testing.T) {
-	for _, g := range rhythms {
+	for _, g := range rhythmGens {
 		t.Run(g.name, func(t *testing.T) {
 			var fixed, learned [2]int
 			for seed := range uint64(10) {
@@ -330,17 +330,17 @@ func TestLoneCharactersReadNoWorseThanTheStandardGap(t *testing.T) {
 	}
 	var fixed, learned int
 	for seed := range uint64(10) {
-		_, l := loneChars(rhythms[6], seed, 300, false)
+		_, l := loneChars(rhythmGens[6], seed, 300, false)
 		fixed += l
-		_, l = loneChars(rhythms[6], seed, 300, true)
+		_, l = loneChars(rhythmGens[6], seed, 300, true)
 		learned += l
 	}
-	require.Equal(t, "long inside", rhythms[6].name)
+	require.Equal(t, "long inside", rhythmGens[6].name)
 	assert.Less(t, learned*10, fixed, "long gaps inside characters read once learned")
 }
 
 func TestRhythmFollowsTheLearner(t *testing.T) {
-	beginner, textbook := rhythms[3], rhythms[0]
+	beginner, textbook := rhythmGens[3], rhythmGens[0]
 	require.Equal(t, "beginner 10", beginner.name)
 	misread, words := 0, 0
 	var means []float64
