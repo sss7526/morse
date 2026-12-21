@@ -2851,7 +2851,7 @@ Every check in step 9.3 gives its result.
 The package holds the Morse code table: the characters and prosigns with
 their patterns, the symbols and words they make, and the functions that
 look them up, encode text and spell patterns. At fb3587b it has 1 source
-file of 301 lines and 1 test file of 330 lines, with 21 tests and 4
+file of 301 lines and 1 test file of 330 lines, with 21 tests and 5
 helpers. `funcorder` reports 0 issues. Also at fb3587b:
 
 - `code.go` declares the tables below the types: `characters`, the
@@ -2875,11 +2875,12 @@ No document outside the package names its files.
 |---|---|---|
 | `code.go` | the package comment and every declaration of the package | `code.go` |
 
-The package has one concern, and its one file answers every search. A
-`prosign.go` would take the prosign runes, the prosign table and the
-functions that read it, but the var block at `code.go:134` indexes both
-tables, and a slice splits no block. `code.go` carries the package comment
-and both entry points, `Encode` and `Decode` (D3).
+The package has one concern, the code table, in 301 lines, and a long file
+with one concern stays whole (D2). A `prosign.go` could take the prosign
+runes, the prosign table and the functions that read it, but the var block
+at `code.go:134` indexes both tables, so it would sit apart from one of
+them. `code.go` holds the package comment and every other declaration
+(D3).
 
 - `Unreadable` moves up to follow `Dit` and `Dah`, and the tables and
   their var block follow it, in their order (D4).
@@ -2889,14 +2890,15 @@ and both entry points, `Encode` and `Decode` (D3).
 - `init` opens the free functions. It runs before any of them and fills
   `prosignByName` and `prosignByChar`, which the var block declares empty.
 - The exported functions keep their order, and the unexported ones
-  follow them: `prosignOf`, which `Label` and `Meaning` call, then `index`
-  and `reverse`, which build the var block's maps.
+  follow them, so the functions a caller reaches come first: `prosignOf`,
+  which `Label` and `Meaning` call, then `index` and `reverse`, which
+  build the var block's maps.
 
 No comment changes: no comment in the package names a file or the
 position of a declaration in its file.
 
 The list below gives the top-level declarations of `code.go` in order, as
-step 10.1 builds them.
+9e28736 built them.
 
 ```
 code.go
@@ -2939,10 +2941,12 @@ code.go
 
 `code_test.go` puts its helpers above its tests, `patterns` among them,
 and its tests in the order of the code they test (D5).
-`TestPatternsUseOnlyDitsAndDahs` checks `Dit` and `Dah`, which come first.
+`TestPatternsUseOnlyDitsAndDahs` comes first: it checks the promise in the
+doc of `Dit` and `Dah`, that the two spell every pattern.
 `TestPatternCollisions` joins the tests of `prosigns`: its last check
 gives the four patterns that the comment on `prosigns` names as shared
-with characters.
+with characters. The list below gives its declarations in order, as
+9e28736 built them, each test beside the code it tests.
 
 ```
 code_test.go
@@ -2979,17 +2983,24 @@ code_test.go
 - `init` (`code.go:141`) fills `prosignByName` and `prosignByChar`, and
   it is the only `init` in the repository. `characterIndex` and
   `patternIndex` take their values from functions in the var block, and
-  two more such functions would leave the package no `init`.
+  two more such functions would leave the package no `init`. The outline
+  puts `init` below the types, 74 lines under the var block it fills.
 - `index` and `reverse` (`code.go:152`, `:160`) differ only in which
   field keys the map, and neither name says which way it maps.
-- The package comment (`code.go:4`) says "A pattern is a string of Dit and
-  Dah characters", and the doc of `Dit` and `Dah` (`code.go:14`) says "Dit
-  and Dah spell every pattern".
+- The package comment (`code.go:1`) names one direction: it maps
+  characters and prosigns to patterns and encodes text. `Decode` and
+  `Spell` map patterns back to characters.
+- The package comment (`code.go:4`) and the doc of `Dit` and `Dah`
+  (`code.go:14`) say the same thing: "A pattern is a string of Dit and Dah
+  characters" and "Dit and Dah spell every pattern".
 - `Symbol`'s doc (`code.go:21`) reads "Text holds the character, a
   prosign's rune for a prosign", with no "or" between the two.
 - `Meaning`'s doc (`code.go:236` to `:238`) runs three clauses in one
   sentence.
-- The tests write the elements as `'.'`, `'-'` and `".-"`
+- `Meaning` looks up BT before it checks its condition, `if bt :=
+  prosignByChar[BT]; text == "="` (`code.go:243`), so the lookup runs for
+  every text that is no prosign.
+- The tests write the elements as `'-'`, `"."`, `"-"` and `".-"`
   (`code_test.go:41`, `:62`, `:64`, `:185`) where `Dit` and `Dah` name
   them.
 - `TestLabel` (`code_test.go:151`) writes the rune after `SOS` as
