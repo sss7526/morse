@@ -30,6 +30,11 @@ const maxBody = 1 << 20
 // timeout bounds the whole request. Tests replace it.
 var timeout = 5 * time.Second
 
+type state struct {
+	Checked time.Time `json:"checked"`
+	Latest  string    `json:"latest"`
+}
+
 // Checker finds out whether a release newer than Version is out.
 type Checker struct {
 	Version string
@@ -38,11 +43,6 @@ type Checker struct {
 	// the checker keeps no state, so every call asks.
 	StatePath string
 	Now       func() time.Time
-}
-
-type state struct {
-	Checked time.Time `json:"checked"`
-	Latest  string    `json:"latest"`
 }
 
 // Newer returns the latest release's version when it is newer than
