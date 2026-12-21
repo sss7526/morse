@@ -16,65 +16,26 @@ import (
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/koch"
+	"github.com/sss7526/morse/internal/testutil"
 )
 
-// writeFile writes content to a file in a new temporary directory and
-// returns its path.
-func writeFile(t *testing.T, content string) string {
-	t.Helper()
-	path := filepath.Join(t.TempDir(), "file.json")
-	require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
-	return path
+func everyCourse() *File {
+	f := &File{Version: Version, Modes: map[string]*drill.Record{}}
+	for _, c := range []drill.Course{listen, listenGroups, read, send} {
+		f.Record(c)
+	}
+	return f
 }
 
-func TestLoadMissingFile(t *testing.T) {
-	f, err := Load(filepath.Join(t.TempDir(), "none.json"))
+func TestProfileStartsOnce(t *testing.T) {
+	f := everyCourse()
+	require.Nil(t, f.Keying)
 
-	require.NoError(t, err)
-	assert.Equal(t, Version, f.Version)
-	assert.Empty(t, f.Modes)
-}
+	p := f.Profile()
 
-var (
-	listen         = drill.Course{Kind: drill.Listen, Material: drill.Characters}
-	listenGroups   = drill.Course{Kind: drill.Listen, Material: drill.Groups}
-	listenWords    = drill.Course{Kind: drill.Listen, Material: drill.Words}
-	listenProsigns = drill.Course{Kind: drill.Listen, Material: drill.Prosigns}
-	read           = drill.Course{Kind: drill.Read, Material: drill.Characters}
-	send           = drill.Course{Kind: drill.Send, Material: drill.Characters}
-)
-
-func TestSaveAndLoadRoundTrip(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "nested", "progress.json")
-	f, err := Load(path)
-	require.NoError(t, err)
-	r := f.Record(listen)
-	r.Course.Level = 5
-	r.Course.Recent = []bool{true, false, true}
-	r.Stats["K"] = &drill.CharStats{Results: []bool{true, true}, Response: 420 * time.Millisecond}
-	f.Record(listenGroups).Course.Level = 3
-	f.Record(listenWords).Course.Recent = []bool{true}
-	prosigns := f.Record(listenProsigns)
-	prosigns.Course.Level = 4
-	prosigns.Stats[string(code.SK)] = &drill.CharStats{Results: []bool{false}}
-	f.Profile().StraightDit = 98 * time.Millisecond
-	rhythm := keyer.Textbook()
-	rhythm.Between[1] = keyer.Spread{Mean: 1.9, Var: 0.04, N: 12}
-	f.Profile().Rhythms = map[keyer.Kind]keyer.Rhythm{keyer.Straight: rhythm}
-
-	require.NoError(t, Save(path, f))
-	loaded, err := Load(path)
-
-	require.NoError(t, err)
-	assert.Equal(t, f, loaded)
-	assert.Same(t, loaded.Modes["listen"], loaded.Record(listen))
-	assert.Equal(t, 3, loaded.Modes["listen:groups"].Course.Level)
-	assert.Equal(t, 8, loaded.Modes["listen:words"].Course.Level)
-	assert.Equal(t, koch.Prosigns, loaded.Modes["listen:prosigns"].Course.Order)
-	assert.Contains(t, loaded.Modes["listen:prosigns"].Stats, string(code.SK))
-	entries, err := os.ReadDir(filepath.Dir(path))
-	require.NoError(t, err)
-	assert.Len(t, entries, 1, "no temporary files left behind")
+	assert.Equal(t, &keyer.Profile{}, p)
+	assert.Same(t, p, f.Keying)
+	assert.Same(t, p, f.Profile())
 }
 
 func TestRecordCreatesPerCourse(t *testing.T) {
@@ -97,6 +58,112 @@ func TestRecordStartsAMaterialAtItsLevel(t *testing.T) {
 
 	assert.Equal(t, koch.Progress{Order: "KMURESNAPTLWIJZFOYVGQHBCDX", Level: 8}, words.Course)
 	assert.Same(t, words, f.Modes["listen:words"])
+}
+
+func TestCourseAddsNoRecord(t *testing.T) {
+	f := emptyFile()
+
+	assert.Equal(t, koch.NewProgress(koch.Order), f.Course(listen))
+	assert.Equal(t, koch.Progress{Order: "KMURESNAPTLWIJZFOYVGQHBCDX", Level: 8}, f.Course(listenWords))
+	assert.Empty(t, f.Modes)
+
+	f.Record(listenWords).Course.Level = 9
+	assert.Equal(t, 9, f.Course(listenWords).Level)
+}
+
+func TestStartedNeedsAnAnswer(t *testing.T) {
+	f := emptyFile()
+	assert.False(t, f.Started(listen), "a new course")
+
+	s, err := f.Start(listen, DefaultSettings(), testutil.Rand(1, 2))
+	require.NoError(t, err)
+	assert.False(t, f.Started(listen), "a session with no answer")
+
+	p, ok := s.Next()
+	for ok && p.Intro {
+		p, ok = s.Next()
+	}
+	require.True(t, ok)
+	_, answered := s.Answer(p.Word[0].Text, testutil.T0)
+	require.True(t, answered)
+	assert.True(t, f.Started(listen))
+	assert.False(t, f.Started(listenWords), "another course")
+
+	f.Record(listen).Course.Level++
+	f.Record(listen).Course.Recent = nil
+	assert.True(t, f.Started(listen), "a new level with no answer")
+
+	f.Clear(listen)
+	assert.False(t, f.Started(listen), "a course reset")
+}
+
+func TestClearAModeClearsEveryCourseInIt(t *testing.T) {
+	f := everyCourse()
+
+	f.Clear(drill.Course{Kind: drill.Listen})
+
+	assert.ElementsMatch(t, []string{"read", "send"}, slices.Collect(maps.Keys(f.Modes)))
+}
+
+func TestClearACourseClearsItAlone(t *testing.T) {
+	f := everyCourse()
+
+	f.Clear(listenGroups)
+	assert.ElementsMatch(t, []string{"listen", "read", "send"}, slices.Collect(maps.Keys(f.Modes)))
+
+	f.Clear(listen)
+	assert.ElementsMatch(t, []string{"read", "send"}, slices.Collect(maps.Keys(f.Modes)))
+}
+
+func TestClearKeepsTheKeyingUnlessItClearsAllOfSend(t *testing.T) {
+	for c, kept := range map[drill.Course]bool{
+		{Kind: drill.Send}:   false,
+		send:                 true,
+		{Kind: drill.Listen}: true,
+		listenGroups:         true,
+	} {
+		f := everyCourse()
+		profile := f.Profile()
+		profile.StraightDit = 98 * time.Millisecond
+
+		f.Clear(c)
+
+		if kept {
+			assert.Same(t, profile, f.Keying, c.Name())
+		} else {
+			assert.Nil(t, f.Keying, c.Name())
+		}
+	}
+}
+
+func TestClearAll(t *testing.T) {
+	f := everyCourse()
+	f.Profile().StraightDit = 98 * time.Millisecond
+
+	f.ClearAll()
+
+	assert.Empty(t, f.Modes)
+	assert.NotNil(t, f.Modes, "a cleared file still takes new records")
+	assert.Nil(t, f.Keying)
+}
+
+func TestDefaultPath(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", "/tmp/config-home")
+	t.Setenv("HOME", "/tmp/home")
+
+	path, err := DefaultPath()
+
+	require.NoError(t, err)
+	assert.Equal(t, "progress.json", filepath.Base(path))
+	assert.Equal(t, "morse", filepath.Base(filepath.Dir(path)))
+}
+
+func TestLoadMissingFile(t *testing.T) {
+	f, err := Load(filepath.Join(t.TempDir(), "none.json"))
+
+	require.NoError(t, err)
+	assert.Equal(t, Version, f.Version)
+	assert.Empty(t, f.Modes)
 }
 
 func TestLoadReadsAFileWithoutMaterials(t *testing.T) {
@@ -198,6 +265,48 @@ func TestLoadLeavesOutKeyingOnACourseRecord(t *testing.T) {
 	assert.NotContains(t, string(data), "keying")
 }
 
+func TestLoadFillsMissingMaps(t *testing.T) {
+	path := writeFile(t, `{"version": 1, "modes": {"read": {"course": {"order": "KMU", "level": 2}}}}`)
+
+	f, err := Load(path)
+
+	require.NoError(t, err)
+	assert.NotNil(t, f.Modes["read"].Stats)
+}
+
+func TestSaveAndLoadRoundTrip(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "nested", "progress.json")
+	f, err := Load(path)
+	require.NoError(t, err)
+	r := f.Record(listen)
+	r.Course.Level = 5
+	r.Course.Recent = []bool{true, false, true}
+	r.Stats["K"] = &drill.CharStats{Results: []bool{true, true}, Response: 420 * time.Millisecond}
+	f.Record(listenGroups).Course.Level = 3
+	f.Record(listenWords).Course.Recent = []bool{true}
+	prosigns := f.Record(listenProsigns)
+	prosigns.Course.Level = 4
+	prosigns.Stats[string(code.SK)] = &drill.CharStats{Results: []bool{false}}
+	f.Profile().StraightDit = 98 * time.Millisecond
+	rhythm := keyer.Textbook()
+	rhythm.Between[1] = keyer.Spread{Mean: 1.9, Var: 0.04, N: 12}
+	f.Profile().Rhythms = map[keyer.Kind]keyer.Rhythm{keyer.Straight: rhythm}
+
+	require.NoError(t, Save(path, f))
+	loaded, err := Load(path)
+
+	require.NoError(t, err)
+	assert.Equal(t, f, loaded)
+	assert.Same(t, loaded.Modes["listen"], loaded.Record(listen))
+	assert.Equal(t, 3, loaded.Modes["listen:groups"].Course.Level)
+	assert.Equal(t, 8, loaded.Modes["listen:words"].Course.Level)
+	assert.Equal(t, koch.Prosigns, loaded.Modes["listen:prosigns"].Course.Order)
+	assert.Contains(t, loaded.Modes["listen:prosigns"].Stats, string(code.SK))
+	entries, err := os.ReadDir(filepath.Dir(path))
+	require.NoError(t, err)
+	assert.Len(t, entries, 1, "no temporary files left behind")
+}
+
 func TestSaveRefusesWhatLoadRefuses(t *testing.T) {
 	for name, f := range map[string]*File{
 		"another format": {Version: Version + 1, Modes: map[string]*drill.Record{}},
@@ -224,93 +333,4 @@ func TestSaveRefusesWhatLoadRefuses(t *testing.T) {
 		require.Error(t, loadErr, name)
 		assert.Equal(t, loadErr.Error(), saveErr.Error(), "%s: Save refuses with Load's error", name)
 	}
-}
-
-func TestLoadFillsMissingMaps(t *testing.T) {
-	path := writeFile(t, `{"version": 1, "modes": {"read": {"course": {"order": "KMU", "level": 2}}}}`)
-
-	f, err := Load(path)
-
-	require.NoError(t, err)
-	assert.NotNil(t, f.Modes["read"].Stats)
-}
-
-func everyCourse() *File {
-	f := &File{Version: Version, Modes: map[string]*drill.Record{}}
-	for _, c := range []drill.Course{listen, listenGroups, read, send} {
-		f.Record(c)
-	}
-	return f
-}
-
-func TestClearAModeClearsEveryCourseInIt(t *testing.T) {
-	f := everyCourse()
-
-	f.Clear(drill.Course{Kind: drill.Listen})
-
-	assert.ElementsMatch(t, []string{"read", "send"}, slices.Collect(maps.Keys(f.Modes)))
-}
-
-func TestClearACourseClearsItAlone(t *testing.T) {
-	f := everyCourse()
-
-	f.Clear(listenGroups)
-	assert.ElementsMatch(t, []string{"listen", "read", "send"}, slices.Collect(maps.Keys(f.Modes)))
-
-	f.Clear(listen)
-	assert.ElementsMatch(t, []string{"read", "send"}, slices.Collect(maps.Keys(f.Modes)))
-}
-
-func TestClearAll(t *testing.T) {
-	f := everyCourse()
-	f.Profile().StraightDit = 98 * time.Millisecond
-
-	f.ClearAll()
-
-	assert.Empty(t, f.Modes)
-	assert.NotNil(t, f.Modes, "a cleared file still takes new records")
-	assert.Nil(t, f.Keying)
-}
-
-func TestClearKeepsTheKeyingUnlessItClearsAllOfSend(t *testing.T) {
-	for c, kept := range map[drill.Course]bool{
-		{Kind: drill.Send}:   false,
-		send:                 true,
-		{Kind: drill.Listen}: true,
-		listenGroups:         true,
-	} {
-		f := everyCourse()
-		profile := f.Profile()
-		profile.StraightDit = 98 * time.Millisecond
-
-		f.Clear(c)
-
-		if kept {
-			assert.Same(t, profile, f.Keying, c.Name())
-		} else {
-			assert.Nil(t, f.Keying, c.Name())
-		}
-	}
-}
-
-func TestProfileStartsOnce(t *testing.T) {
-	f := everyCourse()
-	require.Nil(t, f.Keying)
-
-	p := f.Profile()
-
-	assert.Equal(t, &keyer.Profile{}, p)
-	assert.Same(t, p, f.Keying)
-	assert.Same(t, p, f.Profile())
-}
-
-func TestDefaultPath(t *testing.T) {
-	t.Setenv("XDG_CONFIG_HOME", "/tmp/config-home")
-	t.Setenv("HOME", "/tmp/home")
-
-	path, err := DefaultPath()
-
-	require.NoError(t, err)
-	assert.Equal(t, "progress.json", filepath.Base(path))
-	assert.Equal(t, "morse", filepath.Base(filepath.Dir(path)))
 }

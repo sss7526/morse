@@ -47,6 +47,14 @@ func (f *File) Record(c drill.Course) *drill.Record {
 	return r
 }
 
+// Course returns c's progress, or the progress a new course starts with
+// when the file has none, without adding a record.
+func (f *File) Course(c drill.Course) koch.Progress { return f.record(c).Course }
+
+// Started reports whether course c holds an answer. Its progress cannot
+// say, since a new level empties the answers Accuracy counts.
+func (f *File) Started(c drill.Course) bool { return len(f.record(c).Stats) > 0 }
+
 // Clear deletes the progress of course c, or of every course of c's mode
 // when c has no material. Clearing all of Send clears the keying profile
 // too; clearing one Send course keeps it.
@@ -82,6 +90,38 @@ func (f *File) record(c drill.Course) *drill.Record {
 	return drill.NewCourseRecord(c, base)
 }
 
+// check refuses a file that is not this build's format: another format
+// version, a course key that does not parse, a course its mode does not
+// offer, a key with no record, a record that fails its own checks, or a
+// keying profile that fails its own. Load reads, and Save writes, only a
+// file check passes.
+func (f *File) check(path string) error {
+	if err := checkVersion(path, f.Version, Version); err != nil {
+		return err
+	}
+	for key, r := range f.Modes {
+		c, err := drill.ParseCourse(key)
+		if err != nil {
+			return fmt.Errorf("store: %s: %w", path, err)
+		}
+		if err := drill.CheckOffered(c.Kind, c.Material, func(m drill.Material) string { return string(m) }); err != nil {
+			return fmt.Errorf("store: %s: %w", path, err)
+		}
+		if r == nil {
+			return fmt.Errorf("store: %s: mode %q has no record", path, key)
+		}
+		if err := r.Validate(); err != nil {
+			return fmt.Errorf("store: %s: mode %q: %w", path, key, err)
+		}
+	}
+	if f.Keying != nil {
+		if err := f.Keying.Validate(); err != nil {
+			return fmt.Errorf("store: %s: keying: %w", path, err)
+		}
+	}
+	return nil
+}
+
 // DefaultPath returns morse/progress.json under os.UserConfigDir.
 func DefaultPath() (string, error) {
 	path, err := configfile.Path("progress.json")
@@ -113,38 +153,6 @@ func Load(path string) (*File, error) {
 		return nil, err
 	}
 	return &f, nil
-}
-
-// check refuses a file that is not this build's format: another format
-// version, a course key that does not parse, a course its mode does not
-// offer, a key with no record, a record that fails its own checks, or a
-// keying profile that fails its own. Load reads, and Save writes, only a
-// file check passes.
-func (f *File) check(path string) error {
-	if err := checkVersion(path, f.Version, Version); err != nil {
-		return err
-	}
-	for key, r := range f.Modes {
-		c, err := drill.ParseCourse(key)
-		if err != nil {
-			return fmt.Errorf("store: %s: %w", path, err)
-		}
-		if err := drill.CheckOffered(c.Kind, c.Material, func(m drill.Material) string { return string(m) }); err != nil {
-			return fmt.Errorf("store: %s: %w", path, err)
-		}
-		if r == nil {
-			return fmt.Errorf("store: %s: mode %q has no record", path, key)
-		}
-		if err := r.Validate(); err != nil {
-			return fmt.Errorf("store: %s: mode %q: %w", path, key, err)
-		}
-	}
-	if f.Keying != nil {
-		if err := f.Keying.Validate(); err != nil {
-			return fmt.Errorf("store: %s: keying: %w", path, err)
-		}
-	}
-	return nil
 }
 
 // Save writes f to path through configfile.Write, so a crash mid-write

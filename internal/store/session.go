@@ -4,36 +4,7 @@ import (
 	"math/rand/v2"
 
 	"github.com/sss7526/morse/internal/drill"
-	"github.com/sss7526/morse/internal/koch"
 )
-
-// Course returns c's progress, or the progress a new course starts with
-// when the file has none, without adding a record.
-func (f *File) Course(c drill.Course) koch.Progress { return f.record(c).Course }
-
-// Started reports whether course c holds an answer. Its progress cannot
-// say, since a new level empties the answers Accuracy counts.
-func (f *File) Started(c drill.Course) bool { return len(f.record(c).Stats) > 0 }
-
-// Opening says when a course opens: once the character course of its mode
-// reaches Level.
-type Opening struct {
-	// Level is 0 for a course that is always open.
-	Level int
-	// Now is the character course's level.
-	Now int
-}
-
-// Open reports whether the character course has reached Level.
-func (o Opening) Open() bool { return o.Now >= o.Level }
-
-// Opens returns when c opens.
-func (f *File) Opens(c drill.Course) Opening {
-	return Opening{
-		Level: c.Material.Opens(base),
-		Now:   f.Course(drill.Course{Kind: c.Kind, Material: drill.Characters}).Level,
-	}
-}
 
 // Start makes a session of course c, adding its record when the file has
 // none. A My calls session plays the callsigns of s; Start returns

@@ -39,6 +39,9 @@ const (
 // MaxContacts is the most contacts the settings hold.
 const MaxContacts = 100
 
+// reservedKeys control the drills, so no binding may use them.
+var reservedKeys = map[string]bool{"esc": true, "tab": true, "enter": true, "ctrl+c": true}
+
 // Settings are the learner's choices. Bindings are key names as Bubble Tea's
 // tea.Key.String gives them, such as "space" or "[".
 type Settings struct {
@@ -61,31 +64,6 @@ type Settings struct {
 	// UpdateCheck lets the trainer ask GitHub at start whether a newer
 	// release is out.
 	UpdateCheck bool `json:"update_check"`
-}
-
-// Materials holds the material each menu row plays. An empty field means
-// characters.
-type Materials struct {
-	Listen drill.Material `json:"listen,omitempty"`
-	Read   drill.Material `json:"read,omitempty"`
-	Flash  drill.Material `json:"flash,omitempty"`
-	Send   drill.Material `json:"send,omitempty"`
-}
-
-// For returns the field that holds mode k's material, or nil for a mode the
-// program lacks.
-func (m *Materials) For(k drill.Kind) *drill.Material {
-	switch k {
-	case drill.Listen:
-		return &m.Listen
-	case drill.Read:
-		return &m.Read
-	case drill.Flash:
-		return &m.Flash
-	case drill.Send:
-		return &m.Send
-	}
-	return nil
 }
 
 // DefaultSettings returns the settings a new learner starts with.
@@ -119,32 +97,6 @@ func (s Settings) Speed() timing.Speed {
 func (s Settings) Pause() time.Duration {
 	return time.Duration(s.PauseMS) * time.Millisecond
 }
-
-// BindingError reports a key binding that Validate refuses: one with no
-// key, one on a key the drills use (Reserved), or the dah paddle on the dit
-// paddle's key.
-type BindingError struct {
-	// flag names the binding's flag without its dash, as in "dit-key".
-	flag     string
-	key      string
-	Reserved bool
-}
-
-// Clash reports whether e refuses the dah paddle on the dit paddle's key.
-func (e *BindingError) Clash() bool { return e.key != "" && !e.Reserved }
-
-func (e *BindingError) Error() string {
-	switch {
-	case e.key == "":
-		return fmt.Sprintf("-%s is empty", e.flag)
-	case e.Reserved:
-		return fmt.Sprintf("-%s %q: the drills use %s", e.flag, e.key, e.key)
-	}
-	return fmt.Sprintf("-dit-key and -dah-key are both %q", e.key)
-}
-
-// reservedKeys control the drills, so no binding may use them.
-var reservedKeys = map[string]bool{"esc": true, "tab": true, "enter": true, "ctrl+c": true}
 
 // Validate checks every setting. Its errors name settings by their
 // command-line flags, and the callsigns, which have none, as callsign and
@@ -219,17 +171,52 @@ func (s Settings) validateCallsigns() error {
 	return nil
 }
 
-// canonical checks that call is a callsign written as content.ParseCallsign
-// writes it. Its errors begin with name.
-func canonical(name, call string) error {
-	parsed, err := content.ParseCallsign(call)
-	if err != nil {
-		return fmt.Errorf("%s: %w", name, err)
-	}
-	if parsed != call {
-		return fmt.Errorf("%s %q: write it as %s", name, call, parsed)
+// Materials holds the material each menu row plays. An empty field means
+// characters.
+type Materials struct {
+	Listen drill.Material `json:"listen,omitempty"`
+	Read   drill.Material `json:"read,omitempty"`
+	Flash  drill.Material `json:"flash,omitempty"`
+	Send   drill.Material `json:"send,omitempty"`
+}
+
+// For returns the field that holds mode k's material, or nil for a mode the
+// program lacks.
+func (m *Materials) For(k drill.Kind) *drill.Material {
+	switch k {
+	case drill.Listen:
+		return &m.Listen
+	case drill.Read:
+		return &m.Read
+	case drill.Flash:
+		return &m.Flash
+	case drill.Send:
+		return &m.Send
 	}
 	return nil
+}
+
+// BindingError reports a key binding that Validate refuses: one with no
+// key, one on a key the drills use (Reserved), or the dah paddle on the dit
+// paddle's key.
+type BindingError struct {
+	// flag names the binding's flag without its dash, as in "dit-key".
+	flag     string
+	key      string
+	Reserved bool
+}
+
+// Clash reports whether e refuses the dah paddle on the dit paddle's key.
+func (e *BindingError) Clash() bool { return e.key != "" && !e.Reserved }
+
+func (e *BindingError) Error() string {
+	switch {
+	case e.key == "":
+		return fmt.Sprintf("-%s is empty", e.flag)
+	case e.Reserved:
+		return fmt.Sprintf("-%s %q: the drills use %s", e.flag, e.key, e.key)
+	}
+	return fmt.Sprintf("-dit-key and -dah-key are both %q", e.key)
 }
 
 // DefaultSettingsPath returns morse/settings.json under os.UserConfigDir.
@@ -272,6 +259,19 @@ func LoadSettings(path string) (s Settings, warnings []string, err error) {
 func SaveSettings(path string, s Settings) error {
 	if err := configfile.Write(path, s); err != nil {
 		return fmt.Errorf("store: %w", err)
+	}
+	return nil
+}
+
+// canonical checks that call is a callsign written as content.ParseCallsign
+// writes it. Its errors begin with name.
+func canonical(name, call string) error {
+	parsed, err := content.ParseCallsign(call)
+	if err != nil {
+		return fmt.Errorf("%s: %w", name, err)
+	}
+	if parsed != call {
+		return fmt.Errorf("%s %q: write it as %s", name, call, parsed)
 	}
 	return nil
 }

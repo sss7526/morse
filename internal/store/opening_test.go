@@ -1,0 +1,50 @@
+package store
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/sss7526/morse/internal/drill"
+	"github.com/sss7526/morse/internal/koch"
+)
+
+func TestOpensFollowsTheModesCharacterCourse(t *testing.T) {
+	levels := map[drill.Material]int{
+		drill.Words:         8,
+		drill.Abbreviations: 10,
+		drill.Callsigns:     24,
+		drill.QCodes:        26,
+	}
+	for _, k := range drill.Kinds {
+		chars := drill.Course{Kind: k, Material: drill.Characters}
+		for _, m := range drill.Offers(k) {
+			c := drill.Course{Kind: k, Material: m}
+			f := emptyFile()
+
+			o := f.Opens(c)
+
+			assert.Equal(t, Opening{Level: levels[m], Now: koch.StartLevel}, o, c.Key())
+			if o.Level == 0 {
+				assert.True(t, o.Open(), "%s opens with the course", c.Key())
+				continue
+			}
+			assert.False(t, o.Open(), "%s is locked on a new character course", c.Key())
+			f.Record(chars).Course.Level = o.Level - 1
+			assert.False(t, f.Opens(c).Open(), c.Key())
+			f.Record(chars).Course.Level = o.Level
+			assert.True(t, f.Opens(c).Open(), c.Key())
+		}
+	}
+}
+
+func TestOpensReadsTheCourseOfItsOwnMode(t *testing.T) {
+	f := emptyFile()
+	f.Record(send).Course.Level = 40
+	f.Record(listen).Course.Level = 5
+
+	o := f.Opens(listenWords)
+
+	assert.Equal(t, Opening{Level: 8, Now: 5}, o)
+	assert.False(t, o.Open(), "Send characters open no Listen material")
+}
