@@ -3448,11 +3448,6 @@ update.go
 The five helpers sit above the tests (D5), and the tests of `Newer` come
 before `TestDefaultStatePath`, as the code they test does.
 
-### Noticed, not changed
-
-- `tagged` (`update_test.go:34`) adds `"draft":false` to every answer.
-  `fetch` reads no such field, and `LatestURL` leaves drafts out.
-
 ### Step 16.1: Move the declaration
 
 1. From `internal/update`, record the baseline in a directory outside the

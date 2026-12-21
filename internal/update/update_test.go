@@ -31,7 +31,7 @@ func release(t *testing.T, status int, body string) (*httptest.Server, *atomic.I
 	return srv, &requests
 }
 
-func tagged(tag string) string { return `{"tag_name":"` + tag + `","draft":false}` }
+func tagged(tag string) string { return `{"tag_name":"` + tag + `"}` }
 
 func checker(t *testing.T, url, version string) Checker {
 	t.Helper()
