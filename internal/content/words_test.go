@@ -14,21 +14,21 @@ import (
 
 func TestWordsAreUppercaseLetters(t *testing.T) {
 	word := regexp.MustCompile(`^[A-Z]{2,}$`)
-	for _, w := range Words.All() {
+	for _, w := range Words.words {
 		assert.Regexp(t, word, w)
 	}
 }
 
 func TestWordsHaveNoDuplicates(t *testing.T) {
 	seen := map[string]bool{}
-	for _, w := range Words.All() {
+	for _, w := range Words.words {
 		assert.False(t, seen[w], "%s repeats", w)
 		seen[w] = true
 	}
 }
 
 func TestWordsCount(t *testing.T) {
-	words := Words.All()
+	words := Words.words
 
 	require.Len(t, words, 1770)
 	assert.Equal(t, "YOU", words[0])

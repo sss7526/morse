@@ -379,12 +379,9 @@ func TestVocabularySessionDrawsItsItems(t *testing.T) {
 
 func TestWordSessionDrawsSpellableWords(t *testing.T) {
 	s := NewSession(listenWords, seen(listenWords, 8), 500, testutil.Rand(1, 2))
-	list := content.Words.All()
+	assert.Equal(t, content.Words, Words.source())
 	for range 200 {
-		w := next(t, s).Word.Text()
-
-		assert.Regexp(t, `^[KMURESNA]+$`, w)
-		assert.Contains(t, list, w)
+		assert.Regexp(t, `^[KMURESNA]+$`, next(t, s).Word.Text())
 	}
 }
 

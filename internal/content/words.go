@@ -2,7 +2,6 @@ package content
 
 import (
 	"math/rand/v2"
-	"slices"
 )
 
 // minWords is the fewest words a level must spell for the words course to
@@ -14,9 +13,6 @@ var Words = WordList{words: frequencyWords}
 
 // WordList is a list of uppercase words, most frequent first.
 type WordList struct{ words []string }
-
-// All returns the list, most frequent first.
-func (l WordList) All() []string { return slices.Clone(l.words) }
 
 // Uses reports whether r can appear in a word: an uppercase letter.
 func (WordList) Uses(r rune) bool { return isLetter(r) }

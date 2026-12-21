@@ -12,7 +12,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/sss7526/morse/internal/code"
-	"github.com/sss7526/morse/internal/content"
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/koch"
@@ -86,7 +85,6 @@ func TestWordsPlayAWordAsOneWord(t *testing.T) {
 	d := h.start(listenWords)
 
 	assert.Regexp(t, `^[KMURESNA]+$`, d.prompt.Word.Text())
-	assert.Contains(t, content.Words.All(), d.prompt.Word.Text())
 	require.Len(t, h.sound.plays, 1)
 	assert.Equal(t, timing.Timeline([]code.Word{d.prompt.Word}, d.durations), h.sound.plays[0].spans)
 	view := h.view()
