@@ -1,6 +1,6 @@
 # Package layout
 
-Status: slices 1 to 8 done.
+Status: slices 1 to 8 done; slice 9 planned.
 
 Each package gets files split and named by concern, one order inside every
 file, and tests that sit in the test file of the source file they test. A
@@ -21,6 +21,7 @@ changes no line of it, after a rename commit when the slice renames a file
 | 6 ✓ | `internal/store` | nothing |
 | 7 ✓ | `internal/audio` | nothing |
 | 8 ✓ | `internal/audio/output` | nothing |
+| 9 | `internal/koch` | nothing |
 
 Each other package gets a slice once a survey of it has settled its files.
 Read the code again before building a slice: a commit that lands first can
@@ -2738,6 +2739,123 @@ own".
 ### Done when
 
 Every check in step 8.2 gives its result.
+
+## Slice 9: internal/koch
+
+The package holds the Koch method course: the character and prosign
+orders, and `Progress`, a training mode's place in a course with the rule
+that promotes it. At f4b4f6c it has 2 source files of 115 lines and 2 test
+files of 139 lines, with 10 tests and 1 helper. `funcorder` reports 0
+issues. Also at f4b4f6c:
+
+- `order.go` carries the package comment, and the package has no
+  `koch.go` (D3).
+- `progress_test.go` puts `TestValidate` and `TestAccuracy` after the five
+  tests of `Record`, though `Validate` and `Accuracy` come before `Record`
+  in `progress.go`.
+
+No document outside the package names its files. The `progress.go`
+entries elsewhere in this plan belong to `internal/tui` and `cmd/morse`.
+
+### Source files
+
+| file | holds | comes from |
+|---|---|---|
+| `koch.go` | the package comment, `Order`, `Prosigns` | `order.go` |
+| `progress.go` | `StartLevel`, `Window`, `passPercent`, `ErrProgress`, `Progress` with `NewProgress` and its methods | `progress.go` |
+
+Step 9.1 renames `order.go` to `koch.go`, the file that holds the package
+comment (D3), and its test file to `koch_test.go`. The orders are the
+course the package is named for, and `Order` is the package's most used
+identifier: other packages name `koch.Order` 83 times and `koch.Progress`
+37 times. `progress.go` names its own concern and keeps its name.
+
+Both source files keep their order. No comment changes: no comment in the
+package names a file or the position of a declaration in its file.
+
+### Test files
+
+| test file | tests | comes from |
+|---|---|---|
+| `koch_test.go` | `koch.go` | `order_test.go` |
+| `progress_test.go` | `progress.go` | `progress_test.go` |
+
+`koch_test.go` keeps its order. In `progress_test.go`, `TestValidate` and
+`TestAccuracy` move up to follow `TestNewProgress`, which checks a new
+course through `Validate`, `Characters`, `Newest` and `Complete`. The five
+tests of `Record` keep their order.
+
+The list below gives the declarations of `progress_test.go` in order, as
+step 9.2 builds them.
+
+```
+progress_test.go
+  record()
+  TestNewProgress
+  TestValidate
+  TestAccuracy
+  TestPromotionNeedsAFullWindow
+  TestPromotionAtExactlyPassPercent
+  TestNoPromotionBelowPassPercent
+  TestWindowSlides
+  TestCompleteCourseStopsPromoting
+```
+
+### Noticed, not changed
+
+- `TestOrder` (`order_test.go:12`) checks by hand that each character of
+  `Order` has a Morse pattern and appears once. `Validate` makes those
+  checks and refuses a lowercase character as well, which `TestOrder`
+  leaves out. `TestProsignsOrder` calls `Validate`.
+- Three tests compute the wrong answers a passing window allows by hand,
+  `Window * (100 - passPercent) / 100` (`progress_test.go:47`, `:54`,
+  `:67`).
+- The comment in `TestWindowSlides` (`progress_test.go:66`) says "10%"
+  where the code reads `passPercent`.
+- `Validate`'s doc comment (`progress.go:39`) leaves out that it refuses a
+  lowercase character, which its error message names.
+
+### Step 9.1: Rename order.go and order_test.go
+
+`git mv internal/koch/order.go internal/koch/koch.go` and
+`git mv internal/koch/order_test.go internal/koch/koch_test.go`, with no
+other change. `make ci` passes. The commit reads "Rename internal/koch's
+order.go and order_test.go to koch.go and koch_test.go".
+
+### Step 9.2: Move the declarations
+
+1. From `internal/koch`, record the baseline in a directory outside the
+   repository:
+   - `cat *.go | sort`
+   - `go doc -all -u . | sort`
+2. Rebuild `progress_test.go` from line ranges of the file after step 9.1,
+   in the order the list gives. Copy each declaration's lines; never
+   retype one. Two declarations that sit next to each other in both the
+   old file and the new one keep the spacing between them. Any other two
+   declarations get one blank line between them.
+3. Run `gofmt -l internal/koch`; it lists nothing.
+
+The commit reads "Order internal/koch's progress tests by the code they
+test".
+
+### Step 9.3: Verify
+
+- **Lines:** `cat *.go | sort` matches the baseline.
+- **Declarations:** `go doc -all -u . | sort` matches the baseline.
+- **Order:** listing the declarations of `progress_test.go` in order gives
+  the list above.
+- **Tests:** `go test -list . ./internal/koch` lists 10 tests, as it does
+  at f4b4f6c.
+- **funcorder:** `golangci-lint run --enable-only funcorder
+  ./internal/koch/` reports 0 issues.
+- **CI:** `make ci` passes.
+- **Diff:** after `git add internal/koch`, `git diff --cached -M
+  --color-moved=zebra --color-moved-ws=allow-indentation-change` shows
+  every changed block as moved.
+
+### Done when
+
+Every check in step 9.3 gives its result.
 
 ## Do not
 

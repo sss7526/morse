@@ -988,6 +988,7 @@ declaration and test.
 - Slice 8: `internal/audio/output`. Done: the render guard has a file of
   its own beside the API in `output.go`, and each test file mirrors a
   source file.
+- Slice 9: `internal/koch`.
 
 ### Milestone 11: QSO phrases
 
