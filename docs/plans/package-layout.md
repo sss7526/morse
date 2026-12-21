@@ -1960,9 +1960,9 @@ and contacts, and generated callsigns. At 51d09c3 it has 4 source files of
 `funcorder` reports 0 issues. Also at 51d09c3:
 
 - `words.go` carries the package comment, and with the word list it holds
-  the functions every list shares: `Usable`, `start`, `draw`, `spelled`
-  and `spelledWith`. `vocabulary.go`, `calls.go` and `callsigns.go` call
-  them.
+  five functions other lists call: `Usable`, `start`, `draw`, `spelled`
+  and `spelledWith`. `vocabulary.go` calls four of them, `callsigns.go`
+  calls `spelled`, and `calls.go` calls `spelledWith`.
 - `words.go` declares `Words` below `WordList`, `vocabulary.go` declares
   `QCodes` and `Abbreviations` below `Vocabulary`, and `callsigns.go`
   declares `Callsigns` and `prefixes` below `CallsignGen`.
@@ -1993,8 +1993,8 @@ step 11.1.1 adds.
 | `calls.go` | `MaxCallsign`, `ownShare`, `CallList` and its methods, `ParseCallsign` | `calls.go` |
 | `callsigns.go` | `Callsigns`, `prefixes`, `CallsignGen` and its methods, `isLetter`, `isDigit` | `callsigns.go` |
 
-`content.go` holds the package comment (D3) and what every material's list
-shares, as `keyer.go` holds `Kind` in slice 3. `isLetter` and `isDigit`
+`content.go` holds the package comment (D3) and the functions two or more
+lists call, as `keyer.go` holds `Kind` in slice 3. `isLetter` and `isDigit`
 stay in `callsigns.go`, since only the two callsign files call them.
 `calls.go` and `callsigns.go` keep their names: `drill` and `tui` name the
 learner's own callsigns and contacts "calls" too.
@@ -2085,8 +2085,8 @@ callsigns.go
 `start`, `draw`, `spelled` and `spelledWith` have no tests of their own:
 the tests of `Start` and `Draw` reach them through each list.
 
-Each test names the method it tests, so each test file takes its tests in
-the order of its source's methods. Tests of one method keep their order.
+Each test file takes its tests in the order of the methods they test, and
+tests of one method keep their order.
 `TestVocabularyLists` checks what `parseVocabulary` makes of the two
 embedded lists and leads `vocabulary_test.go`. The six tests of
 `CallList.Draw` are `TestCallListDrawsYourCallsignAtItsShare` through
