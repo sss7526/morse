@@ -38,7 +38,7 @@ func NewKeying(kind Kind, d timing.Durations, p *Profile, sequence bool) (*Keyin
 		k.dit = p.StraightDit
 	}
 	if kind != Straight {
-		paddle, err := NewPaddle(kind, d)
+		paddle, err := newPaddle(kind, d)
 		if err != nil {
 			return nil, err
 		}

@@ -253,7 +253,7 @@ func TestDecoderReadsPaddleOutput(t *testing.T) {
 	// the marks the keyer sent.
 	d20 := timingtest.Durations(t, speed20)
 	events := []paddleEvent{press(0, Dah), press(10*ms, Dit), release(400*ms, Dah), release(400*ms, Dit)}
-	sent := run(newPaddle(t, IambicB), d20, events, 2*time.Second)
+	sent := run(paddleOf(t, IambicB), d20, events, 2*time.Second)
 
 	d := newDecoder(d20.Dit, streamGap, false)
 	var marks []Mark

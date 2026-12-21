@@ -93,9 +93,9 @@ func (g rhythmGen) key(text string, start time.Time, rng *rand.Rand) []Mark {
 	return marks
 }
 
-func newPaddle(t *testing.T, kind Kind) Paddle {
+func paddleOf(t *testing.T, kind Kind) Paddle {
 	t.Helper()
-	k, err := NewPaddle(kind, timingtest.Durations(t, speed20))
+	k, err := newPaddle(kind, timingtest.Durations(t, speed20))
 	require.NoError(t, err)
 	return k
 }

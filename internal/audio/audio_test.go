@@ -9,7 +9,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/timing"
 	"github.com/sss7526/morse/internal/timing/timingtest"
 )
@@ -261,25 +260,6 @@ func TestKeyerDetachEndsTheMark(t *testing.T) {
 	g = gains(s, ramp+10)
 	assert.Zero(t, g[len(g)-1])
 	assert.Len(t, k.calls, 1)
-}
-
-func TestKeyerTapPaddleSendsAtSetSpeed(t *testing.T) {
-	d := timingtest.Durations(t, timing.Speed{WPM: 20})
-	paddle, err := keyer.NewPaddle(keyer.Tap, d)
-	require.NoError(t, err)
-	s := newSynth(t, testTone)
-	s.SetKeyer(paddle)
-
-	render(s, 1000)
-	paddle.Press(keyer.Dit)
-	paddle.Press(keyer.Dah)
-
-	// Elements start at the next Render call: dit 2880 samples, gap 2880,
-	// dah 8640.
-	runs := downRuns(s, 20000)
-	assert.Equal(t, []mark{{0, 2880}, {5760, 14400}}, runs)
-	assert.Equal(t, keyer.Dit, <-paddle.Sent())
-	assert.Equal(t, keyer.Dah, <-paddle.Sent())
 }
 
 func TestSilentWithNothingScheduled(t *testing.T) {

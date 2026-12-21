@@ -20,7 +20,7 @@ func pattern(marks []sentMark) string {
 }
 
 func TestNewPaddleRejectsStraightKey(t *testing.T) {
-	_, err := NewPaddle(Straight, timingtest.Durations(t, speed20))
+	_, err := newPaddle(Straight, timingtest.Durations(t, speed20))
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "straight key is not a paddle keyer")
 }
@@ -30,21 +30,21 @@ func TestIambicSqueezeReleasedDuringElement(t *testing.T) {
 	events := []paddleEvent{press(0, Dah), press(10*ms, Dit), release(400*ms, Dah), release(400*ms, Dit)}
 	d := timingtest.Durations(t, speed20)
 
-	a := run(newPaddle(t, IambicA), d, events, 2*time.Second)
+	a := run(paddleOf(t, IambicA), d, events, 2*time.Second)
 	assert.Equal(t, "-.-", pattern(a), "mode A stops after the element in progress")
 	assert.Equal(t, []sentMark{{0, Dah}, {240 * ms, Dit}, {360 * ms, Dah}}, a)
 
-	b := run(newPaddle(t, IambicB), d, events, 2*time.Second)
+	b := run(paddleOf(t, IambicB), d, events, 2*time.Second)
 	assert.Equal(t, "-.-.", pattern(b), "mode B adds one element of the other kind")
 	assert.Equal(t, 600*ms, b[3].at)
 }
 
 func TestIambicHoldRepeats(t *testing.T) {
 	d := timingtest.Durations(t, speed20)
-	dits := run(newPaddle(t, IambicA), d, []paddleEvent{press(0, Dit), release(250*ms, Dit)}, time.Second)
+	dits := run(paddleOf(t, IambicA), d, []paddleEvent{press(0, Dit), release(250*ms, Dit)}, time.Second)
 	assert.Equal(t, []sentMark{{0, Dit}, {120 * ms, Dit}, {240 * ms, Dit}}, dits)
 
-	dahs := run(newPaddle(t, IambicB), d, []paddleEvent{press(0, Dah), release(500*ms, Dah)}, time.Second)
+	dahs := run(paddleOf(t, IambicB), d, []paddleEvent{press(0, Dah), release(500*ms, Dah)}, time.Second)
 	assert.Equal(t, []sentMark{{0, Dah}, {240 * ms, Dah}, {480 * ms, Dah}}, dahs)
 }
 
@@ -52,7 +52,7 @@ func TestIambicMemoryKeepsATapDuringAnElement(t *testing.T) {
 	// Dits held; a 10 ms dah tap during the second dit still sends a dah.
 	events := []paddleEvent{press(0, Dit), press(130*ms, Dah), release(140*ms, Dah), release(250*ms, Dit)}
 	for _, kind := range []Kind{IambicA, IambicB} {
-		got := run(newPaddle(t, kind), timingtest.Durations(t, speed20), events, time.Second)
+		got := run(paddleOf(t, kind), timingtest.Durations(t, speed20), events, time.Second)
 		assert.Equal(t, "..-", pattern(got), kind)
 	}
 }
@@ -60,7 +60,7 @@ func TestIambicMemoryKeepsATapDuringAnElement(t *testing.T) {
 func TestIambicMemoryKeepsATapDuringTheSpace(t *testing.T) {
 	// A dit tap in the space after a dah, released before the space ends.
 	events := []paddleEvent{press(0, Dah), release(100*ms, Dah), press(200*ms, Dit), release(210*ms, Dit)}
-	got := run(newPaddle(t, IambicA), timingtest.Durations(t, speed20), events, time.Second)
+	got := run(paddleOf(t, IambicA), timingtest.Durations(t, speed20), events, time.Second)
 	assert.Equal(t, []sentMark{{0, Dah}, {240 * ms, Dit}}, got)
 }
 
@@ -69,10 +69,10 @@ func TestIambicSendsBothTapsInPressOrder(t *testing.T) {
 	events := []paddleEvent{press(0, Dah), press(0, Dit), release(0, Dah), release(0, Dit)}
 	d := timingtest.Durations(t, speed20)
 	for _, kind := range []Kind{IambicA, IambicB} {
-		assert.Equal(t, "-.", pattern(run(newPaddle(t, kind), d, events, time.Second)), kind)
+		assert.Equal(t, "-.", pattern(run(paddleOf(t, kind), d, events, time.Second)), kind)
 	}
 	events[0], events[1] = press(0, Dit), press(0, Dah)
-	assert.Equal(t, ".-", pattern(run(newPaddle(t, IambicA), d, events, time.Second)))
+	assert.Equal(t, ".-", pattern(run(paddleOf(t, IambicA), d, events, time.Second)))
 }
 
 func TestIambicTapOrderDoesNotDependOnPollTiming(t *testing.T) {
@@ -80,19 +80,19 @@ func TestIambicTapOrderDoesNotDependOnPollTiming(t *testing.T) {
 	d := timingtest.Durations(t, speed20)
 	for _, first := range []time.Duration{0, 3 * ms} {
 		events := []paddleEvent{press(first, Dah), press(first+5*ms, Dit), release(first+20*ms, Dah), release(first+20*ms, Dit)}
-		assert.Equal(t, "-.", pattern(run(newPaddle(t, IambicA), d, events, time.Second)), first)
+		assert.Equal(t, "-.", pattern(run(paddleOf(t, IambicA), d, events, time.Second)), first)
 	}
 }
 
 func TestIambicIgnoresRepeatedPresses(t *testing.T) {
 	// A second press with no release, as a key repeat delivers, starts nothing.
 	events := []paddleEvent{press(0, Dit), release(30*ms, Dit), press(300*ms, Dah), press(320*ms, Dah), release(330*ms, Dah)}
-	got := run(newPaddle(t, IambicA), timingtest.Durations(t, speed20), events, time.Second)
+	got := run(paddleOf(t, IambicA), timingtest.Durations(t, speed20), events, time.Second)
 	assert.Equal(t, ".-", pattern(got))
 }
 
 func TestIambicResetStopsAfterTheCurrentElement(t *testing.T) {
-	k := newPaddle(t, IambicB)
+	k := paddleOf(t, IambicB)
 	k.Press(Dah)
 	k.Press(Dit)
 	_, _, ok := k.Next()
@@ -104,12 +104,12 @@ func TestIambicResetStopsAfterTheCurrentElement(t *testing.T) {
 
 func TestTapSendsOneElementPerPress(t *testing.T) {
 	events := []paddleEvent{press(0, Dit), press(10*ms, Dah), release(15*ms, Dah), press(20*ms, Dit)}
-	got := run(newPaddle(t, Tap), timingtest.Durations(t, speed20), events, time.Second)
+	got := run(paddleOf(t, Tap), timingtest.Durations(t, speed20), events, time.Second)
 	assert.Equal(t, []sentMark{{0, Dit}, {120 * ms, Dah}, {360 * ms, Dit}}, got)
 }
 
 func TestTapQueueIsCapped(t *testing.T) {
-	k := newPaddle(t, Tap)
+	k := paddleOf(t, Tap)
 	for range 20 {
 		k.Press(Dit)
 	}
@@ -124,7 +124,7 @@ func TestTapQueueIsCapped(t *testing.T) {
 }
 
 func TestTapReset(t *testing.T) {
-	k := newPaddle(t, Tap)
+	k := paddleOf(t, Tap)
 	k.Press(Dit)
 	k.Press(Dah)
 	k.Reset()
@@ -134,7 +134,7 @@ func TestTapReset(t *testing.T) {
 
 func TestNextReturnsElementTiming(t *testing.T) {
 	d := timingtest.Durations(t, speed20)
-	k := newPaddle(t, Tap)
+	k := paddleOf(t, Tap)
 	k.Press(Dah)
 	k.Press(Dit)
 	mark, space, ok := k.Next()
@@ -147,7 +147,7 @@ func TestNextReturnsElementTiming(t *testing.T) {
 }
 
 func TestSentDeliversElementsUntilClose(t *testing.T) {
-	k := newPaddle(t, IambicA)
+	k := paddleOf(t, IambicA)
 	k.Press(Dah)
 	k.Next()
 	k.Release(Dah)
@@ -166,7 +166,7 @@ func TestSentDeliversElementsUntilClose(t *testing.T) {
 }
 
 func TestSentDropsWhenFull(t *testing.T) {
-	k := newPaddle(t, Tap)
+	k := paddleOf(t, Tap)
 	for range sentBuffer + 4 {
 		k.Press(Dit)
 		k.Next()
@@ -176,7 +176,7 @@ func TestSentDropsWhenFull(t *testing.T) {
 
 func TestPaddleTakesInputWhileAnotherGoroutineCallsNext(t *testing.T) {
 	for _, kind := range []Kind{IambicA, IambicB, Tap} {
-		k := newPaddle(t, kind)
+		k := paddleOf(t, kind)
 		stop := make(chan struct{})
 		done := make(chan struct{})
 		// The goroutine calls Next until stop closes and an element has

@@ -35,8 +35,8 @@ type Paddle interface {
 	Close()
 }
 
-// NewPaddle returns the paddle keyer for kind, sending at the speed of d.
-func NewPaddle(kind Kind, d timing.Durations) (Paddle, error) {
+// newPaddle returns the paddle keyer for kind, sending at the speed of d.
+func newPaddle(kind Kind, d timing.Durations) (Paddle, error) {
 	switch kind {
 	case IambicA:
 		return &iambic{sender: newSender(d)}, nil
