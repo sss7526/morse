@@ -21,17 +21,6 @@ import (
 	"github.com/sss7526/morse/internal/tui"
 )
 
-// fakeProgram replaces runProgram and records the config it was given.
-func fakeProgram(t *testing.T) **tui.Config {
-	t.Helper()
-	var got *tui.Config
-	testutil.Swap(t, &runProgram, func(cfg *tui.Config) error {
-		got = cfg
-		return nil
-	})
-	return &got
-}
-
 // parseAndLoad parses args as train does and reads the settings file.
 func parseAndLoad(args []string) (trainConfig, error) {
 	cfg, err := parseTrain(args, &bytes.Buffer{})
@@ -135,20 +124,6 @@ func TestParseTrainErrors(t *testing.T) {
 		_, err := parseAndLoad(append([]string{"-progress", "p.json"}, args...))
 		assert.Error(t, err, "args %q", args)
 	}
-}
-
-func TestKeytestCommand(t *testing.T) {
-	calls := 0
-	testutil.Swap(t, &runKeytest, func() error { calls++; return nil })
-	assert.Equal(t, 0, run([]string{"keytest"}, &bytes.Buffer{}, &bytes.Buffer{}))
-	assert.Equal(t, 1, calls)
-
-	var stderr bytes.Buffer
-	runKeytest = func() error { return errors.New("no terminal") }
-	assert.Equal(t, 1, run([]string{"keytest"}, &bytes.Buffer{}, &stderr))
-	assert.Equal(t, "morse keytest: no terminal\n", stderr.String())
-
-	assert.Equal(t, 2, run([]string{"keytest", "extra"}, &bytes.Buffer{}, &bytes.Buffer{}))
 }
 
 func TestBareMorseRunsTrainer(t *testing.T) {

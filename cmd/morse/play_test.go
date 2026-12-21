@@ -5,7 +5,6 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
-	"sync"
 	"testing"
 	"time"
 
@@ -19,48 +18,13 @@ import (
 	"github.com/sss7526/morse/internal/timing"
 )
 
-// fakeStream renders continuously, as fast as the CPU allows, until Close.
-type fakeStream struct {
-	opts     output.Options
-	stop     chan struct{}
-	wg       sync.WaitGroup
-	mu       sync.Mutex
-	rendered int
-}
+// stoppedStream is an output its sound server has closed: it renders
+// nothing.
+type stoppedStream struct{}
 
-func (f *fakeStream) Latency() (time.Duration, error) { return time.Millisecond, nil }
-
-func (f *fakeStream) Err() error { return nil }
-
-func (f *fakeStream) Close() error {
-	close(f.stop)
-	f.wg.Wait()
-	return nil
-}
-
-func fakeOutput(t *testing.T) *fakeStream {
-	t.Helper()
-	f := &fakeStream{stop: make(chan struct{})}
-	testutil.Swap(t, &openOutput, func(render output.Render, opts output.Options) (output.Stream, error) {
-		f.opts = opts
-		f.wg.Go(func() {
-			buf := make([]float32, 480)
-			for {
-				select {
-				case <-f.stop:
-					return
-				default:
-					render(buf)
-					f.mu.Lock()
-					f.rendered += len(buf)
-					f.mu.Unlock()
-				}
-			}
-		})
-		return f, nil
-	})
-	return f
-}
+func (stoppedStream) Latency() (time.Duration, error) { return 0, output.ErrClosed }
+func (stoppedStream) Err() error                      { return output.ErrClosed }
+func (stoppedStream) Close() error                    { return nil }
 
 func TestParsePlay(t *testing.T) {
 	var stderr bytes.Buffer
@@ -170,14 +134,6 @@ func TestPlayOutputError(t *testing.T) {
 	assert.Equal(t, 1, code)
 	assert.Equal(t, "morse play: no device\n", stderr.String())
 }
-
-// stoppedStream is an output its sound server has closed: it renders
-// nothing.
-type stoppedStream struct{}
-
-func (stoppedStream) Latency() (time.Duration, error) { return 0, output.ErrClosed }
-func (stoppedStream) Err() error                      { return output.ErrClosed }
-func (stoppedStream) Close() error                    { return nil }
 
 func TestPlayEndsWhenTheOutputStops(t *testing.T) {
 	testutil.Swap(t, &openOutput, func(output.Render, output.Options) (output.Stream, error) {

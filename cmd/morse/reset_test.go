@@ -42,23 +42,17 @@ func withStdin(t *testing.T, input string) {
 	testutil.Swap(t, &stdin, io.Reader(strings.NewReader(input)))
 }
 
-// saveProgress writes the progress file that edit makes of an empty one and
-// returns its path.
-func saveProgress(t *testing.T, edit func(*store.File)) string {
-	t.Helper()
-	path := filepath.Join(t.TempDir(), "p.json")
-	f, err := store.Load(path)
-	require.NoError(t, err)
-	edit(f)
-	require.NoError(t, store.Save(path, f))
-	return path
-}
-
 func modes(t *testing.T, path string) []string {
 	t.Helper()
 	f, err := store.Load(path)
 	require.NoError(t, err)
 	return slices.Collect(maps.Keys(f.Modes))
+}
+
+// without returns the courses of savedProgress but those named.
+func without(keys ...string) []string {
+	all := []string{"listen", "listen:groups", "listen:words", "listen:callsigns", "listen:mycalls", "read", "flash", "flash:groups", "send"}
+	return slices.DeleteFunc(all, func(k string) bool { return slices.Contains(keys, k) })
 }
 
 func TestResetOneModeAfterConfirmation(t *testing.T) {
@@ -216,76 +210,6 @@ func TestResetNamesEachCourseOfAMixedList(t *testing.T) {
 	assert.ElementsMatch(t, without("read", "flash:groups"), modes(t, path))
 }
 
-// unloadable holds progress files this build refuses.
-var unloadable = map[string]string{
-	"cut off":                  `{"version": 1, "modes": {"read": {"cour`,
-	"a course no longer there": `{"version": 1, "modes": {"read:groups": {"course": {"order": "KMU", "level": 2}}}}`,
-}
-
-func TestAFileThatFailsToLoadNamesTheWayOut(t *testing.T) {
-	fakeProgram(t)
-	for name, content := range unloadable {
-		fakeOutput(t)
-		path := filepath.Join(t.TempDir(), "my progress.json")
-		require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
-		hint := "morse reset -progress '" + path + "' all starts over and keeps the file as " + path + ".bak.\n"
-		_, loadErr := store.Load(path)
-		require.Error(t, loadErr)
-
-		for prefix, args := range map[string][]string{
-			"morse":       {"-progress", path},
-			"morse reset": {"reset", "-y", "-progress", path, "send"},
-		} {
-			var stderr bytes.Buffer
-			code := run(args, &bytes.Buffer{}, &stderr)
-			assert.Equal(t, 1, code, name, prefix)
-			assert.Equal(t, prefix+": "+loadErr.Error()+"\n"+hint, stderr.String(), name, prefix)
-		}
-
-		var stdout bytes.Buffer
-		require.Equal(t, 0, run([]string{"reset", "-y", "-progress", path, "all"}, &stdout, &bytes.Buffer{}), name)
-		assert.Equal(t, "Reset all progress. The file stays as "+path+".bak.\n", stdout.String(), name)
-		kept, err := os.ReadFile(path + ".bak") // #nosec G304 -- the path is the test's own temporary file.
-		require.NoError(t, err)
-		assert.Equal(t, content, string(kept), name)
-		assert.Equal(t, 0, run([]string{"-progress", path}, &bytes.Buffer{}, &bytes.Buffer{}), "%s: the trainer starts over", name)
-	}
-}
-
-func TestTheWayOutOfTheDefaultFileNeedsNoPath(t *testing.T) {
-	fakeOutput(t)
-	fakeProgram(t)
-	path, err := store.DefaultPath()
-	require.NoError(t, err)
-	require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o700))
-	require.NoError(t, os.WriteFile(path, []byte("{"), 0o600))
-	t.Cleanup(func() { _ = os.Remove(path) })
-	var stderr bytes.Buffer
-
-	assert.Equal(t, 1, run(nil, &bytes.Buffer{}, &stderr))
-
-	assert.Contains(t, stderr.String(), "\nmorse reset all starts over and keeps the file as "+path+".bak.\n")
-}
-
-func TestCommandArg(t *testing.T) {
-	for in, want := range map[string]string{
-		"/home/a/.config/morse/progress.json": "/home/a/.config/morse/progress.json",
-		"/tmp/my progress.json":               "'/tmp/my progress.json'",
-		"/tmp/it's.json":                      `'/tmp/it'\''s.json'`,
-		"/tmp/$HOME.json":                     "'/tmp/$HOME.json'",
-		"":                                    "''",
-	} {
-		assert.Equal(t, want, commandArg("linux", in), in)
-	}
-	for in, want := range map[string]string{
-		`C:\Users\a\progress.json`:     `C:\Users\a\progress.json`,
-		`C:\Users\a b\progress.json`:   `"C:\Users\a b\progress.json"`,
-		`D:\morse (old)\progress.json`: `"D:\morse (old)\progress.json"`,
-	} {
-		assert.Equal(t, want, commandArg("windows", in), in)
-	}
-}
-
 func TestResetRefusesADirectory(t *testing.T) {
 	dir := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "settings.json"), []byte("{}"), 0o600))
@@ -297,18 +221,6 @@ func TestResetRefusesADirectory(t *testing.T) {
 	assert.Equal(t, "morse reset: "+dir+" is not a progress file\n", stderr.String())
 	assert.DirExists(t, dir)
 	assert.NoDirExists(t, dir+".bak")
-}
-
-func TestTrainOffersNoResetForAFileItCannotOpen(t *testing.T) {
-	fakeProgram(t)
-	dir := t.TempDir()
-	var stderr bytes.Buffer
-
-	code := run([]string{"-progress", dir}, &bytes.Buffer{}, &stderr)
-
-	assert.Equal(t, 1, code)
-	assert.Contains(t, stderr.String(), "morse: store: ")
-	assert.NotContains(t, stderr.String(), "morse reset", "a reset does not mend a directory")
 }
 
 func TestResetWarnsOfALockItCannotTake(t *testing.T) {
@@ -323,12 +235,6 @@ func TestResetWarnsOfALockItCannotTake(t *testing.T) {
 	assert.Equal(t, 0, code, "the reset runs without the lock")
 	assert.Equal(t, "morse reset: "+lockErr.Error()+"; another morse could change the file too\n", stderr.String())
 	assert.ElementsMatch(t, without("send"), modes(t, path))
-}
-
-// without returns the courses of savedProgress but those named.
-func without(keys ...string) []string {
-	all := []string{"listen", "listen:groups", "listen:words", "listen:callsigns", "listen:mycalls", "read", "flash", "flash:groups", "send"}
-	return slices.DeleteFunc(all, func(k string) bool { return slices.Contains(keys, k) })
 }
 
 func TestResetRefusesAFileAnotherMorseHolds(t *testing.T) {

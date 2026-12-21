@@ -13,6 +13,10 @@ import (
 	"github.com/sss7526/morse/internal/timing"
 )
 
+// stopPoll is how often play checks, while it waits for the sound to end,
+// that the output still plays.
+const stopPoll = 100 * time.Millisecond
+
 type playConfig struct {
 	tone    audio.Tone
 	latency time.Duration
@@ -64,27 +68,6 @@ func parsePlay(args []string, stderr io.Writer) (playConfig, error) {
 	return cfg, nil
 }
 
-// stopPoll is how often play checks, while it waits for the sound to end,
-// that the output still plays.
-const stopPoll = 100 * time.Millisecond
-
-// played waits for done to close, or returns the error that stopped stream,
-// after which done never closes.
-func played(done <-chan struct{}, stream output.Stream) error {
-	poll := time.NewTicker(stopPoll)
-	defer poll.Stop()
-	for {
-		select {
-		case <-done:
-			return nil
-		case <-poll.C:
-			if err := stream.Err(); err != nil {
-				return err
-			}
-		}
-	}
-}
-
 func play(args []string, stdout, stderr io.Writer) int {
 	cfg, err := parsePlay(args, stderr)
 	if err != nil {
@@ -122,4 +105,21 @@ func play(args []string, stdout, stderr io.Writer) int {
 			timing.Total(cfg.spans).Seconds(), float64(latency)/float64(time.Millisecond))
 	}
 	return 0
+}
+
+// played waits for done to close, or returns the error that stopped stream,
+// after which done never closes.
+func played(done <-chan struct{}, stream output.Stream) error {
+	poll := time.NewTicker(stopPoll)
+	defer poll.Stop()
+	for {
+		select {
+		case <-done:
+			return nil
+		case <-poll.C:
+			if err := stream.Err(); err != nil {
+				return err
+			}
+		}
+	}
 }

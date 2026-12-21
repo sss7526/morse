@@ -35,26 +35,6 @@ func TestMain(m *testing.M) {
 	os.Exit(code)
 }
 
-func TestResolveVersion(t *testing.T) {
-	tests := []struct {
-		name      string
-		linked    string
-		buildInfo func() (*debug.BuildInfo, bool)
-		want      string
-	}{
-		{"linked version wins", "v1.2.3", buildInfo("v0.9.0"), "v1.2.3"},
-		{"module version", "", buildInfo("v0.9.0"), "v0.9.0"},
-		{"devel module version", "", buildInfo("(devel)"), "devel"},
-		{"empty module version", "", buildInfo(""), "devel"},
-		{"no build info", "", noBuildInfo, "devel"},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			assert.Equal(t, tt.want, resolveVersion(tt.linked, tt.buildInfo))
-		})
-	}
-}
-
 func TestRunVersion(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 
@@ -74,6 +54,26 @@ func TestRunUsage(t *testing.T) {
 		assert.Equal(t, 2, code, "args %q", args)
 		assert.Empty(t, stdout.String(), "args %q", args)
 		assert.Contains(t, stderr.String(), "usage: morse", "args %q", args)
+	}
+}
+
+func TestResolveVersion(t *testing.T) {
+	tests := []struct {
+		name      string
+		linked    string
+		buildInfo func() (*debug.BuildInfo, bool)
+		want      string
+	}{
+		{"linked version wins", "v1.2.3", buildInfo("v0.9.0"), "v1.2.3"},
+		{"module version", "", buildInfo("v0.9.0"), "v0.9.0"},
+		{"devel module version", "", buildInfo("(devel)"), "devel"},
+		{"empty module version", "", buildInfo(""), "devel"},
+		{"no build info", "", noBuildInfo, "devel"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, resolveVersion(tt.linked, tt.buildInfo))
+		})
 	}
 }
 

@@ -55,15 +55,6 @@ func addSettingFlags(fs *flag.FlagSet, keying bool) *settingFlags {
 	return f
 }
 
-// override defines the flag name with define and keeps set, which load calls
-// with the flag's value when the command line gives it.
-func override[T any](f *settingFlags, define func(p *T, name string, value T, usage string),
-	name string, value T, usage string, set func(*store.Settings, T)) {
-	p := new(T)
-	define(p, name, value, usage)
-	f.apply[name] = func(s *store.Settings) { set(s, *p) }
-}
-
 // path returns the settings file -settings names, or the default one.
 func (f *settingFlags) path() (string, error) {
 	if f.file != "" {
@@ -86,4 +77,13 @@ func (f *settingFlags) load(path string) (effective, saved store.Settings, warni
 		}
 	})
 	return effective, saved, warnings, effective.Validate()
+}
+
+// override defines the flag name with define and keeps set, which load calls
+// with the flag's value when the command line gives it.
+func override[T any](f *settingFlags, define func(p *T, name string, value T, usage string),
+	name string, value T, usage string, set func(*store.Settings, T)) {
+	p := new(T)
+	define(p, name, value, usage)
+	f.apply[name] = func(s *store.Settings) { set(s, *p) }
 }

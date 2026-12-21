@@ -85,19 +85,6 @@ func (cfg *trainConfig) loadSettings() error {
 	return err
 }
 
-// sameFile reports whether a and b name one file, by path or, when both
-// exist, by identity.
-func sameFile(a, b string) bool {
-	absA, errA := filepath.Abs(a)
-	absB, errB := filepath.Abs(b)
-	if errA == nil && errB == nil && absA == absB {
-		return true
-	}
-	infoA, errA := os.Stat(a)
-	infoB, errB := os.Stat(b)
-	return errA == nil && errB == nil && os.SameFile(infoA, infoB)
-}
-
 func train(args []string, stderr io.Writer) int {
 	cfg, err := parseTrain(args, stderr)
 	if err != nil {
@@ -168,4 +155,17 @@ func train(args []string, stderr io.Writer) int {
 		return 1
 	}
 	return 0
+}
+
+// sameFile reports whether a and b name one file, by path or, when both
+// exist, by identity.
+func sameFile(a, b string) bool {
+	absA, errA := filepath.Abs(a)
+	absB, errB := filepath.Abs(b)
+	if errA == nil && errB == nil && absA == absB {
+		return true
+	}
+	infoA, errA := os.Stat(a)
+	infoB, errB := os.Stat(b)
+	return errA == nil && errB == nil && os.SameFile(infoA, infoB)
 }

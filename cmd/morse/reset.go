@@ -18,6 +18,9 @@ import (
 	"github.com/sss7526/morse/internal/store"
 )
 
+// stdin answers reset's confirmation. Tests replace it.
+var stdin io.Reader = os.Stdin
+
 var resetUsage = "usage: morse reset [flags] [MODE...]\n\n" + ansi.Wordwrap(fmt.Sprintf(
 	"Clears saved progress after asking for confirmation. MODE is %s. "+
 		"A mode alone clears every material's course in it, and a mode and material "+

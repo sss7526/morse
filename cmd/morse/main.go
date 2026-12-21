@@ -24,9 +24,6 @@ commands:
 
 var helpFlags = map[string]bool{"-h": true, "-help": true, "--help": true}
 
-// stdin answers reset's confirmation. Tests replace it.
-var stdin io.Reader = os.Stdin
-
 func main() {
 	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
 }
