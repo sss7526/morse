@@ -8,7 +8,7 @@ import (
 )
 
 // mostWrong is the most wrong answers a full Window holds and still passes.
-const mostWrong = Window * (100 - passPercent) / 100
+const mostWrong = Window * (100 - PassPercent) / 100
 
 // add adds an answer and reports whether it unlocked a character.
 func add(s *Standing, correct bool) bool {

@@ -1,0 +1,119 @@
+package tui
+
+import (
+	"strings"
+	"time"
+
+	"charm.land/bubbles/v2/key"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
+
+	"github.com/sss7526/morse/internal/drill"
+	"github.com/sss7526/morse/internal/store"
+)
+
+// coursePages names the pages in the order left and right reach them.
+var coursePages = []string{"Trend", "Characters"}
+
+// charAnswersMsg carries the answers of one course from the store.
+type charAnswersMsg struct {
+	course  drill.Course
+	answers []store.CharAnswer
+	err     error
+}
+
+// courseScreen shows one course over time and character by character.
+type courseScreen struct {
+	cfg *Config
+	// from is the screen Esc returns to, on the row of this course.
+	from   *overview
+	course drill.Course
+	page   int
+	// notice stands in for the pages until the answers arrive.
+	notice     string
+	trend      trend
+	characters characterList
+}
+
+// newCourseScreen returns the screen of course c, whose sittings are among
+// those of from.
+func newCourseScreen(from *overview, c drill.Course) *courseScreen {
+	return &courseScreen{cfg: from.cfg, from: from, course: c, notice: readingNotice}
+}
+
+func (s *courseScreen) init() tea.Cmd {
+	db, course := s.cfg.Store, s.course
+	return func() tea.Msg {
+		answers, err := db.CharAnswers(course)
+		return charAnswersMsg{course, answers, err}
+	}
+}
+
+func (s *courseScreen) update(msg tea.Msg) (screen, tea.Cmd) {
+	switch msg := msg.(type) {
+	case charAnswersMsg:
+		// The answers of a course left before they arrived reach the next one.
+		if msg.course == s.course {
+			s.take(msg, s.cfg.Now())
+		}
+	case tea.KeyPressMsg:
+		if repeats(msg, upKey, downKey) {
+			return s, nil
+		}
+		switch {
+		case key.Matches(msg, courseKeys.back):
+			return s.from, nil
+		case key.Matches(msg, courseKeys.previous, courseKeys.next):
+			s.page = 1 - s.page
+		case s.notice != "":
+		case key.Matches(msg, upKey):
+			s.move(-1)
+		case key.Matches(msg, downKey):
+			s.move(1)
+		}
+	}
+	return s, nil
+}
+
+// take fills the pages from msg.
+func (s *courseScreen) take(msg charAnswersMsg, now time.Time) {
+	if msg.err != nil {
+		s.notice = readFailure(msg.err)
+		return
+	}
+	s.notice = ""
+	var own []store.SittingTotal
+	for _, sitting := range s.from.sittings {
+		if sitting.Course == s.course {
+			own = append(own, sitting)
+		}
+	}
+	s.trend = newTrend(s.course, own, msg.answers, now)
+	s.characters = newCharacterList(s.course.Skill, s.cfg.Progress.Standing(s.course).Order, msg.answers)
+}
+
+func (s *courseScreen) move(by int) {
+	if s.page == 0 {
+		s.trend.turn(by)
+	} else {
+		s.characters.scroll(by)
+	}
+}
+
+func (s *courseScreen) view() string {
+	body, corner, bindings := s.notice, "", []key.Binding{courseKeys.previous}
+	switch {
+	case s.notice != "":
+	case s.page == 0:
+		body, corner = s.trend.view(), "by "+s.trend.unit()
+		bindings = append(bindings, courseKeys.spans)
+	default:
+		body, corner = s.characters.view(), "weakest first"
+		if s.characters.scrolls() {
+			bindings = append(bindings, courseKeys.scroll)
+		}
+	}
+	title := tabs(s.course.Skill.Label()+" "+s.course.Material.Label(), coursePages, s.page)
+	gap := strings.Repeat(" ", max(0, pageWidth-lipgloss.Width(title)-lipgloss.Width(corner)))
+	return page(title+gap+dimStyle.Render(corner), body, append(bindings, courseKeys.back)...)
+}

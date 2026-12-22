@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"fmt"
 	"strings"
 	"time"
 
@@ -13,13 +14,16 @@ import (
 	"github.com/sss7526/morse/internal/store"
 )
 
-// overviewWidth and overviewHeight size the text of a page, so the centered
+// pageWidth and pageHeight size the text of a progress page, so the centered
 // screen stays in place from one page to the next. With its title and help
 // line a page fits a 24-line terminal.
 const (
-	overviewWidth  = 80
-	overviewHeight = 18
+	pageWidth  = 80
+	pageHeight = 19
 )
+
+// readingNotice stands in for a page until the store answers.
+const readingNotice = "Reading your answers…"
 
 // overviewPages names the pages in the order left and right reach them.
 var overviewPages = []string{"Activity", "Courses"}
@@ -40,17 +44,21 @@ type overview struct {
 	// notice stands in for the pages until the sittings arrive, and when
 	// there are none to show.
 	notice   string
+	sittings []store.SittingTotal
 	activity stats.Activity
 	courses  courseList
 }
 
 func newOverview(cfg *Config, from drill.Skill) *overview {
-	return &overview{cfg: cfg, from: from, notice: "Reading your answers…"}
+	return &overview{cfg: cfg, from: from, notice: readingNotice}
 }
 
 // init reads the sittings off the update loop, since years of them take a
-// slow computer a while.
+// slow computer a while. A return from a course finds them read.
 func (o *overview) init() tea.Cmd {
+	if o.notice == "" {
+		return nil
+	}
 	s := o.cfg.Store
 	if s == nil {
 		return func() tea.Msg { return sittingsMsg{} }
@@ -80,6 +88,8 @@ func (o *overview) update(msg tea.Msg) (screen, tea.Cmd) {
 			o.courses.move(-1)
 		case o.page == 1 && key.Matches(msg, downKey):
 			o.courses.move(1)
+		case o.page == 1 && o.notice == "" && key.Matches(msg, overviewKeys.open):
+			return newCourseScreen(o, o.courses.courses[o.courses.selected].Course), nil
 		}
 	}
 	return o, nil
@@ -89,11 +99,12 @@ func (o *overview) update(msg tea.Msg) (screen, tea.Cmd) {
 func (o *overview) take(msg sittingsMsg, now time.Time) {
 	switch {
 	case msg.err != nil:
-		o.notice = "The answers could not be read: " + msg.err.Error()
+		o.notice = readFailure(msg.err)
 	case len(msg.sittings) == 0:
 		o.notice = "Nothing here yet. Your first session fills this page."
 	default:
 		o.notice = ""
+		o.sittings = msg.sittings
 		o.activity = stats.NewActivity(msg.sittings, now)
 		o.courses.courses = stats.Courses(msg.sittings, now)
 	}
@@ -107,14 +118,20 @@ func (o *overview) view() string {
 		body = activityPage(o.activity)
 	default:
 		body = o.courses.view(o.cfg)
-		bindings = append(bindings, upKey)
+		bindings = append(bindings, upKey, overviewKeys.open)
 	}
+	return page(tabs("Progress", overviewPages, o.page), body, append(bindings, overviewKeys.back)...)
+}
+
+// page draws a progress page: its title line, its body at the size kept for
+// it, and the help of bindings.
+func page(title, body string, bindings ...key.Binding) string {
 	return lipgloss.JoinVertical(lipgloss.Left,
-		tabs("Progress", overviewPages, o.page),
+		title,
 		"",
-		lipgloss.NewStyle().Width(overviewWidth).Height(overviewHeight).Render(body),
+		lipgloss.NewStyle().Width(pageWidth).Height(pageHeight).Render(body),
 		"",
-		helpLine(append(bindings, overviewKeys.back)...))
+		helpLine(bindings...))
 }
 
 // tabs draws name and the pages beside it, the one at selected underlined.
@@ -130,3 +147,10 @@ func tabs(name string, pages []string, selected int) string {
 	}
 	return b.String()
 }
+
+// rowsShown tells which rows of n a list shows, from top on.
+func rowsShown(top, rows, n int) string {
+	return dimStyle.Render(fmt.Sprintf("  %d to %d of %d", top+1, top+rows, n))
+}
+
+func readFailure(err error) string { return "The answers could not be read: " + err.Error() }

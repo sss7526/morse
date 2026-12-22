@@ -53,6 +53,9 @@ type Store interface {
 	SaveSettings(s store.Settings) error
 	// Sittings returns every sitting, oldest first.
 	Sittings() ([]store.SittingTotal, error)
+	// CharAnswers returns every answer to a character in course c, oldest
+	// first.
+	CharAnswers(c drill.Course) ([]store.CharAnswer, error)
 }
 
 // Config holds what the screens share.

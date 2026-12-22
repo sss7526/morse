@@ -11,9 +11,9 @@ const (
 	StartLevel = 2
 	// Window is how many answers the promotion rule looks back over.
 	Window = 50
-	// passPercent is the accuracy a full Window needs to unlock the next
+	// PassPercent is the accuracy a full Window needs to unlock the next
 	// character.
-	passPercent = 90
+	PassPercent = 90
 )
 
 // Standing is where a course stands in its order: how many of the order's
@@ -66,11 +66,11 @@ func (s *Standing) Add(correct bool) {
 	s.Recent = window.Append(s.Recent, correct, Window)
 }
 
-// Passes reports whether Recent holds a full Window at passPercent or
+// Passes reports whether Recent holds a full Window at PassPercent or
 // better.
 func (s Standing) Passes() bool {
 	right, total := s.Accuracy()
-	return total == Window && right*100 >= total*passPercent
+	return total == Window && right*100 >= total*PassPercent
 }
 
 // Unlock unlocks the next character, clears Recent and returns true once

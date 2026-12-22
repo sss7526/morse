@@ -70,10 +70,20 @@ var resetsKeys = struct {
 	back:     key.NewBinding(withKeys("esc", "q"), key.WithHelp("Esc", "settings")),
 }
 
-var overviewKeys = struct{ previous, next, back key.Binding }{
+var overviewKeys = struct{ previous, next, open, back key.Binding }{
 	previous: key.NewBinding(withKeys("left", "h"), key.WithHelp("left/right", "page")),
 	next:     key.NewBinding(withKeys("right", "l")),
+	open:     key.NewBinding(withKeys("enter", "space"), key.WithHelp("Enter", "open")),
 	back:     key.NewBinding(withKeys("esc", "q"), key.WithHelp("Esc", "menu")),
+}
+
+var courseKeys = struct{ previous, next, spans, scroll, back key.Binding }{
+	previous: overviewKeys.previous,
+	next:     overviewKeys.next,
+	// spans and scroll are the help for upKey and downKey on each page.
+	spans:  key.NewBinding(withKeys("up", "down"), key.WithHelp("up/down", "days, weeks, months")),
+	scroll: key.NewBinding(withKeys("up", "down"), key.WithHelp("up/down", "scroll")),
+	back:   key.NewBinding(withKeys("esc", "q"), key.WithHelp("Esc", "courses")),
 }
 
 var resultsKeys = struct{ menu, quit key.Binding }{

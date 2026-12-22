@@ -137,6 +137,7 @@ type fakeStore struct {
 	cleared  []drill.Course
 	resets   int
 	sittings []store.SittingTotal
+	chars    map[drill.Course][]store.CharAnswer
 	err      error
 }
 
@@ -162,6 +163,8 @@ func (f *fakeStore) SaveSettings(s store.Settings) error {
 }
 
 func (f *fakeStore) Sittings() ([]store.SittingTotal, error) { return f.sittings, f.err }
+
+func (f *fakeStore) CharAnswers(c drill.Course) ([]store.CharAnswer, error) { return f.chars[c], f.err }
 
 type harness struct {
 	t      *testing.T
@@ -222,6 +225,21 @@ func (h *harness) openOverview() *overview {
 	o := current[*overview](h)
 	h.send(o.init()())
 	return o
+}
+
+// openCourse opens the course at row of the progress pages' list and delivers
+// the answers the store returns.
+func (h *harness) openCourse(row int) *courseScreen {
+	h.t.Helper()
+	h.openOverview()
+	h.press("right")
+	for range row {
+		h.press("down")
+	}
+	h.press("enter")
+	s := current[*courseScreen](h)
+	h.send(s.init()())
+	return s
 }
 
 // mute takes the audio away, as on a machine with no output device.

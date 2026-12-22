@@ -60,6 +60,7 @@ func TestOverviewSaysWhyItHasNoPages(t *testing.T) {
 	assert.Contains(t, h.view(), "Nothing here yet. Your first session fills this page.")
 	h.press("right")
 	h.press("down")
+	h.press("enter")
 	assert.Contains(t, h.view(), "Nothing here yet.")
 	h.press("esc")
 
@@ -97,6 +98,6 @@ func TestOverviewKeepsItsSize(t *testing.T) {
 	}
 	for _, p := range pages {
 		assert.Equal(t, 80, lipgloss.Width(p))
-		assert.Equal(t, 22, lipgloss.Height(p))
+		assert.Equal(t, 23, lipgloss.Height(p))
 	}
 }

@@ -154,7 +154,11 @@ func TestHelpLines(t *testing.T) {
 			h.store.sittings = []store.SittingTotal{sitting(listenCharacters, h.now)}
 			h.openOverview()
 			h.press("right")
-		}, "left/right page   up/down select   Esc menu"},
+		}, "left/right page   up/down select   Enter open   Esc menu"},
+		"trend": {nil, func(h *harness) {
+			h.store.sittings = []store.SittingTotal{sitting(listenCharacters, h.now)}
+			h.openCourse(0)
+		}, "left/right page   up/down days, weeks, months   Esc courses"},
 		"callsigns": {nil, func(h *harness) {
 			h.press("o")
 			h.selectRow("Callsigns")

@@ -1,6 +1,6 @@
 # Milestone 13: Progress statistics
 
-Status: slices 13.1 and 13.2 are built. 13.3 is under way.
+Status: slices 13.1 and 13.2 are built. 13.3 is built and awaits its check by hand.
 
 Milestone 13 shows learners what their practice adds up to: how often and how
 long they practice, how each course is moving, which characters are weak, and
@@ -85,7 +85,7 @@ speed         20     20     20     20     20     20      ·     20     20     20
 noise        off    off    off    off    off    off      ·    50%    50%    50%
 level          5      6      7      8      9     10      ·     10     11     12
 
-Sessions for each of the last 5 characters: 4 3 5 3 4
+Sessions to unlock each of the last 5 characters: 4 3 5 3 4
 
 left/right page   up/down days, weeks, months   Esc courses
 ```
@@ -98,10 +98,10 @@ The dip in December lines up with the first weeks of noise at 50%.
 Listen Characters   Trend   Characters                       weakest first
 
                right                      of  response  change  answered instead
-B    -...      █████████████░░░░░░░  68% 100     1.4 s     -21  6 (14)  D (9)
-6    -....     ██████████████░░░░░░  72%  61     1.3 s          B (11)
-P    .--.      ████████████████░░░░  81% 100     1.1 s     +18  W (8)  J (5)
-K    -.-       ███████████████████░  97% 100     0.6 s
+B    -...      ━━━━━━━━━━━━━───────  68% 100     1.4 s     -21  6 (14)  D (9)
+6    -....     ━━━━━━━━━━━━━━──────  72%  61     1.3 s          B (11)
+P    .--.      ━━━━━━━━━━━━━━━━────  81% 100     1.1 s     +18  W (8)  J (5)
+K    -.-       ━━━━━━━━━━━━━━━━━━━─  97% 100     0.6 s
 
 left/right page   up/down scroll   Esc courses
 ```

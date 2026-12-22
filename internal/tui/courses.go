@@ -50,7 +50,7 @@ func (l *courseList) view(cfg *Config) string {
 		rows = append(rows, cursor+row[2:])
 	}
 	if n := len(l.courses); n > courseRows {
-		rows = append(rows, dimStyle.Render(fmt.Sprintf("  %d to %d of %d", l.top+1, l.top+courseRows, n)))
+		rows = append(rows, rowsShown(l.top, courseRows, n))
 	}
 	return strings.Join(rows, "\n")
 }
