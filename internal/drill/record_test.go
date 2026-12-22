@@ -23,31 +23,13 @@ func TestNewCourseRecord(t *testing.T) {
 	abbreviations := NewCourseRecord(Course{Kind: Send, Material: Abbreviations}, koch.Order)
 
 	assert.Equal(t, koch.Standing{Order: letterOrder, Level: 8}, words.Standing)
-	require.NoError(t, words.Validate())
 	assert.Equal(t, koch.Standing{Order: callsignOrder, Level: 21}, callsigns.Standing)
-	require.NoError(t, callsigns.Validate())
 	assert.Equal(t, newRecord(koch.Order), chars)
 	assert.Equal(t, koch.Standing{Order: koch.Prosigns, Level: 2}, prosigns.Standing)
 	assert.Equal(t, 11, utf8.RuneCountInString(prosigns.Standing.Order))
-	require.NoError(t, prosigns.Validate())
 	assert.Equal(t, koch.Standing{Order: koch.Order}, calls.Standing)
-	require.NoError(t, calls.Validate())
 	assert.Equal(t, koch.Standing{Order: qcodeOrder, Level: 15}, qcodes.Standing)
-	require.NoError(t, qcodes.Validate())
 	assert.Equal(t, koch.Standing{Order: abbreviationOrder, Level: 10}, abbreviations.Standing)
-	require.NoError(t, abbreviations.Validate())
-}
-
-func TestRecordValidate(t *testing.T) {
-	r := newRecord(koch.Order)
-	require.NoError(t, r.Validate())
-
-	r.Stats['K'] = nil
-	require.Error(t, r.Validate())
-
-	r = newRecord(koch.Order)
-	r.Standing.Level = 99
-	require.ErrorIs(t, r.Validate(), koch.ErrStanding)
 }
 
 func TestFitMovesTheLevel(t *testing.T) {

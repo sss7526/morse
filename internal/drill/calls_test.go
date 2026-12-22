@@ -31,7 +31,6 @@ func TestNewCallsSessionSetsTheCourse(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, koch.Standing{Order: "KAWZY2BC1X", Recent: []bool{true, false}}, record.Standing)
 	assert.True(t, record.Standing.Complete())
-	require.NoError(t, record.Validate())
 }
 
 func TestNewCallsSessionTakesTwoCharacters(t *testing.T) {
@@ -57,7 +56,6 @@ func TestCallsSessionFollowsAnEditedList(t *testing.T) {
 	assert.Equal(t, "ENWZFY31DX", record.Standing.Order)
 	assert.Zero(t, record.Standing.Level)
 	assert.Len(t, record.Standing.Recent, 4, "the recent answers carry over")
-	require.NoError(t, record.Validate())
 	var intros []string
 	calls := map[string]bool{}
 	for range 20 {

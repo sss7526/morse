@@ -33,7 +33,6 @@ func record(s *Standing, correct, wrong int) (promotions int) {
 func TestNewStanding(t *testing.T) {
 	s := NewStanding(Order)
 
-	require.NoError(t, s.Validate())
 	assert.Equal(t, []rune("KM"), s.Characters())
 	assert.Equal(t, 'M', s.Newest())
 	assert.False(t, s.Complete())
@@ -41,27 +40,12 @@ func TestNewStanding(t *testing.T) {
 
 func TestLevelZeroOpensEveryCharacter(t *testing.T) {
 	s := Standing{Order: "KMU"}
-	require.NoError(t, s.Validate())
 
 	assert.Equal(t, []rune("KMU"), s.Characters())
 	assert.Zero(t, s.Newest())
 	assert.True(t, s.Complete())
 	assert.Zero(t, record(&s, Window, 0))
 	assert.Zero(t, s.Level)
-}
-
-func TestValidate(t *testing.T) {
-	for _, s := range []Standing{
-		{Order: "K", Level: 1},
-		{Order: "KK", Level: 2},
-		{Order: "Km", Level: 2},
-		{Order: "K#", Level: 2},
-		{Order: "KMU", Level: 1},
-		{Order: "KMU", Level: 4},
-		{Order: "KMU", Level: 2, Recent: make([]bool, Window+1)},
-	} {
-		assert.ErrorIs(t, s.Validate(), ErrStanding, "%+v", s)
-	}
 }
 
 func TestPassesAtNinetyPercentOfFifty(t *testing.T) {
@@ -138,7 +122,6 @@ func TestWindowSlides(t *testing.T) {
 
 func TestCompleteCourseStopsPromoting(t *testing.T) {
 	s := Standing{Order: "KMU", Level: 3}
-	require.NoError(t, s.Validate())
 	require.True(t, s.Complete())
 
 	assert.Zero(t, record(&s, Window, 0))

@@ -147,7 +147,6 @@ func TestSaveThenLoad(t *testing.T) {
 		assert.Equal(t, want.Standing.Level, got.Courses[key].Standing.Level, key.Name())
 		assert.Equal(t, want.Standing.Recent, got.Courses[key].Standing.Recent, key.Name())
 		assert.Equal(t, want.Stats, got.Courses[key].Stats, key.Name())
-		require.NoError(t, got.Courses[key].Validate(), key.Name())
 	}
 	assert.Equal(t, p.Keying, got.Keying)
 	assert.Equal(t, 2*len(p.Courses), count(t, db, "sitting"))

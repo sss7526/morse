@@ -1,11 +1,8 @@
 package koch
 
 import (
-	"errors"
-	"fmt"
 	"unicode/utf8"
 
-	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/running"
 )
 
@@ -18,9 +15,6 @@ const (
 	// character.
 	passPercent = 90
 )
-
-// ErrStanding reports a Standing that Validate rejects.
-var ErrStanding = errors.New("koch: invalid standing")
 
 // Standing is where a course stands in its order: how many of the order's
 // characters are unlocked, and the answers given since the last unlock.
@@ -37,34 +31,6 @@ type Standing struct {
 // NewStanding starts a course in order at StartLevel.
 func NewStanding(order string) Standing {
 	return Standing{Order: order, Level: StartLevel}
-}
-
-// Validate checks that every character in the order has a Morse pattern,
-// is no lowercase letter and appears once, and that the level and window
-// fit the order.
-func (s Standing) Validate() error {
-	order := []rune(s.Order)
-	if len(order) < StartLevel {
-		return fmt.Errorf("%w: order %q has fewer than %d characters", ErrStanding, s.Order, StartLevel)
-	}
-	seen := map[rune]bool{}
-	for _, r := range order {
-		sym, ok := code.Character(r)
-		if !ok || sym.Text != string(r) {
-			return fmt.Errorf("%w: order character %q is not an uppercase character with a Morse pattern", ErrStanding, r)
-		}
-		if seen[r] {
-			return fmt.Errorf("%w: order repeats %q", ErrStanding, r)
-		}
-		seen[r] = true
-	}
-	if s.Level != 0 && s.Level < StartLevel || s.Level > len(order) {
-		return fmt.Errorf("%w: level %d, want %d to %d", ErrStanding, s.Level, StartLevel, len(order))
-	}
-	if len(s.Recent) > Window {
-		return fmt.Errorf("%w: %d recent answers, want at most %d", ErrStanding, len(s.Recent), Window)
-	}
-	return nil
 }
 
 // Characters returns the unlocked characters in course order.

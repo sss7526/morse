@@ -1,7 +1,6 @@
 package drill
 
 import (
-	"fmt"
 	"time"
 	"unicode/utf8"
 
@@ -50,19 +49,6 @@ func (r *Record) Fit(c Course, base string) {
 		return
 	}
 	r.Standing.Level = min(max(r.Standing.Level, c.Material.startLevel(base)), utf8.RuneCountInString(order))
-}
-
-// Validate checks the standing, and that every character has statistics.
-func (r *Record) Validate() error {
-	if err := r.Standing.Validate(); err != nil {
-		return err
-	}
-	for key, stats := range r.Stats {
-		if stats == nil {
-			return fmt.Errorf("drill: invalid stats entry %q", key)
-		}
-	}
-	return nil
 }
 
 // Held returns how many recent answers to the newest character are right,
