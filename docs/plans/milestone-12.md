@@ -1,8 +1,8 @@
-# Milestone 11: QSO phrases
+# Milestone 12: QSO phrases
 
 Status: planned.
 
-Milestone 11 drills the lines of an ordinary contact: a call, a signal
+Milestone 12 drills the lines of an ordinary contact: a call, a signal
 report, a name, a location, a sign-off. Phrases become a material on the
 Listen and Send rows. Each phrase comes from a template with slots that a
 draw fills, the learner's own callsign among them, and each shows what it
@@ -10,9 +10,9 @@ says in a contact.
 
 | slice | adds | ends with |
 |---|---|---|
-| 11.1 | items made of words, with no change on screen | `make ci` |
-| 11.2 | phrases in Listen | a run by hand |
-| 11.3 | phrases in Send | a run by hand |
+| 12.1 | items made of words, with no change on screen | `make ci` |
+| 12.2 | phrases in Listen | a run by hand |
+| 12.3 | phrases in Send | a run by hand |
 
 Each step below is one commit on `main`. Before each commit run `make fmt`,
 then `make ci`. A new file follows PLAN.md's "Inside a package", and a new
@@ -146,7 +146,7 @@ course is one more course row, and each word of a phrase one more answer row
 ## Measured
 
 At 5020c55, from Go prototypes over the appendix lists. The tests in step
-11.2.1 pin M1 and M2.
+12.2.1 pin M1 and M2.
 
 - **M1. The course.**
   - Order: `K M U R E S N A P T L W I J F O Y V G 5 Q 9 H 3 8 B 7 X C D AR ?
@@ -185,11 +185,11 @@ At 5020c55, from Go prototypes over the appendix lists. The tests in step
   learned gap between characters after a dit by 15% to 18%, and lowered the
   gap that ends a character after a dit by 11% to 33%. Misread phrases went
   from 3 of 192 to 7.
-- **M6. The engine takes the change.** A prototype of steps 11.1.1 and
-  11.1.2, with `wordResults` scoring every material but Groups, passes the
+- **M6. The engine takes the change.** A prototype of steps 12.1.1 and
+  12.1.2, with `wordResults` scoring every material but Groups, passes the
   existing tests of `tui`, `store` and `cmd/morse` with `.Word` written
   `.Word()`. It leaves out `KeyedText` on the screen, typed characters read
-  through `decode`, and step 11.1.4.
+  through `decode`, and step 12.1.4.
 
 - **M7. Unlocking.** The unlock rule asks for 8 right among the last 10
   results of the newest character, and 50 words are about 12 phrases. A
@@ -202,18 +202,18 @@ At 5020c55, from Go prototypes over the appendix lists. The tests in step
 - **P1.** A learner can reach 90% of words over 50 at each level. Sessions
   by learners settle it.
 - **P2.** A learner's between-character gap settles at the same length from
-  Send phrases as from Send words. `TestLearnSkipsWordGaps` (step 11.3.1)
+  Send phrases as from Send words. `TestLearnSkipsWordGaps` (step 12.3.1)
   checks it on generated keying; a learner's sessions settle it.
 
 - **P3.** Two to three sessions for a character suit the later levels of the
   phrases course (M7). Learners' sessions settle it.
 
-## Slice 11.1: Items made of words
+## Slice 12.1: Items made of words
 
 **Goal:** the engine holds, scores and counts items of several words. No
 drill plays, scores or looks any different.
 
-### Step 11.1.1: Sources return an item with its meaning
+### Step 12.1.1: Sources return an item with its meaning
 
 1. `internal/content/content.go` gains the type every source's `Draw`
    returns:
@@ -230,7 +230,7 @@ drill plays, scores or looks any different.
 2. `WordList`, `CallsignGen`, `CallList` and `Vocabulary` return an `Item`
    from `Draw`, and `Vocabulary` fills in `Meaning`. `CallsignGen` keeps its
    generator in an unexported `callsign(chars, favor, rng) string`, which
-   step 11.2.1 calls for its slots.
+   step 12.2.1 calls for its slots.
 3. In `internal/drill`, `itemSource.Draw` returns a `content.Item`.
    `drawItem`, `Session.lastItem` and `Session.pending` hold one, and the
    prompt takes its meaning from it.
@@ -243,7 +243,7 @@ drill plays, scores or looks any different.
 
 The commit reads "Return each drawn item with its meaning".
 
-### Step 11.1.2: Prompts hold words
+### Step 12.1.2: Prompts hold words
 
 1. `drill.Prompt`'s `Word` field becomes `Words []code.Word`, and a method
    gives the characters without the word boundaries:
@@ -261,7 +261,7 @@ The commit reads "Return each drawn item with its meaning".
 
 The commit reads "Hold a prompt as words".
 
-### Step 11.1.3: Score every item by words
+### Step 12.1.3: Score every item by words
 
 1. `internal/drill/item.go`:
    - `wordResults(pairs []Pair, sent []code.Word) []bool` applies D6.
@@ -293,7 +293,7 @@ The commit reads "Hold a prompt as words".
 
 The commit reads "Score every item by its words".
 
-### Step 11.1.4: Materials name what they count
+### Step 12.1.4: Materials name what they count
 
 1. `materialInfo` gains the field `answer`, what one answer is: `answer` for Characters,
    Groups and Prosigns, and the noun for the others. `Material.Counts()`
@@ -315,12 +315,12 @@ The commit reads "Name what each material counts in its table".
 `make ci` passes at each commit, and no expected screen text or score in a
 test changed.
 
-## Slice 11.2: Phrases in Listen
+## Slice 12.2: Phrases in Listen
 
 **Goal:** Listen offers Phrases, locked below character level 32, on a
 course of its own.
 
-### Step 11.2.1: The phrase list
+### Step 12.2.1: The phrase list
 
 1. `internal/content/phrases.go` holds appendix A as a list of templates
    with their meanings, and appendix B as a map from each slot name to its
@@ -375,7 +375,7 @@ course of its own.
 
 The commit reads "Add the phrases of an ordinary contact".
 
-### Step 11.2.2: The material and its session
+### Step 12.2.2: The material and its session
 
 1. `internal/drill/material.go`:
    - `Phrases Material = "phrases"` joins the table after Abbreviations,
@@ -387,7 +387,7 @@ The commit reads "Add the phrases of an ordinary contact".
      with `koch.Prosigns` after it. `startLevel` and `Opens` then hold for
      Phrases as written.
    - `Offers` leaves Phrases out of both rows until their screens exist, in
-     steps 11.2.3 and 11.3.2.
+     steps 12.2.3 and 12.3.2.
 2. `internal/drill/phrases.go`, beside `calls.go`:
    `NewPhraseSession(kind Kind, own string, record *Record, length int, rng
    *rand.Rand) *Session` starts the Phrases course with
@@ -425,7 +425,7 @@ The commit reads "Add the phrases of an ordinary contact".
 
 The commit reads "Add the phrases course and its session".
 
-### Step 11.2.3: Listen phrases on screen
+### Step 12.2.3: Listen phrases on screen
 
 Two commits. The first moves the columns `itemPanel` draws into
 `spacedRows(pairs []drill.Pair) (sent, typed string)` in
@@ -468,7 +468,7 @@ cover the resets, since both read `Offers`.
 
 The commit reads "Offer phrases in Listen".
 
-### Step 11.2.4: Documentation
+### Step 12.2.4: Documentation
 
 - `README.md`:
 
@@ -479,7 +479,7 @@ The commit reads "Offer phrases in Listen".
   | During a drill | Space types a space in a phrase |
   | Settings | the callsign serves My calls and Phrases; Farnsworth spacing lengthens word gaps too |
 - `PLAN.md`: a Phrases paragraph under Materials, Space in the Interaction
-  model, `content`'s line under Layout, and slice 11.2's result under the
+  model, `content`'s line under Layout, and slice 12.2's result under the
   milestone.
 
 The commit reads "Document phrases in Listen".
@@ -494,11 +494,11 @@ The commit reads "Document phrases in Listen".
   except that a prosign's letters need to stand as a word.
 - The feedback shows the meaning and waits for Enter.
 
-## Slice 11.3: Phrases in Send
+## Slice 12.3: Phrases in Send
 
 **Goal:** Send offers Phrases, keyed with word gaps, on the same rules.
 
-### Step 11.3.1: Word gaps in the rhythm
+### Step 12.3.1: Word gaps in the rhythm
 
 1. `internal/keyer/rhythm.go`: `learn` takes its target as words, each a
    list of patterns. One function labels each gap of a target: inside a
@@ -526,7 +526,7 @@ The commit reads "Document phrases in Listen".
 
 The commit reads "Keep word gaps out of the learned rhythm".
 
-### Step 11.3.2: Send phrases on screen
+### Step 12.3.2: Send phrases on screen
 
 1. `Offers` gives Phrases to Send, so `Offers` returns every material for
    both rows, and `about` gains `see a QSO phrase, key it`.
@@ -548,14 +548,14 @@ The commit reads "Keep word gaps out of the learned rhythm".
 
 The commit reads "Offer phrases in Send".
 
-### Step 11.3.3: Documentation
+### Step 12.3.3: Documentation
 
 - `README.md`: Phrases covers Send and the word gaps in the timing line,
   and "Sending a group, word or callsign" names phrases.
-- `PLAN.md`: slice 11.3's result, P1 to P3 as open claims, and the
+- `PLAN.md`: slice 12.3's result, P1 to P3 as open claims, and the
   milestone marked done. Delete this file.
 
-The commit reads "Document phrases in Send and close milestone 11".
+The commit reads "Document phrases in Send and close milestone 12".
 
 ### Done when
 

@@ -4,13 +4,13 @@ A Morse code trainer for amateur radio operators, built on the Koch method.
 Each platform gets one Go binary, built with `CGO_ENABLED=0`, with every asset
 embedded.
 
-Status: milestones 0 through 10 are done, and milestone 11, QSO phrases, is
-next. Milestones 0 through 4 make up the proof of concept, released as v0.1.0,
-and v0.2.0 adds milestones 5 through 7. Milestone 5 adds group copy, milestone
-6 the menu's choice of material, milestone 7 a course per material, milestone 8
-words and callsigns for Listen and Send, and groups for Send, milestone 9 the
-learner's own callsigns, and milestone 10 prosigns, Q-codes, abbreviations and
-Flash groups.
+Status: milestones 0 through 10 are done, and milestone 11, listening through
+noise, is next. Milestones 0 through 4 make up the proof of concept, released
+as v0.1.0, and v0.2.0 adds milestones 5 through 7. Milestone 5 adds group
+copy, milestone 6 the menu's choice of material, milestone 7 a course per
+material, milestone 8 words and callsigns for Listen and Send, and groups for
+Send, milestone 9 the learner's own callsigns, and milestone 10 prosigns,
+Q-codes, abbreviations and Flash groups.
 
 ## Constraints
 
@@ -101,7 +101,7 @@ leaves before a replay, and the pause after a correct answer.
 Content sources, in build order: Koch characters, five-character groups,
 words and callsigns (milestone 8), the learner's own callsigns (milestone
 9), then prosigns, Q-codes and abbreviations (milestone 10), then QSO
-phrases (milestone 11).
+phrases (milestone 12).
 
 ### Koch progression
 
@@ -1086,35 +1086,75 @@ These stay open:
 - Whether GORM serves `internal/store` better than SQL through
   `database/sql`, now that the queries exist to compare.
 
-### Milestone 11: QSO phrases
+### Milestone 11: Listening through noise
+
+**Goal:** Listen can play its prompts under the steady hiss of a receiver, at
+a level the learner sets, so they practice copying through noise.
+
+- **Sound.** The synthesizer gains one more source: random noise filtered to
+  a band around the tone, as a receiver's CW filter passes it. Unfiltered
+  white noise spreads over frequencies such a filter removes. The noise is
+  generated as it plays, with no new library or audio file.
+- **Setting.** A Noise row on the settings screen, off by default, sets the
+  noise level relative to the tone, so a volume change leaves the difficulty
+  alone. The database saves it with the other settings, and a `-noise` flag
+  overrides it for one run.
+- **Session.** Noise plays in Listen alone, through the whole session, gaps
+  and feedback included, since a hiss that started with each prompt would
+  give its timing away. It fades in and out, and stops for a pause and at
+  the end of the session.
+- **Loudness.** The mix of tone and noise stays within full scale at every
+  volume and noise level.
+- **Progress.** Answers under noise count toward the course as any others do.
+  Each sitting saves its noise level, which changes the database format.
+- **Settings screen.** The screen already fills 24 lines, so the new row
+  needs one freed, for example by joining the four resets by skill into one
+  row.
+
+The slice plan settles the levels, the filter's width and the layout of the
+reset rows, from measurements of the synthesizer and trials by ear.
+
+**Done when:**
+- Synthesizer tests cover the noise's level relative to the tone, its band,
+  its fades, and a mix that never passes full scale.
+- TUI tests show noise in Listen alone, through the gaps, and none during a
+  pause or after the session.
+- The settings screen fits 24 lines.
+- A Listen session with noise runs by hand at each level.
+
+Later additions, if learners want them: fading of the signal, static crashes,
+and other stations' Morse at nearby pitches.
+
+### Milestone 12: QSO phrases
 
 **Goal:** Listen and Send offer Phrases: lines of a contact drawn from
 templates, filled with callsigns, the learner's own among them, and with
 reports, names and places, each shown with what it says.
 
-`docs/plans/milestone-11.md` holds the slice plan: its decisions, the
+`docs/plans/milestone-12.md` holds the slice plan: its decisions, the
 measurements behind them, the phrase lists, and each step with its tests.
 
-- 11.1 Items made of words: the engine holds, scores and counts items of
+- 12.1 Items made of words: the engine holds, scores and counts items of
   several words, with no change on screen.
-- 11.2 Phrases in Listen, on a course of their own that opens at character
+- 12.2 Phrases in Listen, on a course of their own that opens at character
   level 32, one word to one answer.
-- 11.3 Phrases in Send, keyed with word gaps that the rhythm does not learn
+- 12.3 Phrases in Send, keyed with word gaps that the rhythm does not learn
   from.
 
-### After milestone 11
+### After milestone 12
 
 - **`keyer` as a module of its own.** Every package stays in `internal/`
-  until milestone 11.3 has changed `keyer`; then the question comes back.
+  until milestone 12.3 has changed `keyer`; then the question comes back.
   `keyer` has the strongest case for a module of its own, since no Go
   library offers iambic keying or an adaptive straight key decoder, and
-  the nearest Go project is GPL. Milestones 11.3 and 13 change it, and
+  the nearest Go project is GPL. Milestones 12.3 and 14 change it, and
   each change would cross two repositories. One module would hold `keyer`,
   the packages it imports (`code`, `timing` and `enum`, which needs
   `go-humanize`), and `audio`, which plays its paddle.
-- **Milestone 12: Statistics.** Screens that show per-character accuracy
-  and response time over weeks, from the answers `morse.db` holds. It
-  follows milestone 11, whose phrases count an answer for each word. The
+- **Milestone 13: Statistics.** Screens that show per-character accuracy and
+  response time over weeks, from the answers `morse.db` holds. It follows
+  milestone 12, whose phrases count an answer for each word. The noise level
+  saved with each sitting (milestone 11) explains a dip in accuracy. The
   answers also test the unlock rule's numbers against real sessions.
 - **A diagnostic log.** `train` and `play` take `-log FILE`, which appends
   `log/slog` text records to FILE (mode 0600). `tui.Config.Log` carries
@@ -1153,9 +1193,9 @@ measurements behind them, the phrase lists, and each step with its tests.
   - Check: `make ci` passes, and `GOOS=windows go vet ./...` and
     `GOOS=darwin go vet ./...` compile every test. The GitHub runs show
     the new job's result after the next push.
-- **Milestone 13: Hardware keying** through serial port control lines,
+- **Milestone 14: Hardware keying** through serial port control lines,
   given a cgo-free serial library on all three platforms.
-- **Milestone 14: A pure Go ALSA backend.** oto's next release adds a
+- **Milestone 15: A pure Go ALSA backend.** oto's next release adds a
   PulseAudio driver but still links its ALSA fallback through purego on
   Linux, which breaks the static build. A build tag in oto that leaves
   the fallback out would let `audio/output` use oto everywhere.
