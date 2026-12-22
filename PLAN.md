@@ -469,6 +469,16 @@ check a value without it:
 | the type of an exported field, or a value such a field holds | `keyer.Rhythm`, `keyer.Mark`, `keyer.IambicB`, `store.Materials` |
 | an error that callers match with `errors.Is` | `timing.ErrSpeed`, `output.ErrClosed` |
 
+### Words
+
+| word | means | in code |
+|---|---|---|
+| mode | Listen, Read, Flash or Send | `drill.Kind` |
+| course | a mode and a material, which the learner works through by the Koch method | `drill.Course` |
+| standing | where a course stands in its order: the order, how many of its characters are unlocked, and the answers since the last unlock | `koch.Standing` |
+| record | a course's saved state: its standing and the statistics of its characters | `drill.Record` |
+| progress | the learner's saved training state, for one course or for all: one course's progress is its record, and all progress is the progress file, which adds the Send keying profile | `drill.Record` for one course; `store.File`, `progress.json` and `-progress` for all; `morse reset` clears either |
+
 ## Local CI
 
 | target | runs |
@@ -1032,13 +1042,10 @@ the source file it tests.
 uses, and test helpers that serve one package sit beside it in a
 `<package>test` package.
 
-### Vocabulary
+### Vocabulary ✓
 
 **Goal:** course, standing, record and progress each name one thing in
 the code, and the progress file keys its records by course.
-
-`docs/plans/vocabulary.md` holds the plan: the words, the decisions, and
-each step with its renames. It runs before milestone 11.
 
 ### Milestone 11: QSO phrases
 
@@ -1127,3 +1134,6 @@ measurements behind them, the phrase lists, and each step with its tests.
   also the only test that the screen gives the paddle the speed of the
   settings. Moving it onto the keying's deadline needs a second paddle
   that replays the same keys.
+- The name of the mode: code calls it `drill.Kind`, comments and
+  `morse reset [MODE...]` call it a mode, and the README, this plan and the
+  package comment of `cmd/morse` also call it a skill.
