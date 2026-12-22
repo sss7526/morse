@@ -83,14 +83,12 @@ func train(args []string, stderr io.Writer) int {
 	}
 	db, err := store.Open(cfg.dataPath)
 	if err != nil {
-		openFailure(stderr, "morse", cfg.dataPath, err)
-		return 1
+		return openFailure(stderr, "morse", cfg.dataPath, err)
 	}
 	defer func() { _ = db.Close() }()
 	saved, warning, err := savedSettings(db)
 	if err != nil {
-		openFailure(stderr, "morse", cfg.dataPath, err)
-		return 1
+		return openFailure(stderr, "morse", cfg.dataPath, err)
 	}
 	if warning != "" {
 		notices = append(notices, warning)
@@ -101,8 +99,7 @@ func train(args []string, stderr io.Writer) int {
 	}
 	progress, err := db.Load()
 	if err != nil {
-		openFailure(stderr, "morse", cfg.dataPath, err)
-		return 1
+		return openFailure(stderr, "morse", cfg.dataPath, err)
 	}
 	tone := audio.Tone{Frequency: settings.Tone, Volume: settings.Volume, Ramp: audio.DefaultRamp}
 	synth, err := audio.NewSynth(sampleRate, tone)
