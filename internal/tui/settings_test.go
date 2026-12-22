@@ -182,6 +182,13 @@ func TestSettingsIgnoreHeldKeysButTheArrows(t *testing.T) {
 	assert.Contains(t, h.view(), "Reset all progress? Y resets", "the Enter that asked, held, does not answer")
 	h.press("n")
 
+	h.selectRow("Dit paddle")
+	h.press("enter")
+	h.send(held("down"))
+	assert.Equal(t, "[", h.cfg.Settings.DitKey, "a held key is no new binding")
+	h.press("esc")
+
+	h.selectRow("Reset all progress")
 	h.send(held("up"))
 	assert.Equal(t, "Reset send progress", settingRows[current[*settingsScreen](h).selected].label)
 	h.send(held("esc"))

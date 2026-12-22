@@ -14,6 +14,8 @@ import (
 	"github.com/sss7526/morse/internal/testutil"
 )
 
+var sendWords = Course{Kind: Send, Material: Words}
+
 // setItem replaces the item awaiting an answer.
 func setItem(s *Session, text string) {
 	s.item = nil
@@ -368,6 +370,16 @@ func TestCallsignSessionDrawsCallsigns(t *testing.T) {
 
 		assert.Regexp(t, `^[KMURESNAPTLWIJZFOYVG]{1,2}5[KMURESNAPTLWIJZFOYVG]{1,3}$`, call)
 	}
+}
+
+func TestWordSessionIntroducesItsLettersFirst(t *testing.T) {
+	record := NewCourseRecord(listenWords, koch.Order)
+	s := NewSession(listenWords, record, 5, testutil.Rand(1, 2))
+
+	for _, r := range record.Standing.Characters() {
+		assert.Equal(t, Prompt{Word: code.Word{symbol(r)}, Intro: true}, next(t, s))
+	}
+	assert.False(t, next(t, s).Intro)
 }
 
 func TestWordSessionRarelyRepeatsAnItem(t *testing.T) {

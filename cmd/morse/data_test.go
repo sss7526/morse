@@ -116,6 +116,11 @@ func TestALockedDatabaseOffersNoReset(t *testing.T) {
 	assert.Equal(t, 1, code)
 	assert.Contains(t, stderr.String(), "database is locked")
 	assert.NotContains(t, stderr.String(), "morse reset", "a reset fails on the same lock")
+
+	code = run([]string{"reset", "-y", "-data", path, "all"}, &bytes.Buffer{}, &bytes.Buffer{})
+
+	assert.Equal(t, 1, code)
+	assert.NoFileExists(t, path+".bak", "a busy database stays in place")
 }
 
 func TestTheDefaultFileMayBeALink(t *testing.T) {

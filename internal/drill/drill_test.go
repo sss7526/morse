@@ -14,6 +14,11 @@ import (
 	"github.com/sss7526/morse/internal/testutil"
 )
 
+var (
+	readCharacters = Course{Kind: Read, Material: Characters}
+	sendCharacters = Course{Kind: Send, Material: Characters}
+)
+
 // ask sets the prompt awaiting an answer.
 func ask(s *Session, sym code.Symbol) {
 	s.current, s.waiting = sym, true

@@ -20,12 +20,9 @@ const (
 
 var (
 	listenCharacters = Course{Kind: Listen, Material: Characters}
-	readCharacters   = Course{Kind: Read, Material: Characters}
-	sendCharacters   = Course{Kind: Send, Material: Characters}
 	listenProsigns   = Course{Kind: Listen, Material: Prosigns}
 	listenWords      = Course{Kind: Listen, Material: Words}
 	listenCalls      = Course{Kind: Listen, Material: MyCalls}
-	sendWords        = Course{Kind: Send, Material: Words}
 )
 
 // every lists the materials in the material table's order.

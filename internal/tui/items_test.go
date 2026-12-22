@@ -126,6 +126,23 @@ func TestGroupsTypeDuringPlaybackAndSubmitAfter(t *testing.T) {
 	assert.Contains(t, h.view(), "5 of 5 right")
 }
 
+func TestEachGroupWaitsForItsOwnEnd(t *testing.T) {
+	h := newHarness(t, seenCourses(2, listenGroups))
+	d := h.start(listenGroups)
+	h.typeText(d.prompt.Word.Text())
+	h.ended()
+	h.press("enter")
+	h.advance()
+	require.Equal(t, phasePrompt, d.phase)
+
+	h.press("enter")
+	assert.Equal(t, phasePrompt, d.phase, "the second group is still playing")
+
+	h.ended()
+	h.press("enter")
+	assert.Equal(t, phaseFeedback, d.phase)
+}
+
 func TestGroupsBackspaceAndLengthLimit(t *testing.T) {
 	h := newHarness(t, seenCourses(2, listenGroups))
 	d := h.start(listenGroups)
