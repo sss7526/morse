@@ -8,7 +8,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/sss7526/morse/internal/koch"
-	"github.com/sss7526/morse/internal/koch/kochtest"
 	"github.com/sss7526/morse/internal/testutil"
 )
 
@@ -56,7 +55,7 @@ func TestSummary(t *testing.T) {
 
 func TestSummaryUnlockedComesFromTheSession(t *testing.T) {
 	r := seen(listenCharacters, 2)
-	kochtest.Fill(&r.Standing, koch.Window-1)
+	learn(r, koch.Window-1)
 	s := NewSession(Course{Kind: Listen}, r, 5, testutil.Rand(1, 2))
 	p := next(t, s)
 	_, ok := s.Answer(p.Word[0].Text, testutil.T0)

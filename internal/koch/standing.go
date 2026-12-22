@@ -14,7 +14,7 @@ const (
 	StartLevel = 2
 	// Window is how many answers the promotion rule looks back over.
 	Window = 50
-	// passPercent is the accuracy over a full Window that unlocks the next
+	// passPercent is the accuracy a full Window needs to unlock the next
 	// character.
 	passPercent = 90
 )
@@ -92,11 +92,19 @@ func (s *Standing) Add(correct bool) {
 	s.Recent = running.Append(s.Recent, correct, Window)
 }
 
-// Unlock unlocks the next character, clears Recent and returns true once
-// Recent holds a full Window at passPercent or better.
-func (s *Standing) Unlock() bool {
+// Passes reports whether Recent holds a full Window at passPercent or
+// better.
+func (s Standing) Passes() bool {
 	right, total := s.Accuracy()
-	if total < Window || right*100 < total*passPercent || s.Complete() {
+	return total == Window && right*100 >= total*passPercent
+}
+
+// Unlock unlocks the next character, clears Recent and returns true once
+// Recent passes and newest says that the learner knows the newest character.
+// Accuracy over all the answers cannot say so: past level 20 the characters
+// already known fill most of the window.
+func (s *Standing) Unlock(newest bool) bool {
+	if !newest || !s.Passes() || s.Complete() {
 		return false
 	}
 	s.Level++

@@ -12,7 +12,6 @@ import (
 	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/content"
 	"github.com/sss7526/morse/internal/koch"
-	"github.com/sss7526/morse/internal/koch/kochtest"
 	"github.com/sss7526/morse/internal/testutil"
 )
 
@@ -140,7 +139,7 @@ func TestGroupSessionRunsTheFewestGroupsThatReachItsLength(t *testing.T) {
 
 func TestGroupUnlocksAfterItsLastCharacter(t *testing.T) {
 	record := seen(listenCharacters, 2)
-	kochtest.Fill(&record.Standing, koch.Window-2)
+	learn(record, koch.Window-2)
 	s := NewSession(Course{Kind: Listen, Material: Groups}, record, 50, testutil.Rand(1, 2))
 	sent := next(t, s).Word.Text()
 
@@ -200,7 +199,7 @@ func TestWordUnlockIntroducesTheLetter(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			record := seen(listenWords, 8)
-			kochtest.Fill(&record.Standing, koch.Window-1)
+			learn(record, koch.Window-1)
 			s := NewSession(listenWords, record, 50, testutil.Rand(1, 2))
 			s.Know(seen(listenCharacters, tc.known))
 
@@ -338,7 +337,7 @@ func TestNextGroupIntroducesUnseenCharactersFirst(t *testing.T) {
 
 func TestNextGroupFavorsWeakCharacters(t *testing.T) {
 	record := seen(listenCharacters, 4)
-	record.Stats["U"].Results = slices.Repeat([]bool{false}, historyLength)
+	record.Stats["U"].Results = slices.Repeat([]bool{false}, HistoryLength)
 	s := NewSession(Course{Kind: Listen, Material: Groups}, record, 5000, testutil.Rand(1, 2))
 
 	counts := map[rune]int{}

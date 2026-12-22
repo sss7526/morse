@@ -26,13 +26,18 @@ func courseLine(cfg *Config, course drill.Course, s koch.Standing) string {
 	if course.Material == drill.MyCalls {
 		return callsLine(cfg.Settings.Calls(), s, started)
 	}
-	return progressLine(s, started)
+	hold := ""
+	if right, held := cfg.Progress.Held(course); held {
+		hold = fmt.Sprintf("%s: %d of %d needed", code.Label(string(s.Newest())), right, drill.NewestNeeds)
+	}
+	return progressLine(s, started, hold)
 }
 
 // progressLine summarizes a course: level, the newest characters, and
 // accuracy over the promotion window. A started course shows no accuracy
-// before the first answer at its level.
-func progressLine(s koch.Standing, started bool) string {
+// before the first answer at its level. hold, when not "", names what keeps
+// the next character locked at a passing accuracy.
+func progressLine(s koch.Standing, started bool, hold string) string {
 	unlocked := s.Characters()
 	var newest []string
 	width := -1
@@ -57,6 +62,8 @@ func progressLine(s koch.Standing, started bool) string {
 		note = "course complete"
 	case s.Complete():
 		note += ", course complete"
+	case hold != "":
+		note += ", " + hold
 	}
 	if note == "" {
 		return line

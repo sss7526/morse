@@ -51,6 +51,10 @@ func (f *File) Standing(c drill.Course) koch.Standing { return f.record(c).Stand
 // say, since a new level empties the answers Accuracy counts.
 func (f *File) Started(c drill.Course) bool { return len(f.record(c).Stats) > 0 }
 
+// Held returns how many recent answers to c's newest character are right,
+// and whether they alone keep the next character locked.
+func (f *File) Held(c drill.Course) (right int, held bool) { return f.record(c).Held() }
+
 // Clear deletes the progress of course c, or of every course of c's mode
 // when c has no material. Clearing all of Send clears the keying profile
 // too; clearing one Send course keeps it.

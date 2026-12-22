@@ -7,6 +7,12 @@ import (
 	"github.com/sss7526/morse/internal/running"
 )
 
+// newestShare is the least share of the draws the newest character takes
+// until it has the right answers it needs. A window of koch.Window answers
+// then asks it about HistoryLength times, enough to show whether the learner
+// knows it.
+const newestShare = 0.2
+
 // remember notes a character drawn, so pick can refuse a third in a row.
 func (s *Session) remember(r rune) {
 	s.last = running.Append(s.last, r, 2)
@@ -38,9 +44,9 @@ func (s *Session) draw(last []rune) rune {
 	return chars[len(chars)-1]
 }
 
-// newest returns the character the weights favor while its accuracy trails
-// the others': the course's newest, or none in a My calls course, whose
-// order follows the learner's list.
+// newest returns the character the weights favor until the learner knows it:
+// the course's newest, or none in a My calls course, whose order follows the
+// learner's list.
 func (s *Session) newest() rune {
 	if s.material == MyCalls {
 		return 0
@@ -49,9 +55,10 @@ func (s *Session) newest() rune {
 }
 
 // weights returns one selection weight per character. A character starts at
-// 1, gains up to 2 for errors and up to 1 for responding slower than the
-// median, and the newest character doubles while its accuracy trails the
-// others'. A character drawn twice in a row drops to zero.
+// 1, and gains up to 2 for errors and up to 1 for responding slower than the
+// median. The newest character then takes at least newestShare of the total
+// until it has NewestNeeds right answers. A character drawn twice in a row
+// drops to zero.
 func weights(chars []rune, stats map[string]*CharStats, newest rune, last []rune) []float64 {
 	var responses []time.Duration
 	for _, r := range chars {
@@ -65,21 +72,6 @@ func weights(chars []rune, stats map[string]*CharStats, newest rune, last []rune
 		median = responses[len(responses)/2]
 	}
 
-	var othersAcc float64
-	others := 0
-	for _, r := range chars {
-		if r == newest {
-			continue
-		}
-		if acc, ok := stats[string(r)].accuracy(); ok {
-			othersAcc += acc
-			others++
-		}
-	}
-	if others > 0 {
-		othersAcc /= float64(others)
-	}
-
 	w := make([]float64, len(chars))
 	for i, r := range chars {
 		st := stats[string(r)]
@@ -88,9 +80,13 @@ func weights(chars []rune, stats map[string]*CharStats, newest rune, last []rune
 		if median > 0 && st != nil && st.Response > 0 {
 			w[i] += min(1, max(0, float64(st.Response)/float64(median)-1))
 		}
-		if r == newest && acc < othersAcc {
-			w[i] *= 2
+	}
+	if i := slices.Index(chars, newest); i >= 0 && stats[string(newest)].right() < NewestNeeds {
+		others := -w[i]
+		for _, v := range w {
+			others += v
 		}
+		w[i] = max(w[i], others*newestShare/(1-newestShare))
 	}
 	if len(chars) > 1 && len(last) == 2 && last[0] == last[1] {
 		if i := slices.Index(chars, last[1]); i >= 0 {

@@ -15,7 +15,6 @@ import (
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/koch"
-	"github.com/sss7526/morse/internal/koch/kochtest"
 	"github.com/sss7526/morse/internal/store"
 	"github.com/sss7526/morse/internal/store/storetest"
 	"github.com/sss7526/morse/internal/testutil"
@@ -409,7 +408,7 @@ func TestSendWordsFeedbackWaitsForEnter(t *testing.T) {
 
 func TestGroupsUnlockShowsAndIntroducesTheCharacter(t *testing.T) {
 	progress := seenCourses(2, listenGroups)
-	kochtest.Fill(&progress.Courses["listen:groups"].Standing, koch.Window-2)
+	storetest.Learn(progress.Courses["listen:groups"], koch.Window-2)
 	h := newHarness(t, progress)
 	d := h.start(listenGroups)
 	h.typeText(d.prompt.Word.Text())
@@ -426,7 +425,7 @@ func TestGroupsUnlockShowsAndIntroducesTheCharacter(t *testing.T) {
 
 func TestWordsUnlockShowsAndIntroducesTheLetter(t *testing.T) {
 	progress := seenWords()
-	kochtest.Fill(&progress.Courses["listen:words"].Standing, koch.Window-1)
+	storetest.Learn(progress.Courses["listen:words"], koch.Window-1)
 	h := newHarness(t, progress)
 	d := h.start(listenWords)
 	h.typeText(d.prompt.Word.Text())
@@ -538,7 +537,7 @@ func TestSendWordsMissShowsThePatterns(t *testing.T) {
 
 func TestItemPanelKeepsItsSize(t *testing.T) {
 	progress := seenCourses(8, sendCharacters, sendWords)
-	kochtest.Fill(&progress.Courses["send:words"].Standing, koch.Window-1)
+	storetest.Learn(progress.Courses["send:words"], koch.Window-1)
 	h := newHarness(t, progress)
 	d := h.start(sendWords)
 	h.keyItem("EEEE", 60*ms)
@@ -556,7 +555,7 @@ func TestItemPanelKeepsItsSize(t *testing.T) {
 func TestVocabularyPanelKeepsItsSize(t *testing.T) {
 	progress := func() *store.File {
 		f := vocabularyProgress(sendQCodes)
-		kochtest.Fill(&f.Courses["send:qcodes"].Standing, koch.Window-1)
+		storetest.Learn(f.Courses["send:qcodes"], koch.Window-1)
 		return f
 	}
 	h, d := startItem(t, progress, sendQCodes, "QRM")
@@ -592,7 +591,7 @@ func TestListenLongAnswerMovesTheMeaning(t *testing.T) {
 func TestSendLongAnswerMovesTheMeaning(t *testing.T) {
 	progress := func() *store.File {
 		f := vocabularyProgress(sendQCodes)
-		kochtest.Fill(&f.Courses["send:qcodes"].Standing, koch.Window-1)
+		storetest.Learn(f.Courses["send:qcodes"], koch.Window-1)
 		return f
 	}
 	h, d := startItem(t, progress, sendQCodes, "QRM")

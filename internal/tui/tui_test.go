@@ -15,8 +15,8 @@ import (
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/koch"
-	"github.com/sss7526/morse/internal/koch/kochtest"
 	"github.com/sss7526/morse/internal/store"
+	"github.com/sss7526/morse/internal/store/storetest"
 	"github.com/sss7526/morse/internal/timing"
 )
 
@@ -149,7 +149,7 @@ func TestSessionRunsToResults(t *testing.T) {
 func TestLevelSurvivesRestart(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "progress.json")
 	progress := seen(2, drill.Listen)
-	kochtest.Fill(&progress.Courses["listen"].Standing, koch.Window-1)
+	storetest.Learn(progress.Courses["listen"], koch.Window-1)
 	h := newHarness(t, progress)
 	h.cfg.Save = func(f *store.File) error { return store.Save(path, f) }
 	h.start(listenCharacters)

@@ -15,7 +15,7 @@ import (
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/koch"
-	"github.com/sss7526/morse/internal/koch/kochtest"
+	"github.com/sss7526/morse/internal/store/storetest"
 	"github.com/sss7526/morse/internal/testutil"
 	"github.com/sss7526/morse/internal/timing"
 	"github.com/sss7526/morse/internal/timing/timingtest"
@@ -649,7 +649,7 @@ func TestSendPatternWithNoCharacter(t *testing.T) {
 
 func TestPanelKeepsItsSize(t *testing.T) {
 	progress := prosigns(drill.Send, 10)
-	kochtest.Fill(&progress.Courses["send:prosigns"].Standing, koch.Window-1)
+	storetest.Learn(progress.Courses["send:prosigns"], koch.Window-1)
 	h := newHarness(t, progress)
 	h.cfg.Settings.Materials.Send = drill.Prosigns
 	h.press("s")

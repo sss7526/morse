@@ -2,7 +2,7 @@
 
 A Morse code trainer for the terminal. It teaches by the Koch method: every
 character plays at full speed from the first lesson, and a new character
-joins once you answer 90% of your last 50 correctly.
+joins once you know the ones you have.
 
 ```
 Morse Koch trainer
@@ -133,11 +133,16 @@ keys along the bottom.
 
 ### How the course works
 
-You start with two characters, K and M. Once you answer 90% of your last 50
-correctly, the next character joins, always in the same order. Before a new
-character's first prompt, the drill introduces it: Listen plays it three
-times, Read and Flash show its pattern, and Send shows the pattern and plays
-it once.
+You start with two characters, K and M. The next character joins, always in
+the same order, once you have both of these:
+
+- 90% of your last 50 answers right.
+- At least 8 of the last 10 answers to your newest character right. Until
+  then, the drill asks for it at least one time in five.
+
+Before a new character's first prompt, the drill introduces it: Listen plays
+it three times, Read and Flash show its pattern, and Send shows the pattern
+and plays it once.
 
 Each skill keeps its own progress, and so does each material within a skill.
 Copying a stream of groups is harder than copying one character at a time,
@@ -151,8 +156,9 @@ level 12 of 41  … U R E S N A P T L W  (last 37: 89%)
 ```
 
 It gives the level, the newest characters, and your score over your last
-answers at this level, the ones the 90% rule counts. A course with no answers
-yet shows `(not started)`.
+answers at this level, the ones the 90% rule counts. When only the newest
+character holds the next one back, the line says so: `W: 6 of 8 needed`. A
+course with no answers yet shows `(not started)`.
 
 ### During a drill
 

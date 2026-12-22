@@ -13,7 +13,7 @@ const mostWrong = Window * (100 - passPercent) / 100
 // add adds an answer and reports whether it unlocked a character.
 func add(s *Standing, correct bool) bool {
 	s.Add(correct)
-	return s.Unlock()
+	return s.Unlock(true)
 }
 
 func record(s *Standing, correct, wrong int) (promotions int) {
@@ -73,6 +73,17 @@ func TestPromotionNeedsAFullWindow(t *testing.T) {
 	assert.Equal(t, StartLevel+1, s.Level)
 	assert.Equal(t, 'U', s.Newest())
 	assert.Empty(t, s.Recent)
+}
+
+func TestPromotionWaitsForTheNewestCharacter(t *testing.T) {
+	s := NewStanding(Order)
+	for range Window {
+		s.Add(true)
+	}
+
+	assert.False(t, s.Unlock(false))
+	assert.Len(t, s.Recent, Window, "the window stays")
+	assert.True(t, s.Unlock(true))
 }
 
 func TestPromotionAtExactlyPassPercent(t *testing.T) {

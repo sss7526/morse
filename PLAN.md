@@ -102,9 +102,12 @@ phrases (milestone 11).
 
 ### Koch progression
 
-- The course starts with K and M and adds one character when accuracy over the
-  last 50 answers at the current level reaches 90%. The window carries across
-  sessions. Each skill keeps its own course: listening, reading and sending
+- The course starts with K and M. It adds one character once accuracy over the
+  last 50 answers at the current level reaches 90% and at least 8 of the last
+  10 answers to the newest character are right. Without the second condition,
+  the characters already known can carry the newest: at level 40 it fills
+  about 5 of 50 prompts, as many as the first condition lets a learner miss.
+  The window carries across sessions. Each skill keeps its own course: listening, reading and sending
   are separate skills. Within a skill, each material keeps its own course
   (see Materials).
 - Character speed stays fixed (default 20 WPM). Farnsworth spacing lowers the
@@ -120,8 +123,8 @@ phrases (milestone 11).
   which sends BT, show their meaning on their introduction, the Send prompt
   and the feedback, and their feedback waits for Enter.
 - Prompt selection weights each learned character by its recent error rate and
-  response time. The newest character carries extra weight until its accuracy
-  reaches the others'. No character comes up three times in a row.
+  response time. The newest character takes at least a fifth of the draws until
+  it has its 8 right answers, so 50 answers ask it about 10 times. No character comes up three times in a row.
 - A drill introduces each newly unlocked character, and each unlocked
   character with no answers yet, before asking for it: listen mode plays it
   three times, the read modes show its pattern, and the send drill shows its

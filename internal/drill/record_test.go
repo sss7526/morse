@@ -1,6 +1,7 @@
 package drill
 
 import (
+	"slices"
 	"testing"
 	"time"
 	"unicode/utf8"
@@ -9,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/sss7526/morse/internal/koch"
+	"github.com/sss7526/morse/internal/koch/kochtest"
 )
 
 func TestNewCourseRecord(t *testing.T) {
@@ -63,8 +65,32 @@ func TestCharStatsAdd(t *testing.T) {
 	c.add(false, 5*time.Second)
 	assert.Equal(t, 560*time.Millisecond, c.Response, "wrong answers leave the average")
 
-	for range historyLength {
+	for range HistoryLength {
 		c.add(true, 0)
 	}
-	assert.Len(t, c.Results, historyLength)
+	assert.Len(t, c.Results, HistoryLength)
+}
+
+func TestHeldCountsTheNewestCharactersRightAnswers(t *testing.T) {
+	for name, tc := range map[string]struct {
+		window, right int
+		level         int
+		held          bool
+	}{
+		"one short":             {koch.Window, NewestNeeds - 1, 5, true},
+		"enough":                {koch.Window, NewestNeeds, 5, false},
+		"the window is short":   {koch.Window - 1, 0, 5, false},
+		"the course is at full": {koch.Window, 0, len(koch.Order), false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			r := seen(listenCharacters, tc.level)
+			kochtest.Fill(&r.Standing, tc.window)
+			r.Stats[string(r.Standing.Newest())] = &CharStats{Results: slices.Repeat([]bool{true}, tc.right)}
+
+			right, held := r.Held()
+
+			assert.Equal(t, tc.right, right)
+			assert.Equal(t, tc.held, held)
+		})
+	}
 }

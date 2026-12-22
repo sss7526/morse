@@ -260,7 +260,7 @@ func (s *Session) count(correct bool) {
 // returns the character, or zero, and queues its introduction unless the
 // record passed to Know has answers for it.
 func (s *Session) unlock() rune {
-	if !s.record.Standing.Unlock() {
+	if !s.record.unlock() {
 		return 0
 	}
 	r := s.record.Standing.Newest()

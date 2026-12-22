@@ -1,6 +1,7 @@
 package drill
 
 import (
+	"slices"
 	"testing"
 	"time"
 
@@ -50,16 +51,23 @@ func TestWeights(t *testing.T) {
 	assert.InDelta(t, 2.0, w[2], 1e-9, "twice the median response adds 1")
 }
 
-func TestWeightsDoubleTrailingNewest(t *testing.T) {
-	chars := []rune("KMU")
-	stats := map[string]*CharStats{
-		"K": {Results: []bool{true}},
-		"M": {Results: []bool{true}},
+func TestWeightsGiveTheNewestItsShare(t *testing.T) {
+	share := func(level, right int) float64 {
+		r := seen(listenCharacters, level)
+		newest := r.Standing.Newest()
+		r.Stats[string(newest)] = &CharStats{Results: slices.Repeat([]bool{true}, right)}
+		w := weights(r.Standing.Characters(), r.Stats, newest, nil)
+		total := 0.0
+		for _, v := range w {
+			total += v
+		}
+		return w[level-1] / total
 	}
-
-	w := weights(chars, stats, 'U', nil)
-
-	assert.InDelta(t, 6.0, w[2], 1e-9, "unseen newest: 1 + 2 for no accuracy, doubled")
+	for _, level := range []int{10, 20, 41} {
+		assert.InDelta(t, newestShare, share(level, NewestNeeds-1), 1e-9, "level %d, one right answer short", level)
+		assert.InDelta(t, 1/float64(level), share(level, NewestNeeds), 1e-9, "level %d, enough right answers", level)
+	}
+	assert.InDelta(t, 0.5, share(2, 1), 1e-9, "a level that already gives it more keeps it")
 }
 
 func TestWeightsBlockThirdRepeat(t *testing.T) {

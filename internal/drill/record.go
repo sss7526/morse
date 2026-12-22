@@ -9,8 +9,13 @@ import (
 	"github.com/sss7526/morse/internal/running"
 )
 
-// historyLength is how many answers per character CharStats keeps.
-const historyLength = 10
+const (
+	// HistoryLength is how many answers per character CharStats keeps.
+	HistoryLength = 10
+	// NewestNeeds is how many of its answers in CharStats a course's newest
+	// character needs right before the next one unlocks.
+	NewestNeeds = 8
+)
 
 // responseWeight is the share a new response time takes in the moving
 // average.
@@ -50,6 +55,19 @@ func (r *Record) Validate() error {
 	return nil
 }
 
+// Held returns how many recent answers to the newest character are right,
+// and whether they alone keep the next character locked.
+func (r *Record) Held() (right int, held bool) {
+	right = r.Stats[string(r.Standing.Newest())].right()
+	return right, r.Standing.Passes() && !r.Standing.Complete() && right < NewestNeeds
+}
+
+// unlock unlocks the course's next character once the course's answers and
+// the newest character's own pass, and reports whether it did.
+func (r *Record) unlock() bool {
+	return r.Standing.Unlock(r.Stats[string(r.Standing.Newest())].right() >= NewestNeeds)
+}
+
 // CharStats tracks one character's recent answers within one course.
 type CharStats struct {
 	// Results holds the latest answers, newest last.
@@ -59,11 +77,19 @@ type CharStats struct {
 	Response time.Duration `json:"response"`
 }
 
+// right counts the recent answers that are right, none of them for a nil c.
+func (c *CharStats) right() int {
+	if c == nil {
+		return 0
+	}
+	return running.Count(c.Results)
+}
+
 func (c *CharStats) accuracy() (float64, bool) {
 	if c == nil || len(c.Results) == 0 {
 		return 0, false
 	}
-	return float64(running.Count(c.Results)) / float64(len(c.Results)), true
+	return float64(c.right()) / float64(len(c.Results)), true
 }
 
 func (c *CharStats) add(correct bool, response time.Duration) {
@@ -80,5 +106,5 @@ func (c *CharStats) add(correct bool, response time.Duration) {
 }
 
 func (c *CharStats) addResult(correct bool) {
-	c.Results = running.Append(c.Results, correct, historyLength)
+	c.Results = running.Append(c.Results, correct, HistoryLength)
 }

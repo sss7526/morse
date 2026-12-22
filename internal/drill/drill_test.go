@@ -1,6 +1,7 @@
 package drill
 
 import (
+	"slices"
 	"testing"
 	"time"
 
@@ -73,7 +74,7 @@ func TestKnowSkipsTheIntroductionOfAnUnlockedCharacter(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			record := seen(listenCharacters, 2)
-			kochtest.Fill(&record.Standing, koch.Window-1)
+			learn(record, koch.Window-1)
 			s := NewSession(Course{Kind: Listen, Material: Groups}, record, 50, testutil.Rand(1, 2))
 			s.Know(seen(listenCharacters, tc.known))
 			sent := next(t, s).Word.Text()
@@ -370,7 +371,7 @@ func TestSessionEndsAfterLength(t *testing.T) {
 
 func TestUnlockQueuesIntroduction(t *testing.T) {
 	r := seen(listenCharacters, 2)
-	kochtest.Fill(&r.Standing, koch.Window-1)
+	learn(r, koch.Window-1)
 	s := NewSession(Course{Kind: Listen}, r, 5, testutil.Rand(1, 2))
 	p := next(t, s)
 
@@ -382,9 +383,28 @@ func TestUnlockQueuesIntroduction(t *testing.T) {
 	assert.Equal(t, 3, s.Standing().Level)
 }
 
+func TestUnlockWaitsForTheNewestCharacter(t *testing.T) {
+	r := seen(listenCharacters, 2)
+	kochtest.Fill(&r.Standing, koch.Window)
+	r.Stats["M"] = &CharStats{Results: slices.Repeat([]bool{true}, NewestNeeds-1)}
+	s := NewSession(Course{Kind: Listen}, r, 100, testutil.Rand(1, 2))
+	for {
+		sent := next(t, s).Word[0].Text
+
+		res, ok := s.Answer(sent, testutil.T0)
+
+		require.True(t, ok)
+		if sent == "M" {
+			assert.Equal(t, 'U', res.Unlocked)
+			return
+		}
+		require.Zero(t, res.Unlocked, "a right %s says nothing about M", sent)
+	}
+}
+
 func TestSessionUnlocksAProsign(t *testing.T) {
 	r := seen(listenProsigns, 2)
-	kochtest.Fill(&r.Standing, koch.Window-1)
+	learn(r, koch.Window-1)
 	s := NewSession(listenProsigns, r, 5, testutil.Rand(1, 2))
 	p := next(t, s)
 

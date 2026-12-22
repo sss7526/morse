@@ -1,6 +1,7 @@
 package drill
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -8,6 +9,7 @@ import (
 
 	"github.com/sss7526/morse/internal/content"
 	"github.com/sss7526/morse/internal/koch"
+	"github.com/sss7526/morse/internal/koch/kochtest"
 	"github.com/sss7526/morse/internal/testutil"
 )
 
@@ -34,6 +36,13 @@ func seen(c Course, level int) *Record {
 		r.Stats[string(ch)] = &CharStats{Results: []bool{true}}
 	}
 	return r
+}
+
+// learn fills r's window to n right answers and gives its newest character
+// the right answers it needs, so a full window unlocks the next one.
+func learn(r *Record, n int) {
+	kochtest.Fill(&r.Standing, n)
+	r.Stats[string(r.Standing.Newest())] = &CharStats{Results: slices.Repeat([]bool{true}, NewestNeeds)}
 }
 
 // callsSession starts a My calls session over list, with known as the record
