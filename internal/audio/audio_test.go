@@ -114,6 +114,7 @@ func TestNewSynthErrors(t *testing.T) {
 		{rate, Tone{Frequency: 600, Volume: -0.1}},
 		{rate, Tone{Frequency: 600, Volume: math.NaN()}},
 		{rate, Tone{Frequency: 600, Volume: 0.5, Ramp: -time.Millisecond}},
+		{rate, Tone{Frequency: 600, Volume: 0.5, Ramp: time.Second + 1}},
 	} {
 		_, err := NewSynth(tc.rate, tc.tone)
 		assert.ErrorIs(t, err, errTone, "rate %d tone %+v", tc.rate, tc.tone)

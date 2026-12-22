@@ -37,7 +37,7 @@ func parsePlay(args []string, stderr io.Writer) (playConfig, error) {
 	}
 	sf := addSettingFlags(fs, false)
 	dataPath := addDataFlag(fs)
-	fs.DurationVar(&cfg.tone.Ramp, "ramp", audio.DefaultRamp, "rise and fall time of each element")
+	fs.DurationVar(&cfg.tone.Ramp, "ramp", audio.DefaultRamp, "rise and fall time of each element, at most 1s")
 	latency := addLatencyFlag(fs)
 	fs.DurationVar(&cfg.leadIn, "lead-in", 100*time.Millisecond, "silence before the first element, which gives an output device waking from suspend time to start")
 	fs.BoolVar(&cfg.verbose, "v", false, "print the timeline length and the measured output latency")

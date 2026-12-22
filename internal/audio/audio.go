@@ -16,6 +16,9 @@ import (
 // flag starts at. The learner's settings hold the frequency and volume.
 const DefaultRamp = 5 * time.Millisecond
 
+// maxRamp bounds the ramp, whose gain a Synth holds for every sample.
+const maxRamp = time.Second
+
 // errTone reports a sample rate or Tone that NewSynth rejects, or a
 // frequency or volume that SetTone rejects.
 var errTone = errors.New("audio: invalid tone")
@@ -74,7 +77,7 @@ type Synth struct {
 // NewSynth returns a Synth that renders sampleRate samples a second in
 // tone, silent until something keys it. It refuses a sample rate below 1,
 // a frequency that is not above 0 and below half the sample rate, a volume
-// outside 0 to 1 and a negative ramp.
+// outside 0 to 1, and a ramp that is negative or longer than a second.
 func NewSynth(sampleRate int, tone Tone) (*Synth, error) {
 	if sampleRate <= 0 {
 		return nil, fmt.Errorf("%w: sample rate %d", errTone, sampleRate)
@@ -83,8 +86,8 @@ func NewSynth(sampleRate int, tone Tone) (*Synth, error) {
 	if err := checkTone(rate, tone.Frequency, tone.Volume); err != nil {
 		return nil, err
 	}
-	if tone.Ramp < 0 {
-		return nil, fmt.Errorf("%w: ramp %v", errTone, tone.Ramp)
+	if tone.Ramp < 0 || tone.Ramp > maxRamp {
+		return nil, fmt.Errorf("%w: ramp %v, want 0 to %v", errTone, tone.Ramp, maxRamp)
 	}
 	steps := max(1, int(math.Round(tone.Ramp.Seconds()*rate)))
 	gain := make([]float64, steps+1)
