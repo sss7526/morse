@@ -1047,14 +1047,14 @@ uses, and test helpers that serve one package sit beside it in a
 **Goal:** course, standing, record and progress each name one thing in
 the code, and the progress file keys its records by course.
 
-### Progress database and unlock rule
+### One database and the unlock rule
 
-**Goal:** progress moves to a SQLite database that also keeps every answer,
-and a course unlocks its next character once the newest one passes on its
-own results.
+**Goal:** the progress, every answer, the settings and the update check live
+in one SQLite database, and a course unlocks its next character once the
+newest one passes on its own results.
 
-`docs/plans/progress-store.md` holds the plan, which comes before
-milestone 11, so the answers given to phrases are kept from the first one.
+`docs/plans/database.md` holds the plan, which comes before milestone 11, so
+the answers given to phrases are kept from the first one.
 
 ### Milestone 11: QSO phrases
 
@@ -1082,7 +1082,7 @@ measurements behind them, the phrase lists, and each step with its tests.
   each change would cross two repositories. `code`, `timing` and `audio`
   would go with it as one module.
 - **Milestone 12: Statistics.** Screens that show per-character accuracy
-  and response time over weeks, from the answers `progress.db` holds. It
+  and response time over weeks, from the answers `morse.db` holds. It
   follows milestone 11, whose phrases count an answer for each word. The
   answers also test the unlock rule's numbers against real sessions.
 - **A diagnostic log.** `train` and `play` take `-log FILE`, which appends

@@ -1,12 +1,14 @@
-# Progress in a database, and the unlock rule
+# One database, and the unlock rule
 
 Status: planned, before milestone 11.
 
-The trainer moves its progress from `progress.json` to a SQLite database,
-`progress.db`, which also keeps every answer. The levels are stored. The
-recent answers, each character's results and its response time are read from
-the answers, so the state and the history cannot disagree. The plan also
-changes when a course unlocks its next character.
+The trainer keeps everything it saves in one SQLite database, `morse.db`: the
+progress, every answer, the settings and the last update check. It replaces
+`progress.json`, `settings.json` and `update.json`, and the code that reads,
+writes and replaces JSON files goes. The levels are stored. The recent
+answers, each character's results and its response time are read from the
+answers, so the state and the history cannot disagree. The plan also changes
+when a course unlocks its next character.
 
 | step | changes | a learner sees |
 |---|---|---|
@@ -15,13 +17,13 @@ changes when a course unlocks its next character.
 | 3 | a started course stays open | nothing, unless they reset a character course |
 | 4 | results keep their times; keying is held in dits | nothing |
 | 5 | the database package | nothing |
-| 6 | the trainer and `morse reset` use it | progress starts over once |
-| 7 | links, and the version check, for the settings | a clear message for settings of another format |
+| 6 | the trainer and `morse reset` keep progress in it | progress starts over once |
+| 7 | settings and the update check move in; JSON files go | settings start over once; `-data` replaces `-progress` and `-settings` |
 
 Each step is one commit on `main`, with `make fmt` and `make ci` before it.
-Steps 4 to 6 go out in one release.
+Steps 4 to 7 go out in one release.
 
-## What progress holds
+## What the database holds
 
 | need | where it comes from |
 |---|---|
@@ -31,6 +33,8 @@ Steps 4 to 6 go out in one release.
 | Which characters come slowly | the times of the right answers among those 10 |
 | Which characters need no introduction | whether the course has a result for the character |
 | Where a keyed character ends | the learner's dit, dah and gaps on each keyer, stored |
+| What the learner chose, and whom they contact | the settings and contacts, stored |
+| Whether to ask for a newer release today | the last check's time and answer, stored |
 | How a learner improved, for milestone 12, and whether this plan's numbers suit learners | every item presented, with what was sent and answered |
 
 ## Decisions
@@ -68,7 +72,7 @@ it unlocks nothing. Its last 50 answers feed the accuracy on the menu.
 
 ### Storage
 
-**D6. Progress lives in SQLite, through `modernc.org/sqlite`.** The driver
+**D6. morse saves to SQLite, through `modernc.org/sqlite`.** The driver
 needs no cgo, and its Linux build is static. The choice rests on keeping
 history and state together:
 
@@ -78,7 +82,7 @@ history and state together:
 | recent answers and results | a query each | loops and hand-kept indexes | stored twice, or replayed from the log |
 | statistics for milestone 12 | queries | loops | loops |
 | refuses a wrong value | types and checks in the schema | code | code |
-| one trainer at a time | built in | built in | `.lock` files |
+| `morse play` reads settings while a trainer runs | yes | no | yes |
 | read it without morse | any SQLite tool | no | any editor |
 | added to the program (M3) | 3.4 to 3.7 MB, 6 modules | 0.2 to 0.3 MB, 1 module | nothing |
 
@@ -123,27 +127,43 @@ a write-ahead log (`journal_mode=WAL`, `synchronous=NORMAL`), where a save
 takes under 1 ms (M4). A crash of morse loses no saved answer. A power failure
 can lose the newest ones and leaves the file whole.
 
-**D13. One trainer at a time.** The trainer and `morse reset` open the
-database with `locking_mode=EXCLUSIVE`, which refuses a second morse, through
-a link as well. On a filesystem without locks SQLite cannot open the file, and
-morse names `-progress`, which takes a path elsewhere.
+**D13. One trainer at a time, and `morse play` beside it.** `morse play` reads
+the settings, so the trainer cannot hold the database for itself alone: with
+`locking_mode=EXCLUSIVE` a second process fails to read it (M6). The trainer
+and `morse reset` take the advisory lock they take now, on `morse.db.lock`,
+which refuses a second one of either and works without locks where the
+filesystem has none. The lock's path follows links first, so a link and its
+target share one lock.
 
 **D14. The learner alone can read the file.** SQLite creates files with mode
 0644, so `Open` creates the file with 0600 first. The log beside it takes the
 same mode. The folder keeps 0700.
 
-**D15. A reset deletes.** Resetting a course deletes its row, and its
-sessions and answers go with it. Resetting everything renames the file to
-`progress.db.bak`, and its `-wal` file with it: after a crash that file holds
-the newest answers.
+**D15. A reset deletes progress and keeps settings.** Resetting a course
+deletes its row, and its sessions and answers go with it. `morse reset all`
+copies the database to `morse.db.bak` with `VACUUM INTO`, then deletes every
+course and the keying. The copy holds the newest answers even after a crash,
+when they sit in the `-wal` file. A database that cannot be read has nothing
+to keep, so `reset all` renames it, with any `-wal` and `-shm` file beside it,
+and says that the settings start over too.
 
 **D16. The file names its format.** `PRAGMA application_id` marks it as
 morse's, and `PRAGMA user_version` holds the format, 1. `Open` checks both
-before it reads a table. Before v1 a change of format starts progress over.
-`progress.json` stays where it is, and nothing reads it.
+before it reads a table. Before v1 a change of format starts the file over.
+The JSON files stay where they are, and nothing reads them.
 
-**D17. Settings stay in JSON.** They are one small record that a person may
-edit, with no history.
+**D17. A setting is a name and a value.** A name with no row takes its
+default, so a new setting needs no change of format. A name this build does
+not know stays in the table, unread. `Settings.Validate` checks the values, as
+it does now. Contacts have a table of their own, one row each. The settings
+screen changes every setting, so nobody needs to edit the file by hand.
+
+**D18. One flag names the file.** `-data PATH` replaces `-progress` and
+`-settings`. The default is `morse/morse.db` under `os.UserConfigDir`.
+
+**D19. The update check keeps its answer in the database.** `internal/update`
+takes the two functions that load and save it, so it needs no storage code. A
+save that fails costs one more request at the next start, as now.
 
 ### Kept, with the need each meets
 
@@ -181,6 +201,12 @@ CREATE INDEX answer_item ON answer (item);
 CREATE INDEX result_item ON result (item);
 CREATE INDEX answer_window ON answer (course, level, id, correct);
 CREATE INDEX result_character ON result (course, character, id, correct, response_ms);
+CREATE TABLE setting (
+  name TEXT PRIMARY KEY, value ANY NOT NULL) STRICT;
+CREATE TABLE contact (
+  position INTEGER PRIMARY KEY, callsign TEXT NOT NULL UNIQUE) STRICT;
+CREATE TABLE update_check (
+  id INTEGER PRIMARY KEY CHECK (id = 1), checked TEXT NOT NULL, latest TEXT NOT NULL) STRICT;
 CREATE TABLE keyer (
   name TEXT PRIMARY KEY, dit_ms REAL CHECK (dit_ms > 0)) STRICT;
 CREATE TABLE rhythm (
@@ -198,6 +224,8 @@ CREATE TABLE rhythm (
 - `item.level` is 0 in My calls.
 - `result.character` is the character as the screens show it, `K` or `AR`. A
   prosign has two or more letters, so no two collide.
+- `setting` names follow `store.Settings`: `wpm`, `tone_hz`, `keyer`, and
+  `material.listen` for the material on a menu row.
 - `dits` is the geometric mean, and `spread` the standard deviation of the
   natural logarithm.
 
@@ -269,6 +297,13 @@ it.
   time, held no half-written item and had lost no saved one. After a kill, the
   database moved without its `-wal` file lacked the newest 71 items, and moved
   with it kept them all.
+
+- **M6. Reading beside a trainer.** With `locking_mode=EXCLUSIVE`, a second
+  process failed to read a setting, after waiting out its 1 s limit. Without
+  it, the read took 0.4 ms while a trainer held the database open.
+  `VACUUM INTO` an empty file of mode 0600 kept the mode, the format marks and
+  every row. A read-only open reads the settings with no trainer running, and
+  fails when there is no file.
 
 ## Predictions
 
@@ -376,9 +411,11 @@ The commit reads "Hold results with their times and keying in dits".
 
      ```go
      func Open(path string) (*DB, error)
+     func OpenReadOnly(path string) (*DB, error)
      func (db *DB) Load() (*Progress, error)
      func (db *DB) Save(s Sitting, a drill.Answered, p *keyer.Profile) error
      func (db *DB) Clear(c drill.Course) error
+     func (db *DB) ClearAll(backup string) error
      func (db *DB) Close() error
      ```
 
@@ -387,9 +424,11 @@ The commit reads "Hold results with their times and keying in dits".
      leaves none.
    - `Save` writes the item, its answers and results, the level and the keying
      in one transaction.
-   - `Open` returns `ErrLocked` for a database another morse holds,
-     `ErrFormat` for a file that is no database, not morse's or of another
-     format, and the system's error for a file it cannot open.
+   - `lock.go` takes over `jsonfile.Lock`, with its path resolved through
+     links.
+   - `Open` returns `ErrFormat` for a file that is no database, not morse's or
+     of another format, and the system's error for a file it cannot open.
+   - The package uses `database/sql` with one connection.
 4. Tests, in `db_test.go`, each on a file in `t.TempDir()`:
    - `TestSaveThenLoad`: for every course, a session played through the engine
      loads with the same level, window, results, times and keying as the
@@ -399,8 +438,10 @@ The commit reads "Hold results with their times and keying in dits".
    - `TestLoadFitsLevels`, `TestLoadRefusesUnknownCourses`.
    - `TestClear`: a course takes its answers with it and leaves the others;
      all of Send takes the keying too.
-   - `TestOpenRefuses`: a text file, another program's database, format 9, and
-     a second `Open`, by path and through a link.
+   - `TestClearAllKeepsABackup`: the copy has every row and mode 0600, an
+     older copy gives way to it, and the settings stay.
+   - `TestOpenRefuses`: a text file, another program's database, and format 9.
+   - `TestLockFollowsALink`.
    - `TestOpenKeepsTheFilePrivate`: 0600 for the file and its log, where the
      platform has modes.
 
@@ -412,36 +453,53 @@ The commit reads "Add a database for progress and every answer".
    profile, and `Config.Clear` a course. `drillScreen.save` runs after each
    answer. The save when a session ends goes, since every answer is saved.
 2. `cmd/morse`:
-   - `train` opens the database for its whole run and closes it on the way
-     out. `ErrLocked` and `ErrFormat` name the file and what to do.
-   - `reset all` opens the database first, to learn whether a trainer holds
-     it, closes it, then renames the file and any `-wal` file beside it. A
-     file `Open` refuses with `ErrFormat` renames as it is.
-   - `-progress` names a database.
+   - `train` takes the lock, opens the database for its whole run and closes it
+     on the way out. `ErrLocked` and `ErrFormat` name the file and what to do.
+   - `reset` takes the lock first. `reset all` calls `ClearAll`, and renames a
+     file that `Open` refuses with `ErrFormat` (D15).
+   - `-progress` names a database until step 7.
 3. Delete `store.File`, `Load`, `Save` and the JSON tags of the types
    `progress.json` held. `jsonfile` keeps serving `settings.json` and
-   `update.json`.
+   `update.json` until step 7.
 4. Tests: the `tui` tests run on a `Progress` in memory with a recording
    `Save`. `TestLevelSurvivesRestart` runs on a database. `reset_test.go`
    covers a trainer that holds the file, a file of another format, a link, and
-   a `-wal` file left by a crash.
+   a `-wal` file left by a crash, whose answers the backup keeps.
 5. Run the simulated learner over all 19 courses into a database, look at the
    rows, and check M4's figures on it.
 
 The commit reads "Keep progress in a database".
 
-### Step 7: Follow links to the settings, and check their version first
+### Step 7: Move the settings and the update check in, and drop JSON files
 
-1. `internal/jsonfile`: `Resolve(path) string` follows links to the file they
-   name, and returns path unchanged when the file is missing. `Lock` and
-   `Write` call it. A write through a link then keeps the link.
-2. `store.LoadSettings` decodes the version alone, checks it, then decodes the
-   rest.
-3. Tests: `TestWriteFollowsALink`, `TestLockFollowsALink`, and
-   `TestLoadSettingsNamesTheVersionFirst`.
+1. `internal/store`:
+   - `DB.Settings() (Settings, error)` and `DB.SaveSettings(Settings) error`.
+     The save writes every setting and the contacts in one transaction.
+   - One table in `settings.go` pairs each name with its field, for both.
+   - `Settings` loses its version and its JSON tags. The warning for an
+     unknown setting goes (D17).
+   - `DB.UpdateCheck()` and `DB.SaveUpdateCheck(checked, latest)`.
+2. `internal/update`: `Checker` takes `Load` and `Save` functions in place of
+   `StatePath`.
+3. `cmd/morse`:
+   - `-data` replaces `-progress` and `-settings` (D18).
+   - `play` opens the database read-only and takes the defaults when there is
+     no file. It creates none.
+   - `train` holds one lock, and the check that the two paths differ goes.
+4. Delete `internal/jsonfile`.
+5. Tests:
+   - `TestSaveThenLoadSettings`: every field, contacts in order.
+   - `TestSettingsTakeDefaults`: a missing name, and an unknown one that
+     stays.
+   - `TestSettingsNameEveryField`: each field of `Settings` has a name, so a
+     new one cannot go unsaved.
+   - `TestSettingsRefuseBadValues`: a value of another type, and one out of
+     range.
+   - `TestPlayReadsSettingsBesideATrainer` and
+     `TestPlayWithoutAFileCreatesNone`.
+   - `TestUpdateCheckLastsADay`, on the two functions.
 
-The commit reads "Follow links to the settings and check their version
-first".
+The commit reads "Keep settings and the update check in the database".
 
 ### Documentation
 
@@ -453,7 +511,7 @@ Each step updates the text it makes wrong:
 | `PLAN.md`, "Settings and progress", "Layout" and "Words" | 5, 6, 7 |
 | `PLAN.md`, "Keying input": where the straight key's dit is kept | 4, 6 |
 | `README.md`: when a character unlocks, and what the menu's note means | 2 |
-| `README.md`, "Your files": `progress.db`, what it records and that it stays on the learner's machine, how to copy it (quit morse first), and the backup's name | 6 |
+| `README.md`, "Your files", "Settings" and "Commands": `morse.db`, what it records and that it stays on the learner's machine, how to copy it (quit morse first), the backup's name, and `-data` | 6, 7 |
 | the comment on the prosign runes in `internal/code/code.go` | 5 |
 
 Step 7 also moves P1 to `PLAN.md` as an open claim and deletes this file.
@@ -461,15 +519,23 @@ Step 7 also moves P1 to `PLAN.md` as an open claim and deletes this file.
 ## Done when
 
 `make ci` passes at each commit, and `make dist` passes `static-check` on all
-six targets after step 5. By hand, after step 6:
+six targets after step 5. By hand, after step 7:
 
 - A short Listen drill, quit and reopened, shows the same level and accuracy.
-- A second `morse` refuses to start and names the file.
+- A second trainer refuses to start and names the file.
 - A Send drill on the straight key ends characters as it did before.
-- `morse reset all` leaves `progress.db.bak`, and the trainer starts fresh.
+- `morse reset all` leaves `morse.db.bak`, the trainer starts fresh, and the
+  settings stay.
+- `morse play` sounds at the saved speed and tone while a trainer runs.
 
 ## Weighed and left out
 
+- **An ORM such as GORM.** Seven tables of progress and three of choices, used
+  from one package, need few queries. The question comes back once the
+  database has been in use.
+- **Settings in a file of their own.** Two files need two flags, two locks and
+  two formats. One file has a cost: damage to it takes the settings along with
+  the progress.
 - **Skipping introductions for a character met in any course.** A learner who
   resets the character course to start over would then get none.
 - **Levels worked out from the answers.** A change to the rule would then move
