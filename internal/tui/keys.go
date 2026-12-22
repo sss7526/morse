@@ -2,6 +2,7 @@ package tui
 
 import (
 	"strings"
+	"unicode/utf8"
 
 	"charm.land/bubbles/v2/help"
 	"charm.land/bubbles/v2/key"
@@ -22,52 +23,52 @@ var interruptKey = key.NewBinding(key.WithKeys("ctrl+c"))
 
 // upKey and downKey move through the menu's and the settings' rows.
 var (
-	upKey   = key.NewBinding(key.WithKeys("up", "k"), key.WithHelp("up/down", "select"))
-	downKey = key.NewBinding(key.WithKeys("down", "j"))
+	upKey   = key.NewBinding(withKeys("up", "k"), key.WithHelp("up/down", "select"))
+	downKey = key.NewBinding(withKeys("down", "j"))
 )
 
 var menuKeys = struct {
 	start, previous, next, choose, settings, quit key.Binding
 }{
 	start:    startKey(),
-	previous: key.NewBinding(key.WithKeys("left"), key.WithHelp("left/right", "material")),
-	next:     key.NewBinding(key.WithKeys("right")),
-	choose:   key.NewBinding(key.WithKeys("enter", "space")),
-	settings: key.NewBinding(key.WithKeys("o"), key.WithHelp("O", "settings")),
-	quit:     key.NewBinding(key.WithKeys("q", "esc"), key.WithHelp("Q", "quit")),
+	previous: key.NewBinding(withKeys("left"), key.WithHelp("left/right", "material")),
+	next:     key.NewBinding(withKeys("right")),
+	choose:   key.NewBinding(withKeys("enter", "space")),
+	settings: key.NewBinding(withKeys("o"), key.WithHelp("O", "settings")),
+	quit:     key.NewBinding(withKeys("q", "esc"), key.WithHelp("Q", "quit")),
 }
 
 var settingsKeys = struct {
 	previous, next, choose, back, cancel, confirm key.Binding
 }{
-	previous: key.NewBinding(key.WithKeys("left", "h"), key.WithHelp("left/right", "change")),
-	next:     key.NewBinding(key.WithKeys("right", "l")),
-	choose:   key.NewBinding(key.WithKeys("enter", "space"), key.WithHelp("Enter", "rebind, edit or reset")),
-	back:     key.NewBinding(key.WithKeys("esc", "q"), key.WithHelp("Esc", "menu")),
+	previous: key.NewBinding(withKeys("left", "h"), key.WithHelp("left/right", "change")),
+	next:     key.NewBinding(withKeys("right", "l")),
+	choose:   key.NewBinding(withKeys("enter", "space"), key.WithHelp("Enter", "rebind, edit or reset")),
+	back:     key.NewBinding(withKeys("esc", "q"), key.WithHelp("Esc", "menu")),
 	// cancel leaves a rebinding; confirm accepts a reset.
-	cancel:  key.NewBinding(key.WithKeys("esc")),
-	confirm: key.NewBinding(key.WithKeys("y")),
+	cancel:  key.NewBinding(withKeys("esc")),
+	confirm: key.NewBinding(withKeys("y")),
 }
 
 var callsKeys = struct{ other, save key.Binding }{
-	other: key.NewBinding(key.WithKeys("tab", "shift+tab"), key.WithHelp("Tab", "other field")),
-	save:  key.NewBinding(key.WithKeys("esc"), key.WithHelp("Esc", "save and return")),
+	other: key.NewBinding(withKeys("tab", "shift+tab"), key.WithHelp("Tab", "other field")),
+	save:  key.NewBinding(withKeys("esc"), key.WithHelp("Esc", "save and return")),
 }
 
 var resultsKeys = struct{ menu, quit key.Binding }{
-	menu: key.NewBinding(key.WithKeys("enter", "esc", "space"), key.WithHelp("Enter", "menu")),
-	quit: key.NewBinding(key.WithKeys("q"), key.WithHelp("Q", "quit")),
+	menu: key.NewBinding(withKeys("enter", "esc", "space"), key.WithHelp("Enter", "menu")),
+	quit: key.NewBinding(withKeys("q"), key.WithHelp("Q", "quit")),
 }
 
 var drillKeys = drillKeyMap{
-	resume: key.NewBinding(key.WithKeys("enter", "space"), key.WithHelp("Enter", "resume")),
-	next:   key.NewBinding(key.WithKeys("enter"), key.WithHelp("Enter", "next")),
-	done:   key.NewBinding(key.WithKeys("enter"), key.WithHelp("Enter", "done")),
-	submit: key.NewBinding(key.WithKeys("enter", "space"), key.WithHelp("Enter", "submit")),
-	erase:  key.NewBinding(key.WithKeys("backspace"), key.WithHelp("Backspace", "delete")),
-	replay: key.NewBinding(key.WithKeys("tab"), key.WithHelp("Tab", "replay")),
-	end:    key.NewBinding(key.WithKeys("esc"), key.WithHelp("Esc", "end session")),
-	pause:  key.NewBinding(key.WithKeys("esc"), key.WithHelp("Esc", "pause")),
+	resume: key.NewBinding(withKeys("enter", "space"), key.WithHelp("Enter", "resume")),
+	next:   key.NewBinding(withKeys("enter"), key.WithHelp("Enter", "next")),
+	done:   key.NewBinding(withKeys("enter"), key.WithHelp("Enter", "done")),
+	submit: key.NewBinding(withKeys("enter", "space"), key.WithHelp("Enter", "submit")),
+	erase:  key.NewBinding(withKeys("backspace"), key.WithHelp("Backspace", "delete")),
+	replay: key.NewBinding(withKeys("tab"), key.WithHelp("Tab", "replay")),
+	end:    key.NewBinding(withKeys("esc"), key.WithHelp("Esc", "end session")),
+	pause:  key.NewBinding(withKeys("esc"), key.WithHelp("Esc", "pause")),
 }
 
 // helpModel draws help lines with three spaces between entries and no style
@@ -100,11 +101,11 @@ type keyerKeys struct{ straight, dit, dah key.Binding }
 
 func newKeyerKeys(s store.Settings, k keyer.Kind) keyerKeys {
 	if k == keyer.Straight {
-		return keyerKeys{straight: key.NewBinding(key.WithKeys(s.StraightKey), key.WithHelp(keyName(s.StraightKey), "key"))}
+		return keyerKeys{straight: key.NewBinding(withKeys(s.StraightKey), key.WithHelp(keyName(s.StraightKey), "key"))}
 	}
 	return keyerKeys{
-		dit: key.NewBinding(key.WithKeys(s.DitKey), key.WithHelp(keyName(s.DitKey), "dit")),
-		dah: key.NewBinding(key.WithKeys(s.DahKey), key.WithHelp(keyName(s.DahKey), "dah")),
+		dit: key.NewBinding(withKeys(s.DitKey), key.WithHelp(keyName(s.DitKey), "dit")),
+		dah: key.NewBinding(withKeys(s.DahKey), key.WithHelp(keyName(s.DahKey), "dah")),
 	}
 }
 
@@ -115,7 +116,21 @@ func startKey() key.Binding {
 	for i, item := range menuItems {
 		keys[i] = item.key
 	}
-	return key.NewBinding(key.WithKeys(keys...), key.WithHelp(strings.ToUpper(strings.Join(keys, " ")), "start"))
+	return key.NewBinding(withKeys(keys...), key.WithHelp(strings.ToUpper(strings.Join(keys, " ")), "start"))
+}
+
+// withKeys binds names, and a letter among them in either case, so Shift or
+// Caps Lock does not keep its key from matching.
+func withKeys(names ...string) key.BindingOpt {
+	var keys []string
+	for _, name := range names {
+		if utf8.RuneCountInString(name) == 1 {
+			keys = append(keys, strings.ToLower(name), strings.ToUpper(name))
+		} else {
+			keys = append(keys, name)
+		}
+	}
+	return key.WithKeys(keys...)
 }
 
 // keyName returns a binding as the screen shows it.

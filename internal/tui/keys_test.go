@@ -62,6 +62,24 @@ func TestEveryKeyOfABindingActs(t *testing.T) {
 	})
 }
 
+func TestCapitalLettersMatch(t *testing.T) {
+	h := newHarness(t, seen(2, drill.Send))
+	h.press("O")
+	current[*settingsScreen](h)
+	h.selectRow("Reset read progress")
+	h.press("enter")
+	h.press("Y")
+	assert.Equal(t, []drill.Course{{Kind: drill.Read}}, h.store.cleared, "Y confirms the reset")
+	h.press("Q")
+	current[*menu](h)
+
+	h.cfg.Settings.StraightKey = "z"
+	h.press("S")
+	h.advance()
+	h.press("Z")
+	assert.Contains(t, h.sound.keys, true, "Caps Lock leaves the learner's key working")
+}
+
 // TestBindingsRefuseTheDrillsOwnKeys checks that a key the drill acts on
 // while it reads the learner's key or paddle cannot become the key or a
 // paddle: the drill would take the press for itself.

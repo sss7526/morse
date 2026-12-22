@@ -3,6 +3,7 @@ package store
 import (
 	"fmt"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -33,9 +34,10 @@ func TestSettingsValidateReturnsABindingError(t *testing.T) {
 		change func(*Settings)
 		want   BindingError
 	}{
-		"empty":    {func(s *Settings) { s.StraightKey = "" }, BindingError{flag: "straight-key"}},
-		"reserved": {func(s *Settings) { s.DitKey = "tab" }, BindingError{flag: "dit-key", key: "tab", Reserved: true}},
-		"clash":    {func(s *Settings) { s.DahKey = s.DitKey }, BindingError{flag: "dah-key", key: DefaultSettings().DitKey}},
+		"empty":             {func(s *Settings) { s.StraightKey = "" }, BindingError{flag: "straight-key"}},
+		"reserved":          {func(s *Settings) { s.DitKey = "tab" }, BindingError{flag: "dit-key", key: "tab", Reserved: true}},
+		"clash":             {func(s *Settings) { s.DahKey = s.DitKey }, BindingError{flag: "dah-key", key: DefaultSettings().DitKey}},
+		"clash in capitals": {func(s *Settings) { s.DitKey, s.DahKey = "z", "Z" }, BindingError{flag: "dah-key", key: "Z"}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			s := DefaultSettings()
@@ -43,7 +45,7 @@ func TestSettingsValidateReturnsABindingError(t *testing.T) {
 			var got *BindingError
 			require.ErrorAs(t, s.Validate(), &got)
 			assert.Equal(t, tc.want, *got)
-			assert.Equal(t, name == "clash", got.Clash())
+			assert.Equal(t, strings.HasPrefix(name, "clash"), got.Clash())
 		})
 	}
 }

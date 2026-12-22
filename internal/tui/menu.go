@@ -111,7 +111,7 @@ func (m *menu) update(msg tea.Msg) (screen, tea.Cmd) {
 		return m.start(menuItems[m.selected])
 	case key.Matches(press, menuKeys.start):
 		for i, item := range menuItems {
-			if press.String() == item.key {
+			if strings.EqualFold(press.String(), item.key) {
 				m.selected = i
 				return m.start(item)
 			}

@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/sss7526/morse/internal/content"
@@ -123,7 +124,7 @@ func (s Settings) Validate() error {
 			return &BindingError{flag: b.flag, key: b.name, Reserved: b.name != ""}
 		}
 	}
-	if s.DitKey == s.DahKey {
+	if strings.EqualFold(s.DitKey, s.DahKey) {
 		return &BindingError{flag: "dah-key", key: s.DahKey}
 	}
 	for _, k := range drill.Kinds {
@@ -292,7 +293,7 @@ func (m *Materials) For(k drill.Kind) *drill.Material {
 
 // BindingError reports a key binding that Validate refuses: one with no
 // key, one on a key the drills use (Reserved), or the dah paddle on the dit
-// paddle's key.
+// paddle's key, in either case.
 type BindingError struct {
 	// flag names the binding's flag without its dash, as in "dit-key".
 	flag     string
