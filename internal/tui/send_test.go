@@ -21,24 +21,6 @@ import (
 	"github.com/sss7526/morse/internal/timing/timingtest"
 )
 
-// runPaddle stands in for the synthesizer: it asks the keyer for elements
-// until it has none, delivers each as the drill's elementMsg at its start
-// time, and returns the elements.
-func (h *harness) runPaddle(p keyer.Paddle) string {
-	h.t.Helper()
-	var sent strings.Builder
-	for {
-		mark, space, ok := h.sound.keyer.Next()
-		if !ok {
-			return sent.String()
-		}
-		e := <-p.Sent()
-		sent.WriteByte(byte(e))
-		h.send(elementMsg{p, e})
-		h.now = h.now.Add(mark + space)
-	}
-}
-
 func TestSendStraightKeyCorrect(t *testing.T) {
 	h := newHarness(t, seen(2, drill.Send))
 	d := h.start(sendCharacters)
@@ -198,36 +180,6 @@ func TestSendWordsTapPaddleHeldPastTheCheck(t *testing.T) {
 	assert.True(t, d.item.Full())
 }
 
-func TestSendPhraseSubmitsOnSilence(t *testing.T) {
-	h, d := startPhrase(t, sendPhrases, "how copy? over to you alone")
-	last := d.prompt.Words[len(d.prompt.Words)-1]
-	require.Equal(t, code.KN, last[0].Rune())
-	h.keyItem(phraseRunes(d.prompt.Words), 60*ms)
-	require.Equal(t, phasePrompt, d.phase)
-
-	h.endItem()
-
-	require.Equal(t, phaseFeedback, d.phase, "the word gaps end no phrase, and the silence after KN does")
-	assert.True(t, d.item.Full())
-	assert.Contains(t, h.view(), "keyed right")
-	assert.Contains(t, h.view(), "words   5/50")
-	rhythm := h.cfg.Progress.Profile()[keyer.Straight].Rhythm
-	require.Contains(t, rhythm, keyer.BetweenDah)
-	assert.InDelta(t, 3, rhythm[keyer.BetweenDah].Dits, 0.01, "the word gaps teach nothing")
-}
-
-func TestSendPhraseWithAMistakeWaitsForEnter(t *testing.T) {
-	h, d := startPhrase(t, sendPhrases, "please send slower")
-	h.keyItem("QRS PSI", 60*ms)
-	h.endItem()
-	assert.Equal(t, phasePrompt, d.phase)
-
-	h.press("enter")
-
-	require.Equal(t, phaseFeedback, d.phase)
-	assert.Equal(t, []bool{true, false}, d.item.Words)
-}
-
 func TestSendTapPaddle(t *testing.T) {
 	h := newHarness(t, seen(2, drill.Send))
 	h.cfg.releases = false
@@ -370,6 +322,24 @@ func TestSendWordsRightEndsOnItsOwn(t *testing.T) {
 	assert.Len(t, h.store.answers, 1)
 }
 
+func TestSendPhraseSubmitsOnSilence(t *testing.T) {
+	h, d := startPhrase(t, sendPhrases, "how copy? over to you alone")
+	last := d.prompt.Words[len(d.prompt.Words)-1]
+	require.Equal(t, code.KN, last[0].Rune())
+	h.keyItem(phraseRunes(d.prompt.Words), 60*ms)
+	require.Equal(t, phasePrompt, d.phase)
+
+	h.endItem()
+
+	require.Equal(t, phaseFeedback, d.phase, "the word gaps end no phrase, and the silence after KN does")
+	assert.True(t, d.item.Full())
+	assert.Contains(t, h.view(), "keyed right")
+	assert.Contains(t, h.view(), "words   5/50")
+	rhythm := h.cfg.Progress.Profile()[keyer.Straight].Rhythm
+	require.Contains(t, rhythm, keyer.BetweenDah)
+	assert.InDelta(t, 3, rhythm[keyer.BetweenDah].Dits, 0.01, "the word gaps teach nothing")
+}
+
 func TestSendWordsKeyingOnCancelsTheCheck(t *testing.T) {
 	h, d := startSendWords(t)
 	h.keyItem(d.prompt.Word().Text(), 60*ms)
@@ -434,6 +404,18 @@ func TestSendWordsMissWaitsForEnter(t *testing.T) {
 	assert.Equal(t, compareGap, h.sound.plays[0].delay)
 	assert.Equal(t, []bool{false}, h.cfg.Progress.Courses[sendWords].Standing.Recent)
 	assert.Empty(t, h.cfg.Progress.Profile(), "the drill learns against the word asked for")
+}
+
+func TestSendPhraseWithAMistakeWaitsForEnter(t *testing.T) {
+	h, d := startPhrase(t, sendPhrases, "please send slower")
+	h.keyItem("QRS PSI", 60*ms)
+	h.endItem()
+	assert.Equal(t, phasePrompt, d.phase)
+
+	h.press("enter")
+
+	require.Equal(t, phaseFeedback, d.phase)
+	assert.Equal(t, []bool{true, false}, d.item.Words)
 }
 
 func TestSendWordsEnterWithNothingKeyedWaits(t *testing.T) {

@@ -147,35 +147,6 @@ func (d *drillScreen) keyingLines(text, keyed string) string {
 		dimStyle.Render("key the "+d.course.Material.Noun()+" shown")
 }
 
-// phraseText returns words by their labels, a space between them.
-func phraseText(words []code.Word) string {
-	texts := make([]string, len(words))
-	for i, w := range words {
-		for _, sym := range w {
-			texts[i] += sym.Label()
-		}
-	}
-	return strings.Join(texts, " ")
-}
-
-// keyedLabels returns the labels of keyed characters, # for an unreadable one.
-func keyedLabels(keyed []rune) string {
-	var b strings.Builder
-	for _, r := range keyed {
-		b.WriteString(typedLabel(r))
-	}
-	return b.String()
-}
-
-// tailText returns text, or its end behind a mark for the rest when it is wider
-// than the panel.
-func tailText(text string) string {
-	if over := lipgloss.Width(text) - panelInner; over > 0 {
-		return ansi.TruncateLeft(text, over+1, "…")
-	}
-	return text
-}
-
 // itemPanel sets the sent item above the answer, column by column.
 func (d *drillScreen) itemPanel() string {
 	g := d.item
@@ -240,6 +211,35 @@ func (d *drillScreen) verdict() string {
 		}
 	}
 	return fmt.Sprintf("%d of %d words right", right, len(g.Words))
+}
+
+// phraseText returns words by their labels, a space between them.
+func phraseText(words []code.Word) string {
+	texts := make([]string, len(words))
+	for i, w := range words {
+		for _, sym := range w {
+			texts[i] += sym.Label()
+		}
+	}
+	return strings.Join(texts, " ")
+}
+
+// keyedLabels returns the labels of keyed characters, # for an unreadable one.
+func keyedLabels(keyed []rune) string {
+	var b strings.Builder
+	for _, r := range keyed {
+		b.WriteString(typedLabel(r))
+	}
+	return b.String()
+}
+
+// tailText returns text, or its end behind a mark for the rest when it is wider
+// than the panel.
+func tailText(text string) string {
+	if over := lipgloss.Width(text) - panelInner; over > 0 {
+		return ansi.TruncateLeft(text, over+1, "…")
+	}
+	return text
 }
 
 // spacedRows draws the characters sent and the answer to them, one column

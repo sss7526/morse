@@ -345,6 +345,24 @@ func (h *harness) endItem() tea.Cmd {
 	return h.send(msg)
 }
 
+// runPaddle stands in for the synthesizer: it asks the keyer for elements
+// until it has none, delivers each as the drill's elementMsg at its start
+// time, and returns the elements.
+func (h *harness) runPaddle(p keyer.Paddle) string {
+	h.t.Helper()
+	var sent strings.Builder
+	for {
+		mark, space, ok := h.sound.keyer.Next()
+		if !ok {
+			return sent.String()
+		}
+		e := <-p.Sent()
+		sent.WriteByte(byte(e))
+		h.send(elementMsg{p, e})
+		h.now = h.now.Add(mark + space)
+	}
+}
+
 // nextItem waits out enterGuard and presses Enter to leave a Send item's
 // feedback.
 func (h *harness) nextItem() {
