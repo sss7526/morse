@@ -224,7 +224,7 @@ func TestMenuOpensWordsAtTheirLevel(t *testing.T) {
 
 	d := current[*drillScreen](h)
 	assert.Equal(t, drill.Words, d.material)
-	assert.Equal(t, koch.Standing{Order: "KMURESNAPTLWIJZFOYVGQHBCDX", Level: 8}, d.session.Course())
+	assert.Equal(t, koch.Standing{Order: "KMURESNAPTLWIJZFOYVGQHBCDX", Level: 8}, d.session.Standing())
 }
 
 func TestMenuLocksWordsWithoutACharacterCourse(t *testing.T) {
@@ -320,7 +320,7 @@ func TestMenuShowsTheSessionLength(t *testing.T) {
 
 func TestMenuProgressFollowsTheMaterial(t *testing.T) {
 	progress := seen(10, drill.Listen)
-	storetest.Record(progress, listenGroups).Course.Level = 3
+	storetest.Record(progress, listenGroups).Standing.Level = 3
 	h := newHarness(t, progress)
 	assert.Contains(t, h.view(), "level 10 of 41")
 
@@ -344,7 +344,7 @@ func TestFlashRowShowsItsOwnCourses(t *testing.T) {
 
 func TestMenuMyCallsProgress(t *testing.T) {
 	progress := seenCourses(2)
-	storetest.Record(progress, listenMyCalls).Course.Recent = []bool{true, true, false}
+	storetest.Record(progress, listenMyCalls).Standing.Recent = []bool{true, true, false}
 	h := newHarness(t, progress)
 	h.cfg.Settings = withCallsigns("W1XYZ", "K2ABC")
 	h.cfg.Settings.Materials.Listen = drill.MyCalls
@@ -358,7 +358,7 @@ func TestMenuMyCallsProgress(t *testing.T) {
 
 func TestMenuFitsACompleteCourse(t *testing.T) {
 	progress := seen(41, drill.Listen)
-	kochtest.Fill(&progress.Modes["listen"].Course, koch.Window)
+	kochtest.Fill(&progress.Modes["listen"].Standing, koch.Window)
 	h := newHarness(t, progress)
 
 	for line := range strings.SplitSeq(h.view(), "\n") {

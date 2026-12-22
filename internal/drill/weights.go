@@ -22,7 +22,7 @@ func (s *Session) favor() rune { return s.draw(nil) }
 // draw chooses an unlocked character by weight, with last the characters
 // drawn most recently.
 func (s *Session) draw(last []rune) rune {
-	chars := s.record.Course.Characters()
+	chars := s.record.Standing.Characters()
 	w := weights(chars, s.record.Stats, s.newest(), last)
 	var total float64
 	for _, v := range w {
@@ -45,7 +45,7 @@ func (s *Session) newest() rune {
 	if s.material == MyCalls {
 		return 0
 	}
-	return s.record.Course.Newest()
+	return s.record.Standing.Newest()
 }
 
 // weights returns one selection weight per character. A character starts at

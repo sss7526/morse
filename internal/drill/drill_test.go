@@ -43,7 +43,7 @@ func TestSessionMaterial(t *testing.T) {
 func TestKnowSkipsIntroductionsTheOtherCourseGave(t *testing.T) {
 	chars := seen(listenCharacters, 3)
 	groups := newRecord(koch.Order)
-	groups.Course.Level = 4
+	groups.Standing.Level = 4
 	s := NewSession(Course{Kind: Listen, Material: Groups}, groups, 50, testutil.Rand(1, 2))
 
 	s.Know(chars)
@@ -73,7 +73,7 @@ func TestKnowSkipsTheIntroductionOfAnUnlockedCharacter(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			record := seen(listenCharacters, 2)
-			kochtest.Fill(&record.Course, koch.Window-1)
+			kochtest.Fill(&record.Standing, koch.Window-1)
 			s := NewSession(Course{Kind: Listen, Material: Groups}, record, 50, testutil.Rand(1, 2))
 			s.Know(seen(listenCharacters, tc.known))
 			sent := next(t, s).Word.Text()
@@ -268,7 +268,7 @@ func TestAnswerNameCountsAMiss(t *testing.T) {
 
 	require.True(t, ok)
 	assert.Equal(t, []bool{true, false}, s.record.Stats[string(code.AR)].Results)
-	assert.Equal(t, []bool{false}, s.record.Course.Recent)
+	assert.Equal(t, []bool{false}, s.record.Standing.Recent)
 }
 
 func TestAnswerBT(t *testing.T) {
@@ -370,7 +370,7 @@ func TestSessionEndsAfterLength(t *testing.T) {
 
 func TestUnlockQueuesIntroduction(t *testing.T) {
 	r := seen(listenCharacters, 2)
-	kochtest.Fill(&r.Course, koch.Window-1)
+	kochtest.Fill(&r.Standing, koch.Window-1)
 	s := NewSession(Course{Kind: Listen}, r, 5, testutil.Rand(1, 2))
 	p := next(t, s)
 
@@ -379,12 +379,12 @@ func TestUnlockQueuesIntroduction(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, 'U', res.Unlocked)
 	assert.Equal(t, Prompt{Word: code.Word{symbol('U')}, Intro: true}, next(t, s))
-	assert.Equal(t, 3, s.Course().Level)
+	assert.Equal(t, 3, s.Standing().Level)
 }
 
 func TestSessionUnlocksAProsign(t *testing.T) {
 	r := seen(listenProsigns, 2)
-	kochtest.Fill(&r.Course, koch.Window-1)
+	kochtest.Fill(&r.Standing, koch.Window-1)
 	s := NewSession(listenProsigns, r, 5, testutil.Rand(1, 2))
 	p := next(t, s)
 
@@ -394,7 +394,7 @@ func TestSessionUnlocksAProsign(t *testing.T) {
 	assert.Equal(t, code.KN, res.Unlocked)
 	kn := Prompt{Word: code.Word{{Text: string(code.KN), Pattern: "-.--."}}, Intro: true, Meaning: "go ahead, named station only"}
 	assert.Equal(t, kn, next(t, s))
-	assert.Equal(t, 3, s.Course().Level)
+	assert.Equal(t, 3, s.Standing().Level)
 }
 
 func TestAnswersFollowTheMaterial(t *testing.T) {

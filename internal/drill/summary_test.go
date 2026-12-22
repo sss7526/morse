@@ -56,7 +56,7 @@ func TestSummary(t *testing.T) {
 
 func TestSummaryUnlockedComesFromTheSession(t *testing.T) {
 	r := seen(listenCharacters, 2)
-	kochtest.Fill(&r.Course, koch.Window-1)
+	kochtest.Fill(&r.Standing, koch.Window-1)
 	s := NewSession(Course{Kind: Listen}, r, 5, testutil.Rand(1, 2))
 	p := next(t, s)
 	_, ok := s.Answer(p.Word[0].Text, testutil.T0)

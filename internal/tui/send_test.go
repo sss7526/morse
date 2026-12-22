@@ -302,8 +302,8 @@ func TestSendWordsRightEndsOnItsOwn(t *testing.T) {
 
 	require.Equal(t, phaseFeedback, d.phase)
 	assert.True(t, d.item.Full())
-	assert.Equal(t, []bool{true}, h.cfg.Progress.Modes["send:words"].Course.Recent)
-	assert.Empty(t, h.cfg.Progress.Modes["send"].Course.Recent, "the word counts toward its own course")
+	assert.Equal(t, []bool{true}, h.cfg.Progress.Modes["send:words"].Standing.Recent)
+	assert.Empty(t, h.cfg.Progress.Modes["send"].Standing.Recent, "the word counts toward its own course")
 	view = h.view()
 	assert.Contains(t, view, "keyed right")
 	assert.Contains(t, view, "keyed ")
@@ -375,7 +375,7 @@ func TestSendWordsMissWaitsForEnter(t *testing.T) {
 	require.Len(t, h.sound.plays, 1)
 	assert.Equal(t, d.spans, h.sound.plays[0].spans, "the drill plays the word")
 	assert.Equal(t, compareGap, h.sound.plays[0].delay)
-	assert.Equal(t, []bool{false}, h.cfg.Progress.Modes["send:words"].Course.Recent)
+	assert.Equal(t, []bool{false}, h.cfg.Progress.Modes["send:words"].Standing.Recent)
 	assert.NotContains(t, h.cfg.Progress.Profile().Rhythms, keyer.Straight, "the drill learns against the word asked for")
 	assert.Equal(t, dit, h.cfg.Progress.Profile().StraightDit)
 }
@@ -475,7 +475,7 @@ func TestSendGroupsCountEachCharacter(t *testing.T) {
 
 	require.Equal(t, phaseFeedback, d.phase)
 	assert.True(t, d.item.Full())
-	assert.Len(t, h.cfg.Progress.Modes["send:groups"].Course.Recent, len(d.prompt.Word))
+	assert.Len(t, h.cfg.Progress.Modes["send:groups"].Standing.Recent, len(d.prompt.Word))
 	assert.Contains(t, ansi.Strip(d.itemPanel()), "5 of 5 right")
 }
 
@@ -619,7 +619,7 @@ func TestSendWordsEndTheSessionMidItem(t *testing.T) {
 	h.press("esc")
 	current[*results](h)
 	assert.Contains(t, h.view(), "Send · Words session")
-	assert.Empty(t, h.cfg.Progress.Modes["send:words"].Course.Recent, "the unfinished word counts for nothing")
+	assert.Empty(t, h.cfg.Progress.Modes["send:words"].Standing.Recent, "the unfinished word counts for nothing")
 	assert.Nil(t, h.sound.keyer, "the paddle keyer is detached")
 }
 
@@ -649,7 +649,7 @@ func TestSendPatternWithNoCharacter(t *testing.T) {
 
 func TestPanelKeepsItsSize(t *testing.T) {
 	progress := prosigns(drill.Send, 10)
-	kochtest.Fill(&progress.Modes["send:prosigns"].Course, koch.Window-1)
+	kochtest.Fill(&progress.Modes["send:prosigns"].Standing, koch.Window-1)
 	h := newHarness(t, progress)
 	h.cfg.Settings.Materials.Send = drill.Prosigns
 	h.press("s")

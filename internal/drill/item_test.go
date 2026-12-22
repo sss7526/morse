@@ -34,7 +34,7 @@ func TestWordAnswerRefusesLongAnswers(t *testing.T) {
 
 	_, ok := s.AnswerItem(strings.Repeat("M", maxWholeTyped+1))
 	assert.False(t, ok)
-	assert.Empty(t, s.Course().Recent)
+	assert.Empty(t, s.Standing().Recent)
 
 	_, ok = s.AnswerItem(strings.Repeat("M", maxWholeTyped))
 	assert.True(t, ok)
@@ -89,7 +89,7 @@ func TestAnswerGroupRecordsEachSentCharacter(t *testing.T) {
 		assert.Zero(t, res.Response)
 	}
 	assert.Empty(t, scored.Results[2].Answer.Text, "the missed character has no answer")
-	assert.Len(t, record.Course.Recent, groupLength)
+	assert.Len(t, record.Standing.Recent, groupLength)
 	assert.Equal(t, 300*time.Millisecond, record.Stats["K"].Response, "group answers leave response times alone")
 	answers := 0
 	for _, r := range "KM" {
@@ -140,7 +140,7 @@ func TestGroupSessionRunsTheFewestGroupsThatReachItsLength(t *testing.T) {
 
 func TestUnlockMidGroupIntroducesBeforeTheNextGroup(t *testing.T) {
 	record := seen(listenCharacters, 2)
-	kochtest.Fill(&record.Course, koch.Window-2)
+	kochtest.Fill(&record.Standing, koch.Window-2)
 	s := NewSession(Course{Kind: Listen, Material: Groups}, record, 50, testutil.Rand(1, 2))
 	sent := next(t, s).Word.Text()
 
@@ -149,7 +149,7 @@ func TestUnlockMidGroupIntroducesBeforeTheNextGroup(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, 'U', scored.Results[1].Unlocked, "the second character fills the window")
 	assert.Equal(t, []rune{'U'}, scored.Unlocked)
-	assert.Len(t, record.Course.Recent, groupLength-2, "the rest of the group starts the next window")
+	assert.Len(t, record.Standing.Recent, groupLength-2, "the rest of the group starts the next window")
 	intro := next(t, s)
 	assert.Equal(t, Prompt{Word: code.Word{symbol('U')}, Intro: true}, intro)
 	assert.Equal(t, []rune{'U'}, s.Summary().Unlocked)
@@ -166,7 +166,7 @@ func TestWordAnswerCountsOneAnswer(t *testing.T) {
 	_, ok = s.AnswerItem("Q")
 	require.True(t, ok)
 
-	assert.Equal(t, []bool{true, false}, record.Course.Recent)
+	assert.Equal(t, []bool{true, false}, record.Standing.Recent)
 	right, answered := s.Score()
 	assert.Equal(t, 1, right)
 	assert.Equal(t, 2, answered)
@@ -187,7 +187,7 @@ func TestWordAnswerUpdatesLetterAccuracy(t *testing.T) {
 	} {
 		assert.Equal(t, want, record.Stats[letter].Results, letter)
 	}
-	assert.Equal(t, []bool{false}, record.Course.Recent, "the word is one answer")
+	assert.Equal(t, []bool{false}, record.Standing.Recent, "the word is one answer")
 	assert.Len(t, s.results, 4, "one result per sent letter")
 }
 
@@ -201,7 +201,7 @@ func TestWordUnlockIntroducesTheLetter(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			record := seen(listenWords, 8)
-			kochtest.Fill(&record.Course, koch.Window-1)
+			kochtest.Fill(&record.Standing, koch.Window-1)
 			s := NewSession(listenWords, record, 50, testutil.Rand(1, 2))
 			s.Know(seen(listenCharacters, tc.known))
 
@@ -209,7 +209,7 @@ func TestWordUnlockIntroducesTheLetter(t *testing.T) {
 
 			require.True(t, ok)
 			assert.Equal(t, []rune{'P'}, scored.Unlocked)
-			assert.Equal(t, 9, s.Course().Level)
+			assert.Equal(t, 9, s.Standing().Level)
 			p := next(t, s)
 			if tc.intro {
 				assert.Equal(t, Prompt{Word: code.Word{symbol('P')}, Intro: true}, p)
@@ -254,7 +254,7 @@ func TestAnswerKeyedScoresAWord(t *testing.T) {
 
 	require.True(t, ok)
 	assert.True(t, scored.Full())
-	assert.Equal(t, []bool{true}, record.Course.Recent, "the word is one answer")
+	assert.Equal(t, []bool{true}, record.Standing.Recent, "the word is one answer")
 	_, ok = s.AnswerKeyed([]string{"--"})
 	assert.False(t, ok, "the word was already answered")
 }
@@ -297,12 +297,12 @@ func TestAnswerKeyedGroupCountsEachCharacter(t *testing.T) {
 
 	require.True(t, ok)
 	assert.Equal(t, 4, scored.Correct())
-	assert.Len(t, record.Course.Recent, groupLength, "each character is one answer")
+	assert.Len(t, record.Standing.Recent, groupLength, "each character is one answer")
 }
 
 func TestNextGroupDrawsFromTheUnlockedSet(t *testing.T) {
 	s := NewSession(Course{Kind: Listen, Material: Groups}, seen(listenCharacters, 6), 500, testutil.Rand(1, 2))
-	unlocked := string(s.Course().Characters())
+	unlocked := string(s.Standing().Characters())
 
 	var stream []rune
 	for range 100 {

@@ -333,7 +333,7 @@ func seenCourses(level int, courses ...drill.Course) *store.File {
 	f := store.NewFile()
 	for _, c := range courses {
 		r := storetest.Record(f, c)
-		r.Course.Level = level
+		r.Standing.Level = level
 		answer(r)
 	}
 	return f
@@ -346,7 +346,7 @@ func seenWords() *store.File { return seenCourses(8, listenCharacters, listenWor
 // answer gives r an answer for each character unlocked, except those in
 // unseen.
 func answer(r *drill.Record, unseen ...rune) {
-	for _, ch := range r.Course.Characters() {
+	for _, ch := range r.Standing.Characters() {
 		if !slices.Contains(unseen, ch) {
 			r.Stats[string(ch)] = &drill.CharStats{Results: []bool{true}}
 		}

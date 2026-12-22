@@ -122,7 +122,7 @@ func (s *Session) nextItem() Prompt {
 // the course's level, which only a progress file edited below the material's
 // start level can cause, the item is the favored character alone.
 func (s *Session) drawItem(src itemSource) string {
-	chars := s.record.Course.Characters()
+	chars := s.record.Standing.Characters()
 	var item string
 	for range 3 {
 		item = src.Draw(chars, s.favor(), s.rng)

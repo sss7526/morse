@@ -189,7 +189,7 @@ func (m *menu) view() string {
 		}
 		label := c.material.Label()
 		pad := strings.Repeat(" ", max(0, materialWidth-lipgloss.Width(label)))
-		desc, progress := c.about, courseLine(m.cfg, course, m.cfg.Progress.Course(course))
+		desc, progress := c.about, courseLine(m.cfg, course, m.cfg.Progress.Standing(course))
 		if o := m.cfg.Progress.Opens(course); !o.Open() {
 			label = dimStyle.Render(label)
 			desc = fmt.Sprintf("opens at %s level %d", item.kind.Label(), o.Level)

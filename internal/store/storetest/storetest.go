@@ -11,7 +11,7 @@ import (
 func Record(f *store.File, c drill.Course) *drill.Record {
 	r, ok := f.Modes[c.Key()]
 	if !ok {
-		r = &drill.Record{Course: f.Course(c), Stats: map[string]*drill.CharStats{}}
+		r = &drill.Record{Standing: f.Standing(c), Stats: map[string]*drill.CharStats{}}
 		f.Modes[c.Key()] = r
 	}
 	return r

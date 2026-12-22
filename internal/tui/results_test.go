@@ -37,12 +37,12 @@ func resultsRows(cfg *Config, sum drill.Summary, m drill.Material) []string {
 func TestResultsFollowTheSummarysMode(t *testing.T) {
 	h := newHarness(t, nil)
 	standing := koch.Standing{Order: koch.Order, Level: 2}
-	read := drill.Summary{Kind: drill.Read, Answers: 10, Correct: 9, MeanResponse: 800 * ms, Course: standing}
+	read := drill.Summary{Kind: drill.Read, Answers: 10, Correct: 9, MeanResponse: 800 * ms, Standing: standing}
 	view := ansi.Strip(newResults(h.cfg, read, drill.Characters, "").view())
 	assert.Contains(t, view, "Read session")
 	assert.Contains(t, view, "mean response 0.80 s after the pattern appeared")
 
-	groups := drill.Summary{Kind: drill.Send, Answers: 50, Correct: 45, Items: 10, FullItems: 7, Course: standing}
+	groups := drill.Summary{Kind: drill.Send, Answers: 50, Correct: 45, Items: 10, FullItems: 7, Standing: standing}
 	view = ansi.Strip(newResults(h.cfg, groups, drill.Groups, "").view())
 	assert.Contains(t, view, "Send · Groups session")
 	assert.Contains(t, view, "10 groups, 7 keyed without an error")
@@ -89,7 +89,7 @@ func TestResultsNameWhereResponseStarts(t *testing.T) {
 func TestResultsFitEveryCharacter(t *testing.T) {
 	h := newHarness(t, nil)
 	sum := drill.Summary{Kind: drill.Listen, Answers: 500, Correct: 480, Chars: everyCharacter(), Unlocked: []rune("0X")}
-	sum.Course = koch.Standing{Order: koch.Order, Level: 41}
+	sum.Standing = koch.Standing{Order: koch.Order, Level: 41}
 
 	lines := strings.Split(ansi.Strip(newResults(h.cfg, sum, drill.Characters, "").view()), "\n")
 
@@ -111,7 +111,7 @@ func TestResultsPadProsigns(t *testing.T) {
 		chars = append(chars, drill.CharSummary{Text: string(r), Answers: 50, Correct: 50 - i})
 	}
 	sum := drill.Summary{Kind: drill.Listen, Answers: 550, Correct: 495, Chars: chars, Unlocked: []rune{code.SOS}}
-	sum.Course = koch.Standing{Order: koch.Prosigns, Level: 11}
+	sum.Standing = koch.Standing{Order: koch.Prosigns, Level: 11}
 
 	rows := resultsRows(h.cfg, sum, drill.Prosigns)
 	assert.Contains(t, rows, "AR   ████████████████████  50/50", "labels pad to SOS's width")
@@ -123,7 +123,7 @@ func TestResultsPadProsigns(t *testing.T) {
 func TestResultsBalanceTheColumns(t *testing.T) {
 	h := newHarness(t, nil)
 	sum := drill.Summary{Kind: drill.Listen, Answers: 50, Correct: 40, Chars: everyCharacter()[:charRows+1]}
-	sum.Course = koch.Standing{Order: koch.Order, Level: 15}
+	sum.Standing = koch.Standing{Order: koch.Order, Level: 15}
 
 	rows := resultsRows(h.cfg, sum, drill.Characters)
 
@@ -134,7 +134,7 @@ func TestResultsBalanceTheColumns(t *testing.T) {
 func TestResultsOneColumnKeepsLongBars(t *testing.T) {
 	h := newHarness(t, nil)
 	sum := drill.Summary{Kind: drill.Listen, Answers: 50, Correct: 40, Chars: everyCharacter()[:charRows]}
-	sum.Course = koch.Standing{Order: koch.Order, Level: 14}
+	sum.Standing = koch.Standing{Order: koch.Order, Level: 14}
 
 	rows := resultsRows(h.cfg, sum, drill.Characters)
 

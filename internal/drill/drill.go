@@ -91,7 +91,7 @@ func NewSession(c Course, record *Record, length int, rng *rand.Rand) *Session {
 		material = Characters
 	}
 	s := &Session{kind: c.Kind, material: material, record: record, rng: rng, length: length, src: material.source()}
-	for _, r := range record.Course.Characters() {
+	for _, r := range record.Standing.Characters() {
 		if _, seen := record.Stats[string(r)]; !seen {
 			s.intros = append(s.intros, r)
 		}
@@ -107,8 +107,8 @@ func (s *Session) Know(other *Record) {
 	s.intros = slices.DeleteFunc(s.intros, s.knows)
 }
 
-// Course returns the course as it stands now.
-func (s *Session) Course() koch.Standing { return s.record.Course }
+// Standing returns the course's standing now.
+func (s *Session) Standing() koch.Standing { return s.record.Standing }
 
 // Score returns the answers toward the course so far, and how many were
 // right.
@@ -203,7 +203,7 @@ func (s *Session) done() bool { return s.answered >= s.length }
 // or not, so .-.-. reads as AR in the prosigns course, and otherwise as any
 // character. A pattern with neither has an empty Text.
 func (s *Session) decode(pattern string) code.Symbol {
-	for _, r := range s.record.Course.Order {
+	for _, r := range s.record.Standing.Order {
 		if sym, ok := code.Character(r); ok && sym.Pattern == pattern {
 			return sym
 		}
@@ -253,10 +253,10 @@ func (s *Session) count(correct bool) rune {
 	if correct {
 		s.right++
 	}
-	if !s.record.Course.Record(correct) {
+	if !s.record.Standing.Record(correct) {
 		return 0
 	}
-	r := s.record.Course.Newest()
+	r := s.record.Standing.Newest()
 	s.unlocks = append(s.unlocks, r)
 	if !s.knows(r) {
 		s.intros = append(s.intros, r)

@@ -60,8 +60,8 @@ func (h *harness) promptFor(text string) *drillScreen {
 func progressOver(c drill.Course, order string, unseen ...rune) *store.File {
 	f := store.NewFile()
 	r := storetest.Record(f, c)
-	r.Course.Order = order
-	r.Course.Level = len([]rune(order))
+	r.Standing.Order = order
+	r.Standing.Level = len([]rune(order))
 	answer(r, unseen...)
 	return f
 }
@@ -364,9 +364,9 @@ func TestFlashKeepsItsOwnCourse(t *testing.T) {
 	h.press(d.prompt.Word[0].Text)
 
 	require.Contains(t, progress.Modes, "flash")
-	assert.Equal(t, []bool{true}, progress.Modes["flash"].Course.Recent)
-	assert.Equal(t, 2, progress.Modes["flash"].Course.Level, "Flash starts at K and M")
-	assert.Empty(t, progress.Modes["read"].Course.Recent, "the answer leaves Read's course alone")
+	assert.Equal(t, []bool{true}, progress.Modes["flash"].Standing.Recent)
+	assert.Equal(t, 2, progress.Modes["flash"].Standing.Level, "Flash starts at K and M")
+	assert.Empty(t, progress.Modes["read"].Standing.Recent, "the answer leaves Read's course alone")
 }
 
 func TestLatencyIsMeasuredForEachPrompt(t *testing.T) {
@@ -839,7 +839,7 @@ func TestProsignIntroShowsTheMeaning(t *testing.T) {
 
 func TestUnlockShowsAndIntroduces(t *testing.T) {
 	progress := seen(2, drill.Listen)
-	kochtest.Fill(&progress.Modes["listen"].Course, koch.Window-1)
+	kochtest.Fill(&progress.Modes["listen"].Standing, koch.Window-1)
 	h := newHarness(t, progress)
 	h.start(listenCharacters)
 
@@ -854,7 +854,7 @@ func TestUnlockShowsAndIntroduces(t *testing.T) {
 
 func TestFeedbackNamesAnUnlockedProsign(t *testing.T) {
 	progress := prosigns(drill.Listen, 2)
-	kochtest.Fill(&progress.Modes["listen:prosigns"].Course, koch.Window-1)
+	kochtest.Fill(&progress.Modes["listen:prosigns"].Standing, koch.Window-1)
 	h := newHarness(t, progress)
 	d := h.start(listenProsigns)
 
@@ -937,7 +937,7 @@ func TestGridLightsTheAnswerByPattern(t *testing.T) {
 	plus, _ := code.Character('+')
 	d.phase, d.result = phaseFeedback, &drill.Result{Answer: plus}
 
-	assert.Contains(t, d.grid(d.session.Course()), litCellStyle.Render("AR"), "+ sends AR's pattern")
+	assert.Contains(t, d.grid(d.session.Standing()), litCellStyle.Render("AR"), "+ sends AR's pattern")
 }
 
 func TestDrillHelpLines(t *testing.T) {

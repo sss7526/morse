@@ -438,7 +438,7 @@ func (d *drillScreen) save() {
 }
 
 func (d *drillScreen) view() string {
-	standing := d.session.Course()
+	standing := d.session.Standing()
 	right, answered := d.session.Score()
 	name := title(d.kind, d.material)
 	counted := "answers"

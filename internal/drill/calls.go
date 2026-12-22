@@ -21,7 +21,7 @@ func NewCallsSession(kind Kind, list content.CallList, record *Record, base stri
 	if n < koch.StartLevel {
 		return nil, fmt.Errorf("drill: the callsigns use %d characters of the course order, want at least %d", n, koch.StartLevel)
 	}
-	record.Course.Order, record.Course.Level = order, n
+	record.Standing.Order, record.Standing.Level = order, n
 	s := NewSession(Course{Kind: kind, Material: MyCalls}, record, length, rng)
 	s.src, s.intros, s.met = list, nil, map[rune]bool{}
 	return s, nil

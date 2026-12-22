@@ -43,11 +43,11 @@ func (f *File) Profile() *keyer.Profile {
 	return f.Keying
 }
 
-// Course returns c's progress, or the progress a new course starts with
+// Standing returns c's standing, or the standing a new course starts with
 // when the file has none, without adding a record.
-func (f *File) Course(c drill.Course) koch.Standing { return f.record(c).Course }
+func (f *File) Standing(c drill.Course) koch.Standing { return f.record(c).Standing }
 
-// Started reports whether course c holds an answer. Its progress cannot
+// Started reports whether course c holds an answer. Its standing cannot
 // say, since a new level empties the answers Accuracy counts.
 func (f *File) Started(c drill.Course) bool { return len(f.record(c).Stats) > 0 }
 

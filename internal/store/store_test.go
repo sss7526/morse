@@ -37,15 +37,15 @@ func TestProfileStartsOnce(t *testing.T) {
 	assert.Same(t, p, f.Profile())
 }
 
-func TestCourseAddsNoRecord(t *testing.T) {
+func TestStandingAddsNoRecord(t *testing.T) {
 	f := NewFile()
 
-	assert.Equal(t, koch.NewStanding(koch.Order), f.Course(listen))
-	assert.Equal(t, koch.Standing{Order: "KMURESNAPTLWIJZFOYVGQHBCDX", Level: 8}, f.Course(listenWords))
+	assert.Equal(t, koch.NewStanding(koch.Order), f.Standing(listen))
+	assert.Equal(t, koch.Standing{Order: "KMURESNAPTLWIJZFOYVGQHBCDX", Level: 8}, f.Standing(listenWords))
 	assert.Empty(t, f.Modes)
 
-	recordOf(f, listenWords).Course.Level = 9
-	assert.Equal(t, 9, f.Course(listenWords).Level)
+	recordOf(f, listenWords).Standing.Level = 9
+	assert.Equal(t, 9, f.Standing(listenWords).Level)
 }
 
 func TestStartedNeedsAnAnswer(t *testing.T) {
@@ -66,8 +66,8 @@ func TestStartedNeedsAnAnswer(t *testing.T) {
 	assert.True(t, f.Started(listen))
 	assert.False(t, f.Started(listenWords), "another course")
 
-	recordOf(f, listen).Course.Level++
-	recordOf(f, listen).Course.Recent = nil
+	recordOf(f, listen).Standing.Level++
+	recordOf(f, listen).Standing.Recent = nil
 	assert.True(t, f.Started(listen), "a new level with no answer")
 
 	f.Clear(listen)
@@ -150,7 +150,7 @@ func TestLoadReadsAFileWithoutMaterials(t *testing.T) {
 	f, err := Load(path)
 
 	require.NoError(t, err)
-	assert.Equal(t, 3, recordOf(f, listen).Course.Level)
+	assert.Equal(t, 3, recordOf(f, listen).Standing.Level)
 	assert.NotContains(t, f.Modes, listenGroups.Key())
 }
 
@@ -256,14 +256,14 @@ func TestSaveAndLoadRoundTrip(t *testing.T) {
 	f, err := Load(path)
 	require.NoError(t, err)
 	r := recordOf(f, listen)
-	r.Course.Level = 5
-	r.Course.Recent = []bool{true, false, true}
+	r.Standing.Level = 5
+	r.Standing.Recent = []bool{true, false, true}
 	r.Stats["K"] = &drill.CharStats{Results: []bool{true, true}, Response: 420 * time.Millisecond}
-	recordOf(f, listenGroups).Course.Level = 3
-	recordOf(f, listenWords).Course.Recent = []bool{true}
+	recordOf(f, listenGroups).Standing.Level = 3
+	recordOf(f, listenWords).Standing.Recent = []bool{true}
 	prosigns := recordOf(f, listenProsigns)
-	prosigns.Course.Level = 4
-	sign := string(prosigns.Course.Characters()[0])
+	prosigns.Standing.Level = 4
+	sign := string(prosigns.Standing.Characters()[0])
 	prosigns.Stats[sign] = &drill.CharStats{Results: []bool{false}}
 	f.Profile().StraightDit = 98 * time.Millisecond
 	rhythm := keyer.Textbook()
@@ -276,9 +276,9 @@ func TestSaveAndLoadRoundTrip(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, f, loaded)
 	assert.Same(t, loaded.Modes["listen"], recordOf(loaded, listen))
-	assert.Equal(t, 3, loaded.Modes["listen:groups"].Course.Level)
-	assert.Equal(t, 8, loaded.Modes["listen:words"].Course.Level)
-	assert.Equal(t, koch.Prosigns, loaded.Modes["listen:prosigns"].Course.Order)
+	assert.Equal(t, 3, loaded.Modes["listen:groups"].Standing.Level)
+	assert.Equal(t, 8, loaded.Modes["listen:words"].Standing.Level)
+	assert.Equal(t, koch.Prosigns, loaded.Modes["listen:prosigns"].Standing.Order)
 	assert.Contains(t, loaded.Modes["listen:prosigns"].Stats, sign)
 	entries, err := os.ReadDir(filepath.Dir(path))
 	require.NoError(t, err)
@@ -289,14 +289,14 @@ func TestSaveRefusesWhatLoadRefuses(t *testing.T) {
 	for name, f := range map[string]*File{
 		"another format": {Version: version + 1, Modes: map[string]*drill.Record{}},
 		"a key that is no course": {Version: version, Modes: map[string]*drill.Record{
-			"copy": {Course: koch.Standing{Order: "KMU", Level: 2}},
+			"copy": {Standing: koch.Standing{Order: "KMU", Level: 2}},
 		}},
 		"no record": {Version: version, Modes: map[string]*drill.Record{"listen": nil}},
 		"a course not offered": {Version: version, Modes: map[string]*drill.Record{
-			"read:groups": {Course: koch.Standing{Order: "KMU", Level: 2}},
+			"read:groups": {Standing: koch.Standing{Order: "KMU", Level: 2}},
 		}},
 		"an invalid record": {Version: version, Modes: map[string]*drill.Record{
-			"listen": {Course: koch.Standing{Order: "KMU", Level: 9}},
+			"listen": {Standing: koch.Standing{Order: "KMU", Level: 9}},
 		}},
 		"an invalid keying": {Version: version, Modes: map[string]*drill.Record{}, Keying: &keyer.Profile{StraightDit: -1}},
 	} {

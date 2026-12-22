@@ -211,18 +211,18 @@ func TestTrainLoadsAndSavesProgress(t *testing.T) {
 	fakeOutput(t)
 	got := fakeProgram(t)
 	path := saveProgress(t, func(f *store.File) {
-		storetest.Record(f, drill.Course{Kind: drill.Read, Material: drill.Characters}).Course.Level = 3
+		storetest.Record(f, drill.Course{Kind: drill.Read, Material: drill.Characters}).Standing.Level = 3
 	})
 
 	code := run([]string{"train", "-progress", path}, &bytes.Buffer{}, &bytes.Buffer{})
 
 	require.Equal(t, 0, code)
-	assert.Equal(t, 3, (*got).Progress.Modes["read"].Course.Level)
-	(*got).Progress.Modes["read"].Course.Level = 2
+	assert.Equal(t, 3, (*got).Progress.Modes["read"].Standing.Level)
+	(*got).Progress.Modes["read"].Standing.Level = 2
 	require.NoError(t, (*got).Save((*got).Progress))
 	reloaded, err := store.Load(path)
 	require.NoError(t, err)
-	assert.Equal(t, 2, reloaded.Modes["read"].Course.Level)
+	assert.Equal(t, 2, reloaded.Modes["read"].Standing.Level)
 }
 
 func TestTrainRejectsBadProgress(t *testing.T) {

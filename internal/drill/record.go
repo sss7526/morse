@@ -18,7 +18,7 @@ const responseWeight = 0.3
 
 // Record is one mode's saved state.
 type Record struct {
-	Course koch.Standing `json:"course"`
+	Standing koch.Standing `json:"course"`
 	// Stats is keyed by character.
 	Stats map[string]*CharStats `json:"stats"`
 }
@@ -27,18 +27,18 @@ type Record struct {
 // material's order (see Material.order), at the level its material starts at.
 func NewCourseRecord(c Course, base string) *Record {
 	r := newRecord(c.Material.order(base))
-	r.Course.Level = c.Material.startLevel(base)
+	r.Standing.Level = c.Material.startLevel(base)
 	return r
 }
 
 // newRecord starts a record for a course in order.
 func newRecord(order string) *Record {
-	return &Record{Course: koch.NewStanding(order), Stats: map[string]*CharStats{}}
+	return &Record{Standing: koch.NewStanding(order), Stats: map[string]*CharStats{}}
 }
 
-// Validate checks the course, and that every stats key is a character.
+// Validate checks the standing, and that every stats key is a character.
 func (r *Record) Validate() error {
-	if err := r.Course.Validate(); err != nil {
+	if err := r.Standing.Validate(); err != nil {
 		return err
 	}
 	for key, stats := range r.Stats {

@@ -29,8 +29,8 @@ var listenCalls = Course{Kind: Listen, Material: MyCalls}
 // unlocked, so sessions skip the introductions.
 func seen(c Course, level int) *Record {
 	r := NewCourseRecord(c, koch.Order)
-	r.Course.Level = level
-	for _, ch := range r.Course.Characters() {
+	r.Standing.Level = level
+	for _, ch := range r.Standing.Characters() {
 		r.Stats[string(ch)] = &CharStats{Results: []bool{true}}
 	}
 	return r

@@ -30,16 +30,16 @@ func TestStartMakesEachCourseFromTheFile(t *testing.T) {
 			c := drill.Course{Kind: k, Material: m}
 			t.Run(c.Key(), func(t *testing.T) {
 				f := NewFile()
-				want := f.Course(c)
+				want := f.Standing(c)
 
 				s, err := f.Start(c, shortSessions(), testutil.Rand(1, 2))
 
 				require.NoError(t, err)
-				assert.Equal(t, want, s.Course(), "a new course starts where its material starts")
+				assert.Equal(t, want, s.Standing(), "a new course starts where its material starts")
 				assert.Equal(t, 7, s.Length())
 				require.Contains(t, f.Modes, c.Key())
-				f.Modes[c.Key()].Course.Level++
-				assert.Equal(t, f.Modes[c.Key()].Course, s.Course(), "the session counts its answers into the file's record")
+				f.Modes[c.Key()].Standing.Level++
+				assert.Equal(t, f.Modes[c.Key()].Standing, s.Standing(), "the session counts its answers into the file's record")
 			})
 		}
 	}
@@ -47,12 +47,12 @@ func TestStartMakesEachCourseFromTheFile(t *testing.T) {
 
 func TestStartResumesARecord(t *testing.T) {
 	f := NewFile()
-	recordOf(f, listenGroups).Course.Level = 5
+	recordOf(f, listenGroups).Standing.Level = 5
 
 	s, err := f.Start(listenGroups, DefaultSettings(), testutil.Rand(1, 2))
 
 	require.NoError(t, err)
-	assert.Equal(t, 5, s.Course().Level)
+	assert.Equal(t, 5, s.Standing().Level)
 }
 
 func TestStartIntroducesWhatTheModesCharacterCourseHasNotMet(t *testing.T) {
@@ -62,11 +62,11 @@ func TestStartIntroducesWhatTheModesCharacterCourseHasNotMet(t *testing.T) {
 	} {
 		f := NewFile()
 		chars := recordOf(f, met)
-		chars.Course.Level = 3
+		chars.Standing.Level = 3
 		for _, ch := range "KMU" {
 			chars.Stats[string(ch)] = &drill.CharStats{Results: []bool{true}}
 		}
-		recordOf(f, sendGroups).Course.Level = 4
+		recordOf(f, sendGroups).Standing.Level = 4
 
 		s, err := f.Start(sendGroups, DefaultSettings(), testutil.Rand(1, 2))
 
@@ -87,8 +87,8 @@ func TestStartPlaysTheCallsignsOfTheSettings(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, 7, s.Length())
-	assert.ElementsMatch(t, []rune("W1XYZ"), []rune(s.Course().Order))
-	assert.Equal(t, 5, s.Course().Level, "every character of the list unlocked")
+	assert.ElementsMatch(t, []rune("W1XYZ"), []rune(s.Standing().Order))
+	assert.Equal(t, 5, s.Standing().Level, "every character of the list unlocked")
 	assert.Contains(t, f.Modes, listenMyCalls.Key())
 }
 

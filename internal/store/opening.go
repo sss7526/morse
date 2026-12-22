@@ -18,6 +18,6 @@ func (o Opening) Open() bool { return o.Now >= o.Level }
 func (f *File) Opens(c drill.Course) Opening {
 	return Opening{
 		Level: c.Material.Opens(base),
-		Now:   f.Course(drill.Course{Kind: c.Kind, Material: drill.Characters}).Level,
+		Now:   f.Standing(drill.Course{Kind: c.Kind, Material: drill.Characters}).Level,
 	}
 }

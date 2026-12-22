@@ -17,7 +17,7 @@ type Summary struct {
 	MeanResponse time.Duration
 	Chars        []CharSummary
 	Unlocked     []rune
-	Course       koch.Standing
+	Standing     koch.Standing
 	// Items counts the items answered in a session of any material but
 	// characters, and FullItems those copied or keyed without an error.
 	Items     int
@@ -38,7 +38,7 @@ func (s *Session) Summary() Summary {
 		Answers:   s.answered,
 		Correct:   s.right,
 		Unlocked:  slices.Clone(s.unlocks),
-		Course:    s.record.Course,
+		Standing:  s.record.Standing,
 		Items:     s.items,
 		FullItems: s.fullItems,
 	}
@@ -61,7 +61,7 @@ func (s *Session) Summary() Summary {
 	if correct > 0 {
 		sum.MeanResponse = responses / time.Duration(correct)
 	}
-	for _, r := range s.record.Course.Order {
+	for _, r := range s.record.Standing.Order {
 		if cs, ok := byChar[string(r)]; ok {
 			sum.Chars = append(sum.Chars, *cs)
 		}

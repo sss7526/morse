@@ -68,7 +68,7 @@ func (r *results) view() string {
 	if len(s.Unlocked) > 0 {
 		rows = append(rows, unlockedLine(s.Unlocked))
 	}
-	rows = append(rows, dimStyle.Render(courseLine(r.cfg, drill.Course{Kind: s.Kind, Material: r.material}, s.Course)))
+	rows = append(rows, dimStyle.Render(courseLine(r.cfg, drill.Course{Kind: s.Kind, Material: r.material}, s.Standing)))
 	if r.status != "" {
 		rows = append(rows, badStyle.Render(r.status))
 	}

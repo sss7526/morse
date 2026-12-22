@@ -149,7 +149,7 @@ func TestSessionRunsToResults(t *testing.T) {
 func TestLevelSurvivesRestart(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "progress.json")
 	progress := seen(2, drill.Listen)
-	kochtest.Fill(&progress.Modes["listen"].Course, koch.Window-1)
+	kochtest.Fill(&progress.Modes["listen"].Standing, koch.Window-1)
 	h := newHarness(t, progress)
 	h.cfg.Save = func(f *store.File) error { return store.Save(path, f) }
 	h.start(listenCharacters)
@@ -223,8 +223,8 @@ func TestFlashGroupsRun(t *testing.T) {
 	require.Equal(t, phaseFeedback, d.phase)
 	assert.True(t, d.item.Full())
 	progress := h.cfg.Progress
-	assert.Equal(t, slices.Repeat([]bool{true}, len(group)), progress.Modes["flash:groups"].Course.Recent)
-	assert.Empty(t, progress.Modes["flash"].Course.Recent)
+	assert.Equal(t, slices.Repeat([]bool{true}, len(group)), progress.Modes["flash:groups"].Standing.Recent)
+	assert.Empty(t, progress.Modes["flash"].Standing.Recent)
 	assert.Contains(t, h.view(), "5 of 5 right")
 	next, due, ok := lastTick[nextMsg](h)
 	require.True(t, ok, "the feedback moves on by itself")
@@ -250,7 +250,7 @@ func TestFlashGroupsSessionRunsToResults(t *testing.T) {
 	assert.Contains(t, view, "Flash · Groups session")
 	assert.Contains(t, view, "2 groups, 1 copied without an error")
 	assert.Equal(t, 2, r.summary.Items)
-	assert.Len(t, progress.Modes["flash:groups"].Course.Recent, 10)
+	assert.Len(t, progress.Modes["flash:groups"].Standing.Recent, 10)
 }
 
 func TestWordsSessionRunsToResults(t *testing.T) {
@@ -303,8 +303,8 @@ func TestListenCallsignsRun(t *testing.T) {
 
 	require.NotNil(t, d.item)
 	assert.True(t, d.item.Full())
-	assert.Equal(t, []bool{true}, progress.Modes["listen:callsigns"].Course.Recent)
-	assert.Empty(t, progress.Modes["listen"].Course.Recent)
+	assert.Equal(t, []bool{true}, progress.Modes["listen:callsigns"].Standing.Recent)
+	assert.Empty(t, progress.Modes["listen"].Standing.Recent)
 	assert.Contains(t, h.view(), "copied right")
 }
 
@@ -348,8 +348,8 @@ func TestSendCallsignsRun(t *testing.T) {
 	require.Equal(t, phaseFeedback, d.phase, "a right callsign ends on its own")
 	assert.True(t, d.item.Full())
 	progress := h.cfg.Progress
-	assert.Equal(t, []bool{true}, progress.Modes["send:callsigns"].Course.Recent)
-	assert.Empty(t, progress.Modes["send"].Course.Recent)
+	assert.Equal(t, []bool{true}, progress.Modes["send:callsigns"].Standing.Recent)
+	assert.Empty(t, progress.Modes["send"].Standing.Recent)
 	assert.Contains(t, progress.Profile().Rhythms, keyer.Straight, "a Send callsign teaches the learner's rhythm")
 	assert.Contains(t, h.view(), "keyed right")
 }
@@ -379,7 +379,7 @@ func TestListenMyCallsRun(t *testing.T) {
 	assert.Nil(t, cmd, "the feedback waits for Enter")
 	assert.Contains(t, h.view(), "Enter next   Esc pause")
 	progress := h.cfg.Progress
-	assert.Equal(t, []bool{true}, progress.Modes["listen:mycalls"].Course.Recent)
+	assert.Equal(t, []bool{true}, progress.Modes["listen:mycalls"].Standing.Recent)
 	assert.NotContains(t, progress.Modes, "listen")
 }
 
@@ -428,8 +428,8 @@ func TestSendMyCallsRun(t *testing.T) {
 	require.Equal(t, phaseFeedback, d.phase, "a right callsign ends on its own")
 	assert.True(t, d.item.Full())
 	progress := h.cfg.Progress
-	assert.Equal(t, []bool{true}, progress.Modes["send:mycalls"].Course.Recent)
-	assert.Empty(t, progress.Modes["send"].Course.Recent)
+	assert.Equal(t, []bool{true}, progress.Modes["send:mycalls"].Standing.Recent)
+	assert.Empty(t, progress.Modes["send"].Standing.Recent)
 	assert.Contains(t, progress.Profile().Rhythms, keyer.Straight, "a Send callsign teaches the learner's rhythm")
 }
 
@@ -448,7 +448,7 @@ func TestListenVocabularyRun(t *testing.T) {
 
 		require.Equal(t, phaseFeedback, d.phase, m)
 		assert.True(t, d.item.Full(), m)
-		assert.Equal(t, []bool{true}, h.cfg.Progress.Modes["listen:"+string(m)].Course.Recent, m)
+		assert.Equal(t, []bool{true}, h.cfg.Progress.Modes["listen:"+string(m)].Standing.Recent, m)
 		assert.Nil(t, cmd, "%s: the feedback waits for Enter", m)
 		view := h.view()
 		assert.Contains(t, view, "sent  "+strings.Join(strings.Split(item, ""), " ")+"   "+meaning, m)
@@ -479,7 +479,7 @@ func TestSendAbbreviationsRun(t *testing.T) {
 
 	require.Equal(t, phaseFeedback, d.phase)
 	assert.True(t, d.item.Full())
-	assert.Equal(t, []bool{true}, h.cfg.Progress.Modes["send:abbreviations"].Course.Recent)
+	assert.Equal(t, []bool{true}, h.cfg.Progress.Modes["send:abbreviations"].Standing.Recent)
 	box := panelBox(t, h.view())
 	assert.Contains(t, strings.Join(box, "\n"), "sent  "+strings.Join(strings.Split(item, ""), " ")+"   "+meaning)
 	assert.Equal(t, rowColumn(t, box, "sent  "), rowColumn(t, box, "keyed "), "the rows keep their columns")

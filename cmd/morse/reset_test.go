@@ -27,14 +27,14 @@ func savedProgress(t *testing.T) string {
 	t.Helper()
 	return saveProgress(t, func(f *store.File) {
 		for _, k := range drill.Kinds {
-			storetest.Record(f, drill.Course{Kind: k, Material: drill.Characters}).Course.Level = 5
+			storetest.Record(f, drill.Course{Kind: k, Material: drill.Characters}).Standing.Level = 5
 		}
-		storetest.Record(f, drill.Course{Kind: drill.Listen, Material: drill.Groups}).Course.Level = 3
-		storetest.Record(f, drill.Course{Kind: drill.Flash, Material: drill.Groups}).Course.Level = 4
-		storetest.Record(f, drill.Course{Kind: drill.Listen, Material: drill.Words}).Course.Level = 9
+		storetest.Record(f, drill.Course{Kind: drill.Listen, Material: drill.Groups}).Standing.Level = 3
+		storetest.Record(f, drill.Course{Kind: drill.Flash, Material: drill.Groups}).Standing.Level = 4
+		storetest.Record(f, drill.Course{Kind: drill.Listen, Material: drill.Words}).Standing.Level = 9
 		storetest.Record(f, drill.Course{Kind: drill.Listen, Material: drill.Callsigns})
 		myCalls := storetest.Record(f, drill.Course{Kind: drill.Listen, Material: drill.MyCalls})
-		myCalls.Course.Order, myCalls.Course.Level = "KMW1", 4
+		myCalls.Standing.Order, myCalls.Standing.Level = "KMW1", 4
 	})
 }
 
