@@ -128,7 +128,8 @@ func TestGroupsLeaveTheCharacterCourseAlone(t *testing.T) {
 
 	h.press("enter")
 
-	assert.Equal(t, len(d.prompt.Word), d.item.Correct())
+	right, _ := d.item.Score()
+	assert.Equal(t, len(d.prompt.Word), right)
 	assert.Empty(t, chars.Standing.Recent)
 	assert.Empty(t, chars.Stats)
 	assert.Len(t, progress.Courses[listenGroups].Standing.Recent, len(d.prompt.Word))
@@ -262,7 +263,8 @@ func TestGroupsEmptyAnswerScoresFiveMisses(t *testing.T) {
 	h.press("enter")
 
 	require.NotNil(t, d.item)
-	assert.Zero(t, d.item.Correct())
+	right, _ := d.item.Score()
+	assert.Zero(t, right)
 	assert.Len(t, h.cfg.Progress.Courses[listenGroups].Standing.Recent, len(d.prompt.Word))
 }
 
@@ -277,7 +279,8 @@ func TestGroupsMissReplaysTheGroup(t *testing.T) {
 
 	require.NotNil(t, d.item)
 	assert.False(t, d.item.Full())
-	assert.GreaterOrEqual(t, d.item.Correct(), 4)
+	right, _ := d.item.Score()
+	assert.GreaterOrEqual(t, right, 4)
 	require.Len(t, h.sound.plays, 2)
 	assert.Equal(t, play{d.spans, compareGap}, h.sound.plays[1])
 	view := h.view()

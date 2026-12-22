@@ -12,8 +12,8 @@ type Summary struct {
 	Kind    Kind
 	Answers int
 	Correct int
-	// MeanResponse averages the response times of correct answers, counting
-	// early answers as zero.
+	// MeanResponse averages the response times NewCharResult gives right
+	// answers. It is zero for a session of items, which times none.
 	MeanResponse time.Duration
 	Chars        []CharSummary
 	Unlocked     []rune
@@ -43,26 +43,26 @@ func (s *Session) Summary() Summary {
 		FullItems: s.fullItems,
 	}
 	var correct int
-	byChar := map[string]*CharSummary{}
+	byChar := map[rune]*CharSummary{}
 	var responses time.Duration
 	for _, res := range s.results {
-		cs, ok := byChar[res.Prompt.Text]
+		cs, ok := byChar[res.Char]
 		if !ok {
-			cs = &CharSummary{Text: res.Prompt.Text}
-			byChar[res.Prompt.Text] = cs
+			cs = &CharSummary{Text: string(res.Char)}
+			byChar[res.Char] = cs
 		}
 		cs.Answers++
 		if res.Correct {
 			cs.Correct++
 			correct++
-			responses += max(res.Response, 0)
+			responses += res.Response
 		}
 	}
 	if correct > 0 {
 		sum.MeanResponse = responses / time.Duration(correct)
 	}
 	for _, r := range s.record.Standing.Order {
-		if cs, ok := byChar[string(r)]; ok {
+		if cs, ok := byChar[r]; ok {
 			sum.Chars = append(sum.Chars, *cs)
 		}
 	}

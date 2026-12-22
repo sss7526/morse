@@ -17,8 +17,6 @@ const maxWholeTyped = content.MaxCallsign
 type ItemResult struct {
 	// Pairs aligns the typed answer with the item, in order.
 	Pairs []Pair
-	// Results holds one result per sent character, in item order.
-	Results []Result
 	// Unlocked holds the character the item unlocked, or zero.
 	Unlocked rune
 }
@@ -33,15 +31,17 @@ func (r ItemResult) Full() bool {
 	return true
 }
 
-// Correct counts the sent characters copied right.
-func (r ItemResult) Correct() int {
-	n := 0
-	for _, res := range r.Results {
-		if res.Correct {
-			n++
+// Score counts the item's characters, and those among them copied right.
+func (r ItemResult) Score() (right, sent int) {
+	for _, p := range r.Pairs {
+		if p.Sent != 0 {
+			sent++
+		}
+		if p.Match() {
+			right++
 		}
 	}
-	return n
+	return right, sent
 }
 
 // MaxTyped returns the most characters AnswerItem takes: groupLength for
@@ -162,16 +162,10 @@ func (s *Session) answerRunes(answer []rune) ItemResult {
 		if p.Sent == 0 {
 			continue
 		}
-		res := Result{Prompt: symbol(p.Sent), Correct: p.Match()}
-		if p.Typed != 0 {
-			res.Answer = symbol(p.Typed)
-		}
-		s.add(p.Sent, CharResult{Correct: res.Correct})
+		s.add(p.Sent, CharResult{Correct: p.Match()})
 		if !whole {
-			s.count(res.Correct)
+			s.count(p.Match())
 		}
-		s.results = append(s.results, res)
-		scored.Results = append(scored.Results, res)
 	}
 	if whole {
 		s.count(scored.Full())

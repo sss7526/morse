@@ -153,7 +153,8 @@ func (d *drillScreen) itemPanel() string {
 			typed[i] = style.Render(string(p.Typed))
 		}
 	}
-	verdict := fmt.Sprintf("%d of %d right", g.Correct(), len(g.Results))
+	right, asked := g.Score()
+	verdict := fmt.Sprintf("%d of %d right", right, asked)
 	if d.material.Whole() {
 		verdict = "missed"
 		if g.Full() {

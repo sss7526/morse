@@ -78,15 +78,11 @@ func TestAnswerGroupRecordsEachSentCharacter(t *testing.T) {
 	scored, ok := s.AnswerItem("kmmk")
 
 	require.True(t, ok)
-	require.Len(t, scored.Results, groupLength)
-	assert.Equal(t, 4, scored.Correct())
+	right, asked := scored.Score()
+	assert.Equal(t, 4, right)
+	assert.Equal(t, groupLength, asked)
 	assert.False(t, scored.Full())
-	for i, res := range scored.Results {
-		assert.Equal(t, sent[i:i+1], res.Prompt.Text)
-		assert.Equal(t, i != 2, res.Correct, "character %d", i)
-		assert.Zero(t, res.Response)
-	}
-	assert.Empty(t, scored.Results[2].Answer.Text, "the missed character has no answer")
+	assert.Equal(t, "KK MM K_ MM KK", columns(scored.Pairs), "the missed character has no answer")
 	assert.Len(t, record.Standing.Recent, groupLength)
 	assert.Equal(t, 300*time.Millisecond, record.Stats['K'].response(), "group answers leave response times alone")
 	answers := 0
@@ -178,7 +174,8 @@ func TestWordAnswerUpdatesLetterAccuracy(t *testing.T) {
 
 	require.True(t, ok)
 	assert.False(t, scored.Full())
-	assert.Equal(t, 3, scored.Correct())
+	letters, _ := scored.Score()
+	assert.Equal(t, 3, letters)
 	right := CharResult{Correct: true}
 	for letter, want := range map[rune][]CharResult{
 		'M': {right, right}, 'A': {right, right}, 'K': {right, right}, 'E': {right, {}}, 'S': {right},
@@ -267,8 +264,6 @@ func TestAnswerKeyedUnreadablePattern(t *testing.T) {
 	require.True(t, ok)
 	assert.False(t, scored.Full())
 	assert.Equal(t, "MM A� KK EE", columns(scored.Pairs), "the unreadable pattern lines up with A")
-	assert.False(t, scored.Results[1].Correct)
-	assert.Empty(t, scored.Results[1].Answer.Text)
 	assert.Equal(t, []CharResult{{Correct: true}, {}}, record.Stats['A'].Results)
 }
 
@@ -294,7 +289,8 @@ func TestAnswerKeyedGroupCountsEachCharacter(t *testing.T) {
 	scored, ok := s.AnswerKeyed([]string{"-.-", "--", "-.-", "-.-", "-.-"})
 
 	require.True(t, ok)
-	assert.Equal(t, 4, scored.Correct())
+	right, _ := scored.Score()
+	assert.Equal(t, 4, right)
 	assert.Len(t, record.Standing.Recent, groupLength, "each character is one answer")
 }
 

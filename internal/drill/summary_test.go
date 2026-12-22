@@ -25,7 +25,7 @@ func TestSummary(t *testing.T) {
 	answers := []struct {
 		correct  bool
 		response time.Duration
-	}{{true, 300 * time.Millisecond}, {true, -100 * time.Millisecond}, {false, 0}, {true, 600 * time.Millisecond}}
+	}{{true, 300 * time.Millisecond}, {true, -100 * time.Millisecond}, {false, 0}, {true, 602 * time.Millisecond}}
 	for _, a := range answers {
 		p := next(t, s)
 		s.Expect(testutil.T0)
@@ -42,7 +42,7 @@ func TestSummary(t *testing.T) {
 	assert.Equal(t, Listen, sum.Kind)
 	assert.Equal(t, 4, sum.Answers)
 	assert.Equal(t, 3, sum.Correct)
-	assert.Equal(t, 300*time.Millisecond, sum.MeanResponse)
+	assert.Equal(t, 301*time.Millisecond, sum.MeanResponse, "the early answer counts one millisecond")
 	total := 0
 	for i, cs := range sum.Chars {
 		total += cs.Answers

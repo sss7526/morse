@@ -27,7 +27,7 @@ type Prompt struct {
 	Meaning string
 }
 
-// Result is one scored answer.
+// Result is one scored answer to a character asked alone.
 type Result struct {
 	Prompt  code.Symbol
 	Answer  code.Symbol
@@ -35,8 +35,7 @@ type Result struct {
 	// Response runs from the time passed to Expect to the answer. It is
 	// negative for an answer given before the prompt finished.
 	Response time.Duration
-	// Unlocked holds the character this answer unlocked, or zero. An item's
-	// results leave it to ItemResult.Unlocked.
+	// Unlocked holds the character this answer unlocked, or zero.
 	Unlocked rune
 }
 
@@ -67,7 +66,7 @@ type Session struct {
 	record   *Record
 	rng      *rand.Rand
 	length   int
-	results  []Result
+	results  []Sent // every character sent, in order
 	intros   []rune
 	last     []rune
 
@@ -261,7 +260,6 @@ func (s *Session) score(answer code.Symbol, now time.Time) Result {
 	s.add(res.Prompt.Rune(), NewCharResult(res.Correct, res.Response))
 	s.count(res.Correct)
 	res.Unlocked = s.unlock()
-	s.results = append(s.results, res)
 	s.remember(res.Prompt.Rune())
 	return res
 }
@@ -281,7 +279,9 @@ func (s *Session) add(r rune, result CharResult) {
 		s.record.Stats[r] = st
 	}
 	st.add(result)
-	s.scored.Results = append(s.scored.Results, Sent{r, result})
+	sent := Sent{r, result}
+	s.results = append(s.results, sent)
+	s.scored.Results = append(s.scored.Results, sent)
 }
 
 // count records one answer toward the course.
