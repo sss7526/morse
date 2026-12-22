@@ -29,8 +29,7 @@ var settingRows = []settingRow{
 	keyRow("Dit paddle", func(s *store.Settings) *string { return &s.DitKey }),
 	keyRow("Dah paddle", func(s *store.Settings) *string { return &s.DahKey }),
 	{label: "Callsigns", value: callsValue, open: func(s *settingsScreen) screen { return newCalls(s) }},
-	{label: "Check for updates", value: updateCheckValue, adjust: toggleUpdateCheck,
-		note: "Asks GitHub when morse starts."},
+	{label: "Check for updates", value: updateCheckValue, adjust: toggleUpdateCheck},
 	{label: "Reset listen progress", reset: drill.Listen, gap: true},
 	{label: "Reset read progress", reset: drill.Read},
 	{label: "Reset flash progress", reset: drill.Flash},
@@ -208,7 +207,7 @@ func (s *settingsScreen) view() string {
 }
 
 // status is the text under the list: a question while a key press is
-// awaited, the last notice, or the selected row's note.
+// awaited, or the last notice.
 func (s *settingsScreen) status() string {
 	row := settingRows[s.selected]
 	switch {
@@ -219,7 +218,7 @@ func (s *settingsScreen) status() string {
 	case s.notice != "":
 		return keyStyle.Render(s.notice)
 	}
-	return dimStyle.Render(row.note)
+	return ""
 }
 
 // help returns the bindings the selected row takes, each named for what it
@@ -256,7 +255,6 @@ type settingRow struct {
 	open   func(*settingsScreen) screen
 	reset  drill.Kind // the mode whose courses a reset row clears; "" clears every mode
 	gap    bool       // a blank line comes before the row
-	note   string     // the text under the list while the row is selected
 }
 
 // keyRow is the row of the key binding that bind points to.
