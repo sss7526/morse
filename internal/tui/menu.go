@@ -106,6 +106,8 @@ func (m *menu) update(msg tea.Msg) (screen, tea.Cmd) {
 	case key.Matches(press, menuKeys.settings):
 		m.notice = ""
 		return newSettings(m), nil
+	case key.Matches(press, menuKeys.progress):
+		return newOverview(m.cfg, menuItems[m.selected].skill), nil
 	case key.Matches(press, menuKeys.previous, menuKeys.next):
 		m.cycle(key.Matches(press, menuKeys.next))
 	case key.Matches(press, menuKeys.choose):
@@ -231,7 +233,7 @@ func (m *menu) view() string {
 	if m.cfg.Settings.UpdateCheck && m.cfg.newerVersion != "" {
 		rows = append(rows, goodStyle.Width(width).Render(fmt.Sprintf("morse %s is available: %s", m.cfg.newerVersion, m.cfg.ReleasePage)))
 	}
-	rows = append(rows, "", helpLine(menuKeys.start, upKey, menuKeys.previous, menuKeys.settings, menuKeys.quit))
+	rows = append(rows, "", helpLine(menuKeys.start, menuKeys.arrows, menuKeys.progress, menuKeys.settings, menuKeys.quit))
 	return lipgloss.JoinVertical(lipgloss.Left, rows...)
 }
 

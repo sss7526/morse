@@ -1,6 +1,6 @@
 # Milestone 13: Progress statistics
 
-Status: slice 13.1 is done.
+Status: slices 13.1 and 13.2 are built. 13.2 awaits its check by hand.
 
 Milestone 13 shows learners what their practice adds up to: how often and how
 long they practice, how each course is moving, which characters are weak, and
@@ -27,14 +27,14 @@ Four pages, each at most 80 columns by 24 lines. The numbers are examples.
 Progress   Activity   Courses
 
        Jul     Aug       Sep     Oct     Nov       Dec
-Mon  · · ░ ▒ · ▒ ▒ · ░ ▒ ▓ · ▒ ▒ ░ ▒ ▓ ▒ · ▒ ▒ ▓ · ▒ ▒ ▒
-Tue  · ░ ░ ▒ ▒ · ▒ · ░ ▒ ▒ ▒ · ▒ ░ ▒ ▓ ▒ ▒ · ▒ █ · ▒ ▓ ▒
-Wed  · · · ▒ · ▒ ▒ · · ▒ ▒ ▓ · ▒ ▒ ▒ · ▓ ▒ ▒ ▒ ▒ ▓ · ▒
-Thu  · · ░ ░ ▒ · ▒ ░ · ▒ · ▓ ▒ ▒ · ▒ ▒ ▒ · ▒ ▒ ▓ ▒ · ▒
-Fri  · · ░ · ▒ ▒ ░ · · · ▒ ▒ ▒ ▒ ▒ · ▒ ▓ ▒ ▒ ▒ ▒ · · ▒
-Sat  · · · ░ · ▒ ▒ · · ░ ▒ · ▒ ▒ ▓ ▒ ▒ · ▒ ▓ ▒ █ ▓ · ▓
-Sun  · · ░ · · ▒ · · · ▒ ▒ ▒ · ▓ ▒ ▒ ▒ ▒ ▓ · ▒ ▒ · · ·
-     · none   ░ under 5 min   ▒ under 15   ▓ under 30   █ 30 or more
+Mon  · · ▂ ▄ · ▄ ▄ · ▂ ▄ ▆ · ▄ ▄ ▂ ▄ ▆ ▄ · ▄ ▄ ▆ · ▄ ▄ ▄
+Tue  · ▂ ▂ ▄ ▄ · ▄ · ▂ ▄ ▄ ▄ · ▄ ▂ ▄ ▆ ▄ ▄ · ▄ █ · ▄ ▆ ▄
+Wed  · · · ▄ · ▄ ▄ · · ▄ ▄ ▆ · ▄ ▄ ▄ · ▆ ▄ ▄ ▄ ▄ ▆ · ▄
+Thu  · · ▂ ▂ ▄ · ▄ ▂ · ▄ · ▆ ▄ ▄ · ▄ ▄ ▄ · ▄ ▄ ▆ ▄ · ▄
+Fri  · · ▂ · ▄ ▄ ▂ · · · ▄ ▄ ▄ ▄ ▄ · ▄ ▆ ▄ ▄ ▄ ▄ · · ▄
+Sat  · · · ▂ · ▄ ▄ · · ▂ ▄ · ▄ ▄ ▆ ▄ ▄ · ▄ ▆ ▄ █ ▆ · ▆
+Sun  · · ▂ · · ▄ · · · ▄ ▄ ▄ · ▆ ▄ ▄ ▄ ▄ ▆ · ▄ ▄ · · ·
+     · none   ▂ under 5 min   ▄ under 15   ▆ under 30   █ 30 or more
 
                  this week   last week    all time
 days practiced           2           6         131
@@ -189,7 +189,7 @@ never reads the clock, as `drill` does.
 **D19. `github.com/NimbleMarkets/ntcharts/v2` draws the chart's lines** in
 braille. morse writes the axis labels, since the library's labels sit up to a
 row away from the values they name (M2). Its bars, heat map and mouse support
-stay unused: the calendar needs shades that differ without color.
+stay unused: the calendar needs marks that differ without color.
 
 ## Measured
 
@@ -343,38 +343,13 @@ The commit reads "Query the history of sittings and answers".
 `internal/stats` imports `store` and `drill`. Every function takes `now` and
 works in its location.
 
-```go
-// Totals adds up some sittings.
-type Totals struct {
-    Days, Sessions, Answers, Levels int
-    Practiced time.Duration
-}
-
-// Day is a local day's practice.
-type Day struct {
-    Date      time.Time // its midnight
-    Practiced time.Duration
-}
-
-// Course sums up one course.
-type Course struct {
-    Course    drill.Course
-    Practiced time.Duration
-    Last      time.Time
-    // Scores holds the share right of each of the last n sittings, newest last.
-    Scores []float64
-}
-
-func Sum(sittings []store.SittingTotal, from, to time.Time) Totals
-func Calendar(sittings []store.SittingTotal, weeks int, now time.Time) []Day
-func Streak(sittings []store.SittingTotal, now time.Time) (current, longest int)
-func Courses(sittings []store.SittingTotal, n int) []Course
-func Week(now time.Time) time.Time // Monday's midnight
-```
-
-- `activity.go` holds all but `Courses`, which sits in `courses.go`.
-- `Calendar` starts on a Monday and ends with today.
-- Days step with `AddDate`, so a day with a clock change counts once.
+- `NewActivity(sittings, now)` returns all that the Activity page draws: the
+  calendar's days, the totals of this week, last week and all time, and the
+  streaks.
+- `Courses(sittings, now)` returns each started course in menu order, with its
+  practice time, the days since its last sitting and its last 12 scores.
+- A date is midnight UTC of the learner's local day, so dates differ by whole
+  days across a clock change.
 - Tests use a location with daylight saving: a sitting at 23:30 local that is
   the next day in UTC, a week over the clock change, a streak that ends
   yesterday, one that ended two days ago, and no sittings.
@@ -410,7 +385,7 @@ The commit reads "Show practice activity and courses on a progress screen".
 
 ### Check by hand
 
-- Two sessions, then P: today is shaded and the time looks right.
+- Two sessions, then P: today has a bar and the time looks right.
 - The page reads well in the terminal's light theme and with `NO_COLOR=1`.
 
 ## Slice 13.3: One course

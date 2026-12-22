@@ -22,20 +22,23 @@ import (
 // interruptKey quits from any screen, and from the key test.
 var interruptKey = key.NewBinding(key.WithKeys("ctrl+c"))
 
-// upKey and downKey move through the rows of the menu, the settings and the
-// resets.
+// upKey and downKey move through the rows of the menu, the settings, the
+// resets and the progress pages.
 var (
 	upKey   = key.NewBinding(withKeys("up", "k"), key.WithHelp("up/down", "select"))
 	downKey = key.NewBinding(withKeys("down", "j"))
 )
 
 var menuKeys = struct {
-	start, previous, next, choose, settings, quit key.Binding
+	start, arrows, previous, next, choose, progress, settings, quit key.Binding
 }{
-	start:    startKey(),
-	previous: key.NewBinding(withKeys("left"), key.WithHelp("left/right", "material")),
+	start: startKey(),
+	// arrows is the help for the keys that choose a row and its material.
+	arrows:   key.NewBinding(withKeys("up", "down", "left", "right"), key.WithHelp("arrows", "choose")),
+	previous: key.NewBinding(withKeys("left")),
 	next:     key.NewBinding(withKeys("right")),
 	choose:   key.NewBinding(withKeys("enter", "space")),
+	progress: key.NewBinding(withKeys("p"), key.WithHelp("P", "progress")),
 	settings: key.NewBinding(withKeys("o"), key.WithHelp("O", "settings")),
 	quit:     key.NewBinding(withKeys("q", "esc"), key.WithHelp("Q", "quit")),
 }
@@ -65,6 +68,12 @@ var resetsKeys = struct {
 	choose:   key.NewBinding(withKeys("enter", "space"), key.WithHelp("Enter", "reset")),
 	confirm:  key.NewBinding(withKeys("y")),
 	back:     key.NewBinding(withKeys("esc", "q"), key.WithHelp("Esc", "settings")),
+}
+
+var overviewKeys = struct{ previous, next, back key.Binding }{
+	previous: key.NewBinding(withKeys("left", "h"), key.WithHelp("left/right", "page")),
+	next:     key.NewBinding(withKeys("right", "l")),
+	back:     key.NewBinding(withKeys("esc", "q"), key.WithHelp("Esc", "menu")),
 }
 
 var resultsKeys = struct{ menu, quit key.Binding }{

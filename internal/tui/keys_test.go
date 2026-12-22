@@ -146,9 +146,15 @@ func TestHelpLines(t *testing.T) {
 		reach    func(h *harness)
 		want     string
 	}{
-		"menu": {nil, func(*harness) {}, "L R F S start   up/down select   left/right material   O settings   Q quit"},
+		"menu": {nil, func(*harness) {}, "L R F S start   arrows choose   P progress   O settings   Q quit"},
 		"settings": {nil, func(h *harness) { h.press("o") },
 			"up/down select   left/right change   Esc menu"},
+		"activity": {nil, func(h *harness) { h.press("p") }, "left/right page   Esc menu"},
+		"courses": {nil, func(h *harness) {
+			h.store.sittings = []store.SittingTotal{sitting(listenCharacters, h.now)}
+			h.openOverview()
+			h.press("right")
+		}, "left/right page   up/down select   Esc menu"},
 		"callsigns": {nil, func(h *harness) {
 			h.press("o")
 			h.selectRow("Callsigns")

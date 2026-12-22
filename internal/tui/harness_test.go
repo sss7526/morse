@@ -136,6 +136,7 @@ type fakeStore struct {
 	settings []store.Settings
 	cleared  []drill.Course
 	resets   int
+	sittings []store.SittingTotal
 	err      error
 }
 
@@ -159,6 +160,8 @@ func (f *fakeStore) SaveSettings(s store.Settings) error {
 	f.settings = append(f.settings, s)
 	return f.err
 }
+
+func (f *fakeStore) Sittings() ([]store.SittingTotal, error) { return f.sittings, f.err }
 
 type harness struct {
 	t      *testing.T
@@ -209,6 +212,16 @@ func (h *harness) start(c drill.Course) *drillScreen {
 	require.Equal(h.t, c.Material, d.course.Material)
 	h.sound.keys = nil
 	return d
+}
+
+// openOverview opens the progress pages from the menu and delivers the
+// sittings the store returns.
+func (h *harness) openOverview() *overview {
+	h.t.Helper()
+	h.press("p")
+	o := current[*overview](h)
+	h.send(o.init()())
+	return o
 }
 
 // mute takes the audio away, as on a machine with no output device.
@@ -467,6 +480,23 @@ func straightKeySettings() store.Settings {
 	return s
 }
 
+// sitting returns a five-minute sitting of 50 answers in c, 40 of them right,
+// at level 2.
+func sitting(c drill.Course, started time.Time) store.SittingTotal {
+	return store.SittingTotal{Course: c, Started: started, Answers: 50, Right: 40, Level: 2, Next: 2, Practiced: 5 * time.Minute}
+}
+
+// everyCourse returns a sitting in each course the menu offers.
+func everyCourse(h *harness) []store.SittingTotal {
+	var out []store.SittingTotal
+	for _, item := range menuItems {
+		for _, c := range item.materials {
+			out = append(out, sitting(drill.Course{Skill: item.skill, Material: c.material}, h.now.AddDate(0, 0, -123)))
+		}
+	}
+	return out
+}
+
 func withCallsigns(own string, contacts ...string) store.Settings {
 	s := straightKeySettings()
 	s.Callsign, s.Contacts = own, contacts
@@ -688,4 +718,13 @@ func rowColumn(t *testing.T, box []string, label string) int {
 	}
 	require.FailNow(t, "no line holds "+label)
 	return 0
+}
+
+// trimRight drops the spaces each line of s ends with.
+func trimRight(s string) string {
+	lines := strings.Split(s, "\n")
+	for i, l := range lines {
+		lines[i] = strings.TrimRight(l, " ")
+	}
+	return strings.Join(lines, "\n")
 }

@@ -18,6 +18,8 @@ var (
 	// wrongStyle marks a mismatch by its underline too, which stays under
 	// NO_COLOR and for a learner who cannot tell red from green.
 	wrongStyle = badStyle.Underline(true)
+	// tabStyle marks the page shown by its underline too, under NO_COLOR.
+	tabStyle   = lipgloss.NewStyle().Bold(true).Underline(true)
 	keyStyle   = lipgloss.NewStyle().Bold(true)
 	panelStyle = lipgloss.NewStyle().
 			Border(lipgloss.RoundedBorder()).

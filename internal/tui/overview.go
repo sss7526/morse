@@ -1,0 +1,132 @@
+package tui
+
+import (
+	"strings"
+	"time"
+
+	"charm.land/bubbles/v2/key"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
+
+	"github.com/sss7526/morse/internal/drill"
+	"github.com/sss7526/morse/internal/stats"
+	"github.com/sss7526/morse/internal/store"
+)
+
+// overviewWidth and overviewHeight size the text of a page, so the centered
+// screen stays in place from one page to the next. With its title and help
+// line a page fits a 24-line terminal.
+const (
+	overviewWidth  = 80
+	overviewHeight = 18
+)
+
+// overviewPages names the pages in the order left and right reach them.
+var overviewPages = []string{"Activity", "Courses"}
+
+// sittingsMsg carries every sitting from the store.
+type sittingsMsg struct {
+	sittings []store.SittingTotal
+	err      error
+}
+
+// overview shows the learner's practice over all courses.
+type overview struct {
+	cfg *Config
+	// from is the skill whose menu row was selected, which the menu selects
+	// again.
+	from drill.Skill
+	page int
+	// notice stands in for the pages until the sittings arrive, and when
+	// there are none to show.
+	notice   string
+	activity stats.Activity
+	courses  courseList
+}
+
+func newOverview(cfg *Config, from drill.Skill) *overview {
+	return &overview{cfg: cfg, from: from, notice: "Reading your answers…"}
+}
+
+// init reads the sittings off the update loop, since years of them take a
+// slow computer a while.
+func (o *overview) init() tea.Cmd {
+	s := o.cfg.Store
+	if s == nil {
+		return func() tea.Msg { return sittingsMsg{} }
+	}
+	return func() tea.Msg {
+		sittings, err := s.Sittings()
+		return sittingsMsg{sittings, err}
+	}
+}
+
+func (o *overview) update(msg tea.Msg) (screen, tea.Cmd) {
+	switch msg := msg.(type) {
+	case sittingsMsg:
+		o.take(msg, o.cfg.Now())
+	case tea.KeyPressMsg:
+		if repeats(msg, upKey, downKey) {
+			return o, nil
+		}
+		switch {
+		case key.Matches(msg, overviewKeys.back):
+			return newMenu(o.cfg, o.from), nil
+		case key.Matches(msg, overviewKeys.previous):
+			o.page = (o.page + len(overviewPages) - 1) % len(overviewPages)
+		case key.Matches(msg, overviewKeys.next):
+			o.page = (o.page + 1) % len(overviewPages)
+		case o.page == 1 && key.Matches(msg, upKey):
+			o.courses.move(-1)
+		case o.page == 1 && key.Matches(msg, downKey):
+			o.courses.move(1)
+		}
+	}
+	return o, nil
+}
+
+// take fills the pages from msg.
+func (o *overview) take(msg sittingsMsg, now time.Time) {
+	switch {
+	case msg.err != nil:
+		o.notice = "The answers could not be read: " + msg.err.Error()
+	case len(msg.sittings) == 0:
+		o.notice = "Nothing here yet. Your first session fills this page."
+	default:
+		o.notice = ""
+		o.activity = stats.NewActivity(msg.sittings, now)
+		o.courses.courses = stats.Courses(msg.sittings, now)
+	}
+}
+
+func (o *overview) view() string {
+	body, bindings := o.notice, []key.Binding{overviewKeys.previous}
+	switch {
+	case o.notice != "":
+	case o.page == 0:
+		body = activityPage(o.activity)
+	default:
+		body = o.courses.view(o.cfg)
+		bindings = append(bindings, upKey)
+	}
+	return lipgloss.JoinVertical(lipgloss.Left,
+		tabs("Progress", overviewPages, o.page),
+		"",
+		lipgloss.NewStyle().Width(overviewWidth).Height(overviewHeight).Render(body),
+		"",
+		helpLine(append(bindings, overviewKeys.back)...))
+}
+
+// tabs draws name and the pages beside it, the one at selected underlined.
+func tabs(name string, pages []string, selected int) string {
+	var b strings.Builder
+	b.WriteString(titleStyle.Render(name))
+	for i, p := range pages {
+		style := dimStyle
+		if i == selected {
+			style = tabStyle
+		}
+		b.WriteString("   " + style.Render(p))
+	}
+	return b.String()
+}

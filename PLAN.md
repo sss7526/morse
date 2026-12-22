@@ -160,6 +160,10 @@ phrases (milestone 12).
 
 ## Interaction model
 
+- P on the menu opens the progress pages, which left and right turn: Activity
+  shows 26 weeks of practice, the totals of this week, last week and all time,
+  and the run of days in a row; Courses lists each started course. They read
+  the database in a command when they open.
 - One keypress on the menu starts a drill. The first prompt follows a
   0.8 s get-ready pause, and each answer schedules the next prompt after a
   configurable pause. The drill has no play button.

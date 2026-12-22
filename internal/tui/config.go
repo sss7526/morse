@@ -51,6 +51,8 @@ type Store interface {
 	Clear(courses ...drill.Course) error
 	ClearAll() error
 	SaveSettings(s store.Settings) error
+	// Sittings returns every sitting, oldest first.
+	Sittings() ([]store.SittingTotal, error)
 }
 
 // Config holds what the screens share.
