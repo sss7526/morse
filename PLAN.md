@@ -446,6 +446,7 @@ internal/audio/             synthesizer: the tone and the hiss under it
 internal/audio/output/      platform output: pulse on Linux, oto on Windows and macOS
 internal/store/             the database and its lock; starts sessions, says when a course opens
 internal/store/storetest/   test helpers for code that uses store
+internal/stats/             practice totals, streaks and course summaries from the saved answers
 internal/update/            update check against GitHub's latest release
 internal/tui/               terminal frontend
 internal/testutil/          test setup several packages' tests share
