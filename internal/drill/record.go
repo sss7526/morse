@@ -16,7 +16,8 @@ const historyLength = 10
 // average.
 const responseWeight = 0.3
 
-// Record is one mode's saved state.
+// Record is one course's saved state: its standing and the statistics of its
+// characters.
 type Record struct {
 	Standing koch.Standing `json:"standing"`
 	// Stats is keyed by character.
@@ -49,7 +50,7 @@ func (r *Record) Validate() error {
 	return nil
 }
 
-// CharStats tracks one character's recent answers within one mode.
+// CharStats tracks one character's recent answers within one course.
 type CharStats struct {
 	// Results holds the latest answers, newest last.
 	Results []bool `json:"results"`

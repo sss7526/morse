@@ -317,8 +317,8 @@ func (h *harness) lastLine() string {
 	return strings.TrimSpace(lines[len(lines)-1])
 }
 
-// seen returns progress whose modes have stats for their unlocked characters,
-// so drills skip the introductions.
+// seen returns progress whose characters courses have stats for their unlocked
+// characters, so drills skip the introductions.
 func seen(level int, kinds ...drill.Kind) *store.File {
 	courses := make([]drill.Course, len(kinds))
 	for i, k := range kinds {
