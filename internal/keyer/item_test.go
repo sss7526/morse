@@ -88,6 +88,29 @@ func TestReadMeasuresTheItem(t *testing.T) {
 	assert.False(t, ok, "an item with no dah has no dah ratio")
 }
 
+func TestWordGaps(t *testing.T) {
+	g := rhythmGen{
+		dit: 60 * ms, ditLen: [2]float64{1, 1}, dah: [2]float64{3, 3},
+		insideDit: [2]float64{1, 1}, insideDah: [2]float64{1, 1}, between: [2]float64{3, 3},
+	}
+	k := read(g.keyWords("UR 5NN TU", 7.0/3, testutil.Rand(0, 0)), 60*ms, Rhythm{})
+
+	between, word, ok := k.WordGaps(encode("UR 5NN TU"))
+	require.True(t, ok)
+	assert.InDelta(t, 3, between, 1e-6)
+	assert.InDelta(t, 7, word, 1e-6)
+	all, ok := k.Between()
+	require.True(t, ok)
+	assert.Greater(t, all, between, "Between takes the word gaps in")
+
+	_, _, ok = k.WordGaps(encode("UR 5NN TA"))
+	assert.False(t, ok, "a wrong character")
+	_, _, ok = k.WordGaps(encode("UR5NNTU"))
+	assert.False(t, ok, "one word has no word gap")
+	_, _, ok = k.WordGaps(encode("U R 5 N N T U"))
+	assert.False(t, ok, "words of one character have no gap between characters")
+}
+
 func TestReadItemOfDahsAloneTakesItsDitFromTheRhythm(t *testing.T) {
 	k := read(exact("MOM", 100*ms), 100*ms, Rhythm{})
 	assert.Equal(t, "MOM", spell(k.Patterns()))

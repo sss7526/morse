@@ -62,6 +62,22 @@ type rhythmGen struct {
 	ditLen, dah, insideDit, insideDah, between [2]float64
 }
 
+// keyWords keys the words of text from testutil.T0 as straight key marks, with
+// word gaps wordGap times as long as g's gaps between characters.
+func (g rhythmGen) keyWords(text string, wordGap float64, rng *rand.Rand) []Mark {
+	var marks []Mark
+	at := testutil.T0
+	for i, w := range strings.Fields(text) {
+		if i > 0 {
+			at = at.Add(time.Duration(draw(rng, g.between) * wordGap * float64(g.dit)))
+		}
+		marks = append(marks, g.key(w, at, rng)...)
+		last := marks[len(marks)-1]
+		at = last.Start.Add(last.Length)
+	}
+	return marks
+}
+
 // key keys text from start as straight key marks, with no elements.
 func (g rhythmGen) key(text string, start time.Time, rng *rand.Rand) []Mark {
 	var marks []Mark
@@ -184,6 +200,15 @@ func patterns(text string) []string {
 		out = append(out, sym.Pattern)
 	}
 	return out
+}
+
+// encode returns text's words.
+func encode(text string) []code.Word {
+	words, err := code.Encode(text)
+	if err != nil {
+		panic(err)
+	}
+	return words
 }
 
 // spell returns the text patterns key, with code.Unreadable for a pattern

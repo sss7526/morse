@@ -5,6 +5,7 @@ import (
 	"maps"
 	"time"
 
+	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/timing"
 )
 
@@ -136,7 +137,7 @@ func (k *Keying) MarkCount() int {
 // which follows every mark keyed. It returns c as read, for its timing.
 func (k *Keying) LearnChar(c Char, pattern string) Keyed {
 	keyed := read(c.Marks, k.decoder.Dit(), k.rhythm)
-	k.learn(keyed, []string{pattern})
+	k.learn(keyed, [][]string{{pattern}})
 	if k.kind == Straight {
 		k.hand().Dit = k.decoder.Dit()
 	}
@@ -144,10 +145,10 @@ func (k *Keying) LearnChar(c Char, pattern string) Keyed {
 }
 
 // LearnItem learns the rhythm from keyed, an item Item returned, when it
-// keys patterns, the item asked for. A straight key's dit then moves part
+// keys words, the item asked for. A straight key's dit then moves part
 // of the way toward the item's own, so one item read wrong moves it little.
-func (k *Keying) LearnItem(keyed Keyed, patterns []string) {
-	if k.learn(keyed, patterns) && k.kind == Straight {
+func (k *Keying) LearnItem(keyed Keyed, words []code.Word) {
+	if k.learn(keyed, wordPatterns(words)) && k.kind == Straight {
 		k.dit = follow(k.dit, keyed.Dit)
 		k.hand().Dit = k.dit
 	}
@@ -171,7 +172,7 @@ func (k *Keying) Reset() {
 // learn teaches the rhythm from keyed and keeps it in the profile when it
 // learned. A paddle's keyer sends every dah at timing.DahDits, so a paddle
 // learns no dah length.
-func (k *Keying) learn(keyed Keyed, target []string) bool {
+func (k *Keying) learn(keyed Keyed, target [][]string) bool {
 	if !k.rhythm.learn(keyed, target) {
 		return false
 	}
@@ -191,6 +192,15 @@ func (k *Keying) hand() *Hand {
 		k.profile[k.kind] = h
 	}
 	return h
+}
+
+// wordPatterns returns the patterns of each word's characters.
+func wordPatterns(words []code.Word) [][]string {
+	out := make([][]string, len(words))
+	for i, w := range words {
+		out[i] = w.Patterns()
+	}
+	return out
 }
 
 // Profile holds what keying learns about a learner between sessions, for

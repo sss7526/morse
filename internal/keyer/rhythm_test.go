@@ -36,7 +36,7 @@ func (l *learner) answer(text string, marks []Mark) bool {
 	l.keying.Reset()
 	keyMarks(l.keying, marks)
 	keyed := l.keying.Item()
-	l.keying.LearnItem(keyed, patterns(text))
+	l.keying.LearnItem(keyed, encode(text))
 	return spell(keyed.Patterns()) == text
 }
 
@@ -174,7 +174,7 @@ func TestLearnFromGapsMeasuredTogetherKeepsCharEndInBounds(t *testing.T) {
 	}
 	r := Rhythm{}
 	for range 20 {
-		require.True(t, r.learn(read(marks, 60*ms, r), []string{"--"}))
+		require.True(t, r.learn(read(marks, 60*ms, r), [][]string{{"--"}}))
 		require.NoError(t, r.validate())
 	}
 	assert.Less(t, r.charEnd(Dah), 3.0, "twenty gaps of nothing pull the end in, not out")
@@ -190,7 +190,7 @@ func TestLearnLabelsGapsFromTheTarget(t *testing.T) {
 	k := read(marks, 60*ms, r)
 	require.Equal(t, []string{"-", "-"}, k.Patterns())
 
-	require.True(t, r.learn(k, []string{"--"}))
+	require.True(t, r.learn(k, [][]string{{"--"}}))
 	require.Contains(t, r, InsideDah, "the target labels the gap inside M")
 	assert.Greater(t, r[InsideDah].Dits, 1.0)
 	assert.Len(t, r, 1, "M teaches no other part")
@@ -203,7 +203,7 @@ func TestLearnSkipsOtherElements(t *testing.T) {
 		{Start: testutil.T0.Add(240 * ms), Length: 60 * ms},
 	}
 	r := Rhythm{}
-	assert.False(t, r.learn(read(marks, 60*ms, r), []string{"-.-"}))
+	assert.False(t, r.learn(read(marks, 60*ms, r), [][]string{{"-.-"}}))
 	assert.Empty(t, r)
 }
 
@@ -213,7 +213,7 @@ func TestLearnMovesTheDahRatio(t *testing.T) {
 		{Start: testutil.T0.Add(300 * ms), Length: 60 * ms},
 	}
 	r := Rhythm{}
-	require.True(t, r.learn(read(marks, 60*ms, r), []string{"-."}))
+	require.True(t, r.learn(read(marks, 60*ms, r), [][]string{{"-."}}))
 	d, v := math.Log(4.0/3), startSpread*startSpread
 	assert.InDelta(t, 3*math.Exp(learnRate*d), r[DahLength].Dits, 1e-9, "the dah moves a step toward 4 in log terms")
 	assert.InDelta(t, math.Sqrt(v+learnRate*(d*d-v)), r[DahLength].Spread, 1e-12)
@@ -226,15 +226,42 @@ func TestLearnClipsAFarDahRatio(t *testing.T) {
 	require.True(t, ok)
 	require.InDelta(t, 3600, dah, 1e-6, "a dit the clock measured near zero")
 
-	require.True(t, r.learn(k, []string{".-"}))
+	require.True(t, r.learn(k, [][]string{{".-"}}))
 	assert.InDelta(t, 3*math.Exp(learnRate*tail*startSpread), r[DahLength].Dits, 1e-9, "the ratio counts as one at the class's edge")
 	v := startSpread * startSpread
 	assert.InDelta(t, math.Sqrt(v+learnRate*(tail*tail*v-v)), r[DahLength].Spread, 1e-12, "the clipped step widens the class")
 
 	for range 6 {
-		require.True(t, r.learn(read(keyedA(60*ms), 60*ms, r), []string{".-"}))
+		require.True(t, r.learn(read(keyedA(60*ms), 60*ms, r), [][]string{{".-"}}))
 	}
 	assert.InEpsilon(t, 3, r[DahLength].Dits, 0.05, "six clean answers bring the dah back")
+}
+
+func TestLearnSkipsWordGaps(t *testing.T) {
+	const phrase = "K1AB DE W1XYZ 73"
+	target := wordPatterns(encode(phrase))
+	for _, g := range rhythmGens {
+		t.Run(g.name, func(t *testing.T) {
+			learned := func(wordGap float64) Rhythm {
+				r := Rhythm{}
+				rng := testutil.Rand(3, 13)
+				for range 10 {
+					r.learn(read(g.keyWords(phrase, wordGap, rng), g.dit, r), target)
+				}
+				return r
+			}
+
+			r := learned(7.0 / 3)
+
+			require.Contains(t, r, BetweenDit)
+			require.Contains(t, r, BetweenDah)
+			assert.Equal(t, r, learned(5), "the length of the word gaps changes nothing")
+			for _, p := range []Part{BetweenDit, BetweenDah} {
+				assert.Greater(t, r[p].Dits, g.between[0]*0.8, p)
+				assert.Less(t, r[p].Dits, g.between[1]*1.2, p)
+			}
+		})
+	}
 }
 
 func TestLearnFollowsAFarDahRatio(t *testing.T) {
@@ -244,7 +271,7 @@ func TestLearnFollowsAFarDahRatio(t *testing.T) {
 	}
 	r := Rhythm{}
 	for range 40 {
-		require.True(t, r.learn(read(marks, 60*ms, r), []string{"-."}))
+		require.True(t, r.learn(read(marks, 60*ms, r), [][]string{{"-."}}))
 	}
 	assert.InEpsilon(t, 8, r[DahLength].Dits, 0.02, "a learner's dahs of 8 dits move it past the clip a step at a time")
 }
@@ -260,7 +287,7 @@ func TestLearnKeepsTheDahRatioAboveOne(t *testing.T) {
 		dah, ok := k.Dah()
 		require.True(t, ok)
 		require.Less(t, dah, 1.0)
-		require.True(t, r.learn(k, []string{"-."}), "the gap still teaches")
+		require.True(t, r.learn(k, [][]string{{"-."}}), "the gap still teaches")
 	}
 	assert.NotContains(t, r, DahLength)
 	assert.NoError(t, r.validate())

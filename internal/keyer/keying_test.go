@@ -186,7 +186,7 @@ func TestKeyingLearnsFromARightItem(t *testing.T) {
 	item := k.Item()
 	require.Equal(t, []string{"-.-", "--"}, item.Patterns())
 
-	k.LearnItem(item, patterns("KM"))
+	k.LearnItem(item, encode("KM"))
 
 	require.Contains(t, p, Straight)
 	learned := p[Straight].Rhythm
@@ -197,7 +197,7 @@ func TestKeyingLearnsFromARightItem(t *testing.T) {
 
 	k.Reset()
 	keyMarks(k, spaced("KM", 100*ms, 1, 6))
-	k.LearnItem(k.Item(), patterns("KM"))
+	k.LearnItem(k.Item(), encode("KM"))
 	assert.InDelta(t, float64(follow(follow(60*ms, 100*ms), 100*ms)), float64(p[Straight].Dit), float64(time.Microsecond),
 		"the next item moves on from there")
 }
@@ -207,7 +207,7 @@ func TestKeyingLearnsNothingFromAMissedItem(t *testing.T) {
 	k := newKeying(t, Straight, p, true)
 	keyMarks(k, spaced("EEEE", 100*ms, 1, 3))
 
-	k.LearnItem(k.Item(), patterns("KM"))
+	k.LearnItem(k.Item(), encode("KM"))
 
 	assert.Empty(t, p[Straight].Rhythm)
 	assert.Equal(t, 80*ms, p[Straight].Dit)
@@ -223,7 +223,7 @@ func TestKeyingKeepsNoStraightKeyDitAfterAPaddleItem(t *testing.T) {
 		at = at.Add(2 * k.durations.Mark(e == Dah))
 	}
 
-	k.LearnItem(k.Item(), patterns("K"))
+	k.LearnItem(k.Item(), encode("K"))
 
 	require.Contains(t, p, IambicB)
 	assert.Zero(t, p[IambicB].Dit)

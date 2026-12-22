@@ -3,6 +3,7 @@ package keyer
 import (
 	"fmt"
 	"math"
+	"slices"
 	"strings"
 	"time"
 
@@ -43,6 +44,15 @@ const (
 	// and after a dah.
 	BetweenDit Part = "between_dit"
 	BetweenDah Part = "between_dah"
+)
+
+// gapPlace says where in its target a gap falls.
+type gapPlace int
+
+const (
+	insideChar gapPlace = iota
+	betweenChars
+	betweenWords
 )
 
 // textbook holds the length each part starts from, in dits.
@@ -130,29 +140,24 @@ func (r Rhythm) charEnd(e Element) float64 {
 	return math.Exp((lo + hi) / 2)
 }
 
-// learn moves r toward k when k's elements match target's patterns element
-// for element, labeling each gap inside or between from target, whatever k's
-// reading made of it. When k has dits and dahs, it moves the dah length
+// learn moves r toward k when k's elements match the patterns of target's
+// words element for element, labeling each gap from target, whatever k's
+// reading made of it. A gap between words teaches nothing: learned as one
+// between characters, it would stretch that class past the learner's own
+// spacing. When k has dits and dahs, it moves the dah length
 // toward k's as it moves a gap. It reports whether it learned.
-func (r Rhythm) learn(k Keyed, target []string) bool {
-	var want strings.Builder
-	var part []func(Element) Part
-	for i, p := range target {
-		for j := range len(p) {
-			switch {
-			case j > 0:
-				part = append(part, inside)
-			case i > 0:
-				part = append(part, between)
-			}
-		}
-		want.WriteString(p)
-	}
-	if strings.Join(k.Patterns(), "") != want.String() {
+func (r Rhythm) learn(k Keyed, target [][]string) bool {
+	if strings.Join(k.Patterns(), "") != strings.Join(slices.Concat(target...), "") {
 		return false
 	}
+	places := gapPlaces(target)
 	for i, g := range k.gaps {
-		r.learnPart(part[i](g.after), g.log)
+		switch places[i] {
+		case insideChar:
+			r.learnPart(inside(g.after), g.log)
+		case betweenChars:
+			r.learnPart(between(g.after), g.log)
+		}
 	}
 	// A dah of a dit or less comes from an item whose marks the decoder
 	// classified against a dit that changed within it; learning it could
@@ -161,6 +166,27 @@ func (r Rhythm) learn(k Keyed, target []string) bool {
 		r.learnPart(DahLength, math.Log(dah))
 	}
 	return true
+}
+
+// gapPlaces returns the place of each gap in target, words of patterns, in
+// order.
+func gapPlaces(target [][]string) []gapPlace {
+	var places []gapPlace
+	for i, word := range target {
+		for j, p := range word {
+			for e := range len(p) {
+				switch {
+				case e > 0:
+					places = append(places, insideChar)
+				case j > 0:
+					places = append(places, betweenChars)
+				case i > 0:
+					places = append(places, betweenWords)
+				}
+			}
+		}
+	}
+	return places
 }
 
 // inside returns the part for a gap inside a character after e.

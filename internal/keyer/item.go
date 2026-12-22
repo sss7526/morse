@@ -5,13 +5,17 @@ import (
 	"math"
 	"slices"
 	"time"
+
+	"github.com/sss7526/morse/internal/code"
 )
 
 // gap is one silence between the marks of an item: its natural logarithm in
-// the item's dits, and the element before it.
+// the item's dits, the element before it, and whether the reading took it as
+// the end of a character.
 type gap struct {
 	log   float64
 	after Element
+	end   bool
 }
 
 // Keyed is an item read into characters.
@@ -21,8 +25,6 @@ type Keyed struct {
 	// dahs over the rhythm's dah ratio when it has no dit.
 	Dit  time.Duration
 	gaps []gap
-	// ends marks the gaps the reading took as the end of a character.
-	ends []bool
 }
 
 // read reads marks, in order, against the learner's dit and rhythm. A mark
@@ -60,10 +62,9 @@ func read(marks []Mark, dit time.Duration, r Rhythm) Keyed {
 		prev := marks[i-1]
 		silence := marks[i].Start.Sub(prev.Start) - prev.Length
 		g := gap{log: math.Log(positive(silence.Seconds()) / itemDit), after: prev.Element}
-		end := g.log >= math.Log(r.charEnd(prev.Element))
+		g.end = g.log >= math.Log(r.charEnd(prev.Element))
 		k.gaps = append(k.gaps, g)
-		k.ends = append(k.ends, end)
-		if end {
+		if g.end {
 			k.chars = append(k.chars, newChar(marks[start:i]))
 			start = i
 		}
@@ -107,12 +108,36 @@ func (k Keyed) Dah() (float64, bool) {
 // Inside returns the geometric mean of the item's gaps inside characters, as
 // its reading took them, in its dits. It returns false when the item has no
 // such gap.
-func (k Keyed) Inside() (float64, bool) { return k.gapMean(false) }
+func (k Keyed) Inside() (float64, bool) {
+	return k.gapMean(func(i int) bool { return !k.gaps[i].end })
+}
 
 // Between returns the geometric mean of the item's gaps between characters,
 // as its reading took them, in its dits. It returns false when the item has
 // no such gap.
-func (k Keyed) Between() (float64, bool) { return k.gapMean(true) }
+func (k Keyed) Between() (float64, bool) {
+	return k.gapMean(func(i int) bool { return k.gaps[i].end })
+}
+
+// WordGaps returns the geometric means of the item's gaps between characters
+// and between words, in its dits. It returns false when k does not read as
+// words, character for character, or when words lacks either gap.
+func (k Keyed) WordGaps(words []code.Word) (between, word float64, ok bool) {
+	target := wordPatterns(words)
+	if !slices.Equal(k.Patterns(), slices.Concat(target...)) {
+		return 0, 0, false
+	}
+	places := gapPlaces(target)
+	between, ok = k.gapMean(func(i int) bool { return places[i] == betweenChars })
+	if !ok {
+		return 0, 0, false
+	}
+	word, ok = k.gapMean(func(i int) bool { return places[i] == betweenWords })
+	if !ok {
+		return 0, 0, false
+	}
+	return between, word, true
+}
 
 // done returns when the item's last character ends if no mark follows: the
 // end of its last mark plus the rhythm's charEnd for that mark's element, in
@@ -127,10 +152,12 @@ func (k Keyed) done(r Rhythm) (time.Time, bool) {
 	return last.Start.Add(last.Length + wait), true
 }
 
-func (k Keyed) gapMean(ends bool) (float64, bool) {
+// gapMean returns the geometric mean of the gaps whose index keep accepts, in
+// the item's dits, false when it accepts none.
+func (k Keyed) gapMean(keep func(int) bool) (float64, bool) {
 	sum, n := 0.0, 0
 	for i, g := range k.gaps {
-		if k.ends[i] == ends {
+		if keep(i) {
 			sum += g.log
 			n++
 		}

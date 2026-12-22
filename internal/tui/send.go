@@ -202,7 +202,7 @@ func (d *drillScreen) submitKeyed(k keyer.Keyed) (screen, tea.Cmd) {
 	if !ok {
 		return d, nil
 	}
-	ks.keying.LearnItem(k, d.prompt.Word().Patterns())
+	ks.keying.LearnItem(k, d.prompt.Words)
 	ks.keyedItem = k
 	ks.resetPaddle()
 	d.cfg.sound().SetKey(false)
