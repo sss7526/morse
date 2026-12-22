@@ -4,13 +4,13 @@ A Morse code trainer for amateur radio operators, built on the Koch method.
 Each platform gets one Go binary, built with `CGO_ENABLED=0`, with every asset
 embedded.
 
-Status: milestones 0 through 10 are done, and milestone 11, listening through
-noise, is next. Milestones 0 through 4 make up the proof of concept, released
-as v0.1.0, and v0.2.0 adds milestones 5 through 7. Milestone 5 adds group
-copy, milestone 6 the menu's choice of material, milestone 7 a course per
-material, milestone 8 words and callsigns for Listen and Send, and groups for
-Send, milestone 9 the learner's own callsigns, and milestone 10 prosigns,
-Q-codes, abbreviations and Flash groups.
+Status: milestones 0 through 11 are done, and milestone 12, QSO phrases, is
+next. Milestones 0 through 4 make up the proof of concept, released as v0.1.0,
+and v0.2.0 adds milestones 5 through 7. Milestone 5 adds group copy, milestone
+6 the menu's choice of material, milestone 7 a course per material, milestone
+8 words and callsigns for Listen and Send, and groups for Send, milestone 9
+the learner's own callsigns, milestone 10 prosigns, Q-codes, abbreviations and
+Flash groups, and milestone 11 noise in Listen.
 
 ## Constraints
 
@@ -1095,21 +1095,27 @@ These stay open:
 - Whether GORM serves `internal/store` better than SQL through
   `database/sql`, now that the queries exist to compare.
 
-### Milestone 11: Listening through noise
+### Milestone 11: Listening through noise ✓
 
 **Goal:** Listen can play its prompts under the steady hiss of a receiver, at
 a level the learner sets, so they practice copying through noise.
 
-`docs/plans/milestone-11.md` holds the slice plan: its decisions, the
-measurements behind them, and each step with its tests.
-
-- 11.1 The hiss in the synthesizer: random noise filtered to a band around
-  the tone, mixed so that the volume bounds the peak.
-- 11.2 The resets on a screen of their own, since the settings screen fills
-  its 24 lines and the Noise row needs one.
+- 11.1 The hiss in the synthesizer. Done: random noise filtered to a band
+  around the tone, mixed so that the volume bounds the peak.
+- 11.2 The resets on a screen of their own. Done: one row on the settings
+  screen opens it.
 - 11.3 The setting, the `-noise` flag, and the hiss through each Listen
-  session. Each sitting saves its noise level, which changes the database
-  format.
+  session. Done: levels from 25% to 200%, off by default, and each sitting
+  saves its level.
+
+**Result:** a trial by ear passed: 25% is audible, 100% leaves the Morse
+clear, 200% is hard, and the tone stays loud enough at the default volume. A
+simulated listener at 20 WPM misjudges no dits at 100% and 9% of them at 200%.
+
+This stays open:
+
+- Learners copy at 100% what they copy without noise. The noise level saved
+  with each sitting settles it.
 
 Later additions, if learners want them: fading of the signal, static crashes,
 and other stations' Morse at nearby pitches.
