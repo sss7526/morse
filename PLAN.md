@@ -1047,6 +1047,13 @@ uses, and test helpers that serve one package sit beside it in a
 **Goal:** course, standing, record and progress each name one thing in
 the code, and the progress file keys its records by course.
 
+### Progress file and unlock rule
+
+The progress file stops storing what the code can derive, and a course
+unlocks its next character once the newest one passes on its own results.
+`docs/plans/progress-file.md` holds the plan, which comes before
+milestone 11.
+
 ### Milestone 11: QSO phrases
 
 **Goal:** Listen and Send offer Phrases: lines of a contact drawn from

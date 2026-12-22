@@ -1,6 +1,6 @@
 # Milestone 11: QSO phrases
 
-Status: planned.
+Status: planned, after `docs/plans/progress-file.md`.
 
 Milestone 11 drills the lines of an ordinary contact: a call, a signal
 report, a name, a location, a sign-off. Phrases become a material on the
@@ -191,6 +191,12 @@ At 5020c55, from Go prototypes over the appendix lists. The tests in step
   `.Word()`. It leaves out `KeyedText` on the screen, typed characters read
   through `decode`, and step 11.1.4.
 
+- **M7. Unlocking.** The unlock rule of `docs/plans/progress-file.md` asks for
+  10 results of the newest character, and 50 words are about 12 phrases. A
+  simulated learner at 97% on the newest character and 99% on the others
+  unlocked in a median of 52 words at level 26, 153 at level 34 and 106 at
+  level 41.
+
 ## Predictions
 
 - **P1.** A learner can reach 90% of words over 50 at each level. Sessions
@@ -198,6 +204,9 @@ At 5020c55, from Go prototypes over the appendix lists. The tests in step
 - **P2.** A learner's between-character gap settles at the same length from
   Send phrases as from Send words. `TestLearnSkipsWordGaps` (step 11.3.1)
   checks it on generated keying; a learner's sessions settle it.
+
+- **P3.** Two to three sessions for a character suit the later levels of the
+  phrases course (M7). Learners' sessions settle it.
 
 ## Slice 11.1: Items made of words
 
@@ -398,8 +407,9 @@ The commit reads "Add the phrases of an ordinary contact".
      - `TestPhraseSessionDraws`: each prompt holds two to six words and a
        meaning.
      - `TestAnswerPhraseCountsWords`: `Score` grows by the word count; a
-       phrase that completes the window unlocks the next character; a
-       session at 48 of 50 takes one more phrase and then ends.
+       phrase that completes the window, with the newest character passed,
+       unlocks the next character; a session at 48 of 50 takes one more
+       phrase and then ends.
      - `TestAnswerPhraseReadsProsigns`: `AR` typed as a word, `+` typed,
        and `.-.-.` keyed each read as AR.
      - `TestPhraseMaxTyped`: 40 characters pass and 41 are refused.
@@ -524,7 +534,7 @@ The commit reads "Offer phrases in Send".
 
 - `README.md`: Phrases covers Send and the word gaps in the timing line,
   and "Sending a group, word or callsign" names phrases.
-- `PLAN.md`: slice 11.3's result, P1 and P2 as open claims, and the
+- `PLAN.md`: slice 11.3's result, P1 to P3 as open claims, and the
   milestone marked done. Delete this file.
 
 The commit reads "Document phrases in Send and close milestone 11".
