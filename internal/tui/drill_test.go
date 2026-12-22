@@ -456,7 +456,6 @@ func TestFlashGroupsReplay(t *testing.T) {
 	h.press("tab")
 
 	assert.Equal(t, phasePrompt, d.phase)
-	assert.False(t, d.played, "Enter waits for the new flash")
 	assert.False(t, d.lit, "the lamp starts the group dark")
 	assert.Equal(t, []rune("KM"), d.typed, "the typed characters stay")
 	spans := timing.Timeline([]code.Word{d.prompt.Word}, d.durations)
@@ -464,7 +463,7 @@ func TestFlashGroupsReplay(t *testing.T) {
 	h.send(lampMsg{token, true})
 	assert.False(t, d.lit, "an edge of the first flash is stale")
 	h.press("enter")
-	assert.Equal(t, phasePrompt, d.phase, "Enter during the new flash does nothing")
+	assert.Equal(t, phaseFeedback, d.phase, "the group has flashed through once")
 }
 
 func TestFeedbackHolds(t *testing.T) {

@@ -207,11 +207,10 @@ func TestItemTabReplayKeepsTheAnswer(t *testing.T) {
 
 			assert.Len(t, h.sound.plays, 2)
 			assert.Equal(t, tc.answer, string(d.typed))
+			stops := h.sound.stops
 			h.press("enter")
-			assert.Equal(t, phasePrompt, d.phase, "the replay has not ended")
-			h.ended()
-			h.press("enter")
-			assert.Equal(t, phaseFeedback, d.phase)
+			assert.Equal(t, phaseFeedback, d.phase, "the item has played through once")
+			assert.Equal(t, stops+1, h.sound.stops, "the answer ends the replay")
 		})
 	}
 }
@@ -222,6 +221,7 @@ func TestItemPauseClearsTheAnswerAndResumeReplays(t *testing.T) {
 			h := newHarness(t, tc.progress())
 			d := h.start(tc.course)
 			h.typeText(tc.answer)
+			h.ended()
 
 			h.press("esc")
 			assert.Equal(t, phasePaused, d.phase)
@@ -230,6 +230,8 @@ func TestItemPauseClearsTheAnswerAndResumeReplays(t *testing.T) {
 			assert.Equal(t, phasePrompt, d.phase)
 			assert.Empty(t, d.typed)
 			assert.Len(t, h.sound.plays, 2, "resuming plays the item again")
+			h.press("enter")
+			assert.Equal(t, phasePrompt, d.phase, "the emptied answer waits for that playing to end")
 		})
 	}
 }

@@ -100,8 +100,8 @@ type drillScreen struct {
 	entry   string
 	entryAt time.Time
 
-	// Item copy only: the answer typed so far, whether the item has finished
-	// playing, and the scored item.
+	// Item copy only: the answer typed so far, whether the item has played
+	// through since it came up or a pause ended, and the scored item.
 	typed  []rune
 	played bool
 	item   *drill.ItemResult
@@ -283,7 +283,7 @@ func (d *drillScreen) next() (screen, tea.Cmd) {
 	if !ok {
 		return d.finish()
 	}
-	d.prompt, d.result, d.typed, d.item = p, nil, nil, nil
+	d.prompt, d.result, d.typed, d.played, d.item = p, nil, nil, false, nil
 	d.spans = timing.Timeline([]code.Word{p.Word}, d.durations)
 	if d.keys != nil {
 		d.resetKeys()
@@ -300,7 +300,6 @@ func (d *drillScreen) next() (screen, tea.Cmd) {
 // end.
 func (d *drillScreen) presentPrompt() tea.Cmd {
 	d.token++
-	d.played = false
 	now := d.cfg.Now()
 	length := timing.Total(d.spans)
 	switch d.kind {
@@ -403,7 +402,7 @@ func (d *drillScreen) pause() screen {
 	d.paused = d.phase
 	d.phase = phasePaused
 	d.lit = false
-	d.typed = nil
+	d.typed, d.played = nil, false
 	d.entry = ""
 	if d.keys != nil {
 		d.resetKeys()

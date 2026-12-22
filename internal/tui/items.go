@@ -26,7 +26,8 @@ const meaningGap = "   "
 const maxWrongLines = 2
 
 // itemKey edits and submits the typed answer. Enter and Space submit only
-// once the item has finished playing, so an early press cannot cut it short.
+// once the item has played through, so an early press cannot cut it short. A
+// replay after that does not hold the answer back.
 func (d *drillScreen) itemKey(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 	k := d.bindings()
 	switch {
@@ -52,6 +53,7 @@ func (d *drillScreen) submitItem() (screen, tea.Cmd) {
 	if !ok {
 		return d, nil
 	}
+	d.cfg.sound().Stop()
 	return d, d.showItem(g)
 }
 
