@@ -25,8 +25,8 @@ L R F S start   up/down select   left/right material   O settings   Q quit
 - **Four skills.** Copy by ear, read dot-dash patterns, read a flashing lamp,
   and send with your keyboard as a straight key or a paddle.
 - **On-air material.** Single characters, groups of five, prosigns, common
-  words, callsigns, your own callsign and your contacts', Q-codes and
-  abbreviations.
+  words, callsigns, your own callsign and your contacts', Q-codes,
+  abbreviations and QSO phrases.
 - **Practice aimed at your weak spots.** Characters you miss or answer slowly
   come up more often, and the Send drill learns your speed and rhythm.
 - **Copying through noise.** Listen can play under a receiver's hiss, at the
@@ -169,6 +169,7 @@ course with no answers yet shows `(not started)`.
 | Esc | pause; Esc again ends the session |
 | Enter or Space | resume after a pause; check a typed group or word |
 | Tab | replay the prompt in Listen and Flash |
+| Space | in a typed phrase, a space; Enter alone checks the phrase |
 | Backspace | correct what you typed |
 
 A wrong answer shows the right one. Listen also plays both codes, the right
@@ -192,12 +193,13 @@ for a character you have not met.
 | Abbreviations | Listen, Send | 10 | 47 on-air abbreviations, such as TNX and 73 |
 | Callsigns | Listen, Send | 24 | made-up amateur radio callsigns |
 | Q-codes | Listen, Send | 26 | 20 Q-codes, such as QTH and QRS |
+| Phrases | Listen | 32 | lines of a contact (QSO), such as `UR RST 599 599` |
 
 In groups, each character counts as one answer, so ten groups make 50 answers.
 Words, callsigns, My calls, Q-codes and abbreviations count a whole item as
-one answer, right only when you copy or key every character. Each character
-still keeps its own accuracy, so items that hold your weak characters come up
-more often.
+one answer, right only when you copy or key every character. A phrase counts
+one answer for each of its words. Each character still keeps its own
+accuracy, so items that hold your weak characters come up more often.
 
 ### Groups
 
@@ -268,6 +270,28 @@ about one prompt of every three.
 My calls has no levels. It opens from the first day, and introduces each
 character you have not met right before the first callsign that uses it.
 
+### Phrases
+
+Phrases plays the lines two stations send each other in a contact, such as
+`GM OM TNX FER CALL`. The result shows what the line says, here "good
+morning, thanks for the call", and stays up until you press Enter.
+
+- **What changes.** The names, places, signal reports, power, antennas and
+  weather come from lists. morse makes up the callsigns.
+- **Your callsign.** Set it on the Callsigns row of the
+  [settings](#settings), and the lines you would send carry it once your
+  Phrases course has reached all its characters. morse makes one up until
+  then, and in a line with no room for a long callsign.
+- **Typing.** Type spaces between words if you like; they do not count toward
+  the score. Press Enter to check.
+- **Prosigns.** Type a prosign's letters as a word of their own, such as
+  `TU 73 SK`.
+- **Scoring.** Each word is one answer, so a phrase can finish a session a few
+  answers past its length.
+
+The course has 42 characters: the letters, the digits, `/`, `?`, and the
+prosigns AR, SK, KN and BK.
+
 ## Sending
 
 The Send drill reads your keyboard as a Morse key. Choose a keyer in the
@@ -330,7 +354,7 @@ it and save it at once.
 | setting | default | what it does |
 |---|---|---|
 | Character speed | 20 WPM | the speed of each character |
-| Farnsworth speed | off | lengthens the gaps between characters in every material but single characters, and in `morse play` |
+| Farnsworth speed | off | lengthens the gaps between characters, and between the words of a phrase, in every material but single characters, and in `morse play` |
 | Tone | 600 Hz | |
 | Volume | 40% | |
 | Noise | off | a receiver's hiss under Listen sessions, see below |
@@ -338,7 +362,7 @@ it and save it at once.
 | Pause after correct | 0.5 s | the wait before the next prompt in drills that move on by themselves |
 | Keyer | straight key | see [Sending](#sending) |
 | Straight key, Dit paddle, Dah paddle | Space, `[`, `]` | press Enter, then the new key |
-| Callsigns | none | your callsign and your contacts', for My calls; press Enter to edit |
+| Callsigns | none | your callsign and your contacts', for My calls, and your callsign for Phrases; press Enter to edit |
 | Check for updates | on | see below |
 
 **Noise.** The level compares the hiss with the tone, from 25% to 200% in
@@ -432,8 +456,8 @@ morse version              print the version
 - `morse reset` asks before it clears anything. With nothing named, it clears
   every course, keeps your settings and leaves a copy as `morse.db.bak`.
 - The materials `morse reset` takes are `characters`, `groups`, `prosigns`,
-  `words`, `callsigns`, `mycalls`, `qcodes` and `abbreviations`. Read holds
-  only characters, and Flash only characters and groups.
+  `words`, `callsigns`, `mycalls`, `qcodes`, `abbreviations` and `phrases`.
+  Read holds only characters, and Flash only characters and groups.
 - Flags change a setting for one run without saving it. `morse train -h` and
   `morse play -h` list them.
 

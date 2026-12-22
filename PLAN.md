@@ -5,7 +5,7 @@ Each platform gets one Go binary, built with `CGO_ENABLED=0`, with every asset
 embedded.
 
 Status: milestones 0 through 11 are done, and milestone 12, QSO phrases, is
-next. Milestones 0 through 4 make up the proof of concept, released as v0.1.0,
+under way. Milestones 0 through 4 make up the proof of concept, released as v0.1.0,
 and v0.2.0 adds milestones 5 through 7. Milestone 5 adds group copy, milestone
 6 the menu's choice of material, milestone 7 a course per material, milestone
 8 words and callsigns for Listen and Send, and groups for Send, milestone 9
@@ -92,6 +92,19 @@ that no item at the level holds comes alone. Each item carries its meaning,
 which the Send prompt and the feedback in both skills show; Listen feedback
 for both waits for Enter.
 
+Phrases plays the lines of a contact: 30 templates of two to six words, each
+with its meaning, with slots for callsigns, reports, names, places, power,
+antennas and weather. One word is one answer: it is right when each of its
+characters matches and no extra character follows one of them. Typed spaces
+score nothing. The course covers the 42 characters the phrases use, four
+prosigns among them. It starts at level 26, the first at which ten templates
+draw, and opens at character level 32; each later level takes the earliest
+character left that lets another template draw. The learner's callsign signs
+the phrases once the course has all its characters, where the phrase then
+fits 32 columns, and generated callsigns fill the other callsign slots. A new
+character gets no introduction when the skill's character course or its
+prosigns course has answers for it.
+
 Flash offers Groups as well as Characters. The lamp keys the five characters
 as one timeline, the learner types them as in Listen groups, and Tab flashes
 them again. Flash groups keep the `flash:groups` course. A missed group
@@ -158,7 +171,8 @@ phrases (milestone 12).
   resumes, playing a paused prompt or introduction again, and Esc ends the
   session on its results screen. Group copy
   (milestone 5) adds Enter or Space to submit and Backspace to correct, and
-  word copy (milestone 8) uses the same keys.
+  word copy (milestone 8) uses the same keys. In a phrase Space types a space,
+  and Enter alone submits.
 - After a wrong answer the screen shows the correct character. Listen mode then
   plays the expected code followed by the code of the key pressed, so the
   learner hears both; the read modes show both patterns. Letters typed for a
@@ -421,7 +435,7 @@ internal/enum/              parsing and listing names chosen from a list
 internal/koch/              course order, level, promotion rule
 internal/koch/kochtest/     test helpers for code that uses koch
 internal/drill/             drill engine: prompt selection, scoring, response time, item alignment
-internal/content/           word, Q-code and abbreviation lists; callsign generator, rules and call list
+internal/content/           word, Q-code, abbreviation and phrase lists; callsign generator, rules and call list
 internal/keyer/             decoder, iambic and tap keyers, Send keying and learning
 internal/audio/             synthesizer: the tone and the hiss under it
 internal/audio/output/      platform output: pulse on Linux, oto on Windows and macOS
@@ -1129,10 +1143,10 @@ reports, names and places, each shown with what it says.
 `docs/plans/milestone-12.md` holds the slice plan: its decisions, the
 measurements behind them, the phrase lists, and each step with its tests.
 
-- 12.1 Items made of words: the engine holds, scores and counts items of
-  several words, with no change on screen.
+- 12.1 Items made of words. Built: the engine holds, scores and counts items
+  of several words, with no change on screen.
 - 12.2 Phrases in Listen, on a course of their own that opens at character
-  level 32, one word to one answer.
+  level 32, one word to one answer. Built: a hand test is open.
 - 12.3 Phrases in Send, keyed with word gaps that the rhythm does not learn
   from.
 
