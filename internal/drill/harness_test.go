@@ -7,10 +7,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/sss7526/morse/internal/content"
 	"github.com/sss7526/morse/internal/koch"
 	"github.com/sss7526/morse/internal/koch/kochtest"
-	"github.com/sss7526/morse/internal/testutil"
 )
 
 const (
@@ -25,12 +23,13 @@ var (
 	readCharacters   = Course{Kind: Read, Material: Characters}
 	sendCharacters   = Course{Kind: Send, Material: Characters}
 	listenProsigns   = Course{Kind: Listen, Material: Prosigns}
+	listenWords      = Course{Kind: Listen, Material: Words}
+	listenCalls      = Course{Kind: Listen, Material: MyCalls}
+	sendWords        = Course{Kind: Send, Material: Words}
 )
 
 // every lists the materials in the material table's order.
 var every = []Material{Characters, Groups, Prosigns, Words, Callsigns, MyCalls, QCodes, Abbreviations}
-
-var listenCalls = Course{Kind: Listen, Material: MyCalls}
 
 // seen returns c's record at level, with an answer for each character
 // unlocked, so sessions skip the introductions.
@@ -48,19 +47,6 @@ func seen(c Course, level int) *Record {
 func learn(r *Record, n int) {
 	kochtest.Fill(&r.Standing, n)
 	r.Stats[r.Standing.Newest()] = &CharStats{Results: slices.Repeat([]CharResult{{Correct: true}}, NewestNeeds)}
-}
-
-// callsSession starts a My calls session over list, with known as the record
-// passed to Know when it is not nil.
-func callsSession(t *testing.T, list content.CallList, known *Record, length int) (*Session, *Record) {
-	t.Helper()
-	record := NewCourseRecord(listenCalls, koch.Order)
-	s, err := NewCallsSession(Listen, list, record, koch.Order, length, testutil.Rand(1, 2))
-	require.NoError(t, err)
-	if known != nil {
-		s.Know(known)
-	}
-	return s, record
 }
 
 func next(t *testing.T, s *Session) Prompt {

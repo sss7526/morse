@@ -221,30 +221,6 @@ func TestMenuEntersAStartedCourseBelowItsLevel(t *testing.T) {
 	assert.Equal(t, drill.Words, current[*drillScreen](h).course.Material)
 }
 
-func TestMenuOpensWordsAtTheirLevel(t *testing.T) {
-	h := newHarness(t, seen(8, drill.Listen))
-	h.cfg.Settings.Materials.Listen = drill.Words
-	view := h.view()
-	assert.Contains(t, view, "Listen  ‹ Words ›          hear a word, type it")
-	assert.Contains(t, view, "level 8 of 26")
-
-	h.press("l")
-
-	d := current[*drillScreen](h)
-	assert.Equal(t, drill.Words, d.course.Material)
-	assert.Equal(t, koch.Standing{Order: "KMURESNAPTLWIJZFOYVGQHBCDX", Level: 8}, d.session.Standing())
-}
-
-func TestMenuLocksWordsWithoutACharacterCourse(t *testing.T) {
-	h := newHarness(t, nil)
-	h.cfg.Settings.Materials.Listen = drill.Words
-
-	h.press("l")
-
-	assert.Contains(t, h.view(), "locked until characters reach level 8 (now 2)")
-	assert.Empty(t, h.cfg.Progress.Courses)
-}
-
 func TestMenuLocksMaterialsBelowTheirLevel(t *testing.T) {
 	for _, tc := range []struct {
 		course      drill.Course

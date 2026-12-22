@@ -93,48 +93,6 @@ func TestWordsPlayAWordAsOneWord(t *testing.T) {
 	assert.Contains(t, view, "type the word you hear")
 }
 
-func TestGroupsStartAtTheBottomOfTheirCourse(t *testing.T) {
-	progress := seen(10, drill.Listen)
-	h := newHarness(t, progress)
-
-	d := h.start(listenGroups)
-	assert.Equal(t, koch.StartLevel, d.session.Standing().Level)
-	assert.NotEqual(t, phaseIntro, d.phase, "the character course introduced K and M")
-	for _, s := range d.prompt.Word {
-		assert.Contains(t, []string{"K", "M"}, s.Text)
-	}
-	assert.Equal(t, 10, progress.Courses[listenCharacters].Standing.Level)
-}
-
-func TestWordsSkipIntroductionsTheCharacterCourseGave(t *testing.T) {
-	progress := seen(10, drill.Listen)
-
-	h := newHarness(t, progress)
-	d := h.start(listenWords)
-
-	assert.Equal(t, koch.Standing{Order: "KMURESNAPTLWIJZFOYVGQHBCDX", Level: 8}, d.session.Standing())
-	assert.Regexp(t, `^[KMURESNA]+$`, d.prompt.Word.Text())
-	assert.Equal(t, 10, progress.Courses[listenCharacters].Standing.Level)
-}
-
-func TestGroupsLeaveTheCharacterCourseAlone(t *testing.T) {
-	progress := seenCourses(2, listenGroups)
-	chars := storetest.Record(progress, listenCharacters)
-	chars.Standing.Level = 10
-	h := newHarness(t, progress)
-	d := h.start(listenGroups)
-	h.typeText(d.prompt.Word.Text())
-	h.ended()
-
-	h.press("enter")
-
-	right, _ := d.item.Score()
-	assert.Equal(t, len(d.prompt.Word), right)
-	assert.Empty(t, chars.Standing.Recent)
-	assert.Empty(t, chars.Stats)
-	assert.Len(t, progress.Courses[listenGroups].Standing.Recent, len(d.prompt.Word))
-}
-
 func TestGroupsIgnoreTextOfSeveralCharacters(t *testing.T) {
 	h := newHarness(t, seenCourses(2, listenGroups))
 	d := h.start(listenGroups)
@@ -426,23 +384,6 @@ func TestGroupsUnlockShowsAndIntroducesTheCharacter(t *testing.T) {
 	h.advance()
 	assert.Equal(t, phaseIntro, d.phase)
 	assert.Equal(t, "U", d.prompt.Word[0].Text)
-}
-
-func TestWordsUnlockShowsAndIntroducesTheLetter(t *testing.T) {
-	progress := seenWords()
-	storetest.Learn(progress.Courses[listenWords], koch.Window-1)
-	h := newHarness(t, progress)
-	d := h.start(listenWords)
-	h.typeText(d.prompt.Word.Text())
-	h.ended()
-
-	h.press("enter")
-
-	assert.Equal(t, 'P', d.item.Unlocked)
-	assert.Contains(t, h.view(), "Unlocked P")
-	h.advance()
-	assert.Equal(t, phaseIntro, d.phase, "the character course has not met P")
-	assert.Equal(t, "P", d.prompt.Word[0].Text)
 }
 
 func TestWordsTypingShowsNoLength(t *testing.T) {

@@ -18,18 +18,11 @@ func (s *Session) remember(r rune) {
 	s.last = window.Append(s.last, r, 2)
 }
 
-// pick draws the next character to play alone or in a group.
-func (s *Session) pick() rune { return s.draw(s.last) }
-
-// favor draws the character a whole item should hold. It skips pick's rule
-// against a third repeat, which spaces out characters played one by one.
-func (s *Session) favor() rune { return s.draw(nil) }
-
-// draw chooses an unlocked character by weight, with last the characters
-// drawn most recently.
-func (s *Session) draw(last []rune) rune {
+// pick draws the next character to play alone or in a group, or the one a
+// whole item should hold.
+func (s *Session) pick() rune {
 	chars := s.record.Standing.Characters()
-	w := weights(chars, s.record.Stats, s.record.Standing.Newest(), last)
+	w := weights(chars, s.record.Stats, s.record.Standing.Newest(), s.last)
 	var total float64
 	for _, v := range w {
 		total += v

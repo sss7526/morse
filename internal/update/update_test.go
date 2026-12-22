@@ -114,16 +114,8 @@ func TestNewerUsesAFreshState(t *testing.T) {
 func TestNewerFailuresGiveNoNotice(t *testing.T) {
 	closed := httptest.NewServer(http.NotFoundHandler())
 	closed.Close()
-	slow := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		select {
-		case <-r.Context().Done():
-		case <-time.After(time.Second):
-		}
-		_, _ = w.Write([]byte(tagged("v0.3.0")))
-	}))
-	defer slow.Close()
 	big := `{"pad":"` + strings.Repeat("x", maxBody) + `","tag_name":"v0.3.0"}`
-	urls := map[string]string{"closed server": closed.URL, "slow server": slow.URL}
+	urls := map[string]string{"closed server": closed.URL}
 	for name, answer := range map[string]struct {
 		status int
 		body   string
@@ -139,7 +131,6 @@ func TestNewerFailuresGiveNoNotice(t *testing.T) {
 		urls[name] = srv.URL
 	}
 
-	testutil.Swap(t, &timeout, 50*time.Millisecond)
 	for name, url := range urls {
 		var saved state
 		assert.Empty(t, checker(url, "v0.2.0", &saved).Newer(), name)
@@ -150,6 +141,22 @@ func TestNewerFailuresGiveNoNotice(t *testing.T) {
 		assert.Equal(t, "v0.2.5", checker(url, "v0.2.0", &saved).Newer(), "%s: the saved version still shows", name)
 		assert.Equal(t, stale, saved, name)
 	}
+}
+
+func TestNewerGivesUpOnASlowServer(t *testing.T) {
+	slow := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		select {
+		case <-r.Context().Done():
+		case <-time.After(time.Second):
+		}
+		_, _ = w.Write([]byte(tagged("v0.3.0")))
+	}))
+	defer slow.Close()
+	testutil.Swap(t, &timeout, 50*time.Millisecond)
+	var saved state
+
+	assert.Empty(t, checker(slow.URL, "v0.2.0", &saved).Newer())
+	assert.Zero(t, saved)
 }
 
 func TestNewerAsksWhenTheStateFails(t *testing.T) {

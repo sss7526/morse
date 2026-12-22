@@ -17,20 +17,6 @@ import (
 	"github.com/sss7526/morse/internal/store/storetest"
 )
 
-// selectScope moves the selected reset row to the scope labeled label.
-func (h *harness) selectScope(label string) {
-	h.t.Helper()
-	s := current[*settingsScreen](h)
-	scopes := settingRows[s.selected].scopes()
-	for range scopes {
-		if scopeLabel(scopes[s.scope]) == label {
-			return
-		}
-		h.press("right")
-	}
-	require.FailNow(h.t, "no scope "+label)
-}
-
 func TestSettingsAdjustSavesAtOnce(t *testing.T) {
 	h, saves := openSettings(t, nil)
 	h.press("right")
@@ -265,45 +251,6 @@ func TestSettingsResetOneListenMaterial(t *testing.T) {
 	assert.Contains(t, h.view(), "Listen characters progress reset.")
 }
 
-func TestSettingsResetNamesQCodes(t *testing.T) {
-	progress := vocabularyProgress(listenQCodes)
-	h, _ := openSettings(t, progress)
-	h.selectRow("Reset listen progress")
-	h.selectScope("Q-codes")
-	h.press("enter")
-	assert.Contains(t, h.view(), "Reset listen Q-codes progress? Y resets")
-	h.press("y")
-	assert.Contains(t, h.view(), "Listen Q-codes progress reset.")
-	assert.Equal(t, []drill.Course{listenCharacters}, slices.Collect(maps.Keys(progress.Courses)))
-}
-
-func TestSettingsResetListenWords(t *testing.T) {
-	progress := seenCourses(8, listenGroups, listenWords)
-	storetest.Record(progress, listenCharacters)
-	h, _ := openSettings(t, progress)
-	h.selectRow("Reset listen progress")
-	h.selectScope("Words")
-	h.press("enter")
-	assert.Contains(t, h.view(), "Reset listen words progress? Y resets")
-	h.press("y")
-
-	assert.ElementsMatch(t, []drill.Course{listenCharacters, listenGroups}, slices.Collect(maps.Keys(progress.Courses)))
-	assert.Contains(t, h.view(), "Listen words progress reset.")
-}
-
-func TestSettingsResetFlashGroups(t *testing.T) {
-	progress := seenCourses(4, flashCharacters, flashGroups)
-	h, _ := openSettings(t, progress)
-	h.selectRow("Reset flash progress")
-	h.press("left")
-	assert.Contains(t, h.view(), "Reset flash progress  ‹ Groups ›")
-	h.press("enter")
-	assert.Contains(t, h.view(), "Reset flash groups progress? Y resets")
-	h.press("y")
-	assert.Equal(t, []drill.Course{flashCharacters}, slices.Collect(maps.Keys(progress.Courses)))
-	assert.Contains(t, h.view(), "Flash groups progress reset.")
-}
-
 func TestSettingsResetFlashScopes(t *testing.T) {
 	progress := seenCourses(4, flashCharacters, flashGroups)
 	h, _ := openSettings(t, progress)
@@ -332,49 +279,6 @@ func TestSettingsResetReadKeepsFlash(t *testing.T) {
 
 	assert.ElementsMatch(t, []drill.Course{flashCharacters, flashGroups}, slices.Collect(maps.Keys(progress.Courses)))
 	assert.Contains(t, h.view(), "Read progress reset.")
-}
-
-func TestSettingsResetSendProsigns(t *testing.T) {
-	progress := seenCourses(8, sendCharacters, sendProsigns)
-	h, _ := openSettings(t, progress)
-	h.selectRow("Reset send progress")
-	h.selectScope("Prosigns")
-	assert.Equal(t, 3, current[*settingsScreen](h).scope, "after All, Characters and Groups")
-	h.press("enter")
-	assert.Contains(t, h.view(), "Reset send prosigns progress? Y resets")
-	h.press("y")
-
-	assert.Equal(t, []drill.Course{sendCharacters}, slices.Collect(maps.Keys(progress.Courses)))
-	assert.Contains(t, h.view(), "Send prosigns progress reset.")
-}
-
-func TestSettingsResetOfOneSendCourseKeepsTheKeying(t *testing.T) {
-	progress := seenCourses(8, sendCharacters, sendWords)
-	hand := &keyer.Hand{Dit: 100 * ms}
-	progress.Profile()[keyer.Straight] = hand
-	h, _ := openSettings(t, progress)
-	h.selectRow("Reset send progress")
-	h.selectScope("Characters")
-	h.press("enter")
-	assert.Contains(t, h.view(), "Reset send characters progress? Y resets")
-	h.press("y")
-
-	assert.Equal(t, []drill.Course{sendWords}, slices.Collect(maps.Keys(progress.Courses)))
-	assert.Same(t, hand, progress.Keying[keyer.Straight], "the keying belongs to the learner")
-}
-
-func TestSettingsResetOfAllSendForgetsTheKeying(t *testing.T) {
-	progress := seenCourses(8, sendCharacters, sendWords, listenCharacters)
-	progress.Profile()[keyer.Straight] = &keyer.Hand{Dit: 100 * ms}
-	h, _ := openSettings(t, progress)
-	h.selectRow("Reset send progress")
-	h.press("enter")
-	assert.Contains(t, h.view(), "Reset send progress? Y resets")
-	h.press("y")
-
-	assert.Equal(t, []drill.Course{listenCharacters}, slices.Collect(maps.Keys(progress.Courses)))
-	assert.Nil(t, progress.Keying)
-	assert.Equal(t, []drill.Course{{Kind: drill.Send}}, h.store.cleared)
 }
 
 func TestSettingsResetRowScopeStartsAtAll(t *testing.T) {

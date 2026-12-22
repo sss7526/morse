@@ -125,13 +125,13 @@ func (s *Session) drawItem(src itemSource) string {
 	chars := s.record.Standing.Characters()
 	var item string
 	for range 3 {
-		item = src.Draw(chars, s.favor(), s.rng)
+		item = src.Draw(chars, s.pick(), s.rng)
 		if item != s.lastItem {
 			break
 		}
 	}
 	if item == "" {
-		item = string(s.favor())
+		item = string(s.pick())
 	}
 	s.lastItem = item
 	return item

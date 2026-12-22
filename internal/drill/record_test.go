@@ -62,10 +62,28 @@ func TestCompletedCourseTakesANewCharacter(t *testing.T) {
 	assert.False(t, r.Standing.Complete(), "the new character waits to be unlocked")
 }
 
-func TestEarlyAnswerCounts(t *testing.T) {
-	assert.Equal(t, CharResult{Correct: true, Response: time.Millisecond}, NewCharResult(true, -200*time.Millisecond))
-	assert.Equal(t, CharResult{Correct: true, Response: 801 * time.Millisecond}, NewCharResult(true, 800600*time.Microsecond))
-	assert.Equal(t, CharResult{}, NewCharResult(false, 5*time.Second), "a wrong answer has no time")
+func TestHeldCountsTheNewestCharactersRightAnswers(t *testing.T) {
+	for name, tc := range map[string]struct {
+		window, right int
+		level         int
+		held          bool
+	}{
+		"one short":             {koch.Window, NewestNeeds - 1, 5, true},
+		"enough":                {koch.Window, NewestNeeds, 5, false},
+		"the window is short":   {koch.Window - 1, 0, 5, false},
+		"the course is at full": {koch.Window, 0, len(koch.Order), false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			r := seen(listenCharacters, tc.level)
+			kochtest.Fill(&r.Standing, tc.window)
+			r.Stats[r.Standing.Newest()] = &CharStats{Results: slices.Repeat([]CharResult{{Correct: true}}, tc.right)}
+
+			right, held := r.Held()
+
+			assert.Equal(t, tc.right, right)
+			assert.Equal(t, tc.held, held)
+		})
+	}
 }
 
 func TestUnlockNeedsEightOfTheNewestCharactersLastTen(t *testing.T) {
@@ -83,6 +101,12 @@ func TestUnlockNeedsEightOfTheNewestCharactersLastTen(t *testing.T) {
 
 		assert.Equal(t, want, r.unlock(), "%d of 10", right)
 	}
+}
+
+func TestEarlyAnswerCounts(t *testing.T) {
+	assert.Equal(t, CharResult{Correct: true, Response: time.Millisecond}, NewCharResult(true, -200*time.Millisecond))
+	assert.Equal(t, CharResult{Correct: true, Response: 801 * time.Millisecond}, NewCharResult(true, 800600*time.Microsecond))
+	assert.Equal(t, CharResult{}, NewCharResult(false, 5*time.Second), "a wrong answer has no time")
 }
 
 func TestCharStatsKeepsTheLatestAnswers(t *testing.T) {
@@ -106,28 +130,4 @@ func TestResponseIsTheMeanOfRecentRightAnswers(t *testing.T) {
 	c.add(NewCharResult(true, 800*time.Millisecond))
 
 	assert.Equal(t, 600*time.Millisecond, c.response())
-}
-
-func TestHeldCountsTheNewestCharactersRightAnswers(t *testing.T) {
-	for name, tc := range map[string]struct {
-		window, right int
-		level         int
-		held          bool
-	}{
-		"one short":             {koch.Window, NewestNeeds - 1, 5, true},
-		"enough":                {koch.Window, NewestNeeds, 5, false},
-		"the window is short":   {koch.Window - 1, 0, 5, false},
-		"the course is at full": {koch.Window, 0, len(koch.Order), false},
-	} {
-		t.Run(name, func(t *testing.T) {
-			r := seen(listenCharacters, tc.level)
-			kochtest.Fill(&r.Standing, tc.window)
-			r.Stats[r.Standing.Newest()] = &CharStats{Results: slices.Repeat([]CharResult{{Correct: true}}, tc.right)}
-
-			right, held := r.Held()
-
-			assert.Equal(t, tc.right, right)
-			assert.Equal(t, tc.held, held)
-		})
-	}
 }

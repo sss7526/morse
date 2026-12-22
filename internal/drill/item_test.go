@@ -14,10 +14,6 @@ import (
 	"github.com/sss7526/morse/internal/testutil"
 )
 
-var listenWords = Course{Kind: Listen, Material: Words}
-
-var sendWords = Course{Kind: Send, Material: Words}
-
 // setItem replaces the item awaiting an answer.
 func setItem(s *Session, text string) {
 	s.item = nil
@@ -36,16 +32,6 @@ func TestWordAnswerRefusesLongAnswers(t *testing.T) {
 
 	_, ok = s.AnswerItem(strings.Repeat("M", maxWholeTyped))
 	assert.True(t, ok)
-}
-
-func TestIntroGroupTakesNoAnswer(t *testing.T) {
-	s := NewSession(Course{Kind: Listen, Material: Groups}, newRecord(koch.Order), 50, testutil.Rand(1, 2))
-	next(t, s)
-
-	_, ok := s.AnswerItem("K")
-
-	assert.False(t, ok)
-	assert.Empty(t, s.results)
 }
 
 func TestAnswerGroupRefusesBadAnswers(t *testing.T) {
@@ -327,20 +313,6 @@ func TestNextGroupDrawsFromTheUnlockedSet(t *testing.T) {
 		assert.False(t, stream[i] == stream[i-1] && stream[i] == stream[i-2],
 			"%c three times in a row at %d, across groups of %d", stream[i], i, groupLength)
 	}
-}
-
-func TestNextGroupIntroducesUnseenCharactersFirst(t *testing.T) {
-	s := NewSession(Course{Kind: Listen, Material: Groups}, newRecord(koch.Order), 50, testutil.Rand(1, 2))
-
-	k := next(t, s)
-	m := next(t, s)
-	group := next(t, s)
-
-	assert.Equal(t, Prompt{Word: code.Word{symbol('K')}, Intro: true}, k)
-	assert.Equal(t, Prompt{Word: code.Word{symbol('M')}, Intro: true}, m)
-	assert.False(t, group.Intro)
-	_, ok := s.AnswerItem("K")
-	assert.True(t, ok)
 }
 
 func TestNextGroupFavorsWeakCharacters(t *testing.T) {

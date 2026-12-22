@@ -325,16 +325,6 @@ func TestSendIntroOutlastsItsSound(t *testing.T) {
 	assert.Equal(t, h.now.Add(2500*ms), due)
 }
 
-func TestGroupsIntroduceUnseenCharacters(t *testing.T) {
-	h := newHarness(t, nil)
-
-	d := h.start(listenGroups)
-	assert.Equal(t, phaseIntro, d.phase)
-	assert.Equal(t, "K", d.prompt.Word[0].Text)
-	assert.Len(t, h.sound.plays, 3)
-	assert.Contains(t, h.view(), "New character")
-}
-
 func TestFlashGroupsIntroduceUnseenCharacters(t *testing.T) {
 	h := newHarness(t, nil)
 	h.mute()

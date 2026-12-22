@@ -22,6 +22,19 @@ func nextCall(t *testing.T, s *Session) string {
 	return p.Word.Text()
 }
 
+// callsSession starts a My calls session over list, with known as the record
+// passed to Know when it is not nil.
+func callsSession(t *testing.T, list content.CallList, known *Record, length int) (*Session, *Record) {
+	t.Helper()
+	record := NewCourseRecord(listenCalls, koch.Order)
+	s, err := NewCallsSession(Listen, list, record, koch.Order, length, testutil.Rand(1, 2))
+	require.NoError(t, err)
+	if known != nil {
+		s.Know(known)
+	}
+	return s, record
+}
+
 func TestNewCallsSessionSetsTheCourse(t *testing.T) {
 	record := NewCourseRecord(listenCalls, koch.Order)
 	record.Standing.Recent = []bool{true, false}
@@ -83,7 +96,7 @@ func TestCallsSessionGivesNoNewestBonus(t *testing.T) {
 	const draws = 10000
 	x := 0
 	for range draws {
-		if s.favor() == 'X' {
+		if s.pick() == 'X' {
 			x++
 		}
 	}

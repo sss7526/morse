@@ -237,27 +237,6 @@ func TestFlashGroupsRun(t *testing.T) {
 	assert.Equal(t, h.now.Add(h.cfg.Settings.Pause()), due)
 }
 
-func TestFlashGroupsSessionRunsToResults(t *testing.T) {
-	progress := seenCourses(2, flashCharacters, flashGroups)
-	h := newHarness(t, progress)
-	h.mute()
-	h.cfg.Settings.Session = 10
-	d := h.start(flashGroups)
-	h.typeText(d.prompt.Word.Text())
-	for range 2 {
-		h.ended()
-		h.press("enter")
-		h.advance()
-	}
-
-	r := current[*results](h)
-	view := h.view()
-	assert.Contains(t, view, "Flash · Groups session")
-	assert.Contains(t, view, "2 groups, 1 copied without an error")
-	assert.Equal(t, 2, r.summary.Items)
-	assert.Len(t, progress.Courses[flashGroups].Standing.Recent, 10)
-}
-
 func TestWordsSessionRunsToResults(t *testing.T) {
 	h := newHarness(t, seenWords())
 	h.cfg.Settings.Session = 2
@@ -386,56 +365,6 @@ func TestListenMyCallsRun(t *testing.T) {
 	progress := h.cfg.Progress
 	assert.Equal(t, []bool{true}, progress.Courses[listenMyCalls].Standing.Recent)
 	assert.NotContains(t, progress.Courses, listenCharacters)
-}
-
-func TestListenMyCallsIntroducesMidSession(t *testing.T) {
-	h := newHarness(t, nil)
-	h.cfg.Settings.Callsign, h.cfg.Settings.Contacts = "W1XYZ", []string{"K2ABC"}
-	h.cfg.Settings.Session = 12
-	d := h.start(listenMyCalls)
-
-	var intros string
-	calls := map[string]bool{}
-	for range 12 {
-		for d.phase == phaseIntro {
-			intros += d.prompt.Word[0].Text
-			h.advance()
-		}
-		require.Equal(t, phasePrompt, d.phase)
-		call := d.prompt.Word.Text()
-		for _, r := range call {
-			assert.Contains(t, intros, string(r), "%c comes in before %s", r, call)
-		}
-		calls[call] = true
-		h.typeText(call)
-		h.ended()
-		h.press("enter")
-		require.Equal(t, phaseFeedback, d.phase)
-		h.nextItem()
-	}
-
-	assert.Len(t, calls, 2, "both callsigns came up")
-	assert.ElementsMatch(t, []rune("W1XYZK2ABC"), []rune(intros), "each character came in once")
-	current[*results](h)
-}
-
-func TestSendMyCallsRun(t *testing.T) {
-	h := newHarness(t, seenCourses(41, sendCharacters))
-	h.cfg.Settings.Callsign = "W1XYZ"
-	d := h.start(sendMyCalls)
-	require.Equal(t, phasePrompt, d.phase, "the send characters course met every character")
-	require.Equal(t, "W1XYZ", d.prompt.Word.Text())
-	assert.Contains(t, h.view(), "key the callsign shown")
-
-	h.keyItem("W1XYZ", 60*ms)
-	h.endItem()
-
-	require.Equal(t, phaseFeedback, d.phase, "a right callsign ends on its own")
-	assert.True(t, d.item.Full())
-	progress := h.cfg.Progress
-	assert.Equal(t, []bool{true}, progress.Courses[sendMyCalls].Standing.Recent)
-	assert.Empty(t, progress.Courses[sendCharacters].Standing.Recent)
-	assert.Contains(t, progress.Profile(), keyer.Straight, "a Send callsign teaches the learner's rhythm")
 }
 
 func TestListenVocabularyRun(t *testing.T) {

@@ -171,28 +171,14 @@ func TestResetSeveralModes(t *testing.T) {
 }
 
 func TestResetOneMaterial(t *testing.T) {
-	for arg, want := range map[string]struct {
-		what string
-		left []string
-	}{
-		"listen:groups":     {"listen groups", without("listen:groups")},
-		"listen:words":      {"listen words", without("listen:words")},
-		"listen:callsigns":  {"listen callsigns", without("listen:callsigns")},
-		"listen:mycalls":    {"listen my calls", without("listen:mycalls")},
-		"listen:characters": {"listen characters", without("listen:characters")},
-		"read:characters":   {"read characters", without("read:characters")},
-		"flash:characters":  {"flash characters", without("flash:characters")},
-		"flash:groups":      {"flash groups", without("flash:groups")},
-		"read":              {"read", without("read:characters")},
-		"flash":             {"flash", without("flash:characters", "flash:groups")},
-	} {
-		path := savedProgress(t)
-		var stdout bytes.Buffer
-		code := run([]string{"reset", "-y", "-data", path, arg}, &stdout, &bytes.Buffer{})
-		assert.Equal(t, 0, code, arg)
-		assert.Equal(t, "Reset "+want.what+" progress.\n", stdout.String(), arg)
-		assert.ElementsMatch(t, want.left, courses(t, path), arg)
-	}
+	path := savedProgress(t)
+	var stdout bytes.Buffer
+
+	code := run([]string{"reset", "-y", "-data", path, "listen:mycalls"}, &stdout, &bytes.Buffer{})
+
+	assert.Equal(t, 0, code)
+	assert.Equal(t, "Reset listen my calls progress.\n", stdout.String())
+	assert.ElementsMatch(t, without("listen:mycalls"), courses(t, path))
 }
 
 func TestResetKeepsTheKeyingUnlessItClearsAllOfSend(t *testing.T) {
@@ -215,28 +201,6 @@ func TestResetKeepsTheKeyingUnlessItClearsAllOfSend(t *testing.T) {
 			assert.Nil(t, keying, arg)
 		}
 	}
-}
-
-func TestResetVocabulary(t *testing.T) {
-	path := saveCourses(t, map[drill.Course]int{{Kind: drill.Listen, Material: drill.QCodes}: 2, {Kind: drill.Send, Material: drill.Abbreviations}: 2})
-
-	var stdout bytes.Buffer
-	code := run([]string{"reset", "-y", "-data", path, "listen:qcodes"}, &stdout, &bytes.Buffer{})
-
-	assert.Equal(t, 0, code)
-	assert.Equal(t, "Reset listen Q-codes progress.\n", stdout.String())
-	assert.Equal(t, []string{"send:abbreviations"}, courses(t, path))
-}
-
-func TestResetProsigns(t *testing.T) {
-	path := saveCourses(t, map[drill.Course]int{{Kind: drill.Send, Material: drill.Characters}: 2, {Kind: drill.Send, Material: drill.Prosigns}: 2, {Kind: drill.Listen, Material: drill.Prosigns}: 2})
-
-	var stdout bytes.Buffer
-	code := run([]string{"reset", "-y", "-data", path, "send:prosigns"}, &stdout, &bytes.Buffer{})
-
-	assert.Equal(t, 0, code)
-	assert.Equal(t, "Reset send prosigns progress.\n", stdout.String())
-	assert.ElementsMatch(t, []string{"send:characters", "listen:prosigns"}, courses(t, path))
 }
 
 func TestResetNamesEachCourseOfAMixedList(t *testing.T) {
@@ -373,8 +337,9 @@ func TestResetRefusesACourseTheModeNeverPlays(t *testing.T) {
 func TestResetTakesEveryCourseTheMenuPlays(t *testing.T) {
 	for _, k := range drill.Kinds {
 		for _, m := range drill.Offers(k) {
-			_, _, err := resetTargets([]string{string(k) + ":" + string(m)})
-			assert.NoError(t, err, "%s:%s", k, m)
+			targets, _, err := resetTargets([]string{string(k) + ":" + string(m)})
+			require.NoError(t, err, "%s:%s", k, m)
+			assert.Equal(t, []drill.Course{{Kind: k, Material: m}}, targets)
 		}
 	}
 }

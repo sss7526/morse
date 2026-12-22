@@ -45,7 +45,6 @@ var (
 	sendProsigns      = drill.Course{Kind: drill.Send, Material: drill.Prosigns}
 	sendWords         = drill.Course{Kind: drill.Send, Material: drill.Words}
 	sendCallsigns     = drill.Course{Kind: drill.Send, Material: drill.Callsigns}
-	sendMyCalls       = drill.Course{Kind: drill.Send, Material: drill.MyCalls}
 	sendQCodes        = drill.Course{Kind: drill.Send, Material: drill.QCodes}
 	sendAbbreviations = drill.Course{Kind: drill.Send, Material: drill.Abbreviations}
 )

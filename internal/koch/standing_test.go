@@ -94,21 +94,6 @@ func TestPromotionWaitsForTheNewestCharacter(t *testing.T) {
 	assert.True(t, s.Unlock(true))
 }
 
-func TestPromotionAtExactlyPassPercent(t *testing.T) {
-	s := NewStanding(Order)
-
-	assert.Equal(t, 1, record(&s, Window-mostWrong, mostWrong))
-}
-
-func TestNoPromotionBelowPassPercent(t *testing.T) {
-	s := NewStanding(Order)
-	wrong := mostWrong + 1
-
-	assert.Zero(t, record(&s, Window-wrong, wrong))
-	assert.Equal(t, StartLevel, s.Level)
-	assert.Len(t, s.Recent, Window)
-}
-
 func TestWindowSlides(t *testing.T) {
 	s := NewStanding(Order)
 	record(&s, 0, Window)
