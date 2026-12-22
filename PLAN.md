@@ -284,8 +284,16 @@ kitty protocol's report-all-keys mode, which the program does not request.
 - The synthesizer renders a 48 kHz mono sine from a phase accumulator and
   shapes every key-down and key-up with a raised-cosine ramp (default 5 ms) to
   suppress key clicks.
-- It mixes three sources: scheduled timelines for prompts, live key state for
-  straight key sidetone, and a paddle keyer.
+- Three sources key the tone: scheduled timelines for prompts, live key state
+  for straight key sidetone, and a paddle keyer.
+- Under the tone it can mix a hiss: random noise through two band-pass stages
+  around the tone, 500 Hz wide together, as a receiver's CW filter passes it.
+  The noise level is the hiss's RMS level over the held tone's, from 0 to 2.
+  Tone and hiss are scaled down together so that their peak is the volume,
+  which leaves the tone 9.9 dB quieter at a level of 1. A change of level
+  glides, and stopping the timelines leaves the hiss playing.
+- Listen alone plays the hiss, from "Get ready" to the end of the session with
+  its introductions, gaps and feedback. A pause is quiet.
 - Target: 30 ms or less from key press to sidetone. On the Linux development
   machine (PipeWire, default 20 ms request) a key press reaches the sound
   server's mix 16.2 ms later (median; M4 result), and the sink adds 2.7 ms.
@@ -344,26 +352,27 @@ when it stops before the menu. `morse play` takes no lock: it opens the
 database read-only, beside a running trainer too, and creates no file.
 
 The settings are the character and Farnsworth speed, tone frequency and
-volume, answers per session, the pause after a correct answer, the keyer, the
-three key bindings, each menu row's material, the learner's callsign and their
-contacts', and whether to check for updates. The `setting` table holds each
-under a name, and `contact` holds the contacts in order. A name the table
-lacks takes its default, and one the build does not know stays unread. When a
-value fails its check, `store.ErrSettings` comes with the defaults and the
-saved callsigns: `train` and `morse play` run on them with a warning, and the
-next change to a setting or a menu row's material saves them. The command-line
-flags of `morse train` and `morse play` override the saved settings for one
-run.
+volume, the noise level in Listen, answers per session, the pause after a
+correct answer, the keyer, the three key bindings, each menu row's material,
+the learner's callsign and their contacts', and whether to check for
+updates. The `setting` table holds each under a name, and `contact` holds
+the contacts in order. A name the table lacks takes its default, and one the
+build does not know stays unread. When a value fails its check,
+`store.ErrSettings` comes with the defaults and the saved callsigns: `train`
+and `morse play` run on them with a warning, and the next change to a
+setting or a menu row's material saves them. The command-line flags of
+`morse train` and `morse play` override the saved settings for one run.
 
 The settings screen, opened with O from the menu, changes each setting with
 left and right and saves it at once. A change made there applies to the
 current run and to the database; a flag given for the run stays out of it. A
-tone or volume change plays a sample of the new tone. Binding rows take the
-next key pressed, and the program refuses Esc, Tab, Enter, Ctrl+C and a dit
-key equal to the dah key. The Callsigns row opens an editor: a text input
-for the learner's callsign and a text area for their contacts', one per
-line, from `charm.land/bubbles/v2`. Esc checks both against the callsign
-rules and saves them.
+tone or volume change plays a sample of the new tone, and a noise change one
+of the hiss with a tone in it. Binding rows take the next key pressed, and
+the program refuses Esc, Tab, Enter, Ctrl+C and a dit key equal to the dah
+key. The Callsigns row opens an editor: a text input for the learner's
+callsign and a text area for their contacts', one per line, from
+`charm.land/bubbles/v2`. Esc checks both against the callsign rules and
+saves them.
 
 With the update check on, the trainer asks GitHub's latest-release endpoint
 for morse's newest release at start, from a command off the update loop, and
@@ -414,7 +423,7 @@ internal/koch/kochtest/     test helpers for code that uses koch
 internal/drill/             drill engine: prompt selection, scoring, response time, item alignment
 internal/content/           word, Q-code and abbreviation lists; callsign generator, rules and call list
 internal/keyer/             decoder, iambic and tap keyers, Send keying and learning
-internal/audio/             synthesizer
+internal/audio/             synthesizer: the tone and the hiss under it
 internal/audio/output/      platform output: pulse on Linux, oto on Windows and macOS
 internal/store/             the database and its lock; starts sessions, says when a course opens
 internal/store/storetest/   test helpers for code that uses store
@@ -503,7 +512,7 @@ check a value without it:
 | mode | Listen, Read, Flash or Send | `drill.Kind` |
 | course | a mode and a material, which the learner works through by the Koch method | `drill.Course` |
 | standing | where a course stands in its order: the order, how many of its characters are unlocked, and the answers since the last unlock | `koch.Standing` |
-| sitting | one run of a course, as the database keeps it: when it began, its speeds and its keyer | `store.Sitting`, the `sitting` table |
+| sitting | one run of a course, as the database keeps it: when it began, its speeds, its noise level and its keyer | `store.Sitting`, the `sitting` table |
 | record | a course's saved state: its standing and the statistics of its characters | `drill.Record` |
 | progress | the learner's saved training state, for one course or for all: one course's progress is its record, and all progress is every course and the Send keying profile | `drill.Record` for one course; `store.Progress`, the course tables of `morse.db` for all; `morse reset` clears either |
 

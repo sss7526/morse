@@ -1,6 +1,7 @@
 # Milestone 11: Listening through noise
 
-Status: slices 11.1 and 11.2 are built.
+Status: built. The trial by ear is open, and with it P1, P2 and the closing
+of the milestone.
 
 Listen gains an optional receiver hiss that plays under its prompts, at a
 level the learner sets.

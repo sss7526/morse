@@ -29,6 +29,8 @@ L R F S start   up/down select   left/right material   O settings   Q quit
   abbreviations.
 - **Practice aimed at your weak spots.** Characters you miss or answer slowly
   come up more often, and the Send drill learns your speed and rhythm.
+- **Copying through noise.** Listen can play under a receiver's hiss, at the
+  level you set.
 - **A single executable.** Builds for Linux, macOS and Windows, with no
   runtime to install.
 
@@ -331,12 +333,18 @@ it and save it at once.
 | Farnsworth speed | off | lengthens the gaps between characters in every material but single characters, and in `morse play` |
 | Tone | 600 Hz | |
 | Volume | 40% | |
+| Noise | off | a receiver's hiss under Listen sessions, see below |
 | Answers per session | 50 | |
 | Pause after correct | 0.5 s | the wait before the next prompt in drills that move on by themselves |
 | Keyer | straight key | see [Sending](#sending) |
 | Straight key, Dit paddle, Dah paddle | Space, `[`, `]` | press Enter, then the new key |
 | Callsigns | none | your callsign and your contacts', for My calls; press Enter to edit |
 | Check for updates | on | see below |
+
+**Noise.** The level compares the hiss with the tone, from 25% to 200% in
+steps of 25%: at 100% both are equally loud. Changing it plays a short sample.
+The tone gets quieter as the noise rises, so that the two together stay within
+your volume. Your answers count the same with noise as without.
 
 **Callsigns.** The editor has two fields: your callsign, and your contacts'
 callsigns, one per line, where spaces and commas also separate them. Tab
