@@ -49,8 +49,7 @@ func NewKeying(kind Kind, d timing.Durations, p Profile, sequence bool) (*Keying
 		k.reader = &itemReader{}
 		return k, nil
 	}
-	k.decoder = newDecoder(k.dit, timing.CharGapDits, kind == Straight)
-	k.setCharGaps()
+	k.decoder = newDecoder(k.dit, k.rhythm, kind == Straight)
 	return k, nil
 }
 
@@ -134,14 +133,12 @@ func (k *Keying) MarkCount() int {
 // LearnChar reads c, a character Down, Element or Flush returned in a
 // session of characters, and learns the rhythm from it when it keys
 // pattern, the character asked for.
-// The learned rhythm then ends the characters that follow. A straight key
+// The learned rhythm then reads the characters that follow. A straight key
 // keeps the decoder's dit estimate, which follows every mark keyed. It
 // returns c as read, for its timing.
 func (k *Keying) LearnChar(c Char, pattern string) Keyed {
 	keyed := read(c.Marks, c.dit, k.rhythm)
-	if k.learn(keyed, []string{pattern}) {
-		k.setCharGaps()
-	}
+	k.learn(keyed, []string{pattern})
 	if k.kind == Straight {
 		k.hand().Dit = k.decoder.Dit()
 	}
@@ -171,10 +168,6 @@ func (k *Keying) Reset() {
 	if k.paddle != nil {
 		k.paddle.Reset()
 	}
-}
-
-func (k *Keying) setCharGaps() {
-	k.decoder.SetCharGaps(k.rhythm.loneCharEnd(Dit), k.rhythm.loneCharEnd(Dah))
 }
 
 // learn teaches the rhythm from keyed and keeps it in the profile when it

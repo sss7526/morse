@@ -273,7 +273,7 @@ settings:
 
 | keyer | default keys | how it keys |
 |---|---|---|
-| straight key | Space | The tone sounds while you hold the key. A press of two dits or more is a dah. |
+| straight key | Space | The tone sounds while you hold the key. A press of about 1.7 dits or more is a dah, and the limit moves with the length of the dahs you send. |
 | iambic A, iambic B | `[` dit, `]` dah | Hold a paddle to repeat its element, or squeeze both to alternate dits and dahs. |
 | tap paddle | `[` dit, `]` dah | Each press sends one element. |
 

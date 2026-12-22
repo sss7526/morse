@@ -194,11 +194,11 @@ phrases (milestone 11).
 | tap paddle | one key per element; each press queues one element and the keyer sends it at the set speed | no |
 
 The straight key decoder tracks the learner's dit length with a moving average,
-so it follows the learner's speed as it changes. A mark of two dits or more is
-a dah. The decoder ends a character after a silence its caller sets: two dits
-for a stream of characters, the midpoint between the element gap and the
-character gap, and three in the send drill, which asks for one character at a
-time. The database keeps the estimate apart from any course: Send
+so it follows the learner's speed as it changes. A mark of √dah dits or more is
+a dah, where dah is the length the rhythm has learned for the learner's dahs,
+in dits, and 3 before it learns one. The decoder ends a character after the
+silence the rhythm gives, never under three dits, since the send drill asks
+for one character at a time. The database keeps the estimate apart from any course: Send
 characters saves it after each answer, the other Send materials move it part
 of the way toward each right item's dit, and the next Send session reads the
 straight key from it. With no saved estimate the session starts from the

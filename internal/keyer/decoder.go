@@ -1,17 +1,14 @@
 package keyer
 
 import (
+	"math"
 	"strings"
 	"time"
 
 	"github.com/sss7526/morse/internal/running"
-	"github.com/sss7526/morse/internal/timing"
 )
 
 const (
-	// A mark at least dahUnits dits long is a dah: the midpoint between a
-	// dit and a dah.
-	dahUnits = (1 + timing.DahDits) / 2
 	// adaptWeight is the share each mark takes in the dit estimate.
 	adaptWeight = 0.25
 	minDit      = 20 * time.Millisecond  // 60 WPM
@@ -26,30 +23,26 @@ type Mark struct {
 	Length  time.Duration
 }
 
-// decoder turns key-down and key-up times into characters. It classifies a
-// mark by comparing its length with a dit estimate, and ends a character
-// after a silence of a set number of dits. An adaptive decoder moves the
+// decoder turns key-down and key-up times into characters keyed one at a
+// time. A mark is a dah when it reaches √dah times its dit estimate, for the
+// rhythm's dah, as read classifies a lone mark. A character ends after the
+// silence the rhythm's loneCharEnd gives. An adaptive decoder moves the
 // estimate toward each mark it reads, so it follows the keyer's speed.
 type decoder struct {
-	dit      time.Duration
-	charGaps [2]float64 // indexed by the last mark's element
-	adapt    bool
-	down     bool
-	downAt   time.Time
-	lastUp   time.Time
-	marks    []Mark
+	dit time.Duration
+	// rhythm is the Keying's own, so what the Keying learns applies to the
+	// next mark.
+	rhythm Rhythm
+	adapt  bool
+	down   bool
+	downAt time.Time
+	lastUp time.Time
+	marks  []Mark
 }
 
-// newDecoder returns a decoder that starts from dit and ends a character
-// after a silence of charGap dits.
-func newDecoder(dit time.Duration, charGap float64, adapt bool) *decoder {
-	return &decoder{dit: min(max(dit, minDit), maxDit), charGaps: [2]float64{charGap, charGap}, adapt: adapt}
-}
-
-// SetCharGaps sets the silence, in dits, that ends a character after a dit
-// and after a dah.
-func (d *decoder) SetCharGaps(afterDit, afterDah float64) {
-	d.charGaps = [2]float64{afterDit, afterDah}
+// newDecoder returns a decoder that starts from dit and reads by rhythm.
+func newDecoder(dit time.Duration, rhythm Rhythm, adapt bool) *decoder {
+	return &decoder{dit: min(max(dit, minDit), maxDit), rhythm: rhythm, adapt: adapt}
 }
 
 // Dit returns the current dit estimate.
@@ -71,8 +64,9 @@ func (d *decoder) Up(at time.Time) {
 	}
 	d.down = false
 	length := at.Sub(d.downAt)
+	dah := d.rhythm.part(DahLength).Dits
 	e := Dit
-	if length >= dahUnits*d.dit {
+	if float64(length) >= math.Sqrt(dah)*float64(d.dit) {
 		e = Dah
 	}
 	d.marks = append(d.marks, Mark{Element: e, Start: d.downAt, Length: length})
@@ -82,7 +76,7 @@ func (d *decoder) Up(at time.Time) {
 	}
 	sample := length
 	if e == Dah {
-		sample /= timing.DahDits
+		sample = time.Duration(float64(length) / dah)
 	}
 	sample = min(max(sample, d.dit/2), 2*d.dit)
 	d.dit = running.Toward(d.dit, sample, adaptWeight)
@@ -95,7 +89,7 @@ func (d *decoder) Deadline() (time.Time, bool) {
 	if d.down || len(d.marks) == 0 {
 		return time.Time{}, false
 	}
-	gap := d.charGaps[d.marks[len(d.marks)-1].Element.index()]
+	gap := d.rhythm.loneCharEnd(d.marks[len(d.marks)-1].Element)
 	return d.lastUp.Add(time.Duration(gap * float64(d.dit))), true
 }
 
