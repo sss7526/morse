@@ -216,6 +216,11 @@ in dits, and 3 before it learns one. The decoder ends a character after the
 silence the rhythm gives, never under three dits, since the send drill asks
 for one character at a time. A paddle's elements keep the kind the keyer sent.
 
+The paddles send at the character speed and have no speed setting of their own.
+A learner who set one lower would practice characters at a speed they later
+have to unlearn. The keyer times the elements, so the learner supplies their
+order and the spacing, and the decoder follows the learner's spacing.
+
 The database keeps the estimate apart from any course. Send characters saves
 it after each answer, the other Send materials move it part of the way toward
 each right item's dit, and the next Send session reads the straight key from
@@ -926,9 +931,6 @@ These stay open, and learners' sessions settle them:
 
 ## Open decisions
 
-- **A speed for the paddles.** The paddle keyers send at the character speed,
-  which the listening drills share. A learner who keys slower than they copy
-  would need a separate keying speed setting.
 - **The latency query.** The query before each Listen and Send prompt runs on
   the update loop, so a sound server that answers slowly can hold up the
   screen. A measurement against a loaded server decides whether the query
