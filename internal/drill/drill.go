@@ -24,7 +24,8 @@ type Prompt struct {
 	// asking for an answer.
 	Intro bool
 	// Meaning holds what the prompt stands for, or "": a prosign's or ='s
-	// meaning for a character, a Q-code's or an abbreviation's for an item.
+	// meaning for a character, a Q-code's, an abbreviation's or a phrase's for
+	// an item.
 	Meaning string
 }
 

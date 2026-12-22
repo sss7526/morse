@@ -4,13 +4,14 @@ A Morse code trainer for amateur radio operators, built on the Koch method.
 Each platform gets one Go binary, built with `CGO_ENABLED=0`, with every asset
 embedded.
 
-Status: milestones 0 through 11 are done, and milestone 12, QSO phrases, is
-under way. Milestones 0 through 4 make up the proof of concept, released as v0.1.0,
+Status: milestones 0 through 12 are done. Milestones 0 through 4 make up the
+proof of concept, released as v0.1.0,
 and v0.2.0 adds milestones 5 through 7. Milestone 5 adds group copy, milestone
 6 the menu's choice of material, milestone 7 a course per material, milestone
 8 words and callsigns for Listen and Send, and groups for Send, milestone 9
 the learner's own callsigns, milestone 10 prosigns, Q-codes, abbreviations and
-Flash groups, and milestone 11 noise in Listen.
+Flash groups, milestone 11 noise in Listen, and milestone 12 QSO phrases for
+Listen and Send.
 
 ## Constraints
 
@@ -97,7 +98,11 @@ with its meaning, with slots for callsigns, reports, names, places, power,
 antennas and weather. One word is one answer: it is right when each of its
 characters matches and no extra character follows one of them. Typed spaces
 and keyed word gaps score nothing, and the learned rhythm takes nothing from a
-word gap. The course covers the 42 characters the phrases use, four
+word gap. A typed word that spells a prosign, such as AR, reads as the
+prosign, or as its letters when those match the phrase with fewer mistakes, as
+`C AR L` does for CARL. While the learner keys a phrase, Send shows a word
+break where a gap reaches √(7/3), about 1.5, times their learned gap between
+characters. The course covers the 42 characters the phrases use, four
 prosigns among them. It starts at level 26, the first at which ten templates
 draw, and opens at character level 32; each later level takes the earliest
 character left that lets another template draw. The learner's callsign signs
@@ -189,8 +194,8 @@ phrases (milestone 12).
 - A course's progress line lists as many of its newest characters as fit 19
   columns (ten single characters, or six prosigns), so it fits 80 columns
   under a menu row. The results screen sets its character bars in up to three
-  columns of 14 and its unlocks on one line, so a session over all 41
-  characters fits 80 by 24; a failed save adds a line.
+  columns of 14 and its unlocks on one line, so a session over all 42
+  characters of the phrases course fits 80 by 24; a failed save adds a line.
 - The drill panel holds 42 columns and nine lines inside its border and
   padding, so it keeps its size through every phase, and a pattern too long
   for it draws narrower.
@@ -1135,30 +1140,40 @@ This stays open:
 Later additions, if learners want them: fading of the signal, static crashes,
 and other stations' Morse at nearby pitches.
 
-### Milestone 12: QSO phrases
+### Milestone 12: QSO phrases ✓
 
 **Goal:** Listen and Send offer Phrases: lines of a contact drawn from
 templates, filled with callsigns, the learner's own among them, and with
 reports, names and places, each shown with what it says.
 
-`docs/plans/milestone-12.md` holds the slice plan: its decisions, the
-measurements behind them, the phrase lists, and each step with its tests.
-
-- 12.1 Items made of words. Built: the engine holds, scores and counts items
+- 12.1 Items made of words. Done: the engine holds, scores and counts items
   of several words, with no change on screen.
 - 12.2 Phrases in Listen, on a course of their own that opens at character
-  level 32, one word to one answer. Built: a hand test is open.
+  level 32, one word to one answer. Done.
 - 12.3 Phrases in Send, keyed with word gaps that the rhythm does not learn
-  from. Built: a hand test is open.
+  from. Done: the screen shows the words keyed so far, and the result names
+  the gap between words.
+
+**Result:** the hand tests passed for Listen by ear and for Send. In 2,400
+generated gaps for each kind of keying, the word breaks shown while keying are
+wrong for at most 1% when the learner's letter gaps stay shorter than their
+word gaps, and for up to 10% when the two overlap.
+
+These stay open, and learners' sessions settle them:
+
+- A learner reaches 90% of words over 50 at each level.
+- A learner's gap between characters settles at the same length from Send
+  phrases as from Send words.
+- Two to three sessions for a character suit the later levels of the course.
 
 ### After milestone 12
 
-- **`keyer` as a module of its own.** Every package stays in `internal/`
-  until milestone 12.3 has changed `keyer`; then the question comes back.
+- **`keyer` as a module of its own.** Every package is in `internal/`.
+  Whether `keyer` leaves it is open.
   `keyer` has the strongest case for a module of its own, since no Go
   library offers iambic keying or an adaptive straight key decoder, and
-  the nearest Go project is GPL. Milestones 12.3 and 14 change it, and
-  each change would cross two repositories. One module would hold `keyer`,
+  the nearest Go project is GPL. Milestone 14 changes it, and that change
+  would cross two repositories. One module would hold `keyer`,
   the packages it imports (`code`, `timing` and `enum`, which needs
   `go-humanize`), and `audio`, which plays its paddle.
 - **Milestone 13: Statistics.** Screens that show per-character accuracy and

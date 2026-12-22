@@ -15,7 +15,7 @@ import (
 )
 
 // charRows is the most characters a column of the results holds, so a
-// session over all 41 fits a 24-line terminal, unlocks included; a failed
+// session over all 42 of the phrases course fits a 24-line terminal, unlocks included; a failed
 // save adds a line.
 const charRows = 14
 

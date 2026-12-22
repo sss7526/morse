@@ -280,8 +280,9 @@ morning, old man, thanks for the call", and stays up until you press Enter.
 - **What changes.** The names, places, signal reports, power, antennas and
   weather come from lists. morse makes up the callsigns.
 - **Your callsign.** Set it on the Callsigns row of the
-  [settings](#settings), and the lines you would send carry it once your
-  Phrases course has reached all its characters. morse makes one up until
+  [settings](#settings), and the lines you would send carry it, as does a
+  station's answer to you, once your Phrases course has reached all its
+  characters. morse makes one up until
   then, and in a line with no room for a long callsign.
 - **Typing in Listen.** Type spaces between words if you like; they do not
   count toward the score. Press Enter to check.
