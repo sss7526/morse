@@ -30,7 +30,7 @@ const (
 	wrongHold = 1500 * time.Millisecond
 	// introRepeats is how many times listen mode plays a new character.
 	introRepeats = 3
-	// introHold is how long read modes show a new character.
+	// introHold is the least time a new character shows outside Listen.
 	introHold = 2500 * time.Millisecond
 	// enterGuard is how long Enter does nothing after feedback that waits for
 	// it appears, so an Enter pressed to finish an item that just ended on
@@ -333,10 +333,12 @@ func (d *drillScreen) flash() tea.Cmd {
 
 func (d *drillScreen) intro() tea.Cmd {
 	d.token++
-	if d.kind == drill.Send {
+	switch d.kind {
+	case drill.Send:
+		// At 5 WPM a 0 sounds for longer than introHold.
 		d.cfg.sound().Play(d.spans, 0)
-	}
-	if d.kind != drill.Listen {
+		return tick(max(introHold, timing.Total(d.spans)+d.cfg.delay), nextMsg{d.token})
+	case drill.Read, drill.Flash:
 		return tick(introHold, nextMsg{d.token})
 	}
 	d.cfg.sound().Stop()

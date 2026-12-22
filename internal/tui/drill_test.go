@@ -310,6 +310,21 @@ func TestSendIntroShowsAndPlaysTheCode(t *testing.T) {
 	assert.Empty(t, h.sound.keys, "keys do nothing during an introduction")
 }
 
+func TestSendIntroOutlastsItsSound(t *testing.T) {
+	h := newHarness(t, nil)
+	h.cfg.Settings.WPM = 4
+	d := h.start(sendCharacters)
+	require.Equal(t, "K", d.prompt.Word[0].Text)
+	_, due, ok := lastTick[nextMsg](h)
+	require.True(t, ok)
+	assert.Equal(t, h.now.Add(9*300*ms+testLatency), due, "nine dits at 4 WPM, then the output's latency")
+
+	h = newHarness(t, nil)
+	h.start(sendCharacters)
+	_, due, _ = lastTick[nextMsg](h)
+	assert.Equal(t, h.now.Add(2500*ms), due)
+}
+
 func TestGroupsIntroduceUnseenCharacters(t *testing.T) {
 	h := newHarness(t, nil)
 
