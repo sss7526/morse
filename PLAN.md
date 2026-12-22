@@ -4,14 +4,9 @@ A Morse code trainer for amateur radio operators, built on the Koch method.
 Each platform gets one Go binary, built with `CGO_ENABLED=0`, with every asset
 embedded.
 
-Status: milestones 0 through 12 are done. Milestones 0 through 4 make up the
-proof of concept, released as v0.1.0,
-and v0.2.0 adds milestones 5 through 7. Milestone 5 adds group copy, milestone
-6 the menu's choice of material, milestone 7 a course per material, milestone
-8 words and callsigns for Listen and Send, and groups for Send, milestone 9
-the learner's own callsigns, milestone 10 prosigns, Q-codes, abbreviations and
-Flash groups, milestone 11 noise in Listen, and milestone 12 QSO phrases for
-Listen and Send.
+Status: milestones 0 through 12 are done. [Milestones](#milestones) says what
+each added, and [After milestone 12](#after-milestone-12) lists what comes
+next.
 
 ## Constraints
 
@@ -25,21 +20,19 @@ Listen and Send.
 
 ## Training model
 
-Four modes share one content source:
+Four skills share one content source:
 
-| mode | prompt | answer |
+| skill | prompt | answer |
 |---|---|---|
 | listen | the program plays a character | the learner presses its key |
 | read | the program shows the character's code | the learner presses its key |
 | flash | the program blinks the character's code as light | the learner presses its key |
 | send | the program shows a character | the learner keys it in Morse |
 
-Each mode keeps its own courses: reading a pattern on the screen and
-recognizing a lamp's flashes are separate skills, as copying and sending
-are. The lit lamp draws full blocks and the dark lamp a light
+Each skill keeps its own courses: reading a pattern on the screen and
+recognizing a lamp's flashes are learned apart, as copying and sending are.
+The lit lamp draws full blocks and the dark lamp a light
 shade, so the two differ without color.
-
-Group copy (milestone 5) plays five-character groups by ear.
 
 ### Materials
 
@@ -151,9 +144,9 @@ phrases (milestone 12).
   answers, so 50 answers ask it about 10 times. No character comes up three
   times in a row.
 - A drill introduces each newly unlocked character, and each unlocked
-  character with no answers yet, before asking for it: listen mode plays it
-  three times, the read modes show its pattern, and the send drill shows its
-  pattern and plays it once.
+  character with no answers yet, before asking for it: Listen plays it three
+  times, Read and Flash show its pattern, and Send shows its pattern and plays
+  it once.
 
 ### Timing
 
@@ -167,7 +160,7 @@ phrases (milestone 12).
 
 ## Interaction model
 
-- One keypress on the mode menu starts a drill. The first prompt follows a
+- One keypress on the menu starts a drill. The first prompt follows a
   0.8 s get-ready pause, and each answer schedules the next prompt after a
   configurable pause. The drill has no play button.
 - The drill accepts an answer from the prompt's first element onward. An answer
@@ -179,9 +172,9 @@ phrases (milestone 12).
   (milestone 5) adds Enter or Space to submit and Backspace to correct, and
   word copy (milestone 8) uses the same keys. In a phrase Space types a space,
   and Enter alone submits.
-- After a wrong answer the screen shows the correct character. Listen mode then
-  plays the expected code followed by the code of the key pressed, so the
-  learner hears both; the read modes show both patterns. Letters typed for a
+- After a wrong answer the screen shows the correct character. Listen then plays
+  the expected code followed by the code of the key pressed, so the learner
+  hears both; Read and Flash show both patterns. Letters typed for a
   prosign that spell none have no code, so only the expected code plays.
 - An answer is right when it sends the prompt's code, so `+` answers AR. A
   Listen prosign takes its letters typed, and the answer goes in once they
@@ -199,8 +192,8 @@ phrases (milestone 12).
 - The drill panel holds 42 columns and nine lines inside its border and
   padding, so it keeps its size through every phase, and a pattern too long
   for it draws narrower.
-- Reading mode has two presentations: the static pattern (`-.-`), and a timed
-  flash that lights a block for each element at the set speed.
+- Read shows the static pattern (`-.-`), and Flash lights a block for each
+  element at the set speed.
 - The send drill ends a character after the silence the learned rhythm gives,
   never under three dits, scores the decoded character, and times the
   response from the prompt to the first key press. Its feedback draws the
@@ -269,7 +262,8 @@ the synthesizer's sample clock: the synthesizer asks it for the next element
 on the sample where the previous element's space ends, so element lengths are
 exact whatever the key event timing. While idle, the keyer is asked once per
 render block. The keyer reports each element it starts to the drill. The
-decoder keeps each element as sent and ends characters at the set speed.
+decoder keeps each element as sent and ends a character after the silence the
+learned rhythm gives, in dits of the set speed and never under three.
 
 The program uses no global keyboard hook. On Linux a hook reads evdev, which
 requires root or membership in the `input` group. Under `sudo` the process
@@ -403,19 +397,18 @@ asks again at the next start. `make` links a version into a build only at
 a tag on a clean tree; elsewhere Go's pseudo-version stamp names it, which
 sorts after the tag before it.
 
-Progress resets by skill: listen, read, flash, send, or all, and within a
-skill by material. The settings screen opens a reset screen with a row for
-each skill and one for all, confirmed with Y; left and right on a row choose
-all of the skill's courses or one material's. `morse reset [MODE...]` does
-the same from the command line, where a mode is a skill alone or a skill and
-material such as `listen:groups`. Both take their materials from the menu
-rows, so the command refuses a material its skill never plays, such as
-`read:words`. It asks before clearing, and takes `-y` to skip the question.
-Resetting all of send also clears the learned keying, the straight key dit
-length and each keyer's rhythm (the gap lengths and, on a straight key, the
-dah length, in dits); resetting one send material keeps it. Resetting all
-from the command line keeps a copy as `morse.db.bak`. A reset leaves the
-settings alone.
+Progress resets by skill: listen, read, flash, send, or all, and within a skill
+by material. The settings screen opens a reset screen with a row for each skill
+and one for all, confirmed with Y; left and right on a row choose all of the
+skill's courses or one material's. `morse reset [SKILL...]` does the same from
+the command line, where each argument is a skill alone or a skill and material
+such as `listen:groups`. Both take their materials from the menu rows, so the
+command refuses a material its skill never plays, such as `read:words`. It asks
+before clearing, and takes `-y` to skip the question. Resetting all of send
+also clears the learned keying, the straight key dit length and each keyer's
+rhythm (the gap lengths and, on a straight key, the dah length, in dits);
+resetting one send material keeps it. Resetting all from the command line keeps
+a copy as `morse.db.bak`. A reset leaves the settings alone.
 
 ## Frontend
 
@@ -529,8 +522,8 @@ check a value without it:
 
 | word | means | in code |
 |---|---|---|
-| mode | Listen, Read, Flash or Send | `drill.Kind` |
-| course | a mode and a material, which the learner works through by the Koch method | `drill.Course` |
+| skill | Listen, Read, Flash or Send | `drill.Skill` |
+| course | a skill and a material, which the learner works through by the Koch method | `drill.Course` |
 | standing | where a course stands in its order: the order, how many of its characters are unlocked, and the answers since the last unlock | `koch.Standing` |
 | sitting | one run of a course, as the database keeps it: when it began, its speeds, its noise level and its keyer | `store.Sitting`, the `sitting` table |
 | record | a course's saved state: its standing and the statistics of its characters | `drill.Record` |
@@ -544,7 +537,7 @@ check a value without it:
 | `make verify` | fmt-check, test, lint, vuln, deps-check |
 | `make fmt-check`, `make fmt` | `gofmt -d`, `gofmt -w` |
 | `make test` | `github.com/rakyll/gotest` |
-| `make lint` | golangci-lint, installed to `bin/` and rebuilt for each Go version, once for each GOOS in `.goreleaser.yaml`. `.golangci.yml` enables errcheck, errorlint, govet, ineffassign, staticcheck, unused, gosec, funcorder, modernize with every analyzer, and testifylint with every checker |
+| `make lint` | golangci-lint, installed to `bin/` and rebuilt for each Go version, once for each GOOS in `.goreleaser.yaml`. `.golangci.yml` enables errcheck, errorlint, govet, ineffassign, staticcheck, unparam, unused, gosec, funcorder, modernize with every analyzer, and testifylint with every checker |
 | `make vuln` | govulncheck |
 | `make deps-check` | fails when the Linux dependency graph contains purego |
 | `make build` | `go build ./...`, outside `make ci` |
@@ -600,389 +593,95 @@ that installs go-licenses renames its own copy into `bin/`.
 
 **Goal:** a repository where `make ci` gates every change.
 
-**Deliverables:**
-- Makefile with the targets above and `.gitignore`
-- GitHub workflow that runs `make ci`
-- `cmd/morse` stub that prints its version
-
-**Done when:**
-- `make ci` passes.
-- `make dist` writes six binaries.
-- `make ci` passes on the stub and fails on a Linux build that links oto.
-
-**Result:** `make ci` passes. The Linux binaries are 1.6 MB and statically
-linked. `make static-check` rejects a `CGO_ENABLED=0` Linux build that links
-oto v3.5.1, which `file` reports dynamically linked with the interpreter
-`/lib64/ld-linux-x86-64.so.2`, and that build's dependency graph contains
-`github.com/ebitengine/purego`.
+**Result:** `make ci` passes, `make dist` writes six binaries, and `make
+static-check` rejects a Linux build that links oto, which comes out
+dynamically linked even with `CGO_ENABLED=0`.
 
 ### Milestone 1: Code and timing ✓
 
 **Goal:** text in, exact element timelines out.
 
-**Deliverables:**
-- Character table: letters, digits, 18 punctuation marks, 11 prosigns
-- Text to elements, with prosigns written as `<AR>`
-- PARIS and Farnsworth timelines
-
-**Done when:**
-- Table tests cover every character.
-- `PARIS` plus one word gap spans 50 dits: 3.000 s at 20 WPM.
-- With Farnsworth spacing, `PARIS` plus one word gap lasts 60/FWPM seconds.
-
-**Result:** `internal/code` checks letters against the Morse binary tree,
-digits against their dit-count rule, and punctuation and prosigns against
-explicit lists. The only prosigns that share a pattern with a character are
-AR (+), AS (&), BT (=) and KN ((). `internal/timing` passes the PARIS checks at
-eight speed pairs from 5 to 35 WPM. Changing K's pattern or the formula's 37.2
-constant fails the tests.
+**Result:** the character table holds letters, digits, 18 punctuation marks
+and 11 prosigns. Four prosigns share a pattern with a character: AR (`+`), AS
+(`&`), BT (`=`) and KN (`(`). `PARIS` with its word gap spans 50 dits, and
+60/FWPM seconds with Farnsworth spacing.
 
 ### Milestone 2: Audio ✓
 
 **Goal:** clean, clickless tone from a static binary.
 
-**Deliverables:**
-- Synthesizer with raised-cosine shaping and timeline playback
-- Pulse backend for Linux, oto backend for Windows and macOS
-- `morse play [-wpm N] [-fwpm N] [-tone HZ] [-volume V] [-latency D] [-v] TEXT`
-
-**Done when:**
-- Synthesizer tests confirm sample counts against the timeline at 48 kHz and
-  bound the largest step between adjacent samples.
-- `morse play "CQ CQ DE"` from the static Linux binary plays every element in
-  full, the first included, without clicks.
-- Backend latency is measured and recorded here.
-- Windows and macOS binaries build; a run on real hardware is recorded when
-  one is available.
-
-**Result:** measured on the Linux development machine (PipeWire, built-in
-audio) by recording the default sink's monitor while the static binary played:
+**Result:** the synthesizer plays through PulseAudio on Linux and through oto
+on macOS and Windows. The macOS and Windows builds have yet to run on real
+hardware. Measured on the Linux development machine (PipeWire, built-in audio)
+from a recording of the default sink's monitor:
 
 - `CQ CQ DE` at 20 WPM: all 20 marks and every gap land within 0.1 ms of the
-  timeline, and the first mark arrives complete after the 100 ms lead-in. The
-  peak amplitude measures the requested 0.25.
-- Output latency, as `morse play -v` reports it from the PulseAudio latency
-  query: 10.7 ms for a 5 or 10 ms request, 17.7 ms for 20 ms (the default),
-  32.7 ms for 40 ms. At each setting, `PARIS PARIS` at 30 WPM came through
-  with all 28 marks within 0.5 ms of length.
-- The synthesizer tests bound every sample-to-sample step by the sine's slope
-  plus the steepest ramp step, including after `Stop` cuts a mark short.
-- Windows and macOS binaries build and lint clean. Neither has run on real
-  hardware yet.
+  timeline, and the first mark arrives whole after the 100 ms lead-in.
+- Output latency: 10.7 ms for a 5 or 10 ms request, 17.7 ms for 20 ms (the
+  default) and 32.7 ms for 40 ms. At each setting `PARIS PARIS` at 30 WPM came
+  through with all 28 marks within 0.5 ms of length.
 
 ### Milestone 3: Koch listening and reading drills ✓
 
 **Goal:** a full Koch session without touching the mouse.
 
-**Deliverables:**
-- Drill engine and Koch course state
-- TUI mode menu, listen drill, read drill (pattern and flash), results screen
-- Koch level persisted under `os.UserConfigDir`
-
-**Done when:**
-- A session runs from menu to results on the keyboard alone.
-- An answer given during playback scores.
-- A learner who reaches 90% gets the next character.
-- The level survives a restart.
-
-**Result:** `morse` with no arguments opens the menu: L listen, R read
-(pattern), F flash. Progress saves after every answer to `morse/morse.db`
-under the user config directory.
-
-- The TUI tests drive the app with key presses and timer messages against a
-  fake sound player and clock. They cover a session from menu to results,
-  answers during playback, unlocking U at 90% over 50 answers with its
-  introduction, and the level reloading from the saved file.
-- In a pseudo-terminal, the static binary ran a read session to its results
-  screen, saved the answers, and exited on `q` and on ctrl+c with status 0.
-- With the monitor recorded, listen mode played the K and M introductions
-  (three times each, 400 ms apart) and the first prompt, every mark within
-  0.1 ms of its length.
+**Result:** Listen, Read and Flash run from the menu to the results on the
+keyboard alone, progress saves after every answer, and a learner who passes
+gets the next character. In a recording of Listen every mark came within 0.1
+ms of its length.
 
 ### Milestone 4: Keying ✓
 
 **Goal:** keyed characters decode correctly with live sidetone.
 
-**Deliverables:**
-- `morse keytest`
-- Straight key decoder, Iambic A and B keyer, tap paddle
-- Sidetone from live key state
-- TUI key drill with timing strip
+**Result:** Send takes a straight key, iambic A, iambic B and a tap paddle,
+and `morse keytest` shows what the terminal reports.
 
-**Done when:**
-- Decoder tests built from generated timestamp sequences pass at 15, 20 and
-  25 WPM.
-- On a kitty protocol terminal, straight key and iambic decode keyed characters
-  correctly.
-- On a VTE terminal the TUI offers tap paddle and states why straight key and
-  iambic are unavailable.
-- Key-to-sidetone latency is measured and recorded here.
-
-**Result:** the menu's S starts the send drill, with its own Koch course.
-
-- `internal/keyer` holds the straight key decoder, the iambic A and B keyer
-  with element memory, and the tap paddle. The decoder reads marks as
-  "Keying input" describes, and moves a straight key's dit estimate a quarter
-  of the way toward each mark.
-- A decoder test keys the whole Koch set on a straight key at 15, 20 and
-  25 WPM, 100 times at each speed, with random timing from a seeded
-  generator: marks 0.85 to 1.2 dits for a dit and 2.7 to 3.5 for a dah,
-  element gaps 0.7 to 1.5 dits, character gaps 4.5 to 6 dits, word gaps 6
-  to 9 dits, and a 10 percent speed drift. The decoder reads every run from a
-  20 WPM start. A test keys K and M with 100 ms dits, then R with a 135 ms
-  first dit: a decoder started at 20 WPM reads that dit as a dah and the R as
-  G, and one started from the dit estimate K and M left reads R.
-- In a pseudo-terminal that answers the kitty protocol query, the static
-  binary decoded 6 of 6 prompts with each of straight key, iambic A, iambic B
-  and tap paddle, keyed from timed press and release sequences. In a
-  pseudo-terminal that does not answer, the menu offered the tap paddle with
-  the release note, and the tap paddle decoded 6 of 6.
-- Key-to-sidetone: twelve Space presses written to the pseudo-terminal at
-  logged times, against tone onsets (half amplitude) recorded from the sink
-  monitor and corrected by the 2.3 ms capture latency the server reported.
-  Press to onset measured 14.8 to 18.7 ms, median 16.2 ms. The sink reported
-  2.7 ms more to the speaker. The measurement excludes the terminal emulator's
-  own handling of the key.
+- The decoder reads the whole Koch set keyed on a straight key at 15, 20 and
+  25 WPM, 100 times at each speed, with generated uneven timing and a 10%
+  speed drift, each run from a 20 WPM start.
+- Key press to sidetone, over twelve presses in a pseudo-terminal: 14.8 to
+  18.7 ms, median 16.2 ms, and the sink reported 2.7 ms more to the speaker.
+  The terminal emulator's own handling of the key is not included.
 
 ### Milestone 5: Group copy ✓
 
 **Goal:** copy five-character groups by ear, typed as they play, with the
 Farnsworth spacing between characters.
 
-Group copy plays groups of five characters drawn from the unlocked set. The
-learner types each group while it plays, and each character in the group
-counts as one answer.
+**Result:** each character of a group counts as one answer, and a session
+holds the fewest groups that reach its length.
 
-**Course.** Groups keep a Koch course of their own (milestone 7). Each sent
-character adds one answer to its window: ten groups fill the 50-answer
-window, and the unlock rule applies once a whole group is scored. The new
-character joins from the next group, after its introduction.
-
-Group answers record each character's accuracy and no response time. A
-character typed during a group trails its sound by the learner's copy-behind
-delay, which a single-character response does not include.
-
-**Groups.** The drill draws each character of a group with the weights that
-single characters use: missed and slow characters come up more often, and the
-newest character keeps its share of the draws until it has its 8 right
-answers. No character comes up three times in a row, inside a group or across
-two groups. A session holds the fewest groups that reach the answers per
-session setting, so the default of 50 answers makes ten groups. Groups are
-five characters long.
-
-**Playback.** Each group plays as one word on the PARIS timeline, so the gaps
-between its characters follow the Farnsworth speed. Group copy is the first
-drill where the Farnsworth setting changes what plays. The next group starts
-after the pause setting.
-
-**Input.**
-- The drill takes typing from the group's first element. Each key with a Morse
-  character adds that character to the answer, which shows under the prompt as
-  typed. The answer holds at most five characters, and the drill refuses keys
-  past that.
-- Backspace removes the last character.
-- Enter or Space submits once the group has played through. Before that they
-  do nothing, so an early press cannot cut a group short. An empty answer
-  scores five misses.
-- Tab replays the group and keeps the typed answer. Enter and Space submit
-  during a replay of a group that has played through.
-- Esc pauses. Resuming plays the group again from the start with an empty
-  answer.
-
-**Scoring.** The drill aligns the answer with the sent group by edit distance,
-with a cost of one for a wrong character, a missed character and an extra
-character. Among the alignments with the fewest edits it takes one with the
-most matches. A sent character aligned with the same typed character is right.
-One aligned with a different character, or with none, is wrong. Extra typed
-characters add no answers; the five-character limit means an extra character
-only appears beside a missed one. A position-by-position comparison would mark
-every character after a missed one wrong, and the alignment marks only the
-missed one.
+- The drill aligns the answer with the group by edit distance, with a cost of
+  one for a wrong, a missed and an extra character. Among the alignments with
+  the fewest edits it takes one with the most matches. A comparison position
+  by position would mark every character after a missed one wrong.
+- Group answers record no response time: a character typed during a group
+  trails its sound by the learner's copy-behind delay.
 
 | sent | typed | scored |
 |---|---|---|
-| `KMRSU` | `KMRSU` | 5 right |
 | `KMRSU` | `KMSU` | R missed, 4 right |
 | `KMRSU` | `KMRXU` | S wrong (X typed), 4 right |
 | `KMRSU` | `KMSRU` | R missed, R extra after S, 4 right |
 | `KMRSU` | `KXMRS` | X extra, U missed, 4 right |
-| `KMRSU` | nothing | 5 missed |
-
-**Feedback.** After a submit the panel shows the sent group above the answer,
-aligned column by column, with a gap mark where a character was missed or an
-extra one typed. Matches show in the right-answer color. Each mismatch in the
-answer, a wrong character or a missed character's gap mark, shows in the
-wrong-answer color and underlined, so it stands out without color too. A
-group with an error plays once more while the comparison shows. The next
-group follows after the pause.
-
-**Results.** The results screen shows each character's accuracy, as the other
-drills do, and the number of groups copied without an error. It leaves out the
-mean response time, which group copy does not measure.
-
-**Menu.** Groups is the Listen row's second material (milestone 6).
-
-**Deliverables:**
-- Group drawing, alignment and scoring, and a count of groups copied in full,
-  in `internal/drill`
-- TUI group copy drill on G, with the typed answer, the comparison panel and
-  the results
-- README section on group copy
-
-**Done when:**
-- Alignment tests pass for each row of the table above, a full answer with one
-  wrong character, and the swap and extra-character cases with their
-  tie-break.
-- Session tests show that every group character comes from the unlocked set,
-  that no character comes up three times in a row across a group boundary,
-  that each sent character records one answer in the groups course and leaves
-  response times unchanged, that a character a group unlocks gets its
-  introduction before the next group, and that a 50-answer session runs ten
-  groups.
-- TUI tests cover typing during playback, Enter and Space ignored until the
-  group ends, Backspace, the five-character limit, Tab replay keeping the
-  answer, pause and resume, a group's character gaps at the Farnsworth length,
-  and a session from menu to results.
-- A group session runs by hand from menu to results.
-
-**Result:** Groups on the Listen row starts group copy.
-
-- `internal/drill` scores groups with `align`. Its tests pass for each row of
-  the scoring table and both tie-breaks. The session tests draw 100 groups at
-  level 6 with no character three times in a row, keep a saved response time
-  through a group answer, unlock U at the end of a group with an empty next
-  window, and run 5, 12 and 50 answer sessions
-  as 1, 3 and 10 groups.
-- The TUI tests cover the items listed above. Breaking each rule in turn (the
-  submit wait, the five-character limit, the answer cleared on pause, the
-  replay after a miss, the shared course) fails at least one of them.
-- In a pseudo-terminal, the binary ran a two-group session at 20 WPM with
-  Farnsworth 10 WPM. `KMKMK` typed for `MMKMK` scored 4 of 5, an empty answer
-  scored 5 misses, the results screen read "10 answers, 4 correct (40%)" and
-  "2 groups, 0 copied without an error", and the saved progress held the 10
-  group answers.
-- A group session ran by hand from menu to results.
 
 ### Milestone 6: Skills and materials ✓
 
 **Goal:** a menu with one row per skill, where each row chooses its material,
 so new materials add no rows.
 
-The menu lists the four skills: Listen, Read, Flash and Send. Each row shows
-its course and the material it plays, and left and right change the
-highlighted row's material. L, R, F and S start their skill with its
-material, and Enter starts the highlighted row, so the usual drill still
-takes one key.
-
-```
-> L  Listen  ‹ Groups ›      hear groups of five characters, type them
-       level 12 of 41  … U R E S N A P T L W  (last 50: 88%)
-  R  Read      Characters    see a character's pattern, press its key
-       level 5 of 41  K M U R E  (last 12: 92%)
-  F  Flash     Characters    watch a lamp key a character, press its key
-       level 5 of 41  K M U R E  (last 12: 92%)
-  S  Send      Characters    see a character, key it
-       level 3 of 41  K M U  (last 30: 75%)
-       keyer: straight key on Space
-
-  L R F S start   up/down select   left/right material   O settings   Q quit
-```
-
-- Materials in this milestone: Characters on every row, and Groups on Listen,
-  which plays the group copy drill of milestone 5.
-- The settings keep each row's material. A missing entry means characters, a
-  row shows characters for a material it does not offer, and an unknown
-  material name is an error, as other invalid settings are. No flag overrides
-  it, so the menu saves a change at once.
-- The drill header and the results title add the material when it is not
-  characters: `Listen · Groups`.
-- A material that is locked (see Materials) will show in the cycle, dimmed,
-  with what it needs, and will not start. Milestone 8 adds the first such
-  material.
-
-**Deliverables:**
-- Material selector on the menu, saved with the settings
-- Drill screen and results chosen by skill and material
-- README on choosing materials
-
-**Done when:**
-- TUI tests show left and right cycling Listen's material and saving it,
-  rows with one material ignoring them, L starting Listen with the chosen
-  material, and a saved material shown on the next start.
-- Settings tests cover the materials: round trip, missing entries,
-  and an unknown material rejected.
-- A Listen groups session runs by hand from the menu.
-
-**Result:** the menu has four rows, and Listen offers Characters and Groups.
-
-- `drill.Material` names the materials, and `store.Settings` keeps one per
-  row in `Materials`; the settings tests cover the round trip, a missing
-  entry, and an unknown material.
-- The TUI tests cycle Listen's material both ways with a save each time,
-  leave a one-material row and the saved settings alone on left and right,
-  start Listen with a saved Groups choice, and start Read with characters
-  when the settings name a material Read lacks. Breaking the save, the saved
-  copy, the one-material guard or the start choice in turn fails at least one
-  of them.
-- The group copy tests from milestone 5 pass with Groups reached through the
-  Listen row.
-- A Listen groups session ran by hand from the menu.
+**Result:** left and right change the highlighted row's material and save it,
+and the row's letter or Enter starts it.
 
 ### Milestone 7: A course per material ✓
 
 **Goal:** each material keeps its own Koch course, so finishing one material
 never opens another at full difficulty.
 
-- `morse.db` holds a row for each course, named by its skill and material. A
-  skill or material the program lacks is an error.
-- Groups keep their own level, window and per-character accuracy. A group
-  answer counts in the groups course only, and a single-character answer in
-  the character course only.
-- The groups course introduces each new character by playing it three times,
-  unless Listen's character course has answers for it.
-- The progress line under each menu row shows the course of the row's
-  material and follows left and right.
-- The reset screen's Listen row takes left and right to choose All,
-  Characters or Groups. `morse reset listen` clears every Listen course, and
-  `morse reset listen:groups` or `listen:characters` clears one.
-
-**Deliverables:**
-- Courses in `internal/drill` and `internal/store`
-- Groups on their own course, with introductions skipped for characters the
-  character course introduced
-- Menu progress line, reset row and `morse reset` by material
-- README and PLAN updates
-
-**Done when:**
-- Store tests cover a round trip with a groups course, an unknown course
-  rejected, and resets of one course, of a skill, and
-  of everything.
-- Session tests show introductions skipped for characters another record
-  knows, at the start and at an unlock.
-- TUI tests show a group answer leaving the character course alone, the
-  groups course starting at level 2 with a character course at level 10, the
-  menu line following the material, and the reset row's choices.
-- `morse reset` tests cover a skill, a skill and material, and an unknown
-  material.
-
-**Result:** Listen's groups keep a course of their own.
-
-- `drill.Course` pairs a mode with a material. Store tests round-trip every
-  course, reject an unknown mode, an unknown material and a course its mode
-  does not offer, and reset one course, every course of a skill, and everything.
-- Drill tests skip the introductions of characters the character course has
-  answers for, at the start and at an unlock, and introduce everything when
-  there is no character course.
-- TUI tests answer a group without touching the character course, start
-  groups at level 2 with Listen at level 10 and no introductions for K and M,
-  show each material's level on the menu without creating a course, and
-  reset Listen's groups, characters or both from the reset row, whose
-  choice returns to All when the cursor leaves it.
-- `morse reset` tests clear `listen:groups`, `listen:characters` and
-  `flash:characters`, and reject an unknown material.
-- Breaking the separate record, the skipped introductions, the menu's course
-  lookup, the reset scope or the key check in turn fails at least one test.
-- A groups session ran by hand on its own course.
+**Result:** the database holds a course for each skill and material, the menu
+row shows the course of its material, and a reset clears one course, a skill's
+courses or all of them.
 
 ### Milestone 8: Words and callsigns ✓
 
@@ -1058,7 +757,7 @@ item shown with its meaning and on a course of its own; Flash offers Groups.
 ### Consolidation ✓
 
 **Goal:** each fact the code keeps has one home, and each job one way of
-doing it: the material facts, the mode type, the settings save path, the
+doing it: the material facts, the skill type, the settings save path, the
 drill screen's repeated pieces, the test helpers, the build and release
 definitions, the tone defaults, the audio flags, the moving averages and
 the rolling windows.
@@ -1106,14 +805,12 @@ the code.
 in one SQLite database, and a course unlocks its next character once the
 newest one passes on its own results.
 
-These stay open:
+This stays open:
 
 - 8 of the last 10 for the newest character, and one prompt in five asking for
   it, suit learners as they suit simulated ones: the newest character is known
   by the time the next arrives, and levels do not stall. The saved answers
   settle it, along with the 50 answers, the 90% and the 10 results.
-- Whether GORM serves `internal/store` better than SQL through
-  `database/sql`, now that the queries exist to compare.
 
 ### Milestone 11: Listening through noise ✓
 
@@ -1168,14 +865,6 @@ These stay open, and learners' sessions settle them:
 
 ### After milestone 12
 
-- **`keyer` as a module of its own.** Every package is in `internal/`.
-  Whether `keyer` leaves it is open.
-  `keyer` has the strongest case for a module of its own, since no Go
-  library offers iambic keying or an adaptive straight key decoder, and
-  the nearest Go project is GPL. Milestone 14 changes it, and that change
-  would cross two repositories. One module would hold `keyer`,
-  the packages it imports (`code`, `timing` and `enum`, which needs
-  `go-humanize`), and `audio`, which plays its paddle.
 - **Milestone 13: Statistics.** Screens that show per-character accuracy and
   response time over weeks, from the answers `morse.db` holds. It follows
   milestone 12, whose phrases count an answer for each word. The noise level
@@ -1218,33 +907,34 @@ These stay open, and learners' sessions settle them:
   - Check: `make ci` passes, and `GOOS=windows go vet ./...` and
     `GOOS=darwin go vet ./...` compile every test. The GitHub runs show
     the new job's result after the next push.
+  - Check by hand, on Windows: sleep and wake the machine during a session.
+    The output reports a stream that takes no samples for three seconds as
+    stopped. The clock it reads stops during sleep on Linux, and may run on
+    Windows, where the wake would then look like a stopped stream.
 - **Milestone 14: Hardware keying** through serial port control lines,
   given a cgo-free serial library on all three platforms.
-- **Milestone 15: A pure Go ALSA backend.** oto's next release adds a
+- **Milestone 15: A pure Go ALSA backend.** oto v3.6.0-alpha.1 adds a
   PulseAudio driver but still links its ALSA fallback through purego on
-  Linux, which breaks the static build. A build tag in oto that leaves
-  the fallback out would let `audio/output` use oto everywhere.
+  Linux, which breaks the static build, and has no build tag that leaves the
+  fallback out. With such a tag `audio/output` could use oto everywhere.
+- **A screen reader front end.** A linear text interface would suit blind
+  operators, and the engine has no screen code in its way. It would be a
+  milestone of its own.
 
 ## Open decisions
 
-- The latency query before each Listen and Send prompt runs on the update
-  loop, so a sound server that answers slowly can hold up the screen. A
-  measurement against a loaded server decides whether the query moves to a
-  command.
-- The output reports a stream that takes no samples for three seconds as
-  stopped. On Linux the clock it reads stops while the machine sleeps. A
-  sleep and wake on Windows shows whether the output there reports a stall.
-- A screen reader front end: a linear text mode would suit blind
-  operators, and the engine has no screen code in its way. It would be a
-  milestone of its own.
-- Paddle speed: the paddle keyers send at the character speed, which the
-  listening drills share. A learner who keys slower than they copy would need
-  a separate keying speed setting.
-- `tui`'s `TestSendTapPaddle` flushes 119 ms after the last element,
-  which repeats `keyer`'s paddle rule for the end of a character. It is
-  also the only test that the screen gives the paddle the speed of the
-  settings. Moving it onto the keying's deadline needs a second paddle
-  that replays the same keys.
-- The name of the mode: code calls it `drill.Kind`, comments and
-  `morse reset [MODE...]` call it a mode, and the README, this plan and the
-  package comment of `cmd/morse` also call it a skill.
+- **A speed for the paddles.** The paddle keyers send at the character speed,
+  which the listening drills share. A learner who keys slower than they copy
+  would need a separate keying speed setting.
+- **The latency query.** The query before each Listen and Send prompt runs on
+  the update loop, so a sound server that answers slowly can hold up the
+  screen. A measurement against a loaded server decides whether the query
+  moves to a command.
+- **GORM.** Whether it serves `internal/store` better than SQL through
+  `database/sql`, now that the queries exist to compare.
+- **`keyer` as a module of its own.** No Go library offers iambic keying or an
+  adaptive straight key decoder, and the nearest Go project is GPL. The module
+  would hold `keyer`, the packages it imports (`code`, `timing` and `enum`,
+  which needs `go-humanize`), and `audio`, which plays its paddle. Milestone 14
+  changes `keyer`, and with a separate module that change would cross two
+  repositories.
