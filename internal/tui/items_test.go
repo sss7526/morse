@@ -464,6 +464,16 @@ func TestPhraseFeedbackShowsMeaning(t *testing.T) {
 	assert.Len(t, h.sound.plays, 1)
 }
 
+func TestPhraseMeaningTakesItsOwnLine(t *testing.T) {
+	h, _ := startPhrase(t, listenPhrases, "my antenna")
+	h.typeText("ANT E")
+	h.ended()
+	h.press("enter")
+
+	box := panelBox(t, h.view())
+	assert.Equal(t, "my antenna", strings.Trim(box[lineOf(t, box, "typed ")+1], "│ "), "though it fits beside the phrase")
+}
+
 func TestPhraseMissCountsTheWordsRight(t *testing.T) {
 	h, d := startPhrase(t, listenPhrases, "please repeat the report")
 	h.typeText("PSE RPT RSN")

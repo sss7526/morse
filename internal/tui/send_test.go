@@ -211,7 +211,9 @@ func TestSendPhraseSubmitsOnSilence(t *testing.T) {
 	assert.True(t, d.item.Full())
 	assert.Contains(t, h.view(), "keyed right")
 	assert.Contains(t, h.view(), "words   5/50")
-	assert.Contains(t, h.cfg.Progress.Profile()[keyer.Straight].Rhythm, keyer.BetweenDah)
+	rhythm := h.cfg.Progress.Profile()[keyer.Straight].Rhythm
+	require.Contains(t, rhythm, keyer.BetweenDah)
+	assert.InDelta(t, 3, rhythm[keyer.BetweenDah].Dits, 0.01, "the word gaps teach nothing")
 }
 
 func TestSendPhraseWithAMistakeWaitsForEnter(t *testing.T) {

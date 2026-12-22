@@ -211,6 +211,16 @@ func TestAnswerItemReadsThroughTheCourse(t *testing.T) {
 	assert.Equal(t, []Pair{{Sent: code.AR, Typed: code.AR}}, scored.Pairs)
 }
 
+func TestAnswerItemReadsAWordThatNamesAProsign(t *testing.T) {
+	s := NewSession(listenWords, seen(listenWords, 8), 50, testutil.Rand(1, 2))
+	setItem(s, "AS")
+
+	scored, ok := s.AnswerItem("AS")
+
+	require.True(t, ok)
+	assert.True(t, scored.Full(), "the words course holds no prosign AS")
+}
+
 func TestWordUnlockIntroducesTheLetter(t *testing.T) {
 	for name, tc := range map[string]struct {
 		known int

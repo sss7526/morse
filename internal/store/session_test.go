@@ -1,6 +1,7 @@
 package store
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -161,6 +162,28 @@ func TestStartPhrasesKnowsTheCharactersAndTheProsigns(t *testing.T) {
 	prompt, ok = s.Next()
 	require.True(t, ok)
 	assert.False(t, prompt.Intro)
+}
+
+func TestStartPhrasesSignsWithTheCallsignOfTheSettings(t *testing.T) {
+	phrases := drill.Course{Kind: drill.Listen, Material: drill.Phrases}
+	p := NewProgress()
+	r := recordOf(p, phrases)
+	r.Standing.Level = 42
+	for _, ch := range r.Standing.Characters() {
+		r.Stats[ch] = &drill.CharStats{Results: []drill.CharResult{{Correct: true}}}
+	}
+	settings := DefaultSettings()
+	settings.Callsign = "W1XYZ"
+	s, _, err := p.Start(phrases, settings, testutil.T0, testutil.Rand(1, 2))
+	require.NoError(t, err)
+
+	signed := false
+	for range 200 {
+		prompt, ok := s.Next()
+		require.True(t, ok)
+		signed = signed || strings.Contains(prompt.Word().Text(), "DEW1XYZ")
+	}
+	assert.True(t, signed)
 }
 
 func TestStartRefusesMyCallsWithNoCallsigns(t *testing.T) {
