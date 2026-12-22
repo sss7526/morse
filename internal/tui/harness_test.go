@@ -179,8 +179,8 @@ func newHarness(t *testing.T, progress *store.Progress) *harness {
 	h.cfg = &Config{
 		Sound:    h.sound,
 		Output:   h.output,
-		Settings: store.DefaultSettings(),
-		Saved:    store.DefaultSettings(),
+		Settings: straightKeySettings(),
+		Saved:    straightKeySettings(),
 		releases: true,
 		Progress: progress,
 		Store:    h.store,
@@ -458,8 +458,16 @@ func vocabularyProgress(c drill.Course) *store.Progress {
 	return f
 }
 
-func withCallsigns(own string, contacts ...string) store.Settings {
+// straightKeySettings returns the default settings with the straight key,
+// whose timing a test sets with the presses and releases it sends.
+func straightKeySettings() store.Settings {
 	s := store.DefaultSettings()
+	s.Keyer = keyer.Straight
+	return s
+}
+
+func withCallsigns(own string, contacts ...string) store.Settings {
+	s := straightKeySettings()
 	s.Callsign, s.Contacts = own, contacts
 	return s
 }

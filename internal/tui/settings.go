@@ -279,7 +279,7 @@ func stepPause(s *store.Settings, dir int) {
 func keyerValue(c *Config) string {
 	k := c.Settings.Keyer
 	if k != c.keyer() {
-		return k.Label() + dimStyle.Render("  (tap paddle here: no key releases)")
+		return k.Label() + dimStyle.Render("  (tap paddle in this terminal)")
 	}
 	return k.Label()
 }

@@ -80,7 +80,7 @@ func DefaultSettings() Settings {
 		Volume:      0.4,
 		Session:     50,
 		PauseMS:     500,
-		Keyer:       keyer.Straight,
+		Keyer:       keyer.Tap,
 		StraightKey: "space",
 		DitKey:      "[",
 		DahKey:      "]",

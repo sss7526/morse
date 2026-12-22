@@ -238,10 +238,9 @@ Bubble Tea v2 requests the kitty protocol and reports the result through
 `KeyboardEnhancementsMsg`; the app also counts any release event it receives as
 support. The menu's Send row names the keyer and its keys; the settings
 screen chooses the keyer. Without release events the drill uses the tap paddle
-in place of the chosen keyer, the menu says straight key and iambic need
-release events the terminal has not sent, and the saved choice stays for the
-next terminal that sends them. `morse keytest` prints each event the
-terminal delivers, with its time.
+in place of the chosen keyer, the menu says why when the two differ, and the
+saved choice stays for the next terminal that sends them. `morse keytest`
+prints each event the terminal delivers, with its time.
 
 Bubble Tea v2.4.1 reads the Windows console in virtual terminal input mode,
 which passes key-down characters and drops key-up records. A Windows terminal
@@ -250,7 +249,8 @@ Windows Terminal for its win32-input-mode (`CSI ? 9001 h`) would deliver key-up
 records that Bubble Tea's decoder already parses; that needs testing on
 Windows.
 
-Defaults: Space for the straight key, `[` for dit and `]` for dah. The
+The default keyer is the tap paddle, which needs no release events. The default
+keys are Space for the straight key, `[` for dit and `]` for dah. The
 settings screen rebinds them from the next key pressed, and the flags
 `-keyer`, `-straight-key`, `-dit-key` and `-dah-key` override them for one
 run, using Bubble Tea key names. A held key repeats: the drill ignores presses

@@ -235,15 +235,15 @@ func (m *menu) view() string {
 	return lipgloss.JoinVertical(lipgloss.Left, rows...)
 }
 
-// keyerLines describes the send drill's keyer and its keys, and why the
-// keyers that need key releases are unavailable when they are.
+// keyerLines describes the send drill's keyer and its keys, and says why it
+// is the tap paddle when the learner chose another.
 func keyerLines(cfg *Config) []string {
 	s := cfg.Settings
 	kind := cfg.keyer()
 	lines := []string{dimStyle.Render("keyer: ") + kind.Label() + dimStyle.Render(" on "+keyNames(s, kind))}
-	if !cfg.releases {
-		lines = append(lines, dimStyle.Render("Straight key and iambic need key release events,"),
-			dimStyle.Render("and this terminal has sent none."))
+	if s.Keyer != kind {
+		lines = append(lines, dimStyle.Render("Your keyer is set to "+s.Keyer.Label()+", but this terminal"),
+			dimStyle.Render("doesn't report when you let go of a key."))
 	}
 	return lines
 }

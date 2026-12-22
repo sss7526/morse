@@ -133,7 +133,7 @@ func TestSettingsKeyerOffersEveryKind(t *testing.T) {
 	h.selectRow("Keyer")
 	h.press("right")
 	assert.Equal(t, keyer.IambicA, h.cfg.Settings.Keyer, "the choice saves for terminals that send releases")
-	assert.Contains(t, h.view(), "iambic A  (tap paddle here: no key releases)")
+	assert.Contains(t, h.view(), "iambic A  (tap paddle in this terminal)")
 	assert.Equal(t, keyer.IambicA, (*saves)[0].Keyer)
 }
 

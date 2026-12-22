@@ -15,7 +15,7 @@ Morse Koch trainer
       level 2 of 41  K M  (not started)
   S  Send      Characters       see a character, key it
       level 12 of 41  … U R E S N A P T L W  (last 37: 89%)
-      keyer: straight key on Space
+      keyer: tap paddle on [ dit   ] dah
 
 20 WPM   50 answers per session
 
@@ -300,14 +300,14 @@ digits, `/`, `?`, and the prosigns AR, SK, KN and BK.
 
 ## Sending
 
-The Send drill reads your keyboard as a Morse key. Choose a keyer in the
-settings:
+The Send drill reads your keyboard as a Morse key. It starts with the tap
+paddle, which works in every terminal. Choose another keyer in the settings:
 
 | keyer | default keys | how it keys |
 |---|---|---|
+| tap paddle | `[` dit, `]` dah | Each press sends one element. |
 | straight key | Space | The tone sounds while you hold the key. A press of about 1.7 dits or more is a dah, and the limit moves with the length of the dahs you send. |
 | iambic A, iambic B | `[` dit, `]` dah | Hold a paddle to repeat its element, or squeeze both to alternate dits and dahs. |
-| tap paddle | `[` dit, `]` dah | Each press sends one element. |
 
 You can bind the keys to any others in the settings, the arrow keys included.
 The two iambic modes differ when you release a squeeze: mode A finishes the
@@ -354,8 +354,8 @@ Terminals with the kitty keyboard protocol report it:
 |---|---|
 | kitty, foot, Ghostty, WezTerm, Alacritty, iTerm2 | GNOME Terminal, Terminator, Tilix, Konsole, macOS Terminal.app |
 
-In a terminal that does not, the Send drill uses the tap paddle. Run
-`morse keytest` to see what your terminal reports.
+In a terminal that does not, the Send drill uses the tap paddle whichever
+keyer you chose. Run `morse keytest` to see what your terminal reports.
 
 ## Settings
 
@@ -371,7 +371,7 @@ it and save it at once.
 | Noise | off | a receiver's hiss under Listen sessions, see below |
 | Answers per session | 50 | |
 | Pause after correct | 0.5 s | the wait before the next prompt in drills that move on by themselves |
-| Keyer | straight key | see [Sending](#sending) |
+| Keyer | tap paddle | see [Sending](#sending) |
 | Straight key, Dit paddle, Dah paddle | Space, `[`, `]` | press Enter, then the new key |
 | Callsigns | none | your callsign and your contacts', for My calls, and your callsign for Phrases; press Enter to edit |
 | Check for updates | on | see below |

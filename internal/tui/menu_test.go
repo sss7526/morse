@@ -415,11 +415,20 @@ func TestMenuShowsKeyer(t *testing.T) {
 	require.Greater(t, len(lines), send+2)
 	assert.Contains(t, lines[send+2], "keyer:", "the keyer lines follow the Send row and its progress line")
 	assert.Contains(t, view, "tap paddle on [ dit   ] dah")
-	assert.Contains(t, view, "Straight key and iambic need key release events,")
+	assert.Contains(t, view, "Your keyer is set to straight key, but this terminal")
 
 	h.send(tea.KeyboardEnhancementsMsg{Flags: 3})
 	assert.True(t, h.cfg.releases)
 	view = h.view()
 	assert.Contains(t, view, "straight key on Space")
-	assert.NotContains(t, view, "need key release events")
+	assert.NotContains(t, view, "Your keyer is set to")
+}
+
+func TestMenuShowsTheDefaultKeyerWithoutAnExplanation(t *testing.T) {
+	h := newHarness(t, nil)
+	h.cfg.Settings = store.DefaultSettings()
+	h.cfg.releases = false
+	view := h.view()
+	assert.Contains(t, view, "tap paddle on [ dit   ] dah")
+	assert.NotContains(t, view, "Your keyer is set to")
 }

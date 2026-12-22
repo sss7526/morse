@@ -51,7 +51,7 @@ func newDB(t *testing.T) *DB {
 func play(t *testing.T, db *DB, p *Progress, c drill.Course, n int) {
 	t.Helper()
 	settings := DefaultSettings()
-	settings.Session, settings.Callsign = n, "W1XYZ"
+	settings.Session, settings.Callsign, settings.Keyer = n, "W1XYZ", keyer.Straight
 	s, sitting, err := p.Start(c, settings, testutil.T0, testutil.Rand(1, 2))
 	require.NoError(t, err)
 	profile := keyer.Profile{}
