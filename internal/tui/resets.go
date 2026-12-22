@@ -1,0 +1,181 @@
+package tui
+
+import (
+	"strings"
+
+	"charm.land/bubbles/v2/key"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
+
+	"github.com/sss7526/morse/internal/drill"
+)
+
+var resetRows = []resetRow{
+	{"Listen", drill.Listen},
+	{"Read", drill.Read},
+	{"Flash", drill.Flash},
+	{"Send", drill.Send},
+	{"All skills", ""},
+}
+
+// resetsScreen clears progress, by skill or all of it, after a confirmation.
+type resetsScreen struct {
+	cfg      *Config
+	settings *settingsScreen // the screen to return to
+	selected int
+	confirm  bool // the next key press confirms or cancels the selected reset
+	scope    int  // an index into the selected row's scopes
+	notice   string
+}
+
+func newResets(s *settingsScreen) *resetsScreen {
+	return &resetsScreen{cfg: s.cfg, settings: s}
+}
+
+func (s *resetsScreen) init() tea.Cmd { return nil }
+
+func (s *resetsScreen) update(msg tea.Msg) (screen, tea.Cmd) {
+	press, ok := msg.(tea.KeyPressMsg)
+	if !ok || repeats(press, upKey, downKey, resetsKeys.previous, resetsKeys.next) {
+		return s, nil
+	}
+	if s.confirm {
+		if press.IsRepeat {
+			return s, nil
+		}
+		s.confirm = false
+		if key.Matches(press, resetsKeys.confirm) {
+			s.reset()
+		} else {
+			s.notice = "Reset canceled."
+		}
+		return s, nil
+	}
+
+	s.notice = ""
+	switch {
+	case key.Matches(press, resetsKeys.back):
+		return s.settings, nil
+	case key.Matches(press, upKey):
+		s.selected = (s.selected + len(resetRows) - 1) % len(resetRows)
+		s.scope = 0
+	case key.Matches(press, downKey):
+		s.selected = (s.selected + 1) % len(resetRows)
+		s.scope = 0
+	case key.Matches(press, resetsKeys.previous):
+		s.stepScope(-1)
+	case key.Matches(press, resetsKeys.next):
+		s.stepScope(1)
+	case key.Matches(press, resetsKeys.choose):
+		s.confirm = true
+	}
+	return s, nil
+}
+
+func (s *resetsScreen) stepScope(dir int) {
+	if n := len(resetRows[s.selected].scopes()); n > 0 {
+		s.scope = (s.scope + n + dir) % n
+	}
+}
+
+// reset clears what the selected row names in its current scope.
+func (s *resetsScreen) reset() {
+	forget, forgetSaved := s.cfg.Progress.ClearAll, Store.ClearAll
+	if c, ok := s.course(); ok {
+		forget = func() { s.cfg.Progress.Clear(c) }
+		forgetSaved = func(st Store) error { return st.Clear(c) }
+	}
+	// The next answer saves its course over the rows the store holds, so a
+	// failed reset has to leave the progress in memory too.
+	if s.notice = s.cfg.keep("progress not reset", forgetSaved); s.notice != "" {
+		return
+	}
+	forget()
+	what := s.what()
+	s.notice = strings.ToUpper(what[:1]) + what[1:] + " reset."
+}
+
+// what names what the selected row clears in its current scope, as in
+// "listen groups progress".
+func (s *resetsScreen) what() string {
+	if c, ok := s.course(); ok {
+		return c.Name() + " progress"
+	}
+	return "all progress"
+}
+
+// course returns the course the selected row clears in its current scope,
+// where a course without a material stands for the whole mode, and false on
+// the row that clears all progress.
+func (s *resetsScreen) course() (drill.Course, bool) {
+	row := resetRows[s.selected]
+	if row.kind == "" {
+		return drill.Course{}, false
+	}
+	c := drill.Course{Kind: row.kind}
+	if scopes := row.scopes(); scopes != nil {
+		c.Material = scopes[s.scope]
+	}
+	return c, true
+}
+
+func (s *resetsScreen) view() string {
+	rows := []string{titleStyle.Render("Reset progress"), ""}
+	for i, r := range resetRows {
+		line := "  " + r.label
+		if i == s.selected {
+			line = titleStyle.Render("> ") + r.label
+			if scopes := r.scopes(); scopes != nil {
+				line += "  " + titleStyle.Render("‹") + " " + scopeLabel(scopes[s.scope]) + " " + titleStyle.Render("›")
+			}
+		}
+		rows = append(rows, line)
+	}
+	rows = append(rows, "", statusBlock(s.status()), helpLine(s.help()...))
+	return lipgloss.JoinVertical(lipgloss.Left, rows...)
+}
+
+// status is the text under the list: the question while an answer is
+// awaited, or the last notice.
+func (s *resetsScreen) status() string {
+	if s.confirm {
+		return badStyle.Render("Reset " + s.what() + "? Y resets, any other key cancels.")
+	}
+	return keyStyle.Render(s.notice)
+}
+
+// help returns the bindings the selected row takes, or none while the
+// question waits, which names its own keys.
+func (s *resetsScreen) help() []key.Binding {
+	if s.confirm {
+		return nil
+	}
+	material := resetsKeys.previous
+	material.SetEnabled(resetRows[s.selected].scopes() != nil)
+	return []key.Binding{upKey, material, resetsKeys.choose, resetsKeys.back}
+}
+
+// resetRow is one line of the reset screen.
+type resetRow struct {
+	label string
+	kind  drill.Kind // the mode whose courses the row clears; "" clears every mode
+}
+
+// scopes returns what left and right choose among on a row whose skill
+// offers more than one material: "" for every course of the skill, then each
+// material. It returns nil for any other row.
+func (r resetRow) scopes() []drill.Material {
+	materials := drill.Offers(r.kind)
+	if len(materials) < 2 {
+		return nil
+	}
+	return append([]drill.Material{""}, materials...)
+}
+
+// scopeLabel names one of a row's scopes.
+func scopeLabel(m drill.Material) string {
+	if m == "" {
+		return "All"
+	}
+	return m.Label()
+}

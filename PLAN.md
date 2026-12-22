@@ -375,18 +375,18 @@ a tag on a clean tree; elsewhere Go's pseudo-version stamp names it, which
 sorts after the tag before it.
 
 Progress resets by skill: listen, read, flash, send, or all, and within a
-skill by material. The settings screen has a row for each
-skill, confirmed with Y; left and right on a row choose all of the skill's
-courses or one material's. `morse reset [MODE...]` does the same from the
-command line, where a mode is a skill alone or a skill and material such as
-`listen:groups`. Both take their materials from the menu rows, so the
-command refuses a material its skill never plays, such as `read:words`. It
-asks before clearing, and takes `-y` to skip the question. Resetting all of
-send also clears the learned keying, the straight key dit length and each
-keyer's rhythm (the gap lengths and, on a straight key, the dah length, in
-dits); resetting one send material keeps it. Resetting all
-from the command line keeps a copy as `morse.db.bak`. A reset
-leaves the settings alone.
+skill by material. The settings screen opens a reset screen with a row for
+each skill and one for all, confirmed with Y; left and right on a row choose
+all of the skill's courses or one material's. `morse reset [MODE...]` does
+the same from the command line, where a mode is a skill alone or a skill and
+material such as `listen:groups`. Both take their materials from the menu
+rows, so the command refuses a material its skill never plays, such as
+`read:words`. It asks before clearing, and takes `-y` to skip the question.
+Resetting all of send also clears the learned keying, the straight key dit
+length and each keyer's rhythm (the gap lengths and, on a straight key, the
+dah length, in dits); resetting one send material keeps it. Resetting all
+from the command line keeps a copy as `morse.db.bak`. A reset leaves the
+settings alone.
 
 ## Frontend
 
@@ -913,7 +913,7 @@ never opens another at full difficulty.
   unless Listen's character course has answers for it.
 - The progress line under each menu row shows the course of the row's
   material and follows left and right.
-- The settings screen's listen reset row takes left and right to choose All,
+- The reset screen's Listen row takes left and right to choose All,
   Characters or Groups. `morse reset listen` clears every Listen course, and
   `morse reset listen:groups` or `listen:characters` clears one.
 
@@ -921,7 +921,7 @@ never opens another at full difficulty.
 - Courses in `internal/drill` and `internal/store`
 - Groups on their own course, with introductions skipped for characters the
   character course introduced
-- Menu progress line, settings reset row and `morse reset` by material
+- Menu progress line, reset row and `morse reset` by material
 - README and PLAN updates
 
 **Done when:**
@@ -947,7 +947,7 @@ never opens another at full difficulty.
 - TUI tests answer a group without touching the character course, start
   groups at level 2 with Listen at level 10 and no introductions for K and M,
   show each material's level on the menu without creating a course, and
-  reset Listen's groups, characters or both from the settings row, whose
+  reset Listen's groups, characters or both from the reset row, whose
   choice returns to All when the cursor leaves it.
 - `morse reset` tests clear `listen:groups`, `listen:characters` and
   `flash:characters`, and reject an unknown material.

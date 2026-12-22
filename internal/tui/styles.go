@@ -38,3 +38,17 @@ const (
 	panelHeight = 13
 	panelInner  = panelWidth - 6
 )
+
+// statusWidth and statusLines size the text under a list of settings or
+// resets. The width holds the widest row, question and key help, and the
+// lines a wrapped notice, so the centered screen stays in place as the text
+// changes.
+const (
+	statusWidth = 72
+	statusLines = 2
+)
+
+// statusBlock draws text at the size kept for it.
+func statusBlock(text string) string {
+	return lipgloss.NewStyle().Width(statusWidth).Height(statusLines).Render(text)
+}

@@ -349,10 +349,10 @@ your own callsign.
 **Keys.** Esc, Tab, Enter and Ctrl+C control the drills, so the settings
 refuse them as keyer keys.
 
-**Resetting progress.** The bottom of the settings screen resets a skill's
-courses, or all of them, after you confirm. On the Reset listen, Reset send
-and Reset flash rows, left and right choose every course of the skill or a
-single material.
+**Resetting progress.** The Reset progress row at the bottom opens a screen
+that resets a skill's courses, or all of them, after you confirm. On the
+Listen, Flash and Send rows, left and right choose every course of the skill
+or a single material.
 
 **Update check.** With Check for updates on, morse asks GitHub for its newest
 release when it starts, and the menu shows a line when a newer one is

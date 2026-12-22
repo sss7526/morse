@@ -3,18 +3,14 @@ package tui
 import (
 	"errors"
 	"fmt"
-	"maps"
-	"slices"
 	"testing"
 
 	"charm.land/lipgloss/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/store"
-	"github.com/sss7526/morse/internal/store/storetest"
 )
 
 func TestSettingsAdjustSavesAtOnce(t *testing.T) {
@@ -50,6 +46,9 @@ func TestSettingsSaveError(t *testing.T) {
 	h.press("right")
 	assert.Contains(t, h.view(), "settings not saved: disk full")
 	assert.InDelta(t, 21, h.cfg.Settings.WPM, 0, "the change still applies to this run")
+
+	h.press("down")
+	assert.NotContains(t, h.view(), "not saved", "the next key clears the notice")
 }
 
 func TestSettingsToneChangePlaysASample(t *testing.T) {
@@ -132,37 +131,6 @@ func TestSettingsRebind(t *testing.T) {
 	assert.Len(t, *saves, 2)
 }
 
-func TestSettingsResetNeedsConfirmation(t *testing.T) {
-	progress := seen(4, drill.Listen, drill.Read, drill.Send)
-	h, _ := openSettings(t, progress)
-	h.selectRow("Reset send progress")
-	h.press("enter")
-	assert.Contains(t, h.view(), "Reset send progress? Y resets, any other key cancels.")
-	h.press("n")
-	assert.Contains(t, h.view(), "Reset canceled.")
-	assert.Contains(t, progress.Courses, sendCharacters)
-	assert.Empty(t, h.store.cleared)
-
-	h.press("enter")
-	h.press("y")
-	assert.NotContains(t, progress.Courses, sendCharacters)
-	assert.Contains(t, progress.Courses, listenCharacters)
-	assert.Equal(t, []drill.Course{{Kind: drill.Send}}, h.store.cleared)
-	assert.Contains(t, h.view(), "Send progress reset.")
-
-	progress.Profile()[keyer.Straight] = &keyer.Hand{Dit: 100 * ms}
-	h.selectRow("Reset all progress")
-	h.press("enter")
-	h.press("y")
-	assert.Empty(t, progress.Courses)
-	assert.Nil(t, progress.Keying)
-	assert.Equal(t, 1, h.store.resets)
-	assert.Contains(t, h.view(), "All progress reset.")
-
-	h.press("esc")
-	assert.Contains(t, h.view(), "level 2 of 41")
-}
-
 func TestSettingsReturnToTheMenuTheyOpenedFrom(t *testing.T) {
 	h := newHarness(t, nil)
 	h.press("down")
@@ -174,147 +142,17 @@ func TestSettingsReturnToTheMenuTheyOpenedFrom(t *testing.T) {
 
 func TestSettingsIgnoreHeldKeysButTheArrows(t *testing.T) {
 	h, _ := openSettings(t, nil)
-	h.selectRow("Reset all progress")
-	h.press("enter")
-	h.send(held("enter"))
-	h.send(held("up"))
-	assert.Contains(t, h.view(), "Reset all progress? Y resets", "the Enter that asked, held, does not answer")
-	h.press("n")
-
 	h.selectRow("Dit paddle")
 	h.press("enter")
 	h.send(held("down"))
 	assert.Equal(t, "[", h.cfg.Settings.DitKey, "a held key is no new binding")
 	h.press("esc")
 
-	h.selectRow("Reset all progress")
+	h.selectRow("Tone")
 	h.send(held("up"))
-	assert.Equal(t, "Reset send progress", settingRows[current[*settingsScreen](h).selected].label)
+	assert.Equal(t, "Farnsworth speed", settingRows[current[*settingsScreen](h).selected].label)
 	h.send(held("esc"))
 	current[*settingsScreen](h)
-}
-
-func TestSettingsResetReportsAFailedSave(t *testing.T) {
-	h, _ := openSettings(t, seen(2, drill.Listen))
-	h.store.err = errors.New("disk full")
-	h.selectRow("Reset listen progress")
-	h.press("enter")
-	h.press("y")
-
-	assert.Contains(t, h.view(), "progress not reset: disk full")
-	assert.NotContains(t, h.view(), "progress reset.")
-	assert.True(t, h.cfg.Progress.Started(drill.Course{Kind: drill.Listen, Material: drill.Characters}), "the progress stays, as the store's does")
-}
-
-func TestSettingsResetOneListenMaterial(t *testing.T) {
-	progress := seenCourses(4, listenGroups)
-	storetest.Record(progress, listenCharacters)
-	storetest.Record(progress, readCharacters)
-	h, _ := openSettings(t, progress)
-	h.selectRow("Reset listen progress")
-	assert.Contains(t, h.view(), "Reset listen progress  ‹ All ›")
-
-	h.press("left")
-	assert.Contains(t, h.view(), "‹ Abbreviations ›", "left wraps around")
-	h.press("left")
-	assert.Contains(t, h.view(), "‹ Q-codes ›")
-	h.press("left")
-	assert.Contains(t, h.view(), "‹ My calls ›")
-	h.press("left")
-	assert.Contains(t, h.view(), "‹ Callsigns ›")
-	h.press("left")
-	assert.Contains(t, h.view(), "‹ Words ›")
-	h.press("left")
-	assert.Contains(t, h.view(), "‹ Prosigns ›")
-	h.press("left")
-	assert.Contains(t, h.view(), "‹ Groups ›")
-	h.press("enter")
-	assert.Contains(t, h.view(), "Reset listen groups progress? Y resets")
-	h.press("y")
-
-	assert.ElementsMatch(t, []drill.Course{listenCharacters, readCharacters}, slices.Collect(maps.Keys(progress.Courses)))
-	assert.Contains(t, h.view(), "Listen groups progress reset.")
-	assert.Equal(t, []drill.Course{listenGroups}, h.store.cleared)
-
-	h.press("right")
-	assert.Contains(t, h.view(), "‹ Prosigns ›")
-	h.press("right")
-	assert.Contains(t, h.view(), "‹ Words ›")
-	h.press("right")
-	assert.Contains(t, h.view(), "‹ Callsigns ›")
-	h.press("right")
-	assert.Contains(t, h.view(), "‹ My calls ›")
-	h.press("right")
-	assert.Contains(t, h.view(), "‹ Q-codes ›")
-	h.press("right")
-	assert.Contains(t, h.view(), "‹ Abbreviations ›")
-	h.press("right")
-	assert.Contains(t, h.view(), "‹ All ›")
-	h.press("right")
-	h.press("enter")
-	h.press("y")
-	assert.Equal(t, []drill.Course{readCharacters}, slices.Collect(maps.Keys(progress.Courses)))
-	assert.Contains(t, h.view(), "Listen characters progress reset.")
-}
-
-func TestSettingsResetFlashScopes(t *testing.T) {
-	progress := seenCourses(4, flashCharacters, flashGroups)
-	h, _ := openSettings(t, progress)
-	h.selectRow("Reset flash progress")
-	h.press("right")
-	assert.Contains(t, h.view(), "Reset flash progress  ‹ Characters ›")
-	h.press("enter")
-	h.press("y")
-	assert.Equal(t, []drill.Course{flashGroups}, slices.Collect(maps.Keys(progress.Courses)), "the characters scope keeps the groups")
-
-	h.press("left")
-	h.press("enter")
-	h.press("y")
-	assert.Empty(t, progress.Courses, "All clears the groups too")
-}
-
-func TestSettingsResetReadKeepsFlash(t *testing.T) {
-	progress := seenCourses(4, readCharacters, flashCharacters, flashGroups)
-	h, _ := openSettings(t, progress)
-	h.selectRow("Reset read progress")
-	h.press("right")
-	assert.NotContains(t, h.view(), "‹", "Read has one material, so the row offers no choice")
-	h.press("enter")
-	assert.Contains(t, h.view(), "Reset read progress? Y resets")
-	h.press("y")
-
-	assert.ElementsMatch(t, []drill.Course{flashCharacters, flashGroups}, slices.Collect(maps.Keys(progress.Courses)))
-	assert.Contains(t, h.view(), "Read progress reset.")
-}
-
-func TestSettingsResetRowScopeStartsAtAll(t *testing.T) {
-	progress := seenCourses(4, flashGroups)
-	storetest.Record(progress, flashCharacters)
-	h, _ := openSettings(t, progress)
-	h.selectRow("Reset all progress")
-	assert.NotContains(t, h.view(), "‹", "a row over every skill offers no choice")
-	h.selectRow("Reset flash progress")
-	h.press("right")
-	h.press("down")
-	assert.Contains(t, h.view(), "> Reset send progress  ‹ All ›", "the next row starts at All")
-	h.press("up")
-	assert.Contains(t, h.view(), "> Reset flash progress  ‹ All ›", "and so does a row left on another scope")
-	h.press("down")
-	h.press("right")
-	for range len(settingRows) - 1 {
-		h.press("down")
-	}
-	assert.Contains(t, h.view(), "‹ All ›", "down all the way around")
-	h.press("right")
-	for range len(settingRows) {
-		h.press("up")
-	}
-	assert.Contains(t, h.view(), "‹ All ›", "up all the way around")
-
-	h.press("enter")
-	h.press("y")
-	assert.Empty(t, progress.Courses)
-	assert.Contains(t, h.view(), "Flash progress reset.")
 }
 
 func TestSettingsShowsCurrentValues(t *testing.T) {
@@ -330,7 +168,7 @@ func TestSettingsShowsCurrentValues(t *testing.T) {
 		"Keyer                straight key",
 		"Straight key         Space",
 		"Dit paddle           [",
-		"Reset all progress",
+		"Reset progress",
 	} {
 		assert.Contains(t, view, want)
 	}
@@ -343,22 +181,17 @@ func TestSettingsKeepTheirSize(t *testing.T) {
 	fits := func(what string) {
 		t.Helper()
 		width, height := lipgloss.Size(h.view())
-		assert.Equal(t, settingsWidth, width, what)
-		assert.Equal(t, 24, height, what)
+		assert.Equal(t, statusWidth, width, what)
+		assert.Equal(t, 20, height, what)
 	}
 	for _, r := range settingRows {
 		h.selectRow(r.label)
-		for range max(1, len(r.scopes())) {
-			fits(r.label)
-			if r.isReset() || r.bind != nil {
-				h.press("enter")
-				fits(r.label + ", asking")
-				h.press("esc")
-				fits(r.label + ", canceled")
-			}
-			if r.scopes() != nil {
-				h.press("right")
-			}
+		fits(r.label)
+		if r.bind != nil {
+			h.press("enter")
+			fits(r.label + ", asking")
+			h.press("esc")
+			fits(r.label + ", canceled")
 		}
 	}
 
@@ -376,33 +209,18 @@ func TestSettingsKeepTheirSize(t *testing.T) {
 func TestSettingsHelpFollowsTheRow(t *testing.T) {
 	h, _ := openSettings(t, nil)
 	for label, want := range map[string]string{
-		"Tone":                  "up/down select   left/right change   Esc menu",
-		"Dit paddle":            "up/down select   Enter rebind   Esc menu",
-		"Callsigns":             "up/down select   Enter edit   Esc menu",
-		"Reset listen progress": "up/down select   left/right material   Enter reset   Esc menu",
-		"Reset read progress":   "up/down select   Enter reset   Esc menu",
-		"Reset all progress":    "up/down select   Enter reset   Esc menu",
+		"Tone":           "up/down select   left/right change   Esc menu",
+		"Dit paddle":     "up/down select   Enter rebind   Esc menu",
+		"Callsigns":      "up/down select   Enter edit   Esc menu",
+		"Reset progress": "up/down select   Enter open   Esc menu",
 	} {
 		h.selectRow(label)
 		assert.Contains(t, h.view(), want, label)
 	}
 
-	h.selectRow("Reset all progress")
+	h.selectRow("Dit paddle")
 	h.press("enter")
 	assert.NotContains(t, h.view(), "up/down select", "the question names the keys it takes")
-}
-
-func TestResetScopesFollowTheMenu(t *testing.T) {
-	rows := 0
-	for _, r := range settingRows {
-		if !r.isReset() || r.reset == "" || len(drill.Offers(r.reset)) < 2 {
-			assert.Nil(t, r.scopes(), r.label)
-			continue
-		}
-		rows++
-		assert.Equal(t, append([]drill.Material{""}, drill.Offers(r.reset)...), r.scopes(), r.label)
-	}
-	assert.Equal(t, 3, rows, "listen, flash and send offer scopes")
 }
 
 func TestSettingsSteps(t *testing.T) {

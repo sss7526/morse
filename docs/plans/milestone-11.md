@@ -1,6 +1,6 @@
 # Milestone 11: Listening through noise
 
-Status: slice 11.1 is built.
+Status: slices 11.1 and 11.2 are built.
 
 Listen gains an optional receiver hiss that plays under its prompts, at a
 level the learner sets.
@@ -220,11 +220,10 @@ The commit reads "Mix a receiver's hiss into the synthesizer".
 
 1. `internal/tui/resets.go` holds `resetsScreen`, opened from the settings
    screen and returning to it:
-   - Its five rows are today's: listen, read, flash, send and all. Left and
+   - Its five rows are Listen, Read, Flash, Send and All skills. Left and
      right choose a material, Enter asks, and Y confirms.
-   - `resetProgress`, `resetWhat`, `resetCourse`, `scopes`, `scopeLabel` and
-     the `confirm` and `scope` state move there from `settings.go`. A
-     `resetRow` holds a label and a mode.
+   - The reset and its scopes move there from `settings.go`. A `resetRow`
+     holds a label and a mode.
    - The title reads `Reset progress`. The bottom line names the selected
      row's keys, with `Esc settings` last.
 2. `internal/tui/settings.go`:
@@ -233,15 +232,15 @@ The commit reads "Mix a receiver's hiss into the synthesizer".
      Callsigns keeps `edit`.
    - `settingRow` loses `reset`, and `isReset` goes: every row has a value,
      which is empty for this one.
-   - Both screens draw the text under their list at `settingsWidth` by
-     `statusLines` through one function, so neither moves as it changes.
+   - Both screens draw the text under their list through `statusBlock`
+     in `styles.go`, so neither moves as it changes.
 3. Tests:
    - The reset tests move from `settings_test.go` to `resets_test.go`, opened
      through a harness helper `openResets`. `TestResetScopesFollowTheMenu`
      moves with them.
    - `TestSettingsKeepTheirSize` expects 20 lines, and `TestResetsKeepTheirSize`
      does for the new screen what it does today for the reset rows.
-   - `TestResetsReturnToTheirRow`: Esc returns to the settings with
+   - `TestSettingsOpenTheResets`: Esc returns to the settings with
      `Reset progress` selected.
    - `keys_test.go`: `TestHelpLines` gains the new screen.
 4. `README.md`, "Resetting progress", and `PLAN.md`, "Settings and progress",

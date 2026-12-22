@@ -341,6 +341,18 @@ func (h *harness) selectRow(label string) {
 	require.FailNow(h.t, "no settings row "+label)
 }
 
+// selectReset moves the cursor to the reset row labeled label.
+func (h *harness) selectReset(label string) {
+	h.t.Helper()
+	for range resetRows {
+		if resetRows[current[*resetsScreen](h).selected].label == label {
+			return
+		}
+		h.press("down")
+	}
+	require.FailNow(h.t, "no reset row "+label)
+}
+
 // lastLine returns the bottom line of the screen on view, its help line.
 func (h *harness) lastLine() string {
 	lines := strings.Split(h.view(), "\n")
@@ -424,6 +436,16 @@ func openSettings(t *testing.T, progress *store.Progress) (*harness, *[]store.Se
 	h.press("o")
 	current[*settingsScreen](h)
 	return h, &h.store.settings
+}
+
+// openResets opens the reset screen from the settings.
+func openResets(t *testing.T, progress *store.Progress) *harness {
+	t.Helper()
+	h, _ := openSettings(t, progress)
+	h.selectRow("Reset progress")
+	h.press("enter")
+	current[*resetsScreen](h)
+	return h
 }
 
 func startSendWords(t *testing.T) (*harness, *drillScreen) {

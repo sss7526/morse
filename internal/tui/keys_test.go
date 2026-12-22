@@ -34,6 +34,20 @@ func TestEveryKeyOfABindingActs(t *testing.T) {
 		h.press("j")
 		assert.Equal(t, 0, current[*settingsScreen](h).selected)
 	})
+	t.Run("k and j move through the resets", func(t *testing.T) {
+		h := openResets(t, nil)
+		h.press("k")
+		assert.Equal(t, len(resetRows)-1, current[*resetsScreen](h).selected)
+		h.press("j")
+		assert.Equal(t, 0, current[*resetsScreen](h).selected)
+	})
+	t.Run("h and l choose a reset's material", func(t *testing.T) {
+		h := openResets(t, nil)
+		h.press("l")
+		assert.Equal(t, 1, current[*resetsScreen](h).scope)
+		h.press("h")
+		assert.Equal(t, 0, current[*resetsScreen](h).scope)
+	})
 	t.Run("Esc leaves a rebinding", func(t *testing.T) {
 		h, saves := openSettings(t, nil)
 		h.selectRow("Straight key")
@@ -66,10 +80,14 @@ func TestCapitalLettersMatch(t *testing.T) {
 	h := newHarness(t, seen(2, drill.Send))
 	h.press("O")
 	current[*settingsScreen](h)
-	h.selectRow("Reset read progress")
+	h.selectRow("Reset progress")
+	h.press("enter")
+	h.selectReset("Read")
 	h.press("enter")
 	h.press("Y")
 	assert.Equal(t, []drill.Course{{Kind: drill.Read}}, h.store.cleared, "Y confirms the reset")
+	h.press("Q")
+	current[*settingsScreen](h)
 	h.press("Q")
 	current[*menu](h)
 
@@ -136,6 +154,11 @@ func TestHelpLines(t *testing.T) {
 			h.selectRow("Callsigns")
 			h.press("enter")
 		}, "Tab other field   Esc save and return"},
+		"resets": {nil, func(h *harness) {
+			h.press("o")
+			h.selectRow("Reset progress")
+			h.press("enter")
+		}, "up/down select   left/right material   Enter reset   Esc settings"},
 		"results": {listen, func(h *harness) {
 			h.start(listenCharacters)
 			h.press("esc")

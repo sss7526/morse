@@ -22,7 +22,8 @@ import (
 // interruptKey quits from any screen, and from the key test.
 var interruptKey = key.NewBinding(key.WithKeys("ctrl+c"))
 
-// upKey and downKey move through the menu's and the settings' rows.
+// upKey and downKey move through the rows of the menu, the settings and the
+// resets.
 var (
 	upKey   = key.NewBinding(withKeys("up", "k"), key.WithHelp("up/down", "select"))
 	downKey = key.NewBinding(withKeys("down", "j"))
@@ -40,20 +41,30 @@ var menuKeys = struct {
 }
 
 var settingsKeys = struct {
-	previous, next, choose, back, cancel, confirm key.Binding
+	previous, next, choose, back, cancel key.Binding
 }{
 	previous: key.NewBinding(withKeys("left", "h"), key.WithHelp("left/right", "change")),
 	next:     key.NewBinding(withKeys("right", "l")),
-	choose:   key.NewBinding(withKeys("enter", "space"), key.WithHelp("Enter", "reset")),
-	back:     key.NewBinding(withKeys("esc", "q"), key.WithHelp("Esc", "menu")),
-	// cancel leaves a rebinding; confirm accepts a reset.
-	cancel:  key.NewBinding(withKeys("esc")),
-	confirm: key.NewBinding(withKeys("y")),
+	// Each row names what choose does there.
+	choose: key.NewBinding(withKeys("enter", "space")),
+	back:   key.NewBinding(withKeys("esc", "q"), key.WithHelp("Esc", "menu")),
+	// cancel leaves a rebinding.
+	cancel: key.NewBinding(withKeys("esc")),
 }
 
 var callsKeys = struct{ other, save key.Binding }{
 	other: key.NewBinding(withKeys("tab", "shift+tab"), key.WithHelp("Tab", "other field")),
 	save:  key.NewBinding(withKeys("esc"), key.WithHelp("Esc", "save and return")),
+}
+
+var resetsKeys = struct {
+	previous, next, choose, confirm, back key.Binding
+}{
+	previous: key.NewBinding(withKeys("left", "h"), key.WithHelp("left/right", "material")),
+	next:     key.NewBinding(withKeys("right", "l")),
+	choose:   key.NewBinding(withKeys("enter", "space"), key.WithHelp("Enter", "reset")),
+	confirm:  key.NewBinding(withKeys("y")),
+	back:     key.NewBinding(withKeys("esc", "q"), key.WithHelp("Esc", "settings")),
 }
 
 var resultsKeys = struct{ menu, quit key.Binding }{
