@@ -39,7 +39,7 @@ func (r *results) update(msg tea.Msg) (screen, tea.Cmd) {
 	}
 	switch {
 	case key.Matches(press, resultsKeys.menu):
-		return newMenu(r.cfg), nil
+		return newMenu(r.cfg, r.summary.Kind), nil
 	case key.Matches(press, resultsKeys.quit):
 		return r, tea.Quit
 	}

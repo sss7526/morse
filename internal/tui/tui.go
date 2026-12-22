@@ -6,6 +6,8 @@ import (
 	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+
+	"github.com/sss7526/morse/internal/drill"
 )
 
 // screen is one view of the app. update returns the screen to show next,
@@ -30,7 +32,7 @@ type App struct {
 
 // New returns the app on its menu screen.
 func New(cfg *Config) App {
-	m := newMenu(cfg)
+	m := newMenu(cfg, drill.Kinds[0])
 	m.notice = cfg.Notice
 	return App{cfg: cfg, current: m}
 }

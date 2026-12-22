@@ -28,7 +28,7 @@ var settingRows = []settingRow{
 	keyRow("Straight key", func(s *store.Settings) *string { return &s.StraightKey }),
 	keyRow("Dit paddle", func(s *store.Settings) *string { return &s.DitKey }),
 	keyRow("Dah paddle", func(s *store.Settings) *string { return &s.DahKey }),
-	{label: "Callsigns", value: callsValue, open: func(c *Config) screen { return newCalls(c) }},
+	{label: "Callsigns", value: callsValue, open: func(s *settingsScreen) screen { return newCalls(s) }},
 	{label: "Check for updates", value: updateCheckValue, adjust: toggleUpdateCheck,
 		hint: "Left and right turn it on or off. morse asks GitHub when it starts."},
 	{label: "Reset listen progress", reset: drill.Listen, gap: true},
@@ -48,6 +48,7 @@ const (
 
 type settingsScreen struct {
 	cfg      *Config
+	menu     *menu // the menu to return to
 	selected int
 	binding  bool // the next key press sets the selected row's binding
 	confirm  bool // the next key press confirms or cancels the selected reset
@@ -55,8 +56,8 @@ type settingsScreen struct {
 	notice   string
 }
 
-func newSettings(cfg *Config) *settingsScreen {
-	return &settingsScreen{cfg: cfg}
+func newSettings(m *menu) *settingsScreen {
+	return &settingsScreen{cfg: m.cfg, menu: m}
 }
 
 func (s *settingsScreen) init() tea.Cmd { return nil }
@@ -96,7 +97,7 @@ func (s *settingsScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 	s.notice = ""
 	switch {
 	case key.Matches(press, settingsKeys.back):
-		return newMenu(s.cfg), nil
+		return s.menu, nil
 	case key.Matches(press, upKey):
 		s.selected = (s.selected + len(settingRows) - 1) % len(settingRows)
 		s.scope = 0
@@ -120,7 +121,7 @@ func (s *settingsScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 		case row.bind != nil:
 			s.binding = true
 		case row.open != nil:
-			return row.open(s.cfg), nil
+			return row.open(s), nil
 		case row.isReset():
 			s.confirm = true
 		}
@@ -231,7 +232,7 @@ type settingRow struct {
 	value  func(*Config) string
 	adjust func(s *store.Settings, dir int)
 	bind   func(s *store.Settings) *string
-	open   func(*Config) screen
+	open   func(*settingsScreen) screen
 	reset  drill.Kind // the mode whose courses a reset row clears; "" clears every mode
 	gap    bool       // a blank line comes before the row
 	hint   string     // the line under the list while the row is selected, in place of its kind's

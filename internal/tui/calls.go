@@ -1,7 +1,6 @@
 package tui
 
 import (
-	"slices"
 	"strings"
 	"unicode"
 
@@ -25,15 +24,17 @@ const (
 // callsigns, one contact per line.
 type callsScreen struct {
 	cfg      *Config
+	settings *settingsScreen // the screen to return to
 	own      textinput.Model
 	contacts textarea.Model
 	notice   string
 }
 
-// newCalls opens the editor on the callsigns in effect. The fields' own
+// newCalls opens the editor on the callsigns in effect, from s. The fields' own
 // paste and copy keys stay off, since they run a clipboard program; the
 // terminal's paste arrives as a tea.PasteMsg the fields still take.
-func newCalls(cfg *Config) *callsScreen {
+func newCalls(s *settingsScreen) *callsScreen {
+	cfg := s.cfg
 	own := textinput.New()
 	own.KeyMap.Paste.SetEnabled(false)
 	own.SetValue(cfg.Settings.Callsign)
@@ -45,7 +46,7 @@ func newCalls(cfg *Config) *callsScreen {
 	contacts.SetWidth(contactsWidth)
 	contacts.SetHeight(contactLines)
 	contacts.SetValue(strings.Join(cfg.Settings.Contacts, "\n"))
-	return &callsScreen{cfg: cfg, own: own, contacts: contacts}
+	return &callsScreen{cfg: cfg, settings: s, own: own, contacts: contacts}
 }
 
 // init focuses the callsign field and asks the terminal for its background
@@ -114,10 +115,8 @@ func (c *callsScreen) save() (screen, tea.Cmd) {
 		c.notice = notice
 		return c, nil
 	}
-	s := newSettings(c.cfg)
-	s.selected = slices.IndexFunc(settingRows, func(r settingRow) bool { return r.open != nil })
-	s.notice = notice
-	return s, nil
+	c.settings.notice = notice
+	return c.settings, nil
 }
 
 func (c *callsScreen) view() string {

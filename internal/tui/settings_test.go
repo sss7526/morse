@@ -178,6 +178,15 @@ func TestSettingsResetNeedsConfirmation(t *testing.T) {
 	assert.Contains(t, h.view(), "level 2 of 41")
 }
 
+func TestSettingsReturnToTheMenuTheyOpenedFrom(t *testing.T) {
+	h := newHarness(t, nil)
+	h.press("down")
+	h.press("down")
+	h.press("o")
+	h.press("esc")
+	assert.Equal(t, 2, current[*menu](h).selected)
+}
+
 func TestSettingsIgnoreHeldKeysButTheArrows(t *testing.T) {
 	h, _ := openSettings(t, nil)
 	h.selectRow("Reset all progress")

@@ -2,6 +2,7 @@ package tui
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"charm.land/bubbles/v2/key"
@@ -81,8 +82,9 @@ type menu struct {
 	notice   string
 }
 
-func newMenu(cfg *Config) *menu {
-	return &menu{cfg: cfg}
+// newMenu opens the menu with mode k's row selected.
+func newMenu(cfg *Config, k drill.Kind) *menu {
+	return &menu{cfg: cfg, selected: slices.IndexFunc(menuItems, func(item menuItem) bool { return item.kind == k })}
 }
 
 func (m *menu) init() tea.Cmd { return nil }
@@ -100,7 +102,8 @@ func (m *menu) update(msg tea.Msg) (screen, tea.Cmd) {
 	case key.Matches(press, downKey):
 		m.selected = (m.selected + 1) % len(menuItems)
 	case key.Matches(press, menuKeys.settings):
-		return newSettings(m.cfg), nil
+		m.notice = ""
+		return newSettings(m), nil
 	case key.Matches(press, menuKeys.previous, menuKeys.next):
 		m.cycle(key.Matches(press, menuKeys.next))
 	case key.Matches(press, menuKeys.choose):

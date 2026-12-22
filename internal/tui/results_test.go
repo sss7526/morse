@@ -59,6 +59,18 @@ func TestResultsReadTheirOwnCourse(t *testing.T) {
 	assert.Contains(t, h.view(), "level 2 of 41  K M  (not started)", "Read's answers start no Listen course")
 }
 
+func TestResultsReturnToTheirModesRow(t *testing.T) {
+	h := newHarness(t, seen(2, drill.Send))
+	h.start(sendCharacters)
+	h.press("esc")
+	h.press("esc")
+	current[*results](h)
+
+	h.press("enter")
+
+	assert.Equal(t, drill.Send, menuItems[current[*menu](h).selected].kind)
+}
+
 func TestMyCallsResults(t *testing.T) {
 	h := newHarness(t, seenCourses(41, listenCharacters))
 	h.cfg.Settings.Callsign = "W1XYZ"
