@@ -1,4 +1,4 @@
-// Package tui is the terminal frontend: a mode menu, the drill screen, a
+// Package tui is the terminal frontend: a skill menu, the drill screen, a
 // results screen, a settings screen and its callsign editor.
 package tui
 
@@ -32,7 +32,7 @@ type App struct {
 
 // New returns the app on its menu screen.
 func New(cfg *Config) App {
-	m := newMenu(cfg, drill.Kinds[0])
+	m := newMenu(cfg, drill.Skills[0])
 	m.notice = cfg.Notice
 	return App{cfg: cfg, current: m}
 }

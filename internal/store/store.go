@@ -22,7 +22,7 @@ const (
 	// applicationID marks a SQLite file as morse's: "mors" in ASCII.
 	applicationID = 0x6d6f7273
 	// format is the version of schema.sql.
-	format = 3
+	format = 4
 )
 
 // maxLinks is how many links Target follows before it takes them for a loop.

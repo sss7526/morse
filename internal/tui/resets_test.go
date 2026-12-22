@@ -41,7 +41,7 @@ func TestResetNeedsConfirmation(t *testing.T) {
 	h.press("y")
 	assert.NotContains(t, progress.Courses, sendCharacters)
 	assert.Contains(t, progress.Courses, listenCharacters)
-	assert.Equal(t, []drill.Course{{Kind: drill.Send}}, h.store.cleared)
+	assert.Equal(t, []drill.Course{{Skill: drill.Send}}, h.store.cleared)
 	assert.Contains(t, h.view(), "Send progress reset.")
 	h.press("up")
 	assert.NotContains(t, h.view(), "progress reset.", "the next key clears the notice")
@@ -83,7 +83,7 @@ func TestResetReportsAFailedSave(t *testing.T) {
 
 	assert.Contains(t, h.view(), "progress not reset: disk full")
 	assert.NotContains(t, h.view(), "progress reset.")
-	assert.True(t, h.cfg.Progress.Started(drill.Course{Kind: drill.Listen, Material: drill.Characters}), "the progress stays, as the store's does")
+	assert.True(t, h.cfg.Progress.Started(drill.Course{Skill: drill.Listen, Material: drill.Characters}), "the progress stays, as the store's does")
 }
 
 func TestResetOneListenMaterial(t *testing.T) {
@@ -246,12 +246,12 @@ func TestResetsHelpFollowsTheRow(t *testing.T) {
 func TestResetScopesFollowTheMenu(t *testing.T) {
 	rows := 0
 	for _, r := range resetRows {
-		if len(drill.Offers(r.kind)) < 2 {
+		if len(drill.Offers(r.skill)) < 2 {
 			assert.Nil(t, r.scopes(), r.label)
 			continue
 		}
 		rows++
-		assert.Equal(t, append([]drill.Material{""}, drill.Offers(r.kind)...), r.scopes(), r.label)
+		assert.Equal(t, append([]drill.Material{""}, drill.Offers(r.skill)...), r.scopes(), r.label)
 	}
 	assert.Equal(t, 3, rows, "listen, flash and send offer scopes")
 }

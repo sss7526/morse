@@ -51,7 +51,7 @@ func TestSettingsValidateReturnsABindingError(t *testing.T) {
 	}
 }
 
-func TestSettingsValidateRefusesAMaterialTheModeLacks(t *testing.T) {
+func TestSettingsValidateRefusesAMaterialTheSkillLacks(t *testing.T) {
 	s := DefaultSettings()
 	s.Materials.Read = drill.Groups
 	require.EqualError(t, s.Validate(), "drill: read has no groups course; want characters")
@@ -87,10 +87,10 @@ func TestSettingsValidate(t *testing.T) {
 		change(&s)
 		require.Error(t, s.Validate(), name)
 	}
-	for _, k := range drill.Kinds {
+	for _, skill := range drill.Skills {
 		s := DefaultSettings()
-		*s.Materials.For(k) = "poetry"
-		assert.EqualError(t, s.Validate(), `drill: unknown material "poetry", want characters, groups, prosigns, words, callsigns, mycalls, qcodes, abbreviations or phrases`, k)
+		*s.Materials.For(skill) = "poetry"
+		assert.EqualError(t, s.Validate(), `drill: unknown material "poetry", want characters, groups, prosigns, words, callsigns, mycalls, qcodes, abbreviations or phrases`, skill)
 	}
 }
 
@@ -231,8 +231,8 @@ func TestSaveSettingsRefusesWhatValidateRefuses(t *testing.T) {
 
 func TestMaterialsFor(t *testing.T) {
 	var m Materials
-	for i, k := range drill.Kinds {
-		*m.For(k) = drill.Material(fmt.Sprint(i))
+	for i, skill := range drill.Skills {
+		*m.For(skill) = drill.Material(fmt.Sprint(i))
 	}
 	assert.Equal(t, Materials{Listen: "0", Read: "1", Flash: "2", Send: "3"}, m)
 	assert.Nil(t, m.For("copy"))

@@ -84,7 +84,7 @@ func saveCourses(t *testing.T, levels map[drill.Course]int) string {
 	require.NoError(t, err)
 	for c, level := range levels {
 		s := &store.Sitting{Course: c, Speed: timing.Speed{WPM: 20}}
-		if c.Kind == drill.Send {
+		if c.Skill == drill.Send {
 			s.Keyer = keyer.Straight
 		}
 		require.NoError(t, db.Save(s, drill.Answered{Level: level, Next: level, Answers: []bool{true}},

@@ -16,12 +16,12 @@ import (
 )
 
 var (
-	listen         = drill.Course{Kind: drill.Listen, Material: drill.Characters}
-	listenGroups   = drill.Course{Kind: drill.Listen, Material: drill.Groups}
-	listenWords    = drill.Course{Kind: drill.Listen, Material: drill.Words}
-	listenProsigns = drill.Course{Kind: drill.Listen, Material: drill.Prosigns}
-	read           = drill.Course{Kind: drill.Read, Material: drill.Characters}
-	send           = drill.Course{Kind: drill.Send, Material: drill.Characters}
+	listen         = drill.Course{Skill: drill.Listen, Material: drill.Characters}
+	listenGroups   = drill.Course{Skill: drill.Listen, Material: drill.Groups}
+	listenWords    = drill.Course{Skill: drill.Listen, Material: drill.Words}
+	listenProsigns = drill.Course{Skill: drill.Listen, Material: drill.Prosigns}
+	read           = drill.Course{Skill: drill.Read, Material: drill.Characters}
+	send           = drill.Course{Skill: drill.Send, Material: drill.Characters}
 )
 
 // recordOf returns c's record in p, adding a new one when p has none.
@@ -55,7 +55,7 @@ func play(t *testing.T, db *DB, p *Progress, c drill.Course, n int) {
 	s, sitting, err := p.Start(c, settings, testutil.T0, testutil.Rand(1, 2))
 	require.NoError(t, err)
 	profile := keyer.Profile{}
-	if c.Kind == drill.Send {
+	if c.Skill == drill.Send {
 		profile = p.Profile()
 	}
 	for i := 0; ; i++ {

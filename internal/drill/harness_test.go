@@ -22,11 +22,11 @@ const (
 )
 
 var (
-	listenCharacters = Course{Kind: Listen, Material: Characters}
-	listenProsigns   = Course{Kind: Listen, Material: Prosigns}
-	listenWords      = Course{Kind: Listen, Material: Words}
-	listenCalls      = Course{Kind: Listen, Material: MyCalls}
-	listenPhrases    = Course{Kind: Listen, Material: Phrases}
+	listenCharacters = Course{Skill: Listen, Material: Characters}
+	listenProsigns   = Course{Skill: Listen, Material: Prosigns}
+	listenWords      = Course{Skill: Listen, Material: Words}
+	listenCalls      = Course{Skill: Listen, Material: MyCalls}
+	listenPhrases    = Course{Skill: Listen, Material: Phrases}
 )
 
 // every lists the materials in the material table's order.

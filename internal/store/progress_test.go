@@ -75,10 +75,10 @@ func TestStartedNeedsAnAnswer(t *testing.T) {
 	assert.False(t, p.Started(listen), "a course reset")
 }
 
-func TestClearAModeClearsEveryCourseInIt(t *testing.T) {
+func TestClearASkillClearsEveryCourseInIt(t *testing.T) {
 	p := everyCourse()
 
-	p.Clear(drill.Course{Kind: drill.Listen})
+	p.Clear(drill.Course{Skill: drill.Listen})
 
 	assert.ElementsMatch(t, []drill.Course{read, send}, slices.Collect(maps.Keys(p.Courses)))
 }
@@ -95,10 +95,10 @@ func TestClearACourseClearsItAlone(t *testing.T) {
 
 func TestClearKeepsTheKeyingUnlessItClearsAllOfSend(t *testing.T) {
 	for c, kept := range map[drill.Course]bool{
-		{Kind: drill.Send}:   false,
-		send:                 true,
-		{Kind: drill.Listen}: true,
-		listenGroups:         true,
+		{Skill: drill.Send}:   false,
+		send:                  true,
+		{Skill: drill.Listen}: true,
+		listenGroups:          true,
 	} {
 		p := everyCourse()
 		hand := &keyer.Hand{Dit: 98 * time.Millisecond}
@@ -128,9 +128,9 @@ func TestClearAll(t *testing.T) {
 func TestSaveThenLoad(t *testing.T) {
 	db := newDB(t)
 	p := NewProgress()
-	for _, k := range drill.Kinds {
-		for _, m := range drill.Offers(k) {
-			c := drill.Course{Kind: k, Material: m}
+	for _, skill := range drill.Skills {
+		for _, m := range drill.Offers(skill) {
+			c := drill.Course{Skill: skill, Material: m}
 			play(t, db, p, c, 25)
 			// A second session goes on from the first, close to an unlock.
 			r := p.Courses[c]
@@ -154,7 +154,7 @@ func TestSaveThenLoad(t *testing.T) {
 
 func TestLoadFitsLevels(t *testing.T) {
 	db := newDB(t)
-	exec(t, db, `INSERT INTO course (mode, material, level) VALUES
+	exec(t, db, `INSERT INTO course (skill, material, level) VALUES
 		('listen', 'words', 3), ('listen', 'characters', 99), ('send', 'mycalls', 7)`)
 
 	p, err := db.Load()
@@ -162,7 +162,7 @@ func TestLoadFitsLevels(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, 8, p.Standing(listenWords).Level, "the level words start at")
 	assert.Equal(t, 41, p.Standing(listen).Level, "the last level")
-	assert.Zero(t, p.Standing(drill.Course{Kind: drill.Send, Material: drill.MyCalls}).Level)
+	assert.Zero(t, p.Standing(drill.Course{Skill: drill.Send, Material: drill.MyCalls}).Level)
 }
 
 func TestLoadRefusesUnknownCourses(t *testing.T) {
@@ -172,7 +172,7 @@ func TestLoadRefusesUnknownCourses(t *testing.T) {
 		"'read', 'groups'":     "drill: read has no groups course; want characters",
 	} {
 		db := newDB(t)
-		exec(t, db, "INSERT INTO course (mode, material, level) VALUES ("+row+", 2)")
+		exec(t, db, "INSERT INTO course (skill, material, level) VALUES ("+row+", 2)")
 
 		_, err := db.Load()
 
@@ -264,9 +264,9 @@ func TestSaveIsOneStep(t *testing.T) {
 
 func TestClear(t *testing.T) {
 	for c, left := range map[drill.Course][]drill.Course{
-		listen:             {listenGroups, send},
-		{Kind: drill.Send}: {listen, listenGroups},
-		send:               {listen, listenGroups},
+		listen:              {listenGroups, send},
+		{Skill: drill.Send}: {listen, listenGroups},
+		send:                {listen, listenGroups},
 	} {
 		db := newDB(t)
 		p := NewProgress()

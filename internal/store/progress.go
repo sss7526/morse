@@ -30,9 +30,9 @@ type Sitting struct {
 	Course  drill.Course
 	Started time.Time
 	Speed   timing.Speed
-	// Noise is the level of the hiss, 0 outside the Listen mode.
+	// Noise is the level of the hiss, 0 outside the Listen skill.
 	Noise float64
-	// Keyer is empty outside the Send mode.
+	// Keyer is empty outside the Send skill.
 	Keyer keyer.Kind
 
 	// id is the sitting's row, or 0 before the first save.
@@ -74,7 +74,7 @@ func (p *Progress) Started(c drill.Course) bool { return len(p.record(c).Stats) 
 // and whether they alone keep the next character locked.
 func (p *Progress) Held(c drill.Course) (right int, held bool) { return p.record(c).Held() }
 
-// Clear deletes the progress of course c, or of every course of c's mode
+// Clear deletes the progress of course c, or of every course of c's skill
 // when c has no material. Clearing all of Send clears the keying profile
 // too; clearing one Send course keeps it.
 func (p *Progress) Clear(c drill.Course) {
@@ -122,9 +122,9 @@ func (db *DB) Save(s *Sitting, a drill.Answered, p keyer.Profile) error {
 	id := s.id
 	err := db.change(func(tx *sql.Tx) error {
 		var course int64
-		if err := tx.QueryRow(`INSERT INTO course (mode, material, level) VALUES (?, ?, ?)
+		if err := tx.QueryRow(`INSERT INTO course (skill, material, level) VALUES (?, ?, ?)
 			ON CONFLICT DO UPDATE SET level = excluded.level RETURNING id`,
-			string(s.Course.Kind), string(s.Course.Material), a.Next).Scan(&course); err != nil {
+			string(s.Course.Skill), string(s.Course.Material), a.Next).Scan(&course); err != nil {
 			return err
 		}
 		if id == 0 {
@@ -155,7 +155,7 @@ func (db *DB) Clear(targets ...drill.Course) error {
 		for _, target := range targets {
 			courses, keying := cleared(target)
 			for _, c := range courses {
-				if _, err := tx.Exec("DELETE FROM course WHERE mode = ? AND material = ?", string(c.Kind), string(c.Material)); err != nil {
+				if _, err := tx.Exec("DELETE FROM course WHERE skill = ? AND material = ?", string(c.Skill), string(c.Material)); err != nil {
 					return err
 				}
 			}
@@ -195,14 +195,14 @@ func (db *DB) load(p *Progress) error {
 // level alone, and returns the courses' rows.
 func (db *DB) loadCourses(p *Progress) (map[drill.Course]int64, error) {
 	ids := map[drill.Course]int64{}
-	return ids, db.each("SELECT id, mode, material, level FROM course", nil, func(rows *sql.Rows) error {
+	return ids, db.each("SELECT id, skill, material, level FROM course", nil, func(rows *sql.Rows) error {
 		var id int64
-		var mode, material string
+		var skill, material string
 		var level int
-		if err := rows.Scan(&id, &mode, &material, &level); err != nil {
+		if err := rows.Scan(&id, &skill, &material, &level); err != nil {
 			return err
 		}
-		c, err := drill.ParseCourse(mode, material)
+		c, err := drill.ParseCourse(skill, material)
 		if err != nil {
 			return err
 		}
@@ -280,15 +280,15 @@ func (db *DB) loadKeying(p *Progress) error {
 }
 
 // cleared returns the courses that a reset of c clears, every course of its
-// mode when c has no material, and whether it clears the keying too.
+// skill when c has no material, and whether it clears the keying too.
 func cleared(c drill.Course) (courses []drill.Course, keying bool) {
 	if c.Material != "" {
 		return []drill.Course{c}, false
 	}
-	for _, m := range drill.Offers(c.Kind) {
-		courses = append(courses, drill.Course{Kind: c.Kind, Material: m})
+	for _, m := range drill.Offers(c.Skill) {
+		courses = append(courses, drill.Course{Skill: c.Skill, Material: m})
 	}
-	return courses, c.Kind == drill.Send
+	return courses, c.Skill == drill.Send
 }
 
 func insertSitting(tx *sql.Tx, course int64, s *Sitting) (int64, error) {

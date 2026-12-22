@@ -20,15 +20,15 @@ import (
 // stdin answers reset's confirmation. Tests replace it.
 var stdin io.Reader = os.Stdin
 
-var resetUsage = "usage: morse reset [flags] [MODE...]\n\n" + ansi.Wordwrap(fmt.Sprintf(
-	"Clears saved progress after asking for confirmation. MODE is %s. "+
-		"A mode alone clears every material's course in it, and a mode and material "+
+var resetUsage = "usage: morse reset [flags] [SKILL...]\n\n" + ansi.Wordwrap(fmt.Sprintf(
+	"Clears saved progress after asking for confirmation. SKILL is %s. "+
+		"A skill alone clears every material's course in it, and a skill and material "+
 		"such as listen:groups or listen:characters clears one. "+
 		"Read holds only %s, and flash only %s. "+
 		"Send alone also forgets the speed and rhythm the Send drills learned from your keying. "+
-		"With no MODE, or with all, reset starts over and keeps a copy of the old "+
+		"With no SKILL, or with all, reset starts over and keeps a copy of the old "+
 		"database with .bak added to its name. Settings stay as they are.",
-	enum.Series(append(enum.Strings(drill.Kinds), "all"), "or"),
+	enum.Series(append(enum.Strings(drill.Skills), "all"), "or"),
 	offerNames(drill.Read), offerNames(drill.Flash),
 ), 75, "") + "\n\nflags:\n"
 
@@ -41,11 +41,11 @@ type resetConfig struct {
 	what     string
 }
 
-// offerNames lists the materials mode k offers, as in "characters and
+// offerNames lists the materials skill offers, as in "characters and
 // groups".
-func offerNames(k drill.Kind) string {
+func offerNames(skill drill.Skill) string {
 	var names []string
-	for _, m := range drill.Offers(k) {
+	for _, m := range drill.Offers(skill) {
 		names = append(names, m.Name())
 	}
 	return enum.Series(names, "and")
@@ -174,7 +174,7 @@ func kept(path string, readable bool) string {
 
 // resetTargets returns the courses named in args, or nil for all progress,
 // and how to describe them. A target without a material stands for every
-// course of its mode.
+// course of its skill.
 func resetTargets(args []string) ([]drill.Course, string, error) {
 	var targets []drill.Course
 	var names []string
@@ -183,14 +183,14 @@ func resetTargets(args []string) ([]drill.Course, string, error) {
 		if a == "all" {
 			return nil, "all progress", nil
 		}
-		mode, material, found := strings.Cut(a, ":")
-		k, err := drill.ParseKind(mode)
+		name, material, found := strings.Cut(a, ":")
+		skill, err := drill.ParseSkill(name)
 		if err != nil {
-			return nil, "", fmt.Errorf("unknown mode %q", mode)
+			return nil, "", fmt.Errorf("unknown skill %q", name)
 		}
-		t := drill.Course{Kind: k}
+		t := drill.Course{Skill: skill}
 		if found {
-			if t, err = drill.ParseCourse(mode, material); err != nil {
+			if t, err = drill.ParseCourse(name, material); err != nil {
 				return nil, "", err
 			}
 			oneMaterial = true

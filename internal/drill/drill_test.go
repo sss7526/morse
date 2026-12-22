@@ -15,8 +15,8 @@ import (
 )
 
 var (
-	readCharacters = Course{Kind: Read, Material: Characters}
-	sendCharacters = Course{Kind: Send, Material: Characters}
+	readCharacters = Course{Skill: Read, Material: Characters}
+	sendCharacters = Course{Skill: Send, Material: Characters}
 )
 
 // ask sets the prompt awaiting an answer.
@@ -49,7 +49,7 @@ func TestKnowSkipsIntroductionsTheOtherCourseGave(t *testing.T) {
 	chars := seen(listenCharacters, 3)
 	groups := newRecord(koch.Order)
 	groups.Standing.Level = 4
-	s := NewSession(Course{Kind: Listen, Material: Groups}, groups, 50, testutil.Rand(1, 2))
+	s := NewSession(Course{Skill: Listen, Material: Groups}, groups, 50, testutil.Rand(1, 2))
 
 	s.Know(chars)
 
@@ -59,7 +59,7 @@ func TestKnowSkipsIntroductionsTheOtherCourseGave(t *testing.T) {
 }
 
 func TestKnowWithoutAnotherCourseIntroducesEverything(t *testing.T) {
-	s := NewSession(Course{Kind: Listen, Material: Groups}, newRecord(koch.Order), 50, testutil.Rand(1, 2))
+	s := NewSession(Course{Skill: Listen, Material: Groups}, newRecord(koch.Order), 50, testutil.Rand(1, 2))
 
 	s.Know(nil)
 
@@ -96,7 +96,7 @@ func TestKnowSkipsTheIntroductionOfAnUnlockedCharacter(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			record := seen(listenCharacters, 2)
 			learn(record, koch.Window-1)
-			s := NewSession(Course{Kind: Listen, Material: Groups}, record, 50, testutil.Rand(1, 2))
+			s := NewSession(Course{Skill: Listen, Material: Groups}, record, 50, testutil.Rand(1, 2))
 			s.Know(seen(listenCharacters, tc.known))
 			sent := next(t, s).Word().Text()
 
@@ -125,7 +125,7 @@ func TestScoreCountsAnswers(t *testing.T) {
 		assert.Equal(t, 2, answered)
 	})
 	t.Run("groups", func(t *testing.T) {
-		s := NewSession(Course{Kind: Listen, Material: Groups}, seen(listenCharacters, 2), 50, testutil.Rand(1, 2))
+		s := NewSession(Course{Skill: Listen, Material: Groups}, seen(listenCharacters, 2), 50, testutil.Rand(1, 2))
 		_, ok := s.AnswerItem(next(t, s).Word().Text())
 		require.True(t, ok)
 
@@ -154,7 +154,7 @@ func TestNextDropsAnUnansweredPrompt(t *testing.T) {
 	_, ok := chars.Answer("U", testutil.T0)
 	assert.False(t, ok, "the intro after an unanswered character takes no answer")
 
-	groups := NewSession(Course{Kind: Listen, Material: Groups}, seen(listenCharacters, 2), 5, testutil.Rand(1, 2))
+	groups := NewSession(Course{Skill: Listen, Material: Groups}, seen(listenCharacters, 2), 5, testutil.Rand(1, 2))
 	next(t, groups)
 	groups.intros = []rune{'U'}
 	require.True(t, next(t, groups).Intro)
@@ -340,7 +340,7 @@ func TestAnswerPatternProsign(t *testing.T) {
 	sk := code.Symbol{Text: string(code.SK), Pattern: "...-.-"}
 	ar := code.Symbol{Text: string(code.AR), Pattern: ".-.-."}
 
-	s := NewSession(Course{Kind: Send, Material: Prosigns}, seen(listenProsigns, 2), 5, testutil.Rand(1, 2))
+	s := NewSession(Course{Skill: Send, Material: Prosigns}, seen(listenProsigns, 2), 5, testutil.Rand(1, 2))
 	ask(s, sk)
 	res, ok := s.AnswerPattern("...-.-", testutil.T0)
 	require.True(t, ok)
@@ -444,7 +444,7 @@ func TestAnswersFollowTheMaterial(t *testing.T) {
 	_, ok = chars.AnswerKeyed(p.Word().Patterns())
 	assert.False(t, ok, "a character takes no keyed item")
 
-	groups := NewSession(Course{Kind: Listen, Material: Groups}, seen(listenCharacters, 2), 5, testutil.Rand(1, 2))
+	groups := NewSession(Course{Skill: Listen, Material: Groups}, seen(listenCharacters, 2), 5, testutil.Rand(1, 2))
 	p = next(t, groups)
 	_, ok = groups.Answer(p.Word()[0].Text, testutil.T0)
 	assert.False(t, ok, "a group takes no character")

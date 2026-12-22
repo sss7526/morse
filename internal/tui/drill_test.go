@@ -404,11 +404,11 @@ func TestLatencyIsMeasuredForEachPrompt(t *testing.T) {
 
 func TestSilentDrillsMeasureNoLatency(t *testing.T) {
 	for _, course := range []drill.Course{readCharacters, flashCharacters} {
-		h := newHarness(t, seen(2, course.Kind))
+		h := newHarness(t, seen(2, course.Skill))
 		d := h.start(course)
 		h.typeAnswer(d.prompt.Word()[0])
 		h.advance()
-		assert.Zero(t, h.output.queries, course.Kind)
+		assert.Zero(t, h.output.queries, course.Skill)
 	}
 }
 
@@ -523,9 +523,9 @@ func TestSendCharactersMoveOnWithoutEnter(t *testing.T) {
 
 func TestProsignFeedbackWaitsForEnter(t *testing.T) {
 	for _, c := range []drill.Course{listenProsigns, sendProsigns} {
-		h := newHarness(t, prosigns(c.Kind, 2))
+		h := newHarness(t, prosigns(c.Skill, 2))
 		d := h.start(c)
-		key := c.Kind
+		key := c.Skill
 		require.Equal(t, phasePrompt, d.phase, key)
 		h.ticks = nil
 
@@ -584,7 +584,7 @@ func TestEqualsWaitsInEverySkill(t *testing.T) {
 		h := newHarness(t, progressOver(c, "K="))
 		h.start(c)
 		d := h.promptFor("=")
-		key := c.Kind
+		key := c.Skill
 
 		if key == drill.Send {
 			h.keyStraight("-...-")
@@ -714,7 +714,7 @@ func TestListenPlaysNoNoiseByDefault(t *testing.T) {
 
 func TestOnlyListenPlaysNoise(t *testing.T) {
 	for _, c := range []drill.Course{readCharacters, flashCharacters, sendCharacters} {
-		h := newHarness(t, seen(2, c.Kind))
+		h := newHarness(t, seen(2, c.Skill))
 		h.cfg.Settings.Noise = 0.5
 		h.start(c)
 		h.press("esc")
@@ -790,7 +790,7 @@ func TestStoppedOutputEndsWhatNeedsSound(t *testing.T) {
 		}},
 	} {
 		t.Run(name, func(t *testing.T) {
-			h := newHarness(t, seen(2, tc.course.Kind))
+			h := newHarness(t, seen(2, tc.course.Skill))
 			h.useKeyer(tc.keyer)
 			d := h.start(tc.course)
 			if tc.before != nil {
@@ -850,7 +850,7 @@ func TestStoppedOutputLeavesSilentDrillsRunning(t *testing.T) {
 		}},
 	} {
 		t.Run(name, func(t *testing.T) {
-			h := newHarness(t, seen(2, tc.course.Kind))
+			h := newHarness(t, seen(2, tc.course.Skill))
 			d := h.start(tc.course)
 			h.output.err = errStreamClosed
 
@@ -909,14 +909,14 @@ func TestDrillHeaderPadsAShortName(t *testing.T) {
 
 func TestProsignIntroShowsTheMeaning(t *testing.T) {
 	for _, c := range []drill.Course{listenProsigns, sendProsigns} {
-		h := newHarness(t, prosigns(c.Kind, 2, code.AR))
+		h := newHarness(t, prosigns(c.Skill, 2, code.AR))
 		d := h.start(c)
 
-		require.Equal(t, phaseIntro, d.phase, c.Kind)
+		require.Equal(t, phaseIntro, d.phase, c.Skill)
 		view := h.view()
-		assert.Contains(t, view, "New prosign", c.Kind)
-		assert.Contains(t, view, "AR  end of message", c.Kind)
-		assert.Equal(t, c.Kind == drill.Send, strings.Contains(view, "▄"), "Send shows the pattern: %s", c.Kind)
+		assert.Contains(t, view, "New prosign", c.Skill)
+		assert.Contains(t, view, "AR  end of message", c.Skill)
+		assert.Equal(t, c.Skill == drill.Send, strings.Contains(view, "▄"), "Send shows the pattern: %s", c.Skill)
 	}
 }
 
@@ -967,7 +967,7 @@ func TestWrongProsignShowsItsName(t *testing.T) {
 }
 
 func TestCorrectFeedbackDrawsThePatternOutsideListen(t *testing.T) {
-	for k, bars := range map[drill.Kind]bool{drill.Listen: false, drill.Read: true, drill.Flash: true} {
+	for k, bars := range map[drill.Skill]bool{drill.Listen: false, drill.Read: true, drill.Flash: true} {
 		h := newHarness(t, seen(2, k))
 		h.press(string(k[:1]))
 		h.advance()

@@ -71,7 +71,7 @@ func TestAFileThatFailsToOpenNamesTheWayOut(t *testing.T) {
 func TestResetAllMendsACourseThisBuildLacks(t *testing.T) {
 	fakeOutput(t)
 	fakeProgram(t)
-	path := saveCourses(t, map[drill.Course]int{{Kind: drill.Read, Material: drill.Groups}: 2})
+	path := saveCourses(t, map[drill.Course]int{{Skill: drill.Read, Material: drill.Groups}: 2})
 	var stderr bytes.Buffer
 	require.Equal(t, 1, run([]string{"-data", path}, &bytes.Buffer{}, &stderr))
 	assert.Contains(t, stderr.String(), "read has no groups course")
@@ -85,7 +85,7 @@ func TestResetAllMendsACourseThisBuildLacks(t *testing.T) {
 func TestADamagedDatabaseNamesTheWayOut(t *testing.T) {
 	fakeOutput(t)
 	fakeProgram(t)
-	path := saveCourses(t, map[drill.Course]int{{Kind: drill.Read, Material: drill.Characters}: 2})
+	path := saveCourses(t, map[drill.Course]int{{Skill: drill.Read, Material: drill.Characters}: 2})
 	damage(t, path)
 	for _, args := range [][]string{{"-data", path}, {"reset", "-y", "-data", path, "read"}} {
 		var stderr bytes.Buffer
@@ -102,7 +102,7 @@ func TestADamagedDatabaseNamesTheWayOut(t *testing.T) {
 
 func TestALockedDatabaseOffersNoReset(t *testing.T) {
 	fakeProgram(t)
-	path := saveCourses(t, map[drill.Course]int{{Kind: drill.Read, Material: drill.Characters}: 2})
+	path := saveCourses(t, map[drill.Course]int{{Skill: drill.Read, Material: drill.Characters}: 2})
 	other, err := sql.Open("sqlite", path)
 	require.NoError(t, err)
 	defer func() { require.NoError(t, other.Close()) }()

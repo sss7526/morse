@@ -30,25 +30,25 @@ const testLatency = 20 * time.Millisecond
 const ms = time.Millisecond
 
 var (
-	listenCharacters  = drill.Course{Kind: drill.Listen, Material: drill.Characters}
-	listenGroups      = drill.Course{Kind: drill.Listen, Material: drill.Groups}
-	listenProsigns    = drill.Course{Kind: drill.Listen, Material: drill.Prosigns}
-	listenWords       = drill.Course{Kind: drill.Listen, Material: drill.Words}
-	listenCallsigns   = drill.Course{Kind: drill.Listen, Material: drill.Callsigns}
-	listenMyCalls     = drill.Course{Kind: drill.Listen, Material: drill.MyCalls}
-	listenQCodes      = drill.Course{Kind: drill.Listen, Material: drill.QCodes}
-	listenPhrases     = drill.Course{Kind: drill.Listen, Material: drill.Phrases}
-	readCharacters    = drill.Course{Kind: drill.Read, Material: drill.Characters}
-	flashCharacters   = drill.Course{Kind: drill.Flash, Material: drill.Characters}
-	flashGroups       = drill.Course{Kind: drill.Flash, Material: drill.Groups}
-	sendCharacters    = drill.Course{Kind: drill.Send, Material: drill.Characters}
-	sendGroups        = drill.Course{Kind: drill.Send, Material: drill.Groups}
-	sendProsigns      = drill.Course{Kind: drill.Send, Material: drill.Prosigns}
-	sendWords         = drill.Course{Kind: drill.Send, Material: drill.Words}
-	sendCallsigns     = drill.Course{Kind: drill.Send, Material: drill.Callsigns}
-	sendQCodes        = drill.Course{Kind: drill.Send, Material: drill.QCodes}
-	sendPhrases       = drill.Course{Kind: drill.Send, Material: drill.Phrases}
-	sendAbbreviations = drill.Course{Kind: drill.Send, Material: drill.Abbreviations}
+	listenCharacters  = drill.Course{Skill: drill.Listen, Material: drill.Characters}
+	listenGroups      = drill.Course{Skill: drill.Listen, Material: drill.Groups}
+	listenProsigns    = drill.Course{Skill: drill.Listen, Material: drill.Prosigns}
+	listenWords       = drill.Course{Skill: drill.Listen, Material: drill.Words}
+	listenCallsigns   = drill.Course{Skill: drill.Listen, Material: drill.Callsigns}
+	listenMyCalls     = drill.Course{Skill: drill.Listen, Material: drill.MyCalls}
+	listenQCodes      = drill.Course{Skill: drill.Listen, Material: drill.QCodes}
+	listenPhrases     = drill.Course{Skill: drill.Listen, Material: drill.Phrases}
+	readCharacters    = drill.Course{Skill: drill.Read, Material: drill.Characters}
+	flashCharacters   = drill.Course{Skill: drill.Flash, Material: drill.Characters}
+	flashGroups       = drill.Course{Skill: drill.Flash, Material: drill.Groups}
+	sendCharacters    = drill.Course{Skill: drill.Send, Material: drill.Characters}
+	sendGroups        = drill.Course{Skill: drill.Send, Material: drill.Groups}
+	sendProsigns      = drill.Course{Skill: drill.Send, Material: drill.Prosigns}
+	sendWords         = drill.Course{Skill: drill.Send, Material: drill.Words}
+	sendCallsigns     = drill.Course{Skill: drill.Send, Material: drill.Callsigns}
+	sendQCodes        = drill.Course{Skill: drill.Send, Material: drill.QCodes}
+	sendPhrases       = drill.Course{Skill: drill.Send, Material: drill.Phrases}
+	sendAbbreviations = drill.Course{Skill: drill.Send, Material: drill.Abbreviations}
 )
 
 var (
@@ -201,8 +201,8 @@ func newHarness(t *testing.T, progress *store.Progress) *harness {
 // sidetone calls made on the way.
 func (h *harness) start(c drill.Course) *drillScreen {
 	h.t.Helper()
-	*h.cfg.Settings.Materials.For(c.Kind) = c.Material
-	h.press(rowKey(h.t, c.Kind))
+	*h.cfg.Settings.Materials.For(c.Skill) = c.Material
+	h.press(rowKey(h.t, c.Skill))
 	h.advance()
 	d := current[*drillScreen](h)
 	require.Equal(h.t, c.Material, d.course.Material)
@@ -404,10 +404,10 @@ func (h *harness) lastLine() string {
 
 // seen returns progress whose characters courses have stats for their unlocked
 // characters, so drills skip the introductions.
-func seen(level int, kinds ...drill.Kind) *store.Progress {
-	courses := make([]drill.Course, len(kinds))
-	for i, k := range kinds {
-		courses[i] = drill.Course{Kind: k, Material: drill.Characters}
+func seen(level int, skills ...drill.Skill) *store.Progress {
+	courses := make([]drill.Course, len(skills))
+	for i, skill := range skills {
+		courses[i] = drill.Course{Skill: skill, Material: drill.Characters}
 	}
 	return seenCourses(level, courses...)
 }
@@ -438,10 +438,10 @@ func answer(r *drill.Record, unseen ...rune) {
 	}
 }
 
-// prosigns returns progress whose prosigns course in kind is at level, with
+// prosigns returns progress whose prosigns course in skill is at level, with
 // every prosign there answered unless listed in unseen.
-func prosigns(kind drill.Kind, level int, unseen ...rune) *store.Progress {
-	c := drill.Course{Kind: kind, Material: drill.Prosigns}
+func prosigns(skill drill.Skill, level int, unseen ...rune) *store.Progress {
+	c := drill.Course{Skill: skill, Material: drill.Prosigns}
 	f := seenCourses(level, c)
 	for _, ch := range unseen {
 		delete(f.Courses[c].Stats, ch)
@@ -453,7 +453,7 @@ func prosigns(kind drill.Kind, level int, unseen ...rune) *store.Progress {
 // 26, where both vocabulary courses open, and c at its start level with
 // every character seen.
 func vocabularyProgress(c drill.Course) *store.Progress {
-	f := seenCourses(26, drill.Course{Kind: c.Kind, Material: drill.Characters})
+	f := seenCourses(26, drill.Course{Skill: c.Skill, Material: drill.Characters})
 	answer(storetest.Record(f, c))
 	return f
 }
@@ -465,10 +465,10 @@ func withCallsigns(own string, contacts ...string) store.Settings {
 }
 
 // rowKey returns the key that opens k's menu row.
-func rowKey(t *testing.T, k drill.Kind) string {
+func rowKey(t *testing.T, skill drill.Skill) string {
 	t.Helper()
-	i := slices.IndexFunc(menuItems, func(item menuItem) bool { return item.kind == k })
-	require.GreaterOrEqual(t, i, 0, "no menu row for %s", k)
+	i := slices.IndexFunc(menuItems, func(item menuItem) bool { return item.skill == skill })
+	require.GreaterOrEqual(t, i, 0, "no menu row for %s", skill)
 	return menuItems[i].key
 }
 

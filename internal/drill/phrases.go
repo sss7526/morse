@@ -7,10 +7,10 @@ import (
 )
 
 // NewPhraseSession starts a session of length answers in the Phrases course
-// of kind, with own, the learner's callsign or "", in the phrases that sign
+// of skill, with own, the learner's callsign or "", in the phrases that sign
 // one.
-func NewPhraseSession(kind Kind, own string, record *Record, length int, rng *rand.Rand) *Session {
-	s := NewSession(Course{Kind: kind, Material: Phrases}, record, length, rng)
+func NewPhraseSession(skill Skill, own string, record *Record, length int, rng *rand.Rand) *Session {
+	s := NewSession(Course{Skill: skill, Material: Phrases}, record, length, rng)
 	s.src = content.Phrases.With(own)
 	return s
 }

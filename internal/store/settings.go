@@ -14,9 +14,9 @@ import (
 )
 
 // The bounds the settings screen steps within. Validate holds the tone,
-// the volume and the noise within theirs too, but lets a flag set the speeds, the session
-// and the pause past theirs, where a drill still runs: -session 1000 plays a
-// thousand answers.
+// the volume and the noise within theirs too, but lets a flag set the speeds,
+// the session and the pause past theirs, where a drill still runs: -session
+// 1000 plays a thousand answers.
 const (
 	// MinTone and MaxTone bound the tone, in hertz.
 	MinTone = 100
@@ -139,8 +139,8 @@ func (s Settings) Validate() error {
 	if strings.EqualFold(s.DitKey, s.DahKey) {
 		return &BindingError{flag: "dah-key", key: s.DahKey}
 	}
-	for _, k := range drill.Kinds {
-		if _, err := drill.ParseCourse(string(k), string(*s.Materials.For(k))); err != nil {
+	for _, skill := range drill.Skills {
+		if _, err := drill.ParseCourse(string(skill), string(*s.Materials.For(skill))); err != nil {
 			return err
 		}
 	}
@@ -193,8 +193,8 @@ func (s *Settings) fields() map[string]any {
 		"callsign":     &s.Callsign,
 		"update_check": &s.UpdateCheck,
 	}
-	for _, k := range drill.Kinds {
-		fields["material."+string(k)] = s.Materials.For(k)
+	for _, skill := range drill.Skills {
+		fields["material."+string(skill)] = s.Materials.For(skill)
 	}
 	return fields
 }
@@ -280,10 +280,10 @@ type Materials struct {
 	Send   drill.Material
 }
 
-// For returns the field that holds mode k's material, or nil for a mode the
+// For returns the field that holds skill's material, or nil for a skill the
 // program lacks.
-func (m *Materials) For(k drill.Kind) *drill.Material {
-	switch k {
+func (m *Materials) For(skill drill.Skill) *drill.Material {
+	switch skill {
 	case drill.Listen:
 		return &m.Listen
 	case drill.Read:

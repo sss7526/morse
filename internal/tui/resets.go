@@ -105,14 +105,14 @@ func (s *resetsScreen) what() string {
 }
 
 // course returns the course the selected row clears in its current scope,
-// where a course without a material stands for the whole mode, and false on
+// where a course without a material stands for the whole skill, and false on
 // the row that clears all progress.
 func (s *resetsScreen) course() (drill.Course, bool) {
 	row := resetRows[s.selected]
-	if row.kind == "" {
+	if row.skill == "" {
 		return drill.Course{}, false
 	}
-	c := drill.Course{Kind: row.kind}
+	c := drill.Course{Skill: row.skill}
 	if scopes := row.scopes(); scopes != nil {
 		c.Material = scopes[s.scope]
 	}
@@ -158,14 +158,14 @@ func (s *resetsScreen) help() []key.Binding {
 // resetRow is one line of the reset screen.
 type resetRow struct {
 	label string
-	kind  drill.Kind // the mode whose courses the row clears; "" clears every mode
+	skill drill.Skill // the skill whose courses the row clears; "" clears every skill
 }
 
 // scopes returns what left and right choose among on a row whose skill
 // offers more than one material: "" for every course of the skill, then each
 // material. It returns nil for any other row.
 func (r resetRow) scopes() []drill.Material {
-	materials := drill.Offers(r.kind)
+	materials := drill.Offers(r.skill)
 	if len(materials) < 2 {
 		return nil
 	}

@@ -214,7 +214,7 @@ func TestTrainWithoutAudio(t *testing.T) {
 
 func TestTrainLoadsAndSavesProgress(t *testing.T) {
 	fakeOutput(t)
-	read := drill.Course{Kind: drill.Read, Material: drill.Characters}
+	read := drill.Course{Skill: drill.Read, Material: drill.Characters}
 	path := saveCourses(t, map[drill.Course]int{read: 3})
 	testutil.Swap(t, &runProgram, func(cfg *tui.Config) error {
 		assert.Equal(t, 3, cfg.Progress.Standing(read).Level)

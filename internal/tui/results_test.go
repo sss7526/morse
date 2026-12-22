@@ -64,7 +64,7 @@ func TestResultsReadTheirOwnCourse(t *testing.T) {
 	assert.Contains(t, h.view(), "level 2 of 41  K M  (not started)", "Read's answers start no Listen course")
 }
 
-func TestResultsReturnToTheirModesRow(t *testing.T) {
+func TestResultsReturnToTheirSkillsRow(t *testing.T) {
 	h := newHarness(t, seen(2, drill.Send))
 	h.start(sendCharacters)
 	h.press("esc")
@@ -73,7 +73,7 @@ func TestResultsReturnToTheirModesRow(t *testing.T) {
 
 	h.press("enter")
 
-	assert.Equal(t, drill.Send, menuItems[current[*menu](h).selected].kind)
+	assert.Equal(t, drill.Send, menuItems[current[*menu](h).selected].skill)
 }
 
 func TestMyCallsResults(t *testing.T) {

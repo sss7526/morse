@@ -7,28 +7,28 @@ import (
 	"github.com/sss7526/morse/internal/enum"
 )
 
-// Course names one Koch course: a mode and the material it plays. Each
+// Course names one Koch course: a skill and the material it plays. Each
 // course keeps its own level and statistics. A Course with no material stands
-// for every course of its mode, for Name and for what a reset clears.
+// for every course of its skill, for Name and for what a reset clears.
 type Course struct {
-	Kind     Kind
+	Skill    Skill
 	Material Material
 }
 
 // Name names the course inside a sentence, as in "listen groups", or names
-// the mode alone for a course without a material.
+// the skill alone for a course without a material.
 func (c Course) Name() string {
 	if c.Material == "" {
-		return string(c.Kind)
+		return string(c.Skill)
 	}
-	return string(c.Kind) + " " + c.Material.Name()
+	return string(c.Skill) + " " + c.Material.Name()
 }
 
-// ParseCourse returns the course of the mode and the material named, or an
-// error when the program lacks either or the mode does not offer the
+// ParseCourse returns the course of the skill and the material named, or an
+// error when the program lacks either or the skill does not offer the
 // material.
-func ParseCourse(mode, material string) (Course, error) {
-	k, err := ParseKind(mode)
+func ParseCourse(skill, material string) (Course, error) {
+	s, err := ParseSkill(skill)
 	if err != nil {
 		return Course{}, err
 	}
@@ -36,8 +36,8 @@ func ParseCourse(mode, material string) (Course, error) {
 	if err != nil {
 		return Course{}, fmt.Errorf("drill: %w", err)
 	}
-	if offers := Offers(k); !slices.Contains(offers, m) {
-		return Course{}, fmt.Errorf("drill: %s has no %s course; want %s", k, m, enum.Series(offers, "or"))
+	if offers := Offers(s); !slices.Contains(offers, m) {
+		return Course{}, fmt.Errorf("drill: %s has no %s course; want %s", s, m, enum.Series(offers, "or"))
 	}
-	return Course{Kind: k, Material: m}, nil
+	return Course{Skill: s, Material: m}, nil
 }

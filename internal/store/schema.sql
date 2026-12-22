@@ -3,11 +3,11 @@
 
 CREATE TABLE course (
   id INTEGER PRIMARY KEY,
-  mode TEXT NOT NULL,
+  skill TEXT NOT NULL,
   material TEXT NOT NULL,
   -- 0 in a course outside the Koch progression.
   level INTEGER NOT NULL CHECK (level >= 0),
-  UNIQUE (mode, material)
+  UNIQUE (skill, material)
 ) STRICT;
 
 -- One run of a course, from its first answer to its end.
@@ -18,9 +18,9 @@ CREATE TABLE sitting (
   started TEXT NOT NULL,
   wpm REAL NOT NULL,
   fwpm REAL NOT NULL,
-  -- The hiss's RMS level over the held tone's, and 0 outside the Listen mode.
+  -- The hiss's RMS level over the held tone's, and 0 outside the Listen skill.
   noise REAL NOT NULL CHECK (noise >= 0),
-  -- NULL outside the Send mode.
+  -- NULL outside the Send skill.
   keyer TEXT
 ) STRICT;
 

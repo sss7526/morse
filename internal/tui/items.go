@@ -72,7 +72,7 @@ func (d *drillScreen) showItem(item drill.ItemResult) tea.Cmd {
 	d.phase = phaseFeedback
 	d.save()
 	d.token++
-	if d.course.Kind == drill.Flash {
+	if d.course.Skill == drill.Flash {
 		// A miss also stays up for as long as Listen's replay of the group
 		// sounds.
 		hold := d.cfg.Settings.Pause()
@@ -108,7 +108,7 @@ func (d *drillScreen) typingPanel() string {
 			cells[i] = dimStyle.Render(gapMark)
 		}
 	}
-	if d.course.Kind == drill.Flash {
+	if d.course.Skill == drill.Flash {
 		return lamp(d.lit) + "\n\n" + strings.Join(cells, " ") + "\n\n" + dimStyle.Render("type the group you see")
 	}
 	return strings.Join(cells, " ") + "\n\n" + dimStyle.Render("type the group you hear")
@@ -199,7 +199,7 @@ func (d *drillScreen) verdict() string {
 		return fmt.Sprintf("%d of %d right", right, asked)
 	}
 	if g.Full() {
-		return answered(d.course.Kind) + " right"
+		return answered(d.course.Skill) + " right"
 	}
 	if d.course.Material != drill.Phrases {
 		return "missed"
@@ -376,8 +376,8 @@ func gapText(dits float64) string {
 
 // answered names how a skill answers an item: Send keys it, the others copy
 // it.
-func answered(k drill.Kind) string {
-	if k == drill.Send {
+func answered(skill drill.Skill) string {
+	if skill == drill.Send {
 		return "keyed"
 	}
 	return "copied"

@@ -19,19 +19,19 @@ import (
 	"github.com/sss7526/morse/internal/testutil"
 )
 
-// savedProgress writes a database with every mode's characters and some other
+// savedProgress writes a database with every skill's characters and some other
 // courses, and returns its path.
 func savedProgress(t *testing.T) string {
 	t.Helper()
 	levels := map[drill.Course]int{
-		{Kind: drill.Listen, Material: drill.Groups}:    3,
-		{Kind: drill.Flash, Material: drill.Groups}:     4,
-		{Kind: drill.Listen, Material: drill.Words}:     9,
-		{Kind: drill.Listen, Material: drill.Callsigns}: 21,
-		{Kind: drill.Listen, Material: drill.MyCalls}:   0,
+		{Skill: drill.Listen, Material: drill.Groups}:    3,
+		{Skill: drill.Flash, Material: drill.Groups}:     4,
+		{Skill: drill.Listen, Material: drill.Words}:     9,
+		{Skill: drill.Listen, Material: drill.Callsigns}: 21,
+		{Skill: drill.Listen, Material: drill.MyCalls}:   0,
 	}
-	for _, k := range drill.Kinds {
-		levels[drill.Course{Kind: k, Material: drill.Characters}] = 5
+	for _, skill := range drill.Skills {
+		levels[drill.Course{Skill: skill, Material: drill.Characters}] = 5
 	}
 	return saveCourses(t, levels)
 }
@@ -47,7 +47,7 @@ func courses(t *testing.T, path string) []string {
 	t.Helper()
 	var names []string
 	for c := range load(t, path).Courses {
-		names = append(names, string(c.Kind)+":"+string(c.Material))
+		names = append(names, string(c.Skill)+":"+string(c.Material))
 	}
 	return names
 }
@@ -61,7 +61,7 @@ func without(names ...string) []string {
 	return slices.DeleteFunc(all, func(k string) bool { return slices.Contains(names, k) })
 }
 
-func TestResetOneModeAfterConfirmation(t *testing.T) {
+func TestResetOneSkillAfterConfirmation(t *testing.T) {
 	path := savedProgress(t)
 	withStdin(t, "y\n")
 	var stdout bytes.Buffer
@@ -118,7 +118,7 @@ func TestResetAllBacksUpTheAnswersACrashLeftInTheLog(t *testing.T) {
 	db, err := store.Open(open)
 	require.NoError(t, err)
 	defer func() { _ = db.Close() }()
-	listen := drill.Course{Kind: drill.Listen, Material: drill.Characters}
+	listen := drill.Course{Skill: drill.Listen, Material: drill.Characters}
 	a := drill.Answered{Level: 5, Next: 6, Answers: []bool{true}}
 	require.NoError(t, db.Save(&store.Sitting{Course: listen}, a, nil))
 	// What a killed trainer leaves: the database and its log.
@@ -161,7 +161,7 @@ func TestResetAllKeepsTheSettings(t *testing.T) {
 	assert.Equal(t, saved, loadSettings(t, path))
 }
 
-func TestResetSeveralModes(t *testing.T) {
+func TestResetSeveralSkills(t *testing.T) {
 	path := savedProgress(t)
 	var stdout bytes.Buffer
 	code := run([]string{"reset", "-y", "-data", path, "listen", "read", "flash"}, &stdout, &bytes.Buffer{})
@@ -188,7 +188,7 @@ func TestResetKeepsTheKeyingUnlessItClearsAllOfSend(t *testing.T) {
 		"listen":          true,
 	} {
 		path := saveCourses(t, map[drill.Course]int{
-			{Kind: drill.Send, Material: drill.Characters}: 2, {Kind: drill.Listen, Material: drill.Characters}: 2,
+			{Skill: drill.Send, Material: drill.Characters}: 2, {Skill: drill.Listen, Material: drill.Characters}: 2,
 		})
 
 		require.Equal(t, 0, run([]string{"reset", "-y", "-data", path, arg}, &bytes.Buffer{}, &bytes.Buffer{}), arg)
@@ -296,7 +296,7 @@ func TestResetWithNoFile(t *testing.T) {
 func TestResetUsage(t *testing.T) {
 	var stderr bytes.Buffer
 	assert.Equal(t, 2, run([]string{"reset", "lisen"}, &bytes.Buffer{}, &stderr))
-	assert.Contains(t, stderr.String(), `unknown mode "lisen"`)
+	assert.Contains(t, stderr.String(), `unknown skill "lisen"`)
 	assert.Contains(t, stderr.String(), "usage: morse reset")
 
 	stderr.Reset()
@@ -305,16 +305,16 @@ func TestResetUsage(t *testing.T) {
 
 	stderr.Reset()
 	assert.Equal(t, 0, run([]string{"reset", "-h"}, &bytes.Buffer{}, &stderr))
-	assert.Contains(t, stderr.String(), `Clears saved progress after asking for confirmation. MODE is listen, read,
-flash, send or all. A mode alone clears every material's course in it, and
-a mode and material such as listen:groups or listen:characters clears one.
+	assert.Contains(t, stderr.String(), `Clears saved progress after asking for confirmation. SKILL is listen, read,
+flash, send or all. A skill alone clears every material's course in it, and
+a skill and material such as listen:groups or listen:characters clears one.
 Read holds only characters, and flash only characters and groups. Send
 alone also forgets the speed and rhythm the Send drills learned from your
-keying. With no MODE, or with all, reset starts over and keeps a copy of
+keying. With no SKILL, or with all, reset starts over and keeps a copy of
 the old database with .bak added to its name. Settings stay as they are.`)
 }
 
-func TestResetRefusesACourseTheModeNeverPlays(t *testing.T) {
+func TestResetRefusesACourseTheSkillNeverPlays(t *testing.T) {
 	for arg, want := range map[string]string{
 		"read:words":     "drill: read has no words course; want characters",
 		"read:groups":    "drill: read has no groups course; want characters",
@@ -335,11 +335,11 @@ func TestResetRefusesACourseTheModeNeverPlays(t *testing.T) {
 }
 
 func TestResetTakesEveryCourseTheMenuPlays(t *testing.T) {
-	for _, k := range drill.Kinds {
-		for _, m := range drill.Offers(k) {
-			targets, _, err := resetTargets([]string{string(k) + ":" + string(m)})
-			require.NoError(t, err, "%s:%s", k, m)
-			assert.Equal(t, []drill.Course{{Kind: k, Material: m}}, targets)
+	for _, skill := range drill.Skills {
+		for _, m := range drill.Offers(skill) {
+			targets, _, err := resetTargets([]string{string(skill) + ":" + string(m)})
+			require.NoError(t, err, "%s:%s", skill, m)
+			assert.Equal(t, []drill.Course{{Skill: skill, Material: m}}, targets)
 		}
 	}
 }

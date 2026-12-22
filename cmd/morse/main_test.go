@@ -89,7 +89,7 @@ func TestSubcommandsReportArgumentErrorsOneWay(t *testing.T) {
 		{[]string{"play", "-nosuch", "E"}, "flag provided but not defined: -nosuch\n", "usage: morse play", "-nosuch"},
 		{[]string{"play"}, "morse play: no text to play\n", "usage: morse play", "no text"},
 		{[]string{"reset", "-nosuch"}, "flag provided but not defined: -nosuch\n", "usage: morse reset", "-nosuch"},
-		{[]string{"reset", "bogus"}, "morse reset: unknown mode \"bogus\"\n", "usage: morse reset", "bogus"},
+		{[]string{"reset", "bogus"}, "morse reset: unknown skill \"bogus\"\n", "usage: morse reset", "bogus"},
 		{[]string{"keytest", "extra"}, "morse keytest: unexpected argument \"extra\"\n", "usage: morse [command]", "extra"},
 		{[]string{"version", "extra"}, "morse version: unexpected argument \"extra\"\n", "usage: morse [command]", "extra"},
 		{[]string{"bogus"}, "morse: unknown command \"bogus\"\n", "usage: morse [command]", "bogus"},

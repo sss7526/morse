@@ -8,22 +8,22 @@ import (
 )
 
 func TestCourseName(t *testing.T) {
-	assert.Equal(t, "listen", Course{Kind: Listen}.Name())
-	assert.Equal(t, "listen characters", Course{Kind: Listen, Material: Characters}.Name())
-	assert.Equal(t, "flash groups", Course{Kind: Flash, Material: Groups}.Name())
-	assert.Equal(t, "send Q-codes", Course{Kind: Send, Material: QCodes}.Name())
-	assert.Equal(t, "send my calls", Course{Kind: Send, Material: MyCalls}.Name())
+	assert.Equal(t, "listen", Course{Skill: Listen}.Name())
+	assert.Equal(t, "listen characters", Course{Skill: Listen, Material: Characters}.Name())
+	assert.Equal(t, "flash groups", Course{Skill: Flash, Material: Groups}.Name())
+	assert.Equal(t, "send Q-codes", Course{Skill: Send, Material: QCodes}.Name())
+	assert.Equal(t, "send my calls", Course{Skill: Send, Material: MyCalls}.Name())
 }
 
 func TestParseCourse(t *testing.T) {
 	for _, m := range every {
 		c, err := ParseCourse("listen", string(m))
 		require.NoError(t, err, m)
-		assert.Equal(t, Course{Kind: Listen, Material: m}, c)
+		assert.Equal(t, Course{Skill: Listen, Material: m}, c)
 	}
 
 	for want, name := range map[string][2]string{
-		`drill: unknown mode "lisen", want listen, read, flash or send`:                                                                    {"lisen", "words"},
+		`drill: unknown skill "lisen", want listen, read, flash or send`:                                                                   {"lisen", "words"},
 		`drill: unknown material "poetry", want characters, groups, prosigns, words, callsigns, mycalls, qcodes, abbreviations or phrases`: {"listen", "poetry"},
 		`drill: unknown material "", want characters, groups, prosigns, words, callsigns, mycalls, qcodes, abbreviations or phrases`:       {"listen", ""},
 		"drill: read has no groups course; want characters":                                                                                {"read", "groups"},

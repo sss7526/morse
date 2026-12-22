@@ -14,13 +14,13 @@ import (
 )
 
 func TestNewCourseRecord(t *testing.T) {
-	words := NewCourseRecord(Course{Kind: Listen, Material: Words}, koch.Order)
-	callsigns := NewCourseRecord(Course{Kind: Send, Material: Callsigns}, koch.Order)
+	words := NewCourseRecord(Course{Skill: Listen, Material: Words}, koch.Order)
+	callsigns := NewCourseRecord(Course{Skill: Send, Material: Callsigns}, koch.Order)
 	chars := NewCourseRecord(listenCharacters, koch.Order)
-	calls := NewCourseRecord(Course{Kind: Listen, Material: MyCalls}, koch.Order)
-	prosigns := NewCourseRecord(Course{Kind: Send, Material: Prosigns}, koch.Order)
-	qcodes := NewCourseRecord(Course{Kind: Listen, Material: QCodes}, koch.Order)
-	abbreviations := NewCourseRecord(Course{Kind: Send, Material: Abbreviations}, koch.Order)
+	calls := NewCourseRecord(Course{Skill: Listen, Material: MyCalls}, koch.Order)
+	prosigns := NewCourseRecord(Course{Skill: Send, Material: Prosigns}, koch.Order)
+	qcodes := NewCourseRecord(Course{Skill: Listen, Material: QCodes}, koch.Order)
+	abbreviations := NewCourseRecord(Course{Skill: Send, Material: Abbreviations}, koch.Order)
 
 	assert.Equal(t, koch.Standing{Order: letterOrder, Level: 8}, words.Standing)
 	assert.Equal(t, koch.Standing{Order: callsignOrder, Level: 21}, callsigns.Standing)

@@ -37,13 +37,13 @@ func materialsOf(item menuItem) []drill.Material {
 }
 
 func TestEveryMenuRowHasADescription(t *testing.T) {
-	require.Len(t, menuItems, len(drill.Kinds))
+	require.Len(t, menuItems, len(drill.Skills))
 	choices := 0
 	for _, item := range menuItems {
-		assert.NotEmpty(t, item.key, item.kind)
-		assert.Equal(t, drill.Offers(item.kind), materialsOf(item), item.kind)
+		assert.NotEmpty(t, item.key, item.skill)
+		assert.Equal(t, drill.Offers(item.skill), materialsOf(item), item.skill)
 		for _, c := range item.materials {
-			assert.NotEmpty(t, c.about, "%s %s", item.kind, c.material)
+			assert.NotEmpty(t, c.about, "%s %s", item.skill, c.material)
 			choices++
 		}
 	}
@@ -57,7 +57,7 @@ func TestMenuNavigation(t *testing.T) {
 	h.press("j")
 	h.press("enter")
 
-	assert.Equal(t, drill.Flash, current[*drillScreen](h).course.Kind)
+	assert.Equal(t, drill.Flash, current[*drillScreen](h).course.Skill)
 }
 
 func TestMenuIgnoresHeldKeysButTheArrows(t *testing.T) {
@@ -186,7 +186,7 @@ func TestMenuStartsListenDrill(t *testing.T) {
 	cmd := h.press("l")
 
 	d := current[*drillScreen](h)
-	assert.Equal(t, drill.Listen, d.course.Kind)
+	assert.Equal(t, drill.Listen, d.course.Skill)
 	assert.Equal(t, phaseReady, d.phase)
 	assert.NotNil(t, cmd)
 	assert.Contains(t, h.view(), "Get ready")
@@ -237,13 +237,13 @@ func TestMenuLocksMaterialsBelowTheirLevel(t *testing.T) {
 		{sendWords, 7, "Send      Words            opens at Send level 8", "locked until characters reach level 8 (now 7)", "Words open when Send characters reach level 8."},
 	} {
 		t.Run(tc.course.Name(), func(t *testing.T) {
-			h := newHarness(t, seen(tc.level, tc.course.Kind))
-			*h.cfg.Settings.Materials.For(tc.course.Kind) = tc.course.Material
+			h := newHarness(t, seen(tc.level, tc.course.Skill))
+			*h.cfg.Settings.Materials.For(tc.course.Skill) = tc.course.Material
 			view := h.view()
 			assert.Contains(t, view, tc.row)
 			assert.Contains(t, view, tc.locked)
 
-			h.press(rowKey(t, tc.course.Kind))
+			h.press(rowKey(t, tc.course.Skill))
 
 			current[*menu](h, "the menu stays open")
 			assert.Contains(t, h.view(), tc.notice)

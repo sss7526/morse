@@ -237,9 +237,9 @@ func carry(saved *store.Settings, before, after store.Settings) {
 	if after.UpdateCheck != before.UpdateCheck {
 		saved.UpdateCheck = after.UpdateCheck
 	}
-	for _, k := range drill.Kinds {
-		if m := *after.Materials.For(k); m != *before.Materials.For(k) {
-			*saved.Materials.For(k) = m
+	for _, skill := range drill.Skills {
+		if m := *after.Materials.For(skill); m != *before.Materials.For(skill) {
+			*saved.Materials.For(skill) = m
 		}
 	}
 }

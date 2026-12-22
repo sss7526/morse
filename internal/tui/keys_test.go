@@ -85,7 +85,7 @@ func TestCapitalLettersMatch(t *testing.T) {
 	h.selectReset("Read")
 	h.press("enter")
 	h.press("Y")
-	assert.Equal(t, []drill.Course{{Kind: drill.Read}}, h.store.cleared, "Y confirms the reset")
+	assert.Equal(t, []drill.Course{{Skill: drill.Read}}, h.store.cleared, "Y confirms the reset")
 	h.press("Q")
 	current[*settingsScreen](h)
 	h.press("Q")

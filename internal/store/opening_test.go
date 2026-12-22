@@ -9,7 +9,7 @@ import (
 	"github.com/sss7526/morse/internal/koch"
 )
 
-func TestOpensFollowsTheModesCharacterCourse(t *testing.T) {
+func TestOpensFollowsTheSkillsCharacterCourse(t *testing.T) {
 	levels := map[drill.Material]int{
 		drill.Words:         8,
 		drill.Abbreviations: 10,
@@ -17,10 +17,10 @@ func TestOpensFollowsTheModesCharacterCourse(t *testing.T) {
 		drill.QCodes:        26,
 		drill.Phrases:       32,
 	}
-	for _, k := range drill.Kinds {
-		chars := drill.Course{Kind: k, Material: drill.Characters}
-		for _, m := range drill.Offers(k) {
-			c := drill.Course{Kind: k, Material: m}
+	for _, skill := range drill.Skills {
+		chars := drill.Course{Skill: skill, Material: drill.Characters}
+		for _, m := range drill.Offers(skill) {
+			c := drill.Course{Skill: skill, Material: m}
 			p := NewProgress()
 
 			o := p.Opens(c)
@@ -39,7 +39,7 @@ func TestOpensFollowsTheModesCharacterCourse(t *testing.T) {
 	}
 }
 
-func TestOpensReadsTheCourseOfItsOwnMode(t *testing.T) {
+func TestOpensReadsTheCourseOfItsOwnSkill(t *testing.T) {
 	p := NewProgress()
 	recordOf(p, send).Standing.Level = 40
 	recordOf(p, listen).Standing.Level = 5
@@ -55,5 +55,5 @@ func TestStartedCourseStaysOpen(t *testing.T) {
 	recordOf(p, listenWords).Stats['K'] = &drill.CharStats{Results: []drill.CharResult{{Correct: true}}}
 
 	assert.True(t, p.Opens(listenWords).Open(), "the character course is at its start")
-	assert.False(t, p.Opens(drill.Course{Kind: drill.Send, Material: drill.Words}).Open(), "Send words hold no answer")
+	assert.False(t, p.Opens(drill.Course{Skill: drill.Send, Material: drill.Words}).Open(), "Send words hold no answer")
 }

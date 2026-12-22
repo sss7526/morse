@@ -187,10 +187,10 @@ func (m Material) source() itemSource {
 	return info.source
 }
 
-// Offers returns the materials mode k plays, in menu order, or nil for a
-// mode the program lacks.
-func Offers(k Kind) []Material {
-	switch k {
+// Offers returns the materials skill plays, in menu order, or nil for a skill
+// the program lacks.
+func Offers(skill Skill) []Material {
+	switch skill {
 	case Listen, Send:
 		return allMaterials()
 	case Read:

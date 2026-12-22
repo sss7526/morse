@@ -25,50 +25,50 @@ var materialWidth = func() int {
 	return w
 }()
 
-// modeKeys gives each mode's menu row its key.
-var modeKeys = map[drill.Kind]string{drill.Listen: "l", drill.Read: "r", drill.Flash: "f", drill.Send: "s"}
+// skillKeys gives each skill's menu row its key.
+var skillKeys = map[drill.Skill]string{drill.Listen: "l", drill.Read: "r", drill.Flash: "f", drill.Send: "s"}
 
-// about describes each menu choice by mode and material.
+// about describes each menu choice by skill and material.
 var about = map[drill.Course]string{
-	{Kind: drill.Listen, Material: drill.Characters}:    "hear a character, press its key",
-	{Kind: drill.Listen, Material: drill.Groups}:        "hear groups of five characters, type them",
-	{Kind: drill.Listen, Material: drill.Prosigns}:      "hear a prosign, type its letters",
-	{Kind: drill.Listen, Material: drill.Words}:         "hear a word, type it",
-	{Kind: drill.Listen, Material: drill.Callsigns}:     "hear a callsign, type it",
-	{Kind: drill.Listen, Material: drill.MyCalls}:       "hear your callsigns, type them",
-	{Kind: drill.Listen, Material: drill.QCodes}:        "hear a Q-code, type it",
-	{Kind: drill.Listen, Material: drill.Abbreviations}: "hear an abbreviation, type it",
-	{Kind: drill.Listen, Material: drill.Phrases}:       "hear a QSO phrase, type it",
-	{Kind: drill.Read, Material: drill.Characters}:      "see a character's pattern, press its key",
-	{Kind: drill.Flash, Material: drill.Characters}:     "watch a lamp key a character, press its key",
-	{Kind: drill.Flash, Material: drill.Groups}:         "watch a lamp key five characters, type them",
-	{Kind: drill.Send, Material: drill.Characters}:      "see a character, key it",
-	{Kind: drill.Send, Material: drill.Groups}:          "see five characters, key them",
-	{Kind: drill.Send, Material: drill.Prosigns}:        "see a prosign, key it as one character",
-	{Kind: drill.Send, Material: drill.Words}:           "see a word, key it",
-	{Kind: drill.Send, Material: drill.Callsigns}:       "see a callsign, key it",
-	{Kind: drill.Send, Material: drill.MyCalls}:         "see your callsigns, key them",
-	{Kind: drill.Send, Material: drill.QCodes}:          "see a Q-code, key it",
-	{Kind: drill.Send, Material: drill.Abbreviations}:   "see an abbreviation, key it",
-	{Kind: drill.Send, Material: drill.Phrases}:         "see a QSO phrase, key it",
+	{Skill: drill.Listen, Material: drill.Characters}:    "hear a character, press its key",
+	{Skill: drill.Listen, Material: drill.Groups}:        "hear groups of five characters, type them",
+	{Skill: drill.Listen, Material: drill.Prosigns}:      "hear a prosign, type its letters",
+	{Skill: drill.Listen, Material: drill.Words}:         "hear a word, type it",
+	{Skill: drill.Listen, Material: drill.Callsigns}:     "hear a callsign, type it",
+	{Skill: drill.Listen, Material: drill.MyCalls}:       "hear your callsigns, type them",
+	{Skill: drill.Listen, Material: drill.QCodes}:        "hear a Q-code, type it",
+	{Skill: drill.Listen, Material: drill.Abbreviations}: "hear an abbreviation, type it",
+	{Skill: drill.Listen, Material: drill.Phrases}:       "hear a QSO phrase, type it",
+	{Skill: drill.Read, Material: drill.Characters}:      "see a character's pattern, press its key",
+	{Skill: drill.Flash, Material: drill.Characters}:     "watch a lamp key a character, press its key",
+	{Skill: drill.Flash, Material: drill.Groups}:         "watch a lamp key five characters, type them",
+	{Skill: drill.Send, Material: drill.Characters}:      "see a character, key it",
+	{Skill: drill.Send, Material: drill.Groups}:          "see five characters, key them",
+	{Skill: drill.Send, Material: drill.Prosigns}:        "see a prosign, key it as one character",
+	{Skill: drill.Send, Material: drill.Words}:           "see a word, key it",
+	{Skill: drill.Send, Material: drill.Callsigns}:       "see a callsign, key it",
+	{Skill: drill.Send, Material: drill.MyCalls}:         "see your callsigns, key them",
+	{Skill: drill.Send, Material: drill.QCodes}:          "see a Q-code, key it",
+	{Skill: drill.Send, Material: drill.Abbreviations}:   "see an abbreviation, key it",
+	{Skill: drill.Send, Material: drill.Phrases}:         "see a QSO phrase, key it",
 }
 
-// menuItems holds a row per mode, offering the materials drill.Offers
+// menuItems holds a row per skill, offering the materials drill.Offers
 // lists.
 var menuItems = func() []menuItem {
-	items := make([]menuItem, len(drill.Kinds))
-	for i, k := range drill.Kinds {
-		items[i] = menuItem{key: modeKeys[k], kind: k}
-		for _, m := range drill.Offers(k) {
-			items[i].materials = append(items[i].materials, materialChoice{m, about[drill.Course{Kind: k, Material: m}]})
+	items := make([]menuItem, len(drill.Skills))
+	for i, skill := range drill.Skills {
+		items[i] = menuItem{key: skillKeys[skill], skill: skill}
+		for _, m := range drill.Offers(skill) {
+			items[i].materials = append(items[i].materials, materialChoice{m, about[drill.Course{Skill: skill, Material: m}]})
 		}
 	}
 	return items
 }()
 
 type menuItem struct {
-	key  string
-	kind drill.Kind
+	key   string
+	skill drill.Skill
 	// materials lists what the row offers, characters first.
 	materials []materialChoice
 }
@@ -84,9 +84,9 @@ type menu struct {
 	notice   string
 }
 
-// newMenu opens the menu with mode k's row selected.
-func newMenu(cfg *Config, k drill.Kind) *menu {
-	return &menu{cfg: cfg, selected: slices.IndexFunc(menuItems, func(item menuItem) bool { return item.kind == k })}
+// newMenu opens the menu with skill's row selected.
+func newMenu(cfg *Config, skill drill.Skill) *menu {
+	return &menu{cfg: cfg, selected: slices.IndexFunc(menuItems, func(item menuItem) bool { return item.skill == skill })}
 }
 
 func (m *menu) init() tea.Cmd { return nil }
@@ -134,13 +134,13 @@ func (m *menu) cycle(forward bool) {
 		step = 1
 	}
 	next := item.materials[(m.choice(item)+step)%n].material
-	m.notice, _ = m.cfg.change(func(s *store.Settings) { *s.Materials.For(item.kind) = next })
+	m.notice, _ = m.cfg.change(func(s *store.Settings) { *s.Materials.For(item.skill) = next })
 }
 
 // choice returns the index of the material the settings choose for item, or
 // 0 when item does not offer it.
 func (m *menu) choice(item menuItem) int {
-	chosen := *m.cfg.Settings.Materials.For(item.kind)
+	chosen := *m.cfg.Settings.Materials.For(item.skill)
 	for i, c := range item.materials {
 		if c.material == chosen {
 			return i
@@ -151,18 +151,18 @@ func (m *menu) choice(item menuItem) int {
 
 func (m *menu) start(item menuItem) (screen, tea.Cmd) {
 	material := item.materials[m.choice(item)].material
-	course := drill.Course{Kind: item.kind, Material: material}
+	course := drill.Course{Skill: item.skill, Material: material}
 	if o := m.cfg.Progress.Opens(course); !o.Open() {
-		m.notice = fmt.Sprintf("%s open when %s characters reach level %d.", material.Label(), item.kind.Label(), o.Level)
+		m.notice = fmt.Sprintf("%s open when %s characters reach level %d.", material.Label(), item.skill.Label(), o.Level)
 		return m, nil
 	}
 	if material == drill.MyCalls && m.cfg.Settings.Calls().Empty() {
 		m.notice = "Add your callsign or a contact in settings first: press O."
 		return m, nil
 	}
-	if k := m.cfg.keyer(); m.cfg.Sound == nil && needsSound(item.kind, k) {
+	if k := m.cfg.keyer(); m.cfg.Sound == nil && needsSound(item.skill, k) {
 		m.notice = fmt.Sprintf("The %s needs audio to time its elements: %v", k.Label(), m.cfg.SoundError)
-		if item.kind == drill.Listen {
+		if item.skill == drill.Listen {
 			m.notice = fmt.Sprintf("Listen needs audio: %v", m.cfg.SoundError)
 		}
 		return m, nil
@@ -184,7 +184,7 @@ func (m *menu) view() string {
 			cursor = titleStyle.Render("> ")
 		}
 		c := item.materials[m.choice(item)]
-		course := drill.Course{Kind: item.kind, Material: c.material}
+		course := drill.Course{Skill: item.skill, Material: c.material}
 		left, right := " ", " "
 		if i == m.selected && len(item.materials) > 1 {
 			left, right = titleStyle.Render("‹"), titleStyle.Render("›")
@@ -194,13 +194,13 @@ func (m *menu) view() string {
 		desc, progress := c.about, courseLine(m.cfg, course, m.cfg.Progress.Standing(course))
 		if o := m.cfg.Progress.Opens(course); !o.Open() {
 			label = dimStyle.Render(label)
-			desc = fmt.Sprintf("opens at %s level %d", item.kind.Label(), o.Level)
+			desc = fmt.Sprintf("opens at %s level %d", item.skill.Label(), o.Level)
 			progress = fmt.Sprintf("locked until characters reach level %d (now %d)", o.Level, o.Now)
 		}
 		line := fmt.Sprintf("%s%s  %s %s %s %s%s  %s", cursor, keyStyle.Render(strings.ToUpper(item.key)),
-			lipgloss.PlaceHorizontal(7, lipgloss.Left, item.kind.Label()), left, label, right, pad, dimStyle.Render(desc))
+			lipgloss.PlaceHorizontal(7, lipgloss.Left, item.skill.Label()), left, label, right, pad, dimStyle.Render(desc))
 		rows = append(rows, line, "      "+dimStyle.Render(progress))
-		if item.kind == drill.Send {
+		if item.skill == drill.Send {
 			for _, l := range keyerLines(m.cfg) {
 				rows = append(rows, "      "+l)
 			}

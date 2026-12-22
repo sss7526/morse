@@ -369,7 +369,7 @@ func TestListenMyCallsRun(t *testing.T) {
 
 func TestListenVocabularyRun(t *testing.T) {
 	for _, m := range []drill.Material{drill.QCodes, drill.Abbreviations} {
-		c := drill.Course{Kind: drill.Listen, Material: m}
+		c := drill.Course{Skill: drill.Listen, Material: m}
 		h, d := startItem(t, func() *store.Progress { return vocabularyProgress(c) }, c, "")
 		item := d.prompt.Word().Text()
 		meaning := d.prompt.Meaning

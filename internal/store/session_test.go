@@ -16,8 +16,8 @@ import (
 )
 
 var (
-	listenMyCalls = drill.Course{Kind: drill.Listen, Material: drill.MyCalls}
-	sendGroups    = drill.Course{Kind: drill.Send, Material: drill.Groups}
+	listenMyCalls = drill.Course{Skill: drill.Listen, Material: drill.MyCalls}
+	sendGroups    = drill.Course{Skill: drill.Send, Material: drill.Groups}
 )
 
 func shortSessions() Settings {
@@ -27,12 +27,12 @@ func shortSessions() Settings {
 }
 
 func TestStartMakesEachCourse(t *testing.T) {
-	for _, k := range drill.Kinds {
-		for _, m := range drill.Offers(k) {
+	for _, skill := range drill.Skills {
+		for _, m := range drill.Offers(skill) {
 			if m == drill.MyCalls {
 				continue
 			}
-			c := drill.Course{Kind: k, Material: m}
+			c := drill.Course{Skill: skill, Material: m}
 			t.Run(c.Name(), func(t *testing.T) {
 				p := NewProgress()
 				want := p.Standing(c)
@@ -57,7 +57,7 @@ func TestStartOpensASitting(t *testing.T) {
 	for _, want := range []Sitting{
 		{Course: listenGroups, Started: testutil.T0, Speed: speed, Noise: 0.5},
 		{Course: sendGroups, Started: testutil.T0, Speed: speed, Keyer: keyer.IambicB},
-		{Course: drill.Course{Kind: drill.Flash, Material: drill.Groups}, Started: testutil.T0, Speed: speed},
+		{Course: drill.Course{Skill: drill.Flash, Material: drill.Groups}, Started: testutil.T0, Speed: speed},
 	} {
 		_, sitting, err := NewProgress().Start(want.Course, settings, testutil.T0, testutil.Rand(1, 2))
 		require.NoError(t, err)
@@ -75,7 +75,7 @@ func TestStartResumesARecord(t *testing.T) {
 	assert.Equal(t, 5, s.Standing().Level)
 }
 
-func TestStartIntroducesWhatTheModesCharacterCourseHasNotMet(t *testing.T) {
+func TestStartIntroducesWhatTheSkillsCharacterCourseHasNotMet(t *testing.T) {
 	for met, first := range map[drill.Course]string{
 		send:   "R",
 		listen: "K",
@@ -112,7 +112,7 @@ func TestStartPlaysTheCallsignsOfTheSettings(t *testing.T) {
 	assert.Contains(t, p.Courses, listenMyCalls)
 }
 
-func TestStartIntroducesTheCallsignCharactersTheModeHasNotMet(t *testing.T) {
+func TestStartIntroducesTheCallsignCharactersTheSkillHasNotMet(t *testing.T) {
 	for met, intro := range map[string]bool{"": true, "W1XYZ": false} {
 		p := NewProgress()
 		chars := recordOf(p, listen)
@@ -132,7 +132,7 @@ func TestStartIntroducesTheCallsignCharactersTheModeHasNotMet(t *testing.T) {
 }
 
 func TestStartPhrasesKnowsTheCharactersAndTheProsigns(t *testing.T) {
-	phrases := drill.Course{Kind: drill.Listen, Material: drill.Phrases}
+	phrases := drill.Course{Skill: drill.Listen, Material: drill.Phrases}
 	answered := []drill.CharResult{{Correct: true}}
 	p := NewProgress()
 	level := recordOf(p, phrases)
@@ -165,7 +165,7 @@ func TestStartPhrasesKnowsTheCharactersAndTheProsigns(t *testing.T) {
 }
 
 func TestStartPhrasesSignsWithTheCallsignOfTheSettings(t *testing.T) {
-	phrases := drill.Course{Kind: drill.Listen, Material: drill.Phrases}
+	phrases := drill.Course{Skill: drill.Listen, Material: drill.Phrases}
 	p := NewProgress()
 	r := recordOf(p, phrases)
 	r.Standing.Level = 42

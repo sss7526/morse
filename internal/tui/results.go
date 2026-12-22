@@ -38,7 +38,7 @@ func (r *results) update(msg tea.Msg) (screen, tea.Cmd) {
 	}
 	switch {
 	case key.Matches(press, resultsKeys.menu):
-		return newMenu(r.cfg, r.summary.Course.Kind), nil
+		return newMenu(r.cfg, r.summary.Course.Skill), nil
 	case key.Matches(press, resultsKeys.quit):
 		return r, tea.Quit
 	}
@@ -50,7 +50,7 @@ func (r *results) view() string {
 	noun, counts := s.Course.Material.Noun(), s.Course.Material.Counts()
 	right := "correct"
 	if counts != "answer" {
-		right = answered(s.Course.Kind) + " right"
+		right = answered(s.Course.Skill) + " right"
 	}
 	rows := []string{
 		titleStyle.Render(title(s.Course) + " session"),
@@ -59,9 +59,9 @@ func (r *results) view() string {
 	}
 	switch {
 	case s.Items > 0 && noun != counts:
-		rows = append(rows, fmt.Sprintf("%s, %d %s without an error", count(s.Items, noun), s.FullItems, answered(s.Course.Kind)))
+		rows = append(rows, fmt.Sprintf("%s, %d %s without an error", count(s.Items, noun), s.FullItems, answered(s.Course.Skill)))
 	case s.Items == 0 && s.Correct > 0:
-		rows = append(rows, fmt.Sprintf("mean response %.2f s %s", s.MeanResponse.Seconds(), responseFrom(s.Course.Kind)))
+		rows = append(rows, fmt.Sprintf("mean response %.2f s %s", s.MeanResponse.Seconds(), responseFrom(s.Course.Skill)))
 	}
 	if len(s.Chars) > 0 {
 		rows = append(rows, "", charColumns(s.Chars))
@@ -79,8 +79,8 @@ func (r *results) view() string {
 }
 
 // responseFrom says where a drill's response time starts.
-func responseFrom(k drill.Kind) string {
-	switch k {
+func responseFrom(skill drill.Skill) string {
+	switch skill {
 	case drill.Read:
 		return "after the pattern appeared"
 	case drill.Send:

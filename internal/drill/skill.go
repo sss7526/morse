@@ -7,33 +7,33 @@ import (
 	"github.com/sss7526/morse/internal/enum"
 )
 
-// Kinds lists the modes in menu order.
-var Kinds = []Kind{Listen, Read, Flash, Send}
+// Skills lists the skills in menu order.
+var Skills = []Skill{Listen, Read, Flash, Send}
 
-// Kind is a training mode.
-type Kind string
+// Skill is a way of using Morse that a drill trains.
+type Skill string
 
 const (
 	// Listen plays a character and asks for its key.
-	Listen Kind = "listen"
+	Listen Skill = "listen"
 	// Read shows a character's code and asks for its key.
-	Read Kind = "read"
+	Read Skill = "read"
 	// Flash blinks a character's code as light and asks for its key.
-	Flash Kind = "flash"
+	Flash Skill = "flash"
 	// Send shows a character and asks for its code on a key or paddle.
-	Send Kind = "send"
+	Send Skill = "send"
 )
 
-// Label returns the mode's display name.
-func (k Kind) Label() string {
-	return strings.ToUpper(string(k[:1])) + string(k[1:])
+// Label returns the skill's display name.
+func (s Skill) Label() string {
+	return strings.ToUpper(string(s[:1])) + string(s[1:])
 }
 
-// ParseKind returns the mode named name.
-func ParseKind(name string) (Kind, error) {
-	k, err := enum.Parse("mode", name, Kinds)
+// ParseSkill returns the skill named name.
+func ParseSkill(name string) (Skill, error) {
+	s, err := enum.Parse("skill", name, Skills)
 	if err != nil {
 		return "", fmt.Errorf("drill: %w", err)
 	}
-	return k, nil
+	return s, nil
 }

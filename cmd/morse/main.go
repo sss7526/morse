@@ -22,7 +22,7 @@ const usage = `usage: morse [command] [arguments]
 commands:
   train [flags]       run the trainer (the default); morse train -h lists the flags
   play [flags] TEXT   play TEXT in Morse; morse play -h lists the flags
-  reset [MODE...]     clear saved progress; morse reset -h lists the modes
+  reset [SKILL...]     clear saved progress; morse reset -h lists the skills
   keytest             print the key events the terminal sends
   version             print the version
 `

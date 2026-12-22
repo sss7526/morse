@@ -14,7 +14,7 @@ import (
 	"github.com/sss7526/morse/internal/testutil"
 )
 
-var sendWords = Course{Kind: Send, Material: Words}
+var sendWords = Course{Skill: Send, Material: Words}
 
 // setItem replaces the item awaiting an answer.
 func setItem(s *Session, text string) { s.item = words(text) }
@@ -32,7 +32,7 @@ func TestWordAnswerRefusesLongAnswers(t *testing.T) {
 }
 
 func TestAnswerGroupRefusesBadAnswers(t *testing.T) {
-	s := NewSession(Course{Kind: Listen, Material: Groups}, seen(listenCharacters, 2), 50, testutil.Rand(1, 2))
+	s := NewSession(Course{Skill: Listen, Material: Groups}, seen(listenCharacters, 2), 50, testutil.Rand(1, 2))
 
 	_, ok := s.AnswerItem("KMKMK")
 	assert.False(t, ok, "no group drawn yet")
@@ -53,7 +53,7 @@ func TestAnswerGroupRefusesBadAnswers(t *testing.T) {
 func TestAnswerGroupRecordsEachSentCharacter(t *testing.T) {
 	record := seen(listenCharacters, 2)
 	record.Stats['K'].Results[0].Response = 300 * time.Millisecond
-	s := NewSession(Course{Kind: Listen, Material: Groups}, record, 50, testutil.Rand(1, 2))
+	s := NewSession(Course{Skill: Listen, Material: Groups}, record, 50, testutil.Rand(1, 2))
 	next(t, s)
 	const sent = "KMKMK"
 	setItem(s, sent)
@@ -77,7 +77,7 @@ func TestAnswerGroupRecordsEachSentCharacter(t *testing.T) {
 }
 
 func TestAnswerGroupCountsFullGroups(t *testing.T) {
-	s := NewSession(Course{Kind: Listen, Material: Groups}, seen(listenCharacters, 2), 10, testutil.Rand(1, 2))
+	s := NewSession(Course{Skill: Listen, Material: Groups}, seen(listenCharacters, 2), 10, testutil.Rand(1, 2))
 
 	scored, ok := s.AnswerItem(next(t, s).Word().Text())
 	require.True(t, ok)
@@ -95,7 +95,7 @@ func TestAnswerGroupCountsFullGroups(t *testing.T) {
 
 func TestGroupSessionRunsTheFewestGroupsThatReachItsLength(t *testing.T) {
 	for _, tt := range []struct{ length, groups int }{{50, 10}, {5, 1}, {12, 3}} {
-		s := NewSession(Course{Kind: Listen, Material: Groups}, seen(listenCharacters, 4), tt.length, testutil.Rand(1, 2))
+		s := NewSession(Course{Skill: Listen, Material: Groups}, seen(listenCharacters, 4), tt.length, testutil.Rand(1, 2))
 		groups := 0
 		for {
 			p, ok := s.Next()
@@ -118,7 +118,7 @@ func TestGroupSessionRunsTheFewestGroupsThatReachItsLength(t *testing.T) {
 func TestGroupUnlocksAfterItsLastCharacter(t *testing.T) {
 	record := seen(listenCharacters, 2)
 	learn(record, koch.Window-2)
-	s := NewSession(Course{Kind: Listen, Material: Groups}, record, 50, testutil.Rand(1, 2))
+	s := NewSession(Course{Skill: Listen, Material: Groups}, record, 50, testutil.Rand(1, 2))
 	sent := next(t, s).Word().Text()
 
 	scored, ok := s.AnswerItem(sent)
@@ -322,7 +322,7 @@ func TestAnswerKeyedTakesAnyLength(t *testing.T) {
 
 func TestAnswerKeyedGroupCountsEachCharacter(t *testing.T) {
 	record := seen(listenCharacters, 2)
-	s := NewSession(Course{Kind: Send, Material: Groups}, record, 50, testutil.Rand(1, 2))
+	s := NewSession(Course{Skill: Send, Material: Groups}, record, 50, testutil.Rand(1, 2))
 	next(t, s)
 	setItem(s, "KMKMK")
 
@@ -335,7 +335,7 @@ func TestAnswerKeyedGroupCountsEachCharacter(t *testing.T) {
 }
 
 func TestKeyedText(t *testing.T) {
-	prosigns := NewSession(Course{Kind: Send, Material: Prosigns}, seen(listenProsigns, 3), 50, testutil.Rand(1, 2))
+	prosigns := NewSession(Course{Skill: Send, Material: Prosigns}, seen(listenProsigns, 3), 50, testutil.Rand(1, 2))
 	assert.Equal(t, []rune{code.KN, code.Unreadable}, prosigns.KeyedText([]string{"-.--.", "......-"}))
 
 	inWords := NewSession(sendWords, seen(listenWords, 8), 50, testutil.Rand(1, 2))
@@ -343,7 +343,7 @@ func TestKeyedText(t *testing.T) {
 }
 
 func TestNextGroupDrawsFromTheUnlockedSet(t *testing.T) {
-	s := NewSession(Course{Kind: Listen, Material: Groups}, seen(listenCharacters, 6), 500, testutil.Rand(1, 2))
+	s := NewSession(Course{Skill: Listen, Material: Groups}, seen(listenCharacters, 6), 500, testutil.Rand(1, 2))
 	unlocked := string(s.Standing().Characters())
 
 	var stream []rune
@@ -368,7 +368,7 @@ func TestNextGroupDrawsFromTheUnlockedSet(t *testing.T) {
 func TestNextGroupFavorsWeakCharacters(t *testing.T) {
 	record := seen(listenCharacters, 4)
 	record.Stats['U'].Results = make([]CharResult, HistoryLength)
-	s := NewSession(Course{Kind: Listen, Material: Groups}, record, 5000, testutil.Rand(1, 2))
+	s := NewSession(Course{Skill: Listen, Material: Groups}, record, 5000, testutil.Rand(1, 2))
 
 	counts := map[rune]int{}
 	for range 200 {
@@ -382,7 +382,7 @@ func TestNextGroupFavorsWeakCharacters(t *testing.T) {
 
 func TestVocabularySessionDrawsItsItems(t *testing.T) {
 	for _, m := range []Material{QCodes, Abbreviations} {
-		c := Course{Kind: Listen, Material: m}
+		c := Course{Skill: Listen, Material: m}
 		s := NewSession(c, seen(c, m.startLevel(koch.Order)), 20, testutil.Rand(1, 2))
 		for range 20 {
 			p, ok := s.Next()
@@ -409,7 +409,7 @@ func TestWordSessionDrawsSpellableWords(t *testing.T) {
 }
 
 func TestCallsignSessionDrawsCallsigns(t *testing.T) {
-	course := Course{Kind: Listen, Material: Callsigns}
+	course := Course{Skill: Listen, Material: Callsigns}
 	record := seen(course, Callsigns.startLevel(koch.Order))
 	s := NewSession(course, record, 500, testutil.Rand(1, 2))
 	for range 200 {
@@ -474,7 +474,7 @@ func TestAnsweredDescribesAnItem(t *testing.T) {
 	word.AnswerItem("MAKS")
 	assert.Equal(t, Answered{Level: 8, Next: 8, Sent: "MAKE", Text: "MAKS", Answers: []bool{false}, Results: results}, word.Answered())
 
-	group := NewSession(Course{Kind: Listen, Material: Groups}, seen(listenCharacters, 8), 50, testutil.Rand(1, 2))
+	group := NewSession(Course{Skill: Listen, Material: Groups}, seen(listenCharacters, 8), 50, testutil.Rand(1, 2))
 	setItem(group, "MAKE")
 	group.AnswerItem("MAKS")
 	assert.Equal(t, []bool{true, true, true, false}, group.Answered().Answers, "a group counts each character")

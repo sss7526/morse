@@ -2,7 +2,7 @@ package store
 
 import "github.com/sss7526/morse/internal/drill"
 
-// Opening says when a course opens: once the character course of its mode
+// Opening says when a course opens: once the character course of its skill
 // reaches Level.
 type Opening struct {
 	// Level is 0 for a course that is open whatever the character course's
@@ -23,6 +23,6 @@ func (p *Progress) Opens(c drill.Course) Opening {
 	}
 	return Opening{
 		Level: c.Material.Opens(base),
-		Now:   p.Standing(drill.Course{Kind: c.Kind, Material: drill.Characters}).Level,
+		Now:   p.Standing(drill.Course{Skill: c.Skill, Material: drill.Characters}).Level,
 	}
 }
