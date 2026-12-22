@@ -1,7 +1,6 @@
 package keyer
 
 import (
-	"encoding/json"
 	"math"
 	"strings"
 	"testing"
@@ -23,12 +22,12 @@ var simWords = strings.Fields("SEE MAKE NAME TIME LIKE KNOW THINK GOOD WANT RIGH
 // keys a word, and learns from each into profile the way the drill does.
 type learner struct {
 	keying  *Keying
-	profile *Profile
+	profile Profile
 }
 
 func newLearner(t *testing.T) *learner {
 	t.Helper()
-	p := &Profile{}
+	p := Profile{}
 	return &learner{keying: newKeying(t, Straight, p, true), profile: p}
 }
 
@@ -82,7 +81,7 @@ func session(t *testing.T, g rhythmGen, seed uint64, letters, words int) (early,
 func loneChars(t *testing.T, g rhythmGen, seed uint64, learn bool) (early, late int) {
 	t.Helper()
 	rng := testutil.Rand(seed, 7)
-	k := newKeying(t, Straight, &Profile{}, false)
+	k := newKeying(t, Straight, Profile{}, false)
 	for i := range 300 {
 		text := string(simLetters[rng.IntN(len(simLetters))])
 		k.Reset()
@@ -114,60 +113,55 @@ func loneChars(t *testing.T, g rhythmGen, seed uint64, learn bool) (early, late 
 }
 
 func TestTextbookCharEnd(t *testing.T) {
-	r := Textbook()
-	require.NoError(t, r.validate())
+	r := Rhythm{}
 	assert.InDelta(t, math.Exp(0.9), r.charEnd(Dit), 1e-9)
 	assert.InDelta(t, math.Exp(0.9), r.charEnd(Dah), 1e-9)
 }
 
 func TestRhythmValidate(t *testing.T) {
-	tests := map[string]func(*Rhythm){
-		"dah of 1":              func(r *Rhythm) { r.Dah = 1 },
-		"dah not a number":      func(r *Rhythm) { r.Dah = math.NaN() },
-		"zero variance":         func(r *Rhythm) { r.Inside[0].Var = 0 },
-		"infinite mean":         func(r *Rhythm) { r.Between[1].Mean = math.Inf(1) },
-		"negative count":        func(r *Rhythm) { r.Inside[1].N = -1 },
-		"negative variance":     func(r *Rhythm) { r.Between[0].Var = -0.1 },
-		"zero dah variance":     func(r *Rhythm) { r.DahVar = 0 },
-		"negative dah variance": func(r *Rhythm) { r.DahVar = -0.1 },
-		"dah variance NaN":      func(r *Rhythm) { r.DahVar = math.NaN() },
-		"infinite dah variance": func(r *Rhythm) { r.DahVar = math.Inf(1) },
-	}
-	for name, fault := range tests {
-		t.Run(name, func(t *testing.T) {
-			r := Textbook()
-			fault(&r)
-			assert.Error(t, r.validate())
-		})
+	require.NoError(t, Rhythm{}.validate())
+	require.NoError(t, Rhythm{DahLength: {Dits: 3, Spread: 0.3}, InsideDit: {Dits: 0.5, Spread: 0.1}}.validate())
+	for name, r := range map[string]Rhythm{
+		"dah of 1":            {DahLength: {Dits: 1, Spread: 0.3}},
+		"dah not a number":    {DahLength: {Dits: math.NaN(), Spread: 0.3}},
+		"no length":           {InsideDit: {Spread: 0.3}},
+		"infinite length":     {BetweenDah: {Dits: math.Inf(1), Spread: 0.3}},
+		"no spread":           {InsideDit: {Dits: 1}},
+		"negative spread":     {BetweenDit: {Dits: 3, Spread: -0.1}},
+		"spread not a number": {DahLength: {Dits: 3, Spread: math.NaN()}},
+		"infinite spread":     {DahLength: {Dits: 3, Spread: math.Inf(1)}},
+		"unknown part":        {"word": {Dits: 7, Spread: 0.3}},
+	} {
+		assert.Error(t, r.validate(), name)
 	}
 }
 
-func TestRhythmJSON(t *testing.T) {
-	data, err := json.Marshal(Textbook())
-	require.NoError(t, err)
-	var back Rhythm
-	require.NoError(t, json.Unmarshal(data, &back))
-	assert.Equal(t, Textbook(), back)
+func TestUnlearnedPartsReadAsTextbook(t *testing.T) {
+	for p, dits := range textbook {
+		assert.Equal(t, Spread{Dits: dits, Spread: startSpread}, Rhythm{}.part(p), p)
+	}
+	marks := exact("PARIS", 60*ms)
+	assert.Equal(t, patterns("PARIS"), read(marks, 60*ms, nil).Patterns())
 }
 
 func TestLoneCharEnd(t *testing.T) {
-	r := Textbook()
+	r := Rhythm{}
 	assert.InDelta(t, 3.0, r.loneCharEnd(Dit), 1e-9, "the textbook start ends under the standard gap")
-	r.Inside[1] = Spread{Mean: math.Log(2), Var: 0.04, N: 9}
+	r[InsideDah] = Spread{Dits: 2, Spread: 0.2}
 	assert.InDelta(t, 2*math.Exp(0.6), r.loneCharEnd(Dah), 1e-9, "long gaps after a dah wait past it")
 	assert.InDelta(t, 3.0, r.loneCharEnd(Dit), 1e-9, "each element keeps its own end")
 }
 
 func TestCharEndBetweenLearnedClasses(t *testing.T) {
-	r := Textbook()
-	r.Inside[0] = Spread{Mean: 0, Var: 0.09, N: 1}
-	r.Between[0] = Spread{Mean: math.Log(3), Var: 0.09, N: 1}
+	r := Rhythm{}
+	r[InsideDit] = Spread{Dits: 1, Spread: 0.3}
+	r[BetweenDit] = Spread{Dits: 3, Spread: 0.3}
 	assert.InDelta(t, math.Sqrt(3), r.charEnd(Dit), 1e-6, "equal spreads meet halfway in log terms")
 
-	r.Between[0].Var = 0.36
+	r[BetweenDit] = Spread{Dits: 3, Spread: 0.6}
 	assert.Less(t, r.charEnd(Dit), math.Sqrt(3), "a wider between class reaches further down")
 
-	r.Between[0] = Spread{Mean: -0.5, Var: 0.09, N: 1}
+	r[BetweenDit] = Spread{Dits: math.Exp(-0.5), Spread: 0.3}
 	assert.InDelta(t, math.Exp(-0.25), r.charEnd(Dit), 1e-9, "a between class below the inside one meets it halfway")
 
 	assert.InDelta(t, math.Exp(0.9), r.charEnd(Dah), 1e-9, "each element keeps its own classes")
@@ -178,7 +172,7 @@ func TestLearnFromGapsMeasuredTogetherKeepsCharEndInBounds(t *testing.T) {
 		{Element: Dah, Start: testutil.T0, Length: 180 * ms},
 		{Element: Dah, Start: testutil.T0.Add(180 * ms), Length: 180 * ms},
 	}
-	r := Textbook()
+	r := Rhythm{}
 	for range 20 {
 		require.True(t, r.learn(read(marks, 60*ms, r), []string{"--"}))
 		require.NoError(t, r.validate())
@@ -192,15 +186,14 @@ func TestLearnLabelsGapsFromTheTarget(t *testing.T) {
 		{Start: testutil.T0, Length: 180 * ms},
 		{Start: testutil.T0.Add(330 * ms), Length: 180 * ms},
 	}
-	r := Textbook()
+	r := Rhythm{}
 	k := read(marks, 60*ms, r)
 	require.Equal(t, []string{"-", "-"}, k.Patterns())
 
 	require.True(t, r.learn(k, []string{"--"}))
-	assert.Equal(t, 1, r.Inside[1].N, "the target labels the gap inside M")
-	assert.Equal(t, 0, r.Between[1].N)
-	assert.Greater(t, r.Inside[1].Mean, 0.0)
-	assert.Equal(t, Textbook().Inside[0], r.Inside[0], "no gap followed a dit")
+	require.Contains(t, r, InsideDah, "the target labels the gap inside M")
+	assert.Greater(t, r[InsideDah].Dits, 1.0)
+	assert.Len(t, r, 1, "M teaches no other part")
 }
 
 func TestLearnSkipsOtherElements(t *testing.T) {
@@ -209,9 +202,9 @@ func TestLearnSkipsOtherElements(t *testing.T) {
 		{Start: testutil.T0.Add(120 * ms), Length: 60 * ms},
 		{Start: testutil.T0.Add(240 * ms), Length: 60 * ms},
 	}
-	r := Textbook()
+	r := Rhythm{}
 	assert.False(t, r.learn(read(marks, 60*ms, r), []string{"-.-"}))
-	assert.Equal(t, Textbook(), r)
+	assert.Empty(t, r)
 }
 
 func TestLearnMovesTheDahRatio(t *testing.T) {
@@ -219,29 +212,29 @@ func TestLearnMovesTheDahRatio(t *testing.T) {
 		{Start: testutil.T0, Length: 240 * ms},
 		{Start: testutil.T0.Add(300 * ms), Length: 60 * ms},
 	}
-	r := Textbook()
+	r := Rhythm{}
 	require.True(t, r.learn(read(marks, 60*ms, r), []string{"-."}))
 	d, v := math.Log(4.0/3), startSpread*startSpread
-	assert.InDelta(t, 3*math.Exp(learnRate*d), r.Dah, 1e-9, "Dah moves a step toward 4 in log terms")
-	assert.InDelta(t, v+learnRate*(d*d-v), r.DahVar, 1e-12)
+	assert.InDelta(t, 3*math.Exp(learnRate*d), r[DahLength].Dits, 1e-9, "the dah moves a step toward 4 in log terms")
+	assert.InDelta(t, math.Sqrt(v+learnRate*(d*d-v)), r[DahLength].Spread, 1e-12)
 }
 
 func TestLearnClipsAFarDahRatio(t *testing.T) {
-	r := Textbook()
+	r := Rhythm{}
 	k := read(keyedA(50*time.Microsecond), 60*ms, r)
 	dah, ok := k.Dah()
 	require.True(t, ok)
 	require.InDelta(t, 3600, dah, 1e-6, "a dit the clock measured near zero")
 
 	require.True(t, r.learn(k, []string{".-"}))
-	assert.InDelta(t, 3*math.Exp(learnRate*tail*startSpread), r.Dah, 1e-9, "the ratio counts as one at the class's edge")
+	assert.InDelta(t, 3*math.Exp(learnRate*tail*startSpread), r[DahLength].Dits, 1e-9, "the ratio counts as one at the class's edge")
 	v := startSpread * startSpread
-	assert.InDelta(t, v+learnRate*(tail*tail*v-v), r.DahVar, 1e-12, "the clipped step widens the class")
+	assert.InDelta(t, math.Sqrt(v+learnRate*(tail*tail*v-v)), r[DahLength].Spread, 1e-12, "the clipped step widens the class")
 
 	for range 6 {
 		require.True(t, r.learn(read(keyedA(60*ms), 60*ms, r), []string{".-"}))
 	}
-	assert.InEpsilon(t, 3, r.Dah, 0.05, "six clean answers bring Dah back")
+	assert.InEpsilon(t, 3, r[DahLength].Dits, 0.05, "six clean answers bring the dah back")
 }
 
 func TestLearnFollowsAFarDahRatio(t *testing.T) {
@@ -249,11 +242,11 @@ func TestLearnFollowsAFarDahRatio(t *testing.T) {
 		{Element: Dah, Start: testutil.T0, Length: 480 * ms},
 		{Element: Dit, Start: testutil.T0.Add(540 * ms), Length: 60 * ms},
 	}
-	r := Textbook()
+	r := Rhythm{}
 	for range 40 {
 		require.True(t, r.learn(read(marks, 60*ms, r), []string{"-."}))
 	}
-	assert.InEpsilon(t, 8, r.Dah, 0.02, "a learner's dahs of 8 dits move Dah past the clip a step at a time")
+	assert.InEpsilon(t, 8, r[DahLength].Dits, 0.02, "a learner's dahs of 8 dits move it past the clip a step at a time")
 }
 
 func TestLearnKeepsTheDahRatioAboveOne(t *testing.T) {
@@ -261,7 +254,7 @@ func TestLearnKeepsTheDahRatioAboveOne(t *testing.T) {
 		{Element: Dah, Start: testutil.T0, Length: 120 * ms},
 		{Element: Dit, Start: testutil.T0.Add(180 * ms), Length: 136 * ms},
 	}
-	r := Textbook()
+	r := Rhythm{}
 	for range 30 {
 		k := read(marks, 60*ms, r)
 		dah, ok := k.Dah()
@@ -269,24 +262,23 @@ func TestLearnKeepsTheDahRatioAboveOne(t *testing.T) {
 		require.Less(t, dah, 1.0)
 		require.True(t, r.learn(k, []string{"-."}), "the gap still teaches")
 	}
-	assert.InDelta(t, 3.0, r.Dah, 1e-12)
+	assert.NotContains(t, r, DahLength)
 	assert.NoError(t, r.validate())
 }
 
 func TestSpreadNeverNarrowsPastItsFloor(t *testing.T) {
-	s := Spread{Mean: 0, Var: 0.09}
+	s := Spread{Dits: 1, Spread: 0.3}
 	for range 100 {
 		s.add(0)
 	}
-	assert.InDelta(t, 0.01, s.Var, 1e-12, "a standard deviation of 0.1")
-	assert.Equal(t, 100, s.N)
+	assert.InDelta(t, 0.1, s.Spread, 1e-12)
 }
 
 func TestSpreadClipsAFarGap(t *testing.T) {
-	s := Spread{Mean: 0, Var: 0.09}
+	s := Spread{Dits: 1, Spread: 0.3}
 	s.add(math.Log(1e-6 / 0.06))
-	assert.InDelta(t, learnRate*-0.9, s.Mean, 1e-12, "the gap counts as one at the class's edge")
-	assert.InDelta(t, 0.09+learnRate*(0.81-0.09), s.Var, 1e-12)
+	assert.InDelta(t, learnRate*-0.9, math.Log(s.Dits), 1e-12, "the gap counts as one at the class's edge")
+	assert.InDelta(t, math.Sqrt(0.09+learnRate*(0.81-0.09)), s.Spread, 1e-12)
 }
 
 func TestFollow(t *testing.T) {
@@ -363,8 +355,9 @@ func TestRhythmFollowsTheLearner(t *testing.T) {
 				}
 			}
 		}
-		require.Contains(t, l.profile.Rhythms, Straight)
-		means = append(means, l.profile.Rhythms[Straight].Between[0].Mean)
+		require.Contains(t, l.profile, Straight)
+		require.Contains(t, l.profile[Straight].Rhythm, BetweenDit)
+		means = append(means, math.Log(l.profile[Straight].Rhythm[BetweenDit].Dits))
 	}
 	assert.LessOrEqual(t, misread, words/100, "at most 1 percent of the last 25 words misread")
 	for _, m := range means {

@@ -1,7 +1,6 @@
 package tui
 
 import (
-	"math"
 	"strings"
 	"testing"
 	"time"
@@ -104,7 +103,7 @@ func TestSendStraightKeyWithoutSound(t *testing.T) {
 func TestSendStraightKeyResumesTheSavedDit(t *testing.T) {
 	progress := seen(2, drill.Send)
 	profile := progress.Profile()
-	profile.StraightDit = 100 * ms
+	profile[keyer.Straight] = &keyer.Hand{Dit: 100 * ms}
 	h := newHarness(t, progress)
 	d := h.start(sendCharacters)
 	require.Equal(t, phasePrompt, d.phase)
@@ -113,7 +112,7 @@ func TestSendStraightKeyResumesTheSavedDit(t *testing.T) {
 
 	require.Equal(t, phaseFeedback, d.phase)
 	assert.True(t, d.result.Correct, "120 ms dits read as dits from the saved 100 ms, where 20 WPM's 60 ms makes them dahs")
-	assert.Greater(t, profile.StraightDit, 100*ms, "the estimate moved toward the 120 ms keyed")
+	assert.Greater(t, profile[keyer.Straight].Dit, 100*ms, "the estimate moved toward the 120 ms keyed")
 	assert.Equal(t, 1, h.saves, "the answer saved the new estimate")
 }
 
@@ -203,7 +202,7 @@ func TestSendTapPaddle(t *testing.T) {
 	assert.False(t, queued, "the answer drops a press the paddle had yet to send")
 	assert.Equal(t, 250*ms, d.result.Response)
 	assert.NotContains(t, h.view(), "dah/dit", "keyer timing is exact, so no timing summary")
-	assert.Zero(t, h.cfg.Progress.Profile().StraightDit, "a paddle saves no straight key dit")
+	assert.NotContains(t, h.cfg.Progress.Profile(), keyer.Straight, "a paddle saves no straight key dit")
 }
 
 func TestSendIambicKeysOnPaddleReleases(t *testing.T) {
@@ -223,7 +222,7 @@ func TestSendIgnoresStaleElements(t *testing.T) {
 	h := newHarness(t, seen(2, drill.Send))
 	h.useKeyer(keyer.Tap)
 	d := h.start(sendCharacters)
-	other, err := keyer.NewKeying(keyer.Tap, d.durations, &keyer.Profile{}, false)
+	other, err := keyer.NewKeying(keyer.Tap, d.durations, keyer.Profile{}, false)
 	require.NoError(t, err)
 	cmd := h.send(elementMsg{other.Paddle(), keyer.Dit})
 	assert.Nil(t, cmd)
@@ -255,7 +254,7 @@ func TestSendWordsWithAPaddle(t *testing.T) {
 
 	require.Equal(t, phaseFeedback, d.phase)
 	assert.True(t, d.item.Full())
-	assert.Contains(t, h.cfg.Progress.Profile().Rhythms, keyer.IambicB)
+	assert.Contains(t, h.cfg.Progress.Profile(), keyer.IambicB)
 	assert.NotContains(t, ansi.Strip(d.itemPanel()), "WPM", "paddle timing is exact, so no timing line")
 }
 
@@ -361,7 +360,6 @@ func TestSendWordsCheckFromBeforeAPauseWaits(t *testing.T) {
 
 func TestSendWordsMissWaitsForEnter(t *testing.T) {
 	h, d := startSendWords(t)
-	dit := h.cfg.Progress.Profile().StraightDit
 	h.keyItem("EEEE", 100*ms)
 	h.endItem()
 	assert.Equal(t, phasePrompt, d.phase, "a missed word does not end on silence")
@@ -376,8 +374,7 @@ func TestSendWordsMissWaitsForEnter(t *testing.T) {
 	assert.Equal(t, d.spans, h.sound.plays[0].spans, "the drill plays the word")
 	assert.Equal(t, compareGap, h.sound.plays[0].delay)
 	assert.Equal(t, []bool{false}, h.cfg.Progress.Courses["send:words"].Standing.Recent)
-	assert.NotContains(t, h.cfg.Progress.Profile().Rhythms, keyer.Straight, "the drill learns against the word asked for")
-	assert.Equal(t, dit, h.cfg.Progress.Profile().StraightDit)
+	assert.Empty(t, h.cfg.Progress.Profile(), "the drill learns against the word asked for")
 }
 
 func TestSendWordsEnterWithNothingKeyedWaits(t *testing.T) {
@@ -423,20 +420,19 @@ func TestSendWordsLearnTheRhythm(t *testing.T) {
 	require.True(t, d.item.Full())
 
 	profile := h.cfg.Progress.Keying
-	require.NotNil(t, profile)
-	assert.Contains(t, profile.Rhythms, keyer.Straight)
-	assert.Greater(t, profile.StraightDit, 60*ms, "the saved dit moves toward the word's own")
+	require.Contains(t, profile, keyer.Straight)
+	assert.NotEmpty(t, profile[keyer.Straight].Rhythm)
+	assert.Greater(t, profile[keyer.Straight].Dit, 60*ms, "the saved dit moves toward the word's own")
 	assert.Equal(t, 1, h.saves)
 }
 
 func TestSendWordsReadTheLearnedRhythm(t *testing.T) {
 	progress := seenCourses(8, sendCharacters, sendWords)
-	rhythm := keyer.Textbook()
-	for i := range 2 {
-		rhythm.Inside[i] = keyer.Spread{Mean: 0.6, Var: 0.04, N: 20}
-		rhythm.Between[i] = keyer.Spread{Mean: 2, Var: 0.04, N: 20}
+	in, between := keyer.Spread{Dits: 1.8, Spread: 0.2}, keyer.Spread{Dits: 7.4, Spread: 0.2}
+	rhythm := keyer.Rhythm{
+		keyer.InsideDit: in, keyer.InsideDah: in, keyer.BetweenDit: between, keyer.BetweenDah: between,
 	}
-	progress.Profile().Rhythms = map[keyer.Kind]keyer.Rhythm{keyer.Straight: rhythm}
+	progress.Profile()[keyer.Straight] = &keyer.Hand{Rhythm: rhythm}
 	h := newHarness(t, progress)
 	d := h.start(sendWords)
 
@@ -507,9 +503,8 @@ func TestSendCharactersEndAtTheDeadline(t *testing.T) {
 
 func TestSendCharactersEndAtTheLearnedGap(t *testing.T) {
 	progress := seen(2, drill.Send)
-	rhythm := keyer.Textbook()
-	rhythm.Inside[1].Mean = math.Log(3)
-	progress.Profile().Rhythms = map[keyer.Kind]keyer.Rhythm{keyer.Straight: rhythm}
+	rhythm := keyer.Rhythm{keyer.InsideDah: {Dits: 3, Spread: 0.3}}
+	progress.Profile()[keyer.Straight] = &keyer.Hand{Rhythm: rhythm}
 	h := newHarness(t, progress)
 	d := h.start(sendCharacters)
 	require.Equal(t, phasePrompt, d.phase)
@@ -538,14 +533,14 @@ func TestSendCharactersLearnTheRhythm(t *testing.T) {
 	h.keyStraight(pattern)
 	require.True(t, d.result.Correct)
 
-	assert.Contains(t, h.cfg.Progress.Profile().Rhythms, keyer.Straight, "a right answer teaches the straight key's rhythm")
+	assert.NotEmpty(t, h.cfg.Progress.Profile()[keyer.Straight].Rhythm, "a right answer teaches the straight key's rhythm")
 	assert.Equal(t, 1, h.saves)
 
 	h = newHarness(t, seen(2, drill.Send))
 	d = h.start(sendCharacters)
 	h.keyStraight(wrongPattern(d.prompt.Word[0].Pattern))
 	require.False(t, d.result.Correct)
-	assert.NotContains(t, h.cfg.Progress.Profile().Rhythms, keyer.Straight, "the drill learns against the character asked for")
+	assert.Empty(t, h.cfg.Progress.Profile()[keyer.Straight].Rhythm, "the drill learns against the character asked for")
 }
 
 func TestSendKeysAProsign(t *testing.T) {
@@ -679,12 +674,11 @@ func TestKeyedTiming(t *testing.T) {
 		{Element: keyer.Dah, Start: testutil.T0.Add(390 * ms), Length: 180 * ms},
 	}}
 	read := func(ch keyer.Char, r keyer.Rhythm) keyer.Keyed { return keyedOf(t, r, ch.Marks...) }
-	assert.Equal(t, []string{"20 WPM   dah/dit 3.0", "gaps 1.0 1.5 dits"}, keyedTiming(read(c, keyer.Textbook()), c))
+	assert.Equal(t, []string{"20 WPM   dah/dit 3.0", "gaps 1.0 1.5 dits"}, keyedTiming(read(c, keyer.Rhythm{}), c))
 
 	dahs := keyer.Char{Marks: []keyer.Mark{{Element: keyer.Dah, Start: testutil.T0, Length: 240 * ms}}}
-	assert.Equal(t, []string{"15 WPM"}, keyedTiming(read(dahs, keyer.Textbook()), dahs))
-	long := keyer.Textbook()
-	long.Dah = 4
+	assert.Equal(t, []string{"15 WPM"}, keyedTiming(read(dahs, keyer.Rhythm{}), dahs))
+	long := keyer.Rhythm{keyer.DahLength: {Dits: 4, Spread: 0.3}}
 	assert.Equal(t, []string{"20 WPM"}, keyedTiming(read(dahs, long), dahs), "a dah alone gives the dit at the rhythm's dah ratio")
 }
 
@@ -710,9 +704,8 @@ func TestKeyedTimingUsesTheReadDit(t *testing.T) {
 
 func TestKeyedTimingUsesTheLearnedDahRatio(t *testing.T) {
 	progress := seen(2, drill.Send)
-	rhythm := keyer.Textbook()
-	rhythm.Dah = 4
-	progress.Profile().Rhythms = map[keyer.Kind]keyer.Rhythm{keyer.Straight: rhythm}
+	rhythm := keyer.Rhythm{keyer.DahLength: {Dits: 4, Spread: 0.3}}
+	progress.Profile()[keyer.Straight] = &keyer.Hand{Rhythm: rhythm}
 	h := newHarness(t, progress)
 	d := h.start(sendCharacters)
 	require.Equal(t, phasePrompt, d.phase)

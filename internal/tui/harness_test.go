@@ -348,7 +348,7 @@ func seenWords() *store.File { return seenCourses(8, listenCharacters, listenWor
 func answer(r *drill.Record, unseen ...rune) {
 	for _, ch := range r.Standing.Characters() {
 		if !slices.Contains(unseen, ch) {
-			r.Stats[string(ch)] = &drill.CharStats{Results: []bool{true}}
+			r.Stats[ch] = &drill.CharStats{Results: []drill.CharResult{{Correct: true}}}
 		}
 	}
 }
@@ -359,7 +359,7 @@ func prosigns(kind drill.Kind, level int, unseen ...rune) *store.File {
 	c := drill.Course{Kind: kind, Material: drill.Prosigns}
 	f := seenCourses(level, c)
 	for _, ch := range unseen {
-		delete(f.Courses[c.Key()].Stats, string(ch))
+		delete(f.Courses[c.Key()].Stats, ch)
 	}
 	return f
 }
@@ -474,7 +474,7 @@ func wrongPattern(pattern string) string {
 // length and leaves the mark's Element unread.
 func keyedOf(t *testing.T, r keyer.Rhythm, marks ...keyer.Mark) keyer.Keyed {
 	t.Helper()
-	p := &keyer.Profile{Rhythms: map[keyer.Kind]keyer.Rhythm{keyer.Straight: r}}
+	p := keyer.Profile{keyer.Straight: {Rhythm: r}}
 	k, err := keyer.NewKeying(keyer.Straight, timingtest.Durations(t, timing.Speed{WPM: 20}), p, true)
 	require.NoError(t, err)
 	for _, m := range marks {

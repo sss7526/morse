@@ -100,7 +100,7 @@ func TestMaterialStartLevel(t *testing.T) {
 	assert.Equal(t, koch.StartLevel, Characters.startLevel(koch.Order))
 	assert.Equal(t, koch.StartLevel, Groups.startLevel(koch.Order))
 	assert.Equal(t, koch.StartLevel, Prosigns.startLevel(koch.Order))
-	assert.Equal(t, 41, MyCalls.startLevel(koch.Order), "every character unlocked")
+	assert.Zero(t, MyCalls.startLevel(koch.Order), "outside the Koch progression")
 	assert.Equal(t, 15, QCodes.startLevel(koch.Order), "Q, the 15th character the Q-codes use")
 	assert.Equal(t, 10, Abbreviations.startLevel(koch.Order))
 }

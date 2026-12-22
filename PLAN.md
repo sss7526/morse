@@ -115,17 +115,19 @@ phrases (milestone 11).
   effective speed when the learner sets one.
 - The default order is `koch.Order`:
   `K M U R E S N A P T L W I . J Z = F O Y , V G 5 / Q 9 2 H 3 8 B ? 4 7 C 1 D 6 0 X`.
-  The progress file stores each course's order; the program offers no way to
-  choose another order yet.
+  Each course's order comes from the code, and a saved level moves into the
+  range its course has now. The program offers no way to choose another order
+  yet.
 - The prosigns course has an order of its own (see Materials). Each prosign
   has a rune of its own in the Unicode private use area, AR at U+E000
   through SOS at U+E00A in alphabetical order, which course orders and
   statistics hold, and screens show it as its letters. A prosign and `=`,
   which sends BT, show their meaning on their introduction, the Send prompt
   and the feedback, and their feedback waits for Enter.
-- Prompt selection weights each learned character by its recent error rate and
-  response time. The newest character takes at least a fifth of the draws until
-  it has its 8 right answers, so 50 answers ask it about 10 times. No character comes up three times in a row.
+- Prompt selection weights each learned character by the error rate and the
+  mean response time of its last 10 answers in the course. The newest character
+  takes at least a fifth of the draws until it has its 8 right answers, so 50
+  answers ask it about 10 times. No character comes up three times in a row.
 - A drill introduces each newly unlocked character, and each unlocked
   character with no answers yet, before asking for it: listen mode plays it
   three times, the read modes show its pattern, and the send drill shows its
@@ -147,8 +149,7 @@ phrases (milestone 11).
   0.8 s get-ready pause, and each answer schedules the next prompt after a
   configurable pause. The drill has no play button.
 - The drill accepts an answer from the prompt's first element onward. An answer
-  given before the prompt finishes counts, and its response time records it as
-  early.
+  given before the prompt finishes counts, with a response time of 1 ms.
 - Every keypress during a drill goes to the drill. Controls sit on keys that
   are never answers: Esc pauses, Tab replays the prompt. While paused, Enter
   resumes, playing a paused prompt or introduction again, and Esc ends the
@@ -360,7 +361,8 @@ command line, where a mode is a skill alone or a skill and material such as
 command refuses a material its skill never plays, such as `read:words`. It
 asks before clearing, and takes `-y` to skip the question. Resetting all of
 send also clears the learned keying, the straight key dit length and each
-keyer's rhythm; resetting one send material keeps it. Resetting all
+keyer's rhythm (the gap lengths and, on a straight key, the dah length, in
+dits); resetting one send material keeps it. Resetting all
 from the command line keeps the old file as `progress.json.bak`. A reset
 leaves the settings alone.
 
@@ -468,7 +470,7 @@ check a value without it:
 
 | case | example |
 |---|---|
-| the only constructor of a type whose zero value is invalid | `keyer.Textbook`, `store.NewFile` |
+| the only constructor of a type whose zero value is invalid | `koch.NewStanding`, `store.NewFile` |
 | a parameter of a rule that tests need to build a state at the rule's edge | `koch.Window` |
 | the type of an exported field, or a value such a field holds | `keyer.Rhythm`, `keyer.Mark`, `keyer.IambicB`, `store.Materials` |
 | an error that callers match with `errors.Is` | `timing.ErrSpeed`, `output.ErrClosed` |

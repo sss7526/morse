@@ -1,6 +1,7 @@
 package keyer
 
 import (
+	"math"
 	"strings"
 	"testing"
 	"time"
@@ -13,7 +14,7 @@ import (
 
 func TestReadSplitsMarksWithinTheItem(t *testing.T) {
 	for _, word := range []string{"K", "SAM"} {
-		k := read(exact(word, 200*ms), 60*ms, Textbook())
+		k := read(exact(word, 200*ms), 60*ms, Rhythm{})
 		assert.Equal(t, word, spell(k.Patterns()), "keyed at 6 WPM, read from a 20 WPM dit")
 		assert.Equal(t, 200*ms, k.Dit)
 	}
@@ -21,8 +22,8 @@ func TestReadSplitsMarksWithinTheItem(t *testing.T) {
 
 func TestReadOneClassOfMarksFromTheDit(t *testing.T) {
 	marks := exact("SEE", 120*ms)
-	assert.Equal(t, "SEE", spell(read(marks, 120*ms, Textbook()).Patterns()))
-	keyed := strings.Join(read(marks, 60*ms, Textbook()).Patterns(), "")
+	assert.Equal(t, "SEE", spell(read(marks, 120*ms, Rhythm{}).Patterns()))
+	keyed := strings.Join(read(marks, 60*ms, Rhythm{}).Patterns(), "")
 	assert.Equal(t, "-----", keyed, "with no dah to compare, marks twice the dit read as dahs")
 }
 
@@ -31,9 +32,9 @@ func TestReadOneClassCutFollowsTheLearnedDah(t *testing.T) {
 	for i := range marks {
 		marks[i].Length = 96 * ms
 	}
-	r := Textbook()
+	r := Rhythm{}
 	assert.Equal(t, []string{"...."}, read(marks, 60*ms, r).Patterns(), "1.6 dits is under the textbook cut of 1.73")
-	r.Dah = 2.25
+	r[DahLength] = Spread{Dits: 2.25, Spread: 0.3}
 	assert.Equal(t, []string{"----"}, read(marks, 60*ms, r).Patterns(), "a learned dah of 2.25 cuts at 1.5 dits")
 }
 
@@ -44,7 +45,7 @@ func TestReadUnevenDitsStayOneClass(t *testing.T) {
 	for i, length := range []time.Duration{90 * ms, 95 * ms, 120 * ms, 125 * ms} {
 		marks[i].Length = length
 	}
-	assert.Equal(t, []string{"...."}, read(marks, 100*ms, Textbook()).Patterns())
+	assert.Equal(t, []string{"...."}, read(marks, 100*ms, Rhythm{}).Patterns())
 }
 
 func TestReadKeepsPaddleElements(t *testing.T) {
@@ -52,18 +53,18 @@ func TestReadKeepsPaddleElements(t *testing.T) {
 	marks[0].Element = Dah
 	marks[1].Element = Dit
 	marks[2].Element = Dah
-	assert.Equal(t, []string{"-", ".", "-"}, read(marks, 60*ms, Textbook()).Patterns())
+	assert.Equal(t, []string{"-", ".", "-"}, read(marks, 60*ms, Rhythm{}).Patterns())
 }
 
 func TestReadClassifiesOnlyMarksWithNoElement(t *testing.T) {
 	marks := exact("ET", 60*ms)
 	marks[0].Element = Dah
-	assert.Equal(t, []string{"-", "-"}, read(marks, 60*ms, Textbook()).Patterns())
+	assert.Equal(t, []string{"-", "-"}, read(marks, 60*ms, Rhythm{}).Patterns())
 	assert.Equal(t, Element(0), marks[1].Element, "read leaves the caller's marks alone")
 }
 
 func TestReadItemWithNoInsideGaps(t *testing.T) {
-	k := read(exact("EETTE", 60*ms), 60*ms, Textbook())
+	k := read(exact("EETTE", 60*ms), 60*ms, Rhythm{})
 	assert.Equal(t, "EETTE", spell(k.Patterns()))
 	_, ok := k.Inside()
 	assert.False(t, ok)
@@ -73,7 +74,7 @@ func TestReadItemWithNoInsideGaps(t *testing.T) {
 }
 
 func TestReadMeasuresTheItem(t *testing.T) {
-	k := read(exact("MAKE", 100*ms), 60*ms, Textbook())
+	k := read(exact("MAKE", 100*ms), 60*ms, Rhythm{})
 	require.Equal(t, "MAKE", spell(k.Patterns()))
 	assert.Equal(t, 100*ms, k.Dit)
 	dah, ok := k.Dah()
@@ -83,29 +84,29 @@ func TestReadMeasuresTheItem(t *testing.T) {
 	require.True(t, ok)
 	assert.InDelta(t, 1, inside, 1e-6)
 
-	_, ok = read(exact("EE", 100*ms), 100*ms, Textbook()).Dah()
+	_, ok = read(exact("EE", 100*ms), 100*ms, Rhythm{}).Dah()
 	assert.False(t, ok, "an item with no dah has no dah ratio")
 }
 
 func TestReadItemOfDahsAloneTakesItsDitFromTheRhythm(t *testing.T) {
-	k := read(exact("MOM", 100*ms), 100*ms, Textbook())
+	k := read(exact("MOM", 100*ms), 100*ms, Rhythm{})
 	assert.Equal(t, "MOM", spell(k.Patterns()))
 	assert.InDelta(t, float64(100*ms), float64(k.Dit), float64(time.Microsecond))
 }
 
 func TestReadNoMarks(t *testing.T) {
-	k := read(nil, 60*ms, Textbook())
+	k := read(nil, 60*ms, Rhythm{})
 	assert.Empty(t, k.chars)
 	assert.Equal(t, 60*ms, k.Dit)
-	_, ok := k.done(Textbook())
+	_, ok := k.done(Rhythm{})
 	assert.False(t, ok)
 }
 
 func TestDoneWaitsTheLastElementsCharEnd(t *testing.T) {
 	marks := exact("AT", 100*ms)
-	r := Textbook()
-	r.Inside[1] = Spread{Mean: 0, Var: 0.09}
-	r.Between[1] = Spread{Mean: 2, Var: 0.09, N: 1}
+	r := Rhythm{}
+	r[InsideDah] = Spread{Dits: 1, Spread: 0.3}
+	r[BetweenDah] = Spread{Dits: math.Exp(2), Spread: 0.3}
 	k := read(marks, 100*ms, r)
 	last := marks[len(marks)-1]
 	done, ok := k.done(r)

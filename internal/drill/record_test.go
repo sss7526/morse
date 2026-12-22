@@ -30,7 +30,7 @@ func TestNewCourseRecord(t *testing.T) {
 	assert.Equal(t, koch.Standing{Order: koch.Prosigns, Level: 2}, prosigns.Standing)
 	assert.Equal(t, 11, utf8.RuneCountInString(prosigns.Standing.Order))
 	require.NoError(t, prosigns.Validate())
-	assert.Equal(t, koch.Standing{Order: koch.Order, Level: 41}, calls.Standing)
+	assert.Equal(t, koch.Standing{Order: koch.Order}, calls.Standing)
 	require.NoError(t, calls.Validate())
 	assert.Equal(t, koch.Standing{Order: qcodeOrder, Level: 15}, qcodes.Standing)
 	require.NoError(t, qcodes.Validate())
@@ -42,11 +42,7 @@ func TestRecordValidate(t *testing.T) {
 	r := newRecord(koch.Order)
 	require.NoError(t, r.Validate())
 
-	r.Stats["KM"] = &CharStats{}
-	require.Error(t, r.Validate())
-
-	r = newRecord(koch.Order)
-	r.Stats["K"] = nil
+	r.Stats['K'] = nil
 	require.Error(t, r.Validate())
 
 	r = newRecord(koch.Order)
@@ -54,21 +50,63 @@ func TestRecordValidate(t *testing.T) {
 	require.ErrorIs(t, r.Validate(), koch.ErrStanding)
 }
 
-func TestCharStatsAdd(t *testing.T) {
-	var c CharStats
-	c.add(true, 800*time.Millisecond)
-	assert.Equal(t, 800*time.Millisecond, c.Response)
+func TestFitMovesTheLevel(t *testing.T) {
+	for name, tc := range map[string]struct {
+		course      Course
+		level, want int
+	}{
+		"in range":        {listenWords, 9, 9},
+		"under the start": {listenWords, 2, 8},
+		"past the end":    {listenWords, 40, 26},
+		"my calls":        {listenCalls, 12, 0},
+	} {
+		r := &Record{Standing: koch.Standing{Order: "KM", Level: tc.level}}
 
-	c.add(true, -200*time.Millisecond)
-	assert.Equal(t, 560*time.Millisecond, c.Response, "early answers count as zero")
+		r.Fit(tc.course, koch.Order)
 
-	c.add(false, 5*time.Second)
-	assert.Equal(t, 560*time.Millisecond, c.Response, "wrong answers leave the average")
-
-	for range HistoryLength {
-		c.add(true, 0)
+		assert.Equal(t, tc.course.Material.order(koch.Order), r.Standing.Order, name)
+		assert.Equal(t, tc.want, r.Standing.Level, name)
 	}
-	assert.Len(t, c.Results, HistoryLength)
+}
+
+func TestCompletedCourseTakesANewCharacter(t *testing.T) {
+	shorter := koch.Order[:len(koch.Order)-1]
+	r := &Record{Standing: koch.Standing{Order: shorter, Level: len(shorter)}}
+	require.True(t, r.Standing.Complete())
+
+	r.Fit(listenCharacters, koch.Order)
+
+	assert.Equal(t, len(shorter), r.Standing.Level)
+	assert.False(t, r.Standing.Complete(), "the new character waits to be unlocked")
+}
+
+func TestEarlyAnswerCounts(t *testing.T) {
+	assert.Equal(t, CharResult{Correct: true, Response: time.Millisecond}, NewCharResult(true, -200*time.Millisecond))
+	assert.Equal(t, CharResult{Correct: true, Response: 801 * time.Millisecond}, NewCharResult(true, 800600*time.Microsecond))
+	assert.Equal(t, CharResult{}, NewCharResult(false, 5*time.Second), "a wrong answer has no time")
+}
+
+func TestCharStatsKeepsTheLatestAnswers(t *testing.T) {
+	var c CharStats
+	c.add(CharResult{})
+	for range HistoryLength {
+		c.add(CharResult{Correct: true})
+	}
+	assert.Equal(t, slices.Repeat([]CharResult{{Correct: true}}, HistoryLength), c.Results)
+}
+
+func TestResponseIsTheMeanOfRecentRightAnswers(t *testing.T) {
+	var c *CharStats
+	assert.Zero(t, c.response(), "no answers")
+	c = &CharStats{}
+	c.add(CharResult{Correct: true})
+	assert.Zero(t, c.response(), "none timed")
+
+	c.add(NewCharResult(true, 400*time.Millisecond))
+	c.add(NewCharResult(false, 9*time.Second))
+	c.add(NewCharResult(true, 800*time.Millisecond))
+
+	assert.Equal(t, 600*time.Millisecond, c.response())
 }
 
 func TestHeldCountsTheNewestCharactersRightAnswers(t *testing.T) {
@@ -85,7 +123,7 @@ func TestHeldCountsTheNewestCharactersRightAnswers(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			r := seen(listenCharacters, tc.level)
 			kochtest.Fill(&r.Standing, tc.window)
-			r.Stats[string(r.Standing.Newest())] = &CharStats{Results: slices.Repeat([]bool{true}, tc.right)}
+			r.Stats[r.Standing.Newest()] = &CharStats{Results: slices.Repeat([]CharResult{{Correct: true}}, tc.right)}
 
 			right, held := r.Held()
 

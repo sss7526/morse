@@ -7,14 +7,12 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/sss7526/morse/internal/content"
-	"github.com/sss7526/morse/internal/koch"
 	"github.com/sss7526/morse/internal/testutil"
 )
 
 func TestPickFavorsWeakCharacters(t *testing.T) {
 	r := seen(listenCharacters, 3)
-	r.Stats["M"] = &CharStats{Results: []bool{false, false, false, false}}
+	r.Stats['M'] = &CharStats{Results: []CharResult{{}, {}, {}, {}}}
 	s := NewSession(Course{Kind: Listen}, r, 1, testutil.Rand(1, 2))
 
 	counts := map[rune]int{}
@@ -28,20 +26,12 @@ func TestPickFavorsWeakCharacters(t *testing.T) {
 	assert.InDelta(t, 600, counts['U'], 90)
 }
 
-func TestSessionNewest(t *testing.T) {
-	calls, _ := callsSession(t, content.CallList{Own: "W1XYZ"}, nil, 50)
-	chars := NewSession(Course{Kind: Listen}, newRecord(koch.Order), 50, testutil.Rand(1, 2))
-
-	assert.Zero(t, calls.newest())
-	assert.Equal(t, 'M', chars.newest())
-}
-
 func TestWeights(t *testing.T) {
 	chars := []rune("KMU")
-	stats := map[string]*CharStats{
-		"K": {Results: []bool{true, true}, Response: 400 * time.Millisecond},
-		"M": {Results: []bool{true, false}, Response: 400 * time.Millisecond},
-		"U": {Results: []bool{true, true}, Response: 800 * time.Millisecond},
+	stats := map[rune]*CharStats{
+		'K': {Results: []CharResult{NewCharResult(true, 400*time.Millisecond), {Correct: true}}},
+		'M': {Results: []CharResult{NewCharResult(true, 400*time.Millisecond), {}}},
+		'U': {Results: []CharResult{NewCharResult(true, 800*time.Millisecond), {Correct: true}}},
 	}
 
 	w := weights(chars, stats, 'U', nil)
@@ -55,7 +45,7 @@ func TestWeightsGiveTheNewestItsShare(t *testing.T) {
 	share := func(level, right int) float64 {
 		r := seen(listenCharacters, level)
 		newest := r.Standing.Newest()
-		r.Stats[string(newest)] = &CharStats{Results: slices.Repeat([]bool{true}, right)}
+		r.Stats[newest] = &CharStats{Results: slices.Repeat([]CharResult{{Correct: true}}, right)}
 		w := weights(r.Standing.Characters(), r.Stats, newest, nil)
 		total := 0.0
 		for _, v := range w {
@@ -71,7 +61,7 @@ func TestWeightsGiveTheNewestItsShare(t *testing.T) {
 }
 
 func TestWeightsBlockThirdRepeat(t *testing.T) {
-	w := weights([]rune("KM"), map[string]*CharStats{}, 'M', []rune("KK"))
+	w := weights([]rune("KM"), map[rune]*CharStats{}, 'M', []rune("KK"))
 
 	assert.Zero(t, w[0])
 	assert.Positive(t, w[1])

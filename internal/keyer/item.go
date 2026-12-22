@@ -29,7 +29,7 @@ type Keyed struct {
 // with no element is classified: the item's marks divide at the cut that
 // best separates their lengths, when that cut looks more like the rhythm's
 // dah ratio than like one class, and otherwise each mark is a dah when it
-// reaches √Dah times dit. A mark with an element keeps it. A gap ends a
+// reaches √dah times dit, for the rhythm's dah. A mark with an element keeps it. A gap ends a
 // character when it reaches the rhythm's charEnd for the element before it,
 // in the item's dits.
 func read(marks []Mark, dit time.Duration, r Rhythm) Keyed {
@@ -41,7 +41,8 @@ func read(marks []Mark, dit time.Duration, r Rhythm) Keyed {
 	for i, m := range marks {
 		lengths[i] = positive(m.Length.Seconds())
 	}
-	ratio := math.Sqrt(r.Dah)
+	dah := r.part(DahLength).Dits
+	ratio := math.Sqrt(dah)
 	long := split(lengths, ratio, dit.Seconds()*ratio)
 	for i := range marks {
 		if marks[i].Element == 0 {
@@ -52,7 +53,7 @@ func read(marks []Mark, dit time.Duration, r Rhythm) Keyed {
 		}
 	}
 
-	k := Keyed{Dit: itemDit(marks, lengths, r.Dah)}
+	k := Keyed{Dit: itemDit(marks, lengths, dah)}
 	itemDit := k.Dit.Seconds()
 	start := 0
 	for i := 1; i < len(marks); i++ {

@@ -29,7 +29,7 @@ func TestNewCallsSessionSetsTheCourse(t *testing.T) {
 	_, err := NewCallsSession(Listen, content.CallList{Own: "W1XYZ", Contacts: []string{"K2ABC"}}, record, koch.Order, 50, testutil.Rand(1, 2))
 
 	require.NoError(t, err)
-	assert.Equal(t, koch.Standing{Order: "KAWZY2BC1X", Level: 10, Recent: []bool{true, false}}, record.Standing)
+	assert.Equal(t, koch.Standing{Order: "KAWZY2BC1X", Recent: []bool{true, false}}, record.Standing)
 	assert.True(t, record.Standing.Complete())
 	require.NoError(t, record.Validate())
 }
@@ -40,7 +40,7 @@ func TestNewCallsSessionTakesTwoCharacters(t *testing.T) {
 	_, err := NewCallsSession(Listen, content.CallList{Own: "K1"}, record, koch.Order, 50, testutil.Rand(1, 2))
 
 	require.NoError(t, err)
-	assert.Equal(t, koch.Standing{Order: "K1", Level: 2}, record.Standing)
+	assert.Equal(t, koch.Standing{Order: "K1"}, record.Standing)
 }
 
 func TestCallsSessionFollowsAnEditedList(t *testing.T) {
@@ -55,7 +55,7 @@ func TestCallsSessionFollowsAnEditedList(t *testing.T) {
 	require.NoError(t, err)
 
 	assert.Equal(t, "ENWZFY31DX", record.Standing.Order)
-	assert.Equal(t, 10, record.Standing.Level)
+	assert.Zero(t, record.Standing.Level)
 	assert.Len(t, record.Standing.Recent, 4, "the recent answers carry over")
 	require.NoError(t, record.Validate())
 	var intros []string
@@ -78,9 +78,9 @@ func TestCallsSessionGivesNoNewestBonus(t *testing.T) {
 	s, record := callsSession(t, content.CallList{Own: "W1XYZ"}, nil, 50)
 	require.Equal(t, "WZY1X", record.Standing.Order)
 	for _, r := range "WZY1" {
-		record.Stats[string(r)] = &CharStats{Results: []bool{true}}
+		record.Stats[r] = &CharStats{Results: []CharResult{{Correct: true}}}
 	}
-	record.Stats["X"] = &CharStats{Results: []bool{true, false}}
+	record.Stats['X'] = &CharStats{Results: []CharResult{{Correct: true}, {}}}
 
 	const draws = 10000
 	x := 0
@@ -101,7 +101,7 @@ func TestNewCallsSessionRefusesAnEmptyList(t *testing.T) {
 
 func TestCallsSessionIntroducesBeforeFirstUse(t *testing.T) {
 	known := newRecord(koch.Order)
-	known.Stats["W"] = &CharStats{Results: []bool{true}}
+	known.Stats['W'] = &CharStats{Results: []CharResult{{Correct: true}}}
 	s, _ := callsSession(t, content.CallList{Own: "W1XYZ"}, known, 50)
 
 	var intros []string
@@ -194,7 +194,7 @@ func TestCallsSessionCountsWholeCallsigns(t *testing.T) {
 	assert.True(t, res.Full())
 	assert.Equal(t, []bool{true}, record.Standing.Recent)
 	for _, r := range "W1XYZ" {
-		assert.Equal(t, []bool{true}, record.Stats[string(r)].Results, "%c", r)
+		assert.Equal(t, []CharResult{{Correct: true}}, record.Stats[r].Results, "%c", r)
 	}
 	right, answered := s.Score()
 	assert.Equal(t, 1, right)
@@ -213,7 +213,7 @@ func TestCallsSessionNeverUnlocks(t *testing.T) {
 		assert.Zero(t, res.Unlocked)
 	}
 
-	assert.Equal(t, 5, record.Standing.Level)
+	assert.Zero(t, record.Standing.Level)
 	assert.Len(t, record.Standing.Recent, koch.Window, "a full window stays for the menu's accuracy")
 	assert.Empty(t, s.Summary().Unlocked)
 }

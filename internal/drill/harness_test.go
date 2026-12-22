@@ -33,7 +33,7 @@ func seen(c Course, level int) *Record {
 	r := NewCourseRecord(c, koch.Order)
 	r.Standing.Level = level
 	for _, ch := range r.Standing.Characters() {
-		r.Stats[string(ch)] = &CharStats{Results: []bool{true}}
+		r.Stats[ch] = &CharStats{Results: []CharResult{{Correct: true}}}
 	}
 	return r
 }
@@ -42,7 +42,7 @@ func seen(c Course, level int) *Record {
 // the right answers it needs, so a full window unlocks the next one.
 func learn(r *Record, n int) {
 	kochtest.Fill(&r.Standing, n)
-	r.Stats[string(r.Standing.Newest())] = &CharStats{Results: slices.Repeat([]bool{true}, NewestNeeds)}
+	r.Stats[r.Standing.Newest()] = &CharStats{Results: slices.Repeat([]CharResult{{Correct: true}}, NewestNeeds)}
 }
 
 // callsSession starts a My calls session over list, with known as the record

@@ -165,7 +165,7 @@ func TestSettingsResetNeedsConfirmation(t *testing.T) {
 	assert.Equal(t, 1, h.saves)
 	assert.Contains(t, h.view(), "Send progress reset.")
 
-	progress.Profile().StraightDit = 100 * ms
+	progress.Profile()[keyer.Straight] = &keyer.Hand{Dit: 100 * ms}
 	h.selectRow("Reset all progress")
 	h.press("enter")
 	h.press("y")
@@ -324,8 +324,8 @@ func TestSettingsResetSendProsigns(t *testing.T) {
 
 func TestSettingsResetOfOneSendCourseKeepsTheKeying(t *testing.T) {
 	progress := seenCourses(8, sendCharacters, sendWords)
-	profile := progress.Profile()
-	profile.StraightDit = 100 * ms
+	hand := &keyer.Hand{Dit: 100 * ms}
+	progress.Profile()[keyer.Straight] = hand
 	h, _ := openSettings(t, progress)
 	h.selectRow("Reset send progress")
 	h.selectScope("Characters")
@@ -334,13 +334,12 @@ func TestSettingsResetOfOneSendCourseKeepsTheKeying(t *testing.T) {
 	h.press("y")
 
 	assert.Equal(t, []string{"send:words"}, slices.Collect(maps.Keys(progress.Courses)))
-	assert.Same(t, profile, progress.Keying, "the keying belongs to the learner")
-	assert.Equal(t, 100*ms, progress.Keying.StraightDit)
+	assert.Same(t, hand, progress.Keying[keyer.Straight], "the keying belongs to the learner")
 }
 
 func TestSettingsResetOfAllSendForgetsTheKeying(t *testing.T) {
 	progress := seenCourses(8, sendCharacters, sendWords, listenCharacters)
-	progress.Profile().StraightDit = 100 * ms
+	progress.Profile()[keyer.Straight] = &keyer.Hand{Dit: 100 * ms}
 	h, _ := openSettings(t, progress)
 	h.selectRow("Reset send progress")
 	h.press("enter")

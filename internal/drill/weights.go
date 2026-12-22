@@ -29,7 +29,7 @@ func (s *Session) favor() rune { return s.draw(nil) }
 // drawn most recently.
 func (s *Session) draw(last []rune) rune {
 	chars := s.record.Standing.Characters()
-	w := weights(chars, s.record.Stats, s.newest(), last)
+	w := weights(chars, s.record.Stats, s.record.Standing.Newest(), last)
 	var total float64
 	for _, v := range w {
 		total += v
@@ -44,26 +44,16 @@ func (s *Session) draw(last []rune) rune {
 	return chars[len(chars)-1]
 }
 
-// newest returns the character the weights favor until the learner knows it:
-// the course's newest, or none in a My calls course, whose order follows the
-// learner's list.
-func (s *Session) newest() rune {
-	if s.material == MyCalls {
-		return 0
-	}
-	return s.record.Standing.Newest()
-}
-
 // weights returns one selection weight per character. A character starts at
 // 1, and gains up to 2 for errors and up to 1 for responding slower than the
 // median. The newest character then takes at least newestShare of the total
-// until it has NewestNeeds right answers. A character drawn twice in a row
-// drops to zero.
-func weights(chars []rune, stats map[string]*CharStats, newest rune, last []rune) []float64 {
+// until it has NewestNeeds right answers. A newest of 0 favors no character.
+// A character drawn twice in a row drops to zero.
+func weights(chars []rune, stats map[rune]*CharStats, newest rune, last []rune) []float64 {
 	var responses []time.Duration
 	for _, r := range chars {
-		if st := stats[string(r)]; st != nil && st.Response > 0 {
-			responses = append(responses, st.Response)
+		if response := stats[r].response(); response > 0 {
+			responses = append(responses, response)
 		}
 	}
 	var median time.Duration
@@ -74,14 +64,12 @@ func weights(chars []rune, stats map[string]*CharStats, newest rune, last []rune
 
 	w := make([]float64, len(chars))
 	for i, r := range chars {
-		st := stats[string(r)]
-		acc, _ := st.accuracy()
-		w[i] = 1 + 2*(1-acc)
-		if median > 0 && st != nil && st.Response > 0 {
-			w[i] += min(1, max(0, float64(st.Response)/float64(median)-1))
+		w[i] = 1 + 2*(1-stats[r].accuracy())
+		if response := stats[r].response(); response > 0 {
+			w[i] += min(1, max(0, float64(response)/float64(median)-1))
 		}
 	}
-	if i := slices.Index(chars, newest); i >= 0 && stats[string(newest)].right() < NewestNeeds {
+	if i := slices.Index(chars, newest); i >= 0 && stats[newest].right() < NewestNeeds {
 		others := -w[i]
 		for _, v := range w {
 			others += v

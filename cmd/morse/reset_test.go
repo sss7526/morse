@@ -16,6 +16,7 @@ import (
 
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/jsonfile"
+	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/store"
 	"github.com/sss7526/morse/internal/store/storetest"
 	"github.com/sss7526/morse/internal/testutil"
@@ -155,7 +156,7 @@ func TestResetKeepsTheKeyingUnlessItClearsAllOfSend(t *testing.T) {
 		path := saveProgress(t, func(f *store.File) {
 			storetest.Record(f, drill.Course{Kind: drill.Send, Material: drill.Characters})
 			storetest.Record(f, drill.Course{Kind: drill.Listen, Material: drill.Characters})
-			f.Profile().StraightDit = 100 * time.Millisecond
+			f.Profile()[keyer.Straight] = &keyer.Hand{Dit: 100 * time.Millisecond}
 		})
 
 		require.Equal(t, 0, run([]string{"reset", "-y", "-progress", path, arg}, &bytes.Buffer{}, &bytes.Buffer{}), arg)
@@ -164,7 +165,7 @@ func TestResetKeepsTheKeyingUnlessItClearsAllOfSend(t *testing.T) {
 		require.NoError(t, err, arg)
 		if kept {
 			require.NotNil(t, f.Keying, arg)
-			assert.Equal(t, 100*time.Millisecond, f.Keying.StraightDit, arg)
+			assert.Equal(t, 100*time.Millisecond, f.Keying[keyer.Straight].Dit, arg)
 		} else {
 			assert.Nil(t, f.Keying, arg)
 		}

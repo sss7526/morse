@@ -143,7 +143,7 @@ func (s *Session) drawItem(src itemSource) string {
 func (s *Session) unmet(item string) []rune {
 	var out []rune
 	for _, r := range item {
-		if _, answered := s.record.Stats[string(r)]; answered || s.knows(r) || s.met[r] {
+		if _, answered := s.record.Stats[r]; answered || s.knows(r) || s.met[r] {
 			continue
 		}
 		s.met[r] = true
@@ -165,7 +165,7 @@ func (s *Session) answerRunes(answer []rune) ItemResult {
 		if p.Typed != 0 {
 			res.Answer = symbol(p.Typed)
 		}
-		s.stats(res.Prompt.Text).addResult(res.Correct)
+		s.stats(p.Sent).add(CharResult{Correct: res.Correct})
 		if !whole {
 			s.count(res.Correct)
 		}

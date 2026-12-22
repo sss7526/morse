@@ -1,7 +1,6 @@
 package drill
 
 import (
-	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -70,7 +69,7 @@ func TestAnswerGroupRefusesBadAnswers(t *testing.T) {
 
 func TestAnswerGroupRecordsEachSentCharacter(t *testing.T) {
 	record := seen(listenCharacters, 2)
-	record.Stats["K"].Response = 300 * time.Millisecond
+	record.Stats['K'].Results[0].Response = 300 * time.Millisecond
 	s := NewSession(Course{Kind: Listen, Material: Groups}, record, 50, testutil.Rand(1, 2))
 	next(t, s)
 	const sent = "KMKMK"
@@ -89,10 +88,10 @@ func TestAnswerGroupRecordsEachSentCharacter(t *testing.T) {
 	}
 	assert.Empty(t, scored.Results[2].Answer.Text, "the missed character has no answer")
 	assert.Len(t, record.Standing.Recent, groupLength)
-	assert.Equal(t, 300*time.Millisecond, record.Stats["K"].Response, "group answers leave response times alone")
+	assert.Equal(t, 300*time.Millisecond, record.Stats['K'].response(), "group answers leave response times alone")
 	answers := 0
 	for _, r := range "KM" {
-		answers += len(record.Stats[string(r)].Results) - 1
+		answers += len(record.Stats[r].Results) - 1
 	}
 	assert.Equal(t, groupLength, answers)
 	assert.Len(t, s.results, groupLength)
@@ -180,10 +179,11 @@ func TestWordAnswerUpdatesLetterAccuracy(t *testing.T) {
 	require.True(t, ok)
 	assert.False(t, scored.Full())
 	assert.Equal(t, 3, scored.Correct())
-	for letter, want := range map[string][]bool{
-		"M": {true, true}, "A": {true, true}, "K": {true, true}, "E": {true, false}, "S": {true},
+	right := CharResult{Correct: true}
+	for letter, want := range map[rune][]CharResult{
+		'M': {right, right}, 'A': {right, right}, 'K': {right, right}, 'E': {right, {}}, 'S': {right},
 	} {
-		assert.Equal(t, want, record.Stats[letter].Results, letter)
+		assert.Equal(t, want, record.Stats[letter].Results, string(letter))
 	}
 	assert.Equal(t, []bool{false}, record.Standing.Recent, "the word is one answer")
 	assert.Len(t, s.results, 4, "one result per sent letter")
@@ -269,7 +269,7 @@ func TestAnswerKeyedUnreadablePattern(t *testing.T) {
 	assert.Equal(t, "MM A� KK EE", columns(scored.Pairs), "the unreadable pattern lines up with A")
 	assert.False(t, scored.Results[1].Correct)
 	assert.Empty(t, scored.Results[1].Answer.Text)
-	assert.Equal(t, []bool{true, false}, record.Stats["A"].Results)
+	assert.Equal(t, []CharResult{{Correct: true}, {}}, record.Stats['A'].Results)
 }
 
 func TestAnswerKeyedTakesAnyLength(t *testing.T) {
@@ -337,7 +337,7 @@ func TestNextGroupIntroducesUnseenCharactersFirst(t *testing.T) {
 
 func TestNextGroupFavorsWeakCharacters(t *testing.T) {
 	record := seen(listenCharacters, 4)
-	record.Stats["U"].Results = slices.Repeat([]bool{false}, HistoryLength)
+	record.Stats['U'].Results = make([]CharResult, HistoryLength)
 	s := NewSession(Course{Kind: Listen, Material: Groups}, record, 5000, testutil.Rand(1, 2))
 
 	counts := map[rune]int{}
@@ -392,7 +392,7 @@ func TestCallsignSessionDrawsCallsigns(t *testing.T) {
 
 func TestWordSessionRarelyRepeatsAnItem(t *testing.T) {
 	record := seen(listenWords, 15)
-	record.Stats["Z"] = &CharStats{Results: []bool{false, false, false, false}}
+	record.Stats['Z'] = &CharStats{Results: []CharResult{{}, {}, {}, {}}}
 	s := NewSession(listenWords, record, 5000, testutil.Rand(1, 2))
 	last, repeats := "", 0
 	for range 2000 {
@@ -408,7 +408,7 @@ func TestWordSessionRarelyRepeatsAnItem(t *testing.T) {
 
 func TestWordSessionFavorsWeakLetters(t *testing.T) {
 	record := seen(listenWords, 14)
-	record.Stats["J"] = &CharStats{Results: []bool{false, false, false, false}}
+	record.Stats['J'] = &CharStats{Results: []CharResult{{}, {}, {}, {}}}
 	s := NewSession(listenWords, record, 1000, testutil.Rand(1, 2))
 	holding := 0
 	for range 500 {

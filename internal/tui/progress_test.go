@@ -44,7 +44,7 @@ func TestCourseLineNamesWhatHoldsTheNextCharacter(t *testing.T) {
 
 	assert.Equal(t, "level 40 of 41  … 8 B ? 4 7 C 1 D 6 0  (last 50: 100%)", courseLine(cfg, listenCharacters, r.Standing))
 
-	r.Stats["0"] = &drill.CharStats{Results: []bool{true, false, true}}
+	r.Stats['0'] = &drill.CharStats{Results: []drill.CharResult{{Correct: true}, {}, {Correct: true}}}
 	line := courseLine(cfg, listenCharacters, r.Standing)
 	assert.Equal(t, "level 40 of 41  … 8 B ? 4 7 C 1 D 6 0  (last 50: 100%, 0: 2 of 8 needed)", line)
 	assert.LessOrEqual(t, lipgloss.Width("      "+line), 80, "it fits under a menu row")

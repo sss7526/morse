@@ -350,7 +350,7 @@ func TestSendCallsignsRun(t *testing.T) {
 	progress := h.cfg.Progress
 	assert.Equal(t, []bool{true}, progress.Courses["send:callsigns"].Standing.Recent)
 	assert.Empty(t, progress.Courses["send"].Standing.Recent)
-	assert.Contains(t, progress.Profile().Rhythms, keyer.Straight, "a Send callsign teaches the learner's rhythm")
+	assert.Contains(t, progress.Profile(), keyer.Straight, "a Send callsign teaches the learner's rhythm")
 	assert.Contains(t, h.view(), "keyed right")
 }
 
@@ -430,7 +430,7 @@ func TestSendMyCallsRun(t *testing.T) {
 	progress := h.cfg.Progress
 	assert.Equal(t, []bool{true}, progress.Courses["send:mycalls"].Standing.Recent)
 	assert.Empty(t, progress.Courses["send"].Standing.Recent)
-	assert.Contains(t, progress.Profile().Rhythms, keyer.Straight, "a Send callsign teaches the learner's rhythm")
+	assert.Contains(t, progress.Profile(), keyer.Straight, "a Send callsign teaches the learner's rhythm")
 }
 
 func TestListenVocabularyRun(t *testing.T) {

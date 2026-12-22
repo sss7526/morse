@@ -26,7 +26,9 @@ var ErrStanding = errors.New("koch: invalid standing")
 // characters are unlocked, and the answers given since the last unlock.
 type Standing struct {
 	Order string `json:"order"`
-	Level int    `json:"level"`
+	// Level is how many characters of Order are unlocked, or 0 for a course
+	// outside the Koch progression, whose characters are all open.
+	Level int `json:"level"`
 	// Recent holds the answers given since the last promotion, newest last,
 	// at most Window of them.
 	Recent []bool `json:"recent"`
@@ -56,7 +58,7 @@ func (s Standing) Validate() error {
 		}
 		seen[r] = true
 	}
-	if s.Level < StartLevel || s.Level > len(order) {
+	if s.Level != 0 && s.Level < StartLevel || s.Level > len(order) {
 		return fmt.Errorf("%w: level %d, want %d to %d", ErrStanding, s.Level, StartLevel, len(order))
 	}
 	if len(s.Recent) > Window {
@@ -68,18 +70,24 @@ func (s Standing) Validate() error {
 // Characters returns the unlocked characters in course order.
 func (s Standing) Characters() []rune {
 	order := []rune(s.Order)
+	if s.Level == 0 {
+		return order
+	}
 	return order[:min(s.Level, len(order))]
 }
 
-// Newest returns the most recently unlocked character.
+// Newest returns the most recently unlocked character, or 0 at level 0.
 func (s Standing) Newest() rune {
+	if s.Level == 0 {
+		return 0
+	}
 	chars := s.Characters()
 	return chars[len(chars)-1]
 }
 
 // Complete reports whether every character in the order is unlocked.
 func (s Standing) Complete() bool {
-	return s.Level >= utf8.RuneCountInString(s.Order)
+	return s.Level == 0 || s.Level >= utf8.RuneCountInString(s.Order)
 }
 
 // Accuracy returns the correct and total answers in Recent.

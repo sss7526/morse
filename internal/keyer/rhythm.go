@@ -18,56 +18,78 @@ const (
 	// startSpread is the standard deviation, in log terms, of a class a
 	// learner starts with: about ±35%.
 	startSpread = 0.3
-	// minVar keeps a class from narrowing past a standard deviation of 0.1
+	// minSpread keeps a class from narrowing past a standard deviation of 0.1
 	// in log terms. Key events reach the drill a few milliseconds apart from
 	// when they happened, about a tenth of a dit at 30 WPM, so a class of
 	// machine-timed gaps from a paddle would otherwise narrow until jitter
 	// alone crossed its edge.
-	minVar = 0.01
+	minSpread = 0.1
 	// tail is how many standard deviations above its inside mean a gap ends
 	// a character while the between class has learned nothing. Fewer than
 	// 0.2% of a normal class lie beyond it.
 	tail = 3
 )
 
-// Rhythm is a learner's keying on one keyer: the dah length in dits, and the
-// gaps inside and between characters after a dit (index 0) and after a dah
-// (index 1). Learners differ in each of these, and each learner's values
-// change as they improve, so a rhythm is learned from the learner's keying.
-type Rhythm struct {
-	Dah float64 `json:"dah"`
-	// DahVar is the variance of the natural logarithm of the dah ratios
-	// learned, which sets how far one ratio can move Dah.
-	DahVar  float64   `json:"dah_var"`
-	Inside  [2]Spread `json:"inside"`
-	Between [2]Spread `json:"between"`
+// Part names one length of a Rhythm.
+type Part string
+
+const (
+	// DahLength is the length of a dah.
+	DahLength Part = "dah"
+	// InsideDit and InsideDah are the gaps inside a character, after a dit
+	// and after a dah.
+	InsideDit Part = "inside_dit"
+	InsideDah Part = "inside_dah"
+	// BetweenDit and BetweenDah are the gaps between characters, after a dit
+	// and after a dah.
+	BetweenDit Part = "between_dit"
+	BetweenDah Part = "between_dah"
+)
+
+// textbook holds the length each part starts from, in dits.
+var textbook = map[Part]float64{
+	DahLength:  timing.DahDits,
+	InsideDit:  1,
+	InsideDah:  1,
+	BetweenDit: timing.CharGapDits,
+	BetweenDah: timing.CharGapDits,
 }
 
-// Textbook returns the rhythm a learner starts from: a dah of 3 dits, gaps
-// of 1 dit inside a character and 3 between characters.
-func Textbook() Rhythm {
-	v := startSpread * startSpread
-	inside := Spread{Mean: 0, Var: v}
-	between := Spread{Mean: math.Log(timing.CharGapDits), Var: v}
-	return Rhythm{Dah: timing.DahDits, DahVar: v, Inside: [2]Spread{inside, inside}, Between: [2]Spread{between, between}}
+// Rhythm is a learner's keying on one keyer: the parts learned from it. A
+// part it lacks reads as the textbook's. Learners differ in each part, and
+// each learner's values change as they improve, so a rhythm is learned from
+// the learner's keying.
+type Rhythm map[Part]Spread
+
+// part returns p as learned, or the textbook's.
+func (r Rhythm) part(p Part) Spread {
+	if s, ok := r[p]; ok {
+		return s
+	}
+	return Spread{Dits: textbook[p], Spread: startSpread}
 }
 
-// validate rejects a rhythm that learn cannot produce, so a damaged progress
-// file fails to load.
+// learnPart moves part p toward a length whose natural logarithm in dits is
+// log.
+func (r Rhythm) learnPart(p Part, log float64) {
+	s := r.part(p)
+	s.add(log)
+	r[p] = s
+}
+
+// validate rejects a rhythm that learn cannot produce, so damaged progress
+// fails to load.
 func (r Rhythm) validate() error {
-	if !finite(r.Dah) || r.Dah <= 1 {
-		return fmt.Errorf("keyer: rhythm dah %v, want a finite number above 1", r.Dah)
-	}
-	if !finite(r.DahVar) || r.DahVar <= 0 {
-		return fmt.Errorf("keyer: rhythm dah variance %v, want a finite positive number", r.DahVar)
-	}
-	for i, after := range []string{"dit", "dah"} {
-		if err := r.Inside[i].validate("gap inside a character after a " + after); err != nil {
-			return err
+	for p, s := range r {
+		if _, ok := textbook[p]; !ok {
+			return fmt.Errorf("keyer: unknown rhythm part %q", p)
 		}
-		if err := r.Between[i].validate("gap between characters after a " + after); err != nil {
-			return err
+		if !positiveFinite(s.Dits) || !positiveFinite(s.Spread) {
+			return fmt.Errorf("keyer: %s of %v dits with spread %v, want finite positive numbers", p, s.Dits, s.Spread)
 		}
+	}
+	if dah, ok := r[DahLength]; ok && dah.Dits <= 1 {
+		return fmt.Errorf("keyer: dah of %v dits, want more than 1", dah.Dits)
 	}
 	return nil
 }
@@ -88,11 +110,12 @@ func (r Rhythm) loneCharEnd(e Element) float64 {
 // e are equal. Until the between class has learned a gap, it returns the
 // inside mean plus tail standard deviations.
 func (r Rhythm) charEnd(e Element) float64 {
-	in, bt := r.Inside[e.index()], r.Between[e.index()]
-	if bt.N == 0 {
-		return math.Exp(in.Mean + tail*math.Sqrt(in.Var))
+	in := r.part(inside(e))
+	if _, learned := r[between(e)]; !learned {
+		return math.Exp(in.mean() + tail*in.Spread)
 	}
-	lo, hi := in.Mean, bt.Mean
+	bt := r.part(between(e))
+	lo, hi := in.mean(), bt.mean()
 	f := func(x float64) float64 { return bt.logDensity(x) - in.logDensity(x) }
 	if hi <= lo || f(lo) >= 0 || f(hi) <= 0 {
 		return math.Exp((lo + hi) / 2)
@@ -110,16 +133,18 @@ func (r Rhythm) charEnd(e Element) float64 {
 
 // learn moves r toward k when k's elements match target's patterns element
 // for element, labeling each gap inside or between from target, whatever k's
-// reading made of it. When k has dits and dahs, it moves Dah toward k's dah
-// ratio as Spread.add moves a class, in log terms with DahVar. It reports
-// whether it learned.
-func (r *Rhythm) learn(k Keyed, target []string) bool {
+// reading made of it. When k has dits and dahs, it moves the dah length
+// toward k's as it moves a gap. It reports whether it learned.
+func (r Rhythm) learn(k Keyed, target []string) bool {
 	var want strings.Builder
-	var between []bool
+	var part []func(Element) Part
 	for i, p := range target {
 		for j := range len(p) {
-			if i > 0 || j > 0 {
-				between = append(between, j == 0)
+			switch {
+			case j > 0:
+				part = append(part, inside)
+			case i > 0:
+				part = append(part, between)
 			}
 		}
 		want.WriteString(p)
@@ -128,57 +153,59 @@ func (r *Rhythm) learn(k Keyed, target []string) bool {
 		return false
 	}
 	for i, g := range k.gaps {
-		if between[i] {
-			r.Between[g.after.index()].add(g.log)
-		} else {
-			r.Inside[g.after.index()].add(g.log)
-		}
+		r.learnPart(part[i](g.after), g.log)
 	}
-	// A dah ratio of 1 or less comes from an item whose marks the decoder
+	// A dah of a dit or less comes from an item whose marks the decoder
 	// classified against a dit that changed within it; learning it could
-	// carry Dah to 1, which validate rejects.
+	// carry the length to 1, which validate rejects.
 	if dah, ok := k.Dah(); ok && dah > 1 {
-		s := Spread{Mean: math.Log(r.Dah), Var: r.DahVar}
-		s.add(math.Log(dah))
-		r.Dah, r.DahVar = math.Exp(s.Mean), s.Var
+		r.learnPart(DahLength, math.Log(dah))
 	}
 	return true
 }
 
-// Spread is a running estimate of one class of gaps: the mean and variance
-// of their natural logarithm in dits, and how many gaps it has learned.
-type Spread struct {
-	Mean float64 `json:"mean"`
-	Var  float64 `json:"var"`
-	N    int     `json:"n"`
+// inside returns the part for a gap inside a character after e.
+func inside(e Element) Part {
+	if e == Dah {
+		return InsideDah
+	}
+	return InsideDit
 }
 
-// add moves s toward x, first clipping x to within tail standard deviations
-// of the mean. A gap measured far off, such as two key events that reached
-// the drill together, then moves the class no further than a gap at its
-// edge, while a learner whose gaps keep landing past the edge still moves
-// it there a step at a time. learn moves the dah ratio the same way.
-func (s *Spread) add(x float64) {
-	edge := tail * math.Sqrt(s.Var)
-	x = min(max(x, s.Mean-edge), s.Mean+edge)
-	d := x - s.Mean
-	s.Mean = running.Toward(s.Mean, x, learnRate)
-	s.Var = max(running.Toward(s.Var, d*d, learnRate), minVar)
-	s.N++
+// between returns the part for a gap between characters after e.
+func between(e Element) Part {
+	if e == Dah {
+		return BetweenDah
+	}
+	return BetweenDit
 }
+
+// Spread is a running estimate of one part of a rhythm.
+type Spread struct {
+	// Dits is the geometric mean of the lengths, in dits.
+	Dits float64
+	// Spread is the standard deviation of their natural logarithm.
+	Spread float64
+}
+
+// add moves s toward the length whose natural logarithm is x, first clipping
+// x to within tail standard deviations of the mean. A gap measured far off,
+// such as two key events that reached the drill together, then moves the part
+// no further than a gap at its edge, while a learner whose gaps keep landing
+// past the edge still moves it there a step at a time.
+func (s *Spread) add(x float64) {
+	mean, edge := s.mean(), tail*s.Spread
+	d := min(max(x-mean, -edge), edge)
+	variance := running.Toward(s.Spread*s.Spread, d*d, learnRate)
+	s.Dits = math.Exp(running.Toward(mean, mean+d, learnRate))
+	s.Spread = max(math.Sqrt(variance), minSpread)
+}
+
+func (s Spread) mean() float64 { return math.Log(s.Dits) }
 
 func (s Spread) logDensity(x float64) float64 {
-	return -0.5*math.Log(s.Var) - (x-s.Mean)*(x-s.Mean)/(2*s.Var)
-}
-
-func (s Spread) validate(name string) error {
-	if !finite(s.Mean) || !finite(s.Var) || s.Var <= 0 {
-		return fmt.Errorf("keyer: %s mean %v and variance %v, want finite with a positive variance", name, s.Mean, s.Var)
-	}
-	if s.N < 0 {
-		return fmt.Errorf("keyer: %s count %d is negative", name, s.N)
-	}
-	return nil
+	d := (x - s.mean()) / s.Spread
+	return -math.Log(s.Spread) - d*d/2
 }
 
 // follow moves a learned dit learnRate of the way to the dit of an answer
@@ -187,4 +214,4 @@ func follow(old, measured time.Duration) time.Duration {
 	return running.Toward(old, measured, learnRate)
 }
 
-func finite(x float64) bool { return !math.IsNaN(x) && !math.IsInf(x, 0) }
+func positiveFinite(x float64) bool { return x > 0 && !math.IsInf(x, 0) }

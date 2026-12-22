@@ -13,7 +13,7 @@ import (
 )
 
 // version is the progress file format that Load accepts and Save writes.
-const version = 2
+const version = 3
 
 // base is the order the courses take their characters from, all but
 // Prosigns, whose material has an order of its own.
@@ -26,7 +26,7 @@ type File struct {
 	Courses map[string]*drill.Record `json:"courses"`
 	// Keying is what the Send drills learned of the learner's keying, for
 	// every Send material, or nil until a Send drill starts.
-	Keying *keyer.Profile `json:"keying,omitempty"`
+	Keying keyer.Profile `json:"keying,omitempty"`
 }
 
 // NewFile returns empty progress, as Load gives for a missing file.
@@ -36,9 +36,9 @@ func NewFile() *File {
 
 // Profile returns the keying profile, starting an empty one when the file
 // has none.
-func (f *File) Profile() *keyer.Profile {
+func (f *File) Profile() keyer.Profile {
 	if f.Keying == nil {
-		f.Keying = &keyer.Profile{}
+		f.Keying = keyer.Profile{}
 	}
 	return f.Keying
 }
@@ -140,9 +140,15 @@ func Load(path string) (*File, error) {
 	if f.Courses == nil {
 		f.Courses = map[string]*drill.Record{}
 	}
-	for _, r := range f.Courses {
-		if r != nil && r.Stats == nil {
-			r.Stats = map[string]*drill.CharStats{}
+	for key, r := range f.Courses {
+		if r == nil {
+			continue
+		}
+		if c, err := drill.ParseCourse(key); err == nil {
+			r.Fit(c, base)
+		}
+		if r.Stats == nil {
+			r.Stats = map[rune]*drill.CharStats{}
 		}
 	}
 	if err := f.check(path); err != nil {

@@ -32,9 +32,11 @@ func TestProfileStartsOnce(t *testing.T) {
 
 	p := f.Profile()
 
-	assert.Equal(t, &keyer.Profile{}, p)
-	assert.Same(t, p, f.Keying)
-	assert.Same(t, p, f.Profile())
+	require.NotNil(t, p)
+	assert.Empty(t, p)
+	p[keyer.Straight] = &keyer.Hand{}
+	assert.Equal(t, p, f.Keying)
+	assert.Equal(t, p, f.Profile())
 }
 
 func TestStandingAddsNoRecord(t *testing.T) {
@@ -100,13 +102,13 @@ func TestClearKeepsTheKeyingUnlessItClearsAllOfSend(t *testing.T) {
 		listenGroups:         true,
 	} {
 		f := everyCourse()
-		profile := f.Profile()
-		profile.StraightDit = 98 * time.Millisecond
+		hand := &keyer.Hand{Dit: 98 * time.Millisecond}
+		f.Profile()[keyer.Straight] = hand
 
 		f.Clear(c)
 
 		if kept {
-			assert.Same(t, profile, f.Keying, c.Name())
+			assert.Same(t, hand, f.Keying[keyer.Straight], c.Name())
 		} else {
 			assert.Nil(t, f.Keying, c.Name())
 		}
@@ -115,7 +117,7 @@ func TestClearKeepsTheKeyingUnlessItClearsAllOfSend(t *testing.T) {
 
 func TestClearAll(t *testing.T) {
 	f := everyCourse()
-	f.Profile().StraightDit = 98 * time.Millisecond
+	f.Profile()[keyer.Straight] = &keyer.Hand{Dit: 98 * time.Millisecond}
 
 	f.ClearAll()
 
@@ -144,7 +146,7 @@ func TestLoadMissingFile(t *testing.T) {
 }
 
 func TestLoadReadsAFileWithoutMaterials(t *testing.T) {
-	content := `{"version": 2, "courses": {"listen": {"standing": {"order": "KMU", "level": 3}}, "send": {"standing": {"order": "KMU", "level": 2}}}}`
+	content := `{"version": 3, "courses": {"listen": {"standing": {"order": "KMU", "level": 3}}, "send": {"standing": {"order": "KMU", "level": 2}}}}`
 	path := writeFile(t, content)
 
 	f, err := Load(path)
@@ -159,7 +161,7 @@ func TestLoadRefusesACourseItsModeDoesNotOffer(t *testing.T) {
 		"read:groups": "drill: read has no groups course; want characters",
 		"flash:words": "drill: flash has no words course; want characters or groups",
 	} {
-		path := writeFile(t, `{"version": 2, "courses": {"`+key+`": {"standing": {"order": "KMU", "level": 2}}}}`)
+		path := writeFile(t, `{"version": 3, "courses": {"`+key+`": {"standing": {"order": "KMU", "level": 2}}}}`)
 
 		_, err := Load(path)
 
@@ -169,8 +171,8 @@ func TestLoadRefusesACourseItsModeDoesNotOffer(t *testing.T) {
 
 func TestLoadNamesTheFilesOwnKey(t *testing.T) {
 	for content, want := range map[string]string{
-		`{"version": 2, "courses": {"flash:groups": null}}`:                                       `course "flash:groups" has no record`,
-		`{"version": 2, "courses": {"flash:groups": {"standing": {"order": "KMU", "level": 9}}}}`: `course "flash:groups": koch: invalid standing`,
+		`{"version": 3, "courses": {"flash:groups": null}}`:                    `course "flash:groups" has no record`,
+		`{"version": 3, "courses": {"flash:groups": {"stats": {"75": null}}}}`: `course "flash:groups": `,
 	} {
 		path := writeFile(t, content)
 
@@ -182,8 +184,8 @@ func TestLoadNamesTheFilesOwnKey(t *testing.T) {
 
 func TestLoadRejectsAnotherOrMissingFormat(t *testing.T) {
 	for content, want := range map[string]string{
-		`{"version": 3, "courses": {}}`: "format version 3, want 2",
-		`{"version": 1, "modes": {}}`:   "format version 1, want 2",
+		`{"version": 2, "courses": {}}`: "format version 2, want 3",
+		`{"version": 1, "modes": {}}`:   "format version 1, want 3",
 		`{"courses": {}}`:               "no version field",
 	} {
 		path := writeFile(t, content)
@@ -196,17 +198,14 @@ func TestLoadRejectsAnotherOrMissingFormat(t *testing.T) {
 
 func TestLoadRejectsBadFiles(t *testing.T) {
 	for name, content := range map[string]string{
-		"not json":    `{`,
-		"null record": `{"version": 2, "courses": {"listen": null}}`,
-		"bad level":   `{"version": 2, "courses": {"listen": {"standing": {"order": "KMU", "level": 9}}}}`,
-		"bad order":   `{"version": 2, "courses": {"listen": {"standing": {"order": "K#", "level": 2}}}}`,
-		"bad rhythm":  `{"version": 2, "courses": {}, "keying": {"rhythms": {"straight": {"dah": 0}}}}`,
-		"zero dah variance": `{"version": 2, "courses": {}, "keying": {"rhythms": {"straight": {"dah": 3, "dah_var": 0,
-			"inside": [{"mean": 0, "var": 0.05}, {"mean": 0, "var": 0.05}], "between": [{"mean": 1.1, "var": 0.09}, {"mean": 1.1, "var": 0.09}]}}}}`,
-		"negative dit":     `{"version": 2, "courses": {}, "keying": {"straight_dit": -1}}`,
-		"unknown mode":     `{"version": 2, "courses": {"copy": {"standing": {"order": "KMU", "level": 2}}}}`,
-		"unknown material": `{"version": 2, "courses": {"listen:poetry": {"standing": {"order": "KMU", "level": 2}}}}`,
-		"characters key":   `{"version": 2, "courses": {"listen:characters": {"standing": {"order": "KMU", "level": 2}}}}`,
+		"not json":         `{`,
+		"null record":      `{"version": 3, "courses": {"listen": null}}`,
+		"null stats":       `{"version": 3, "courses": {"listen": {"stats": {"75": null}}}}`,
+		"bad rhythm":       `{"version": 3, "courses": {}, "keying": {"straight": {"Rhythm": {"dah": {"Dits": 1, "Spread": 0.3}}}}}`,
+		"negative dit":     `{"version": 3, "courses": {}, "keying": {"straight": {"Dit": -1}}}`,
+		"unknown mode":     `{"version": 3, "courses": {"copy": {"standing": {"order": "KMU", "level": 2}}}}`,
+		"unknown material": `{"version": 3, "courses": {"listen:poetry": {"standing": {"order": "KMU", "level": 2}}}}`,
+		"characters key":   `{"version": 3, "courses": {"listen:characters": {"standing": {"order": "KMU", "level": 2}}}}`,
 	} {
 		t.Run(name, func(t *testing.T) {
 			path := writeFile(t, content)
@@ -218,18 +217,8 @@ func TestLoadRejectsBadFiles(t *testing.T) {
 	}
 }
 
-func TestLoadRefusesARhythmWithoutDahVar(t *testing.T) {
-	path := writeFile(t, `{"version": 2, "courses": {}, "keying": {"rhythms": {"straight": {"dah": 3,
-		"inside": [{"mean": 0, "var": 0.05}, {"mean": 0, "var": 0.05}], "between": [{"mean": 1.1, "var": 0.09}, {"mean": 1.1, "var": 0.09}]}}}}`)
-
-	_, err := Load(path)
-
-	require.ErrorContains(t, err, path+": keying: straight rhythm: ")
-	require.ErrorContains(t, err, "rhythm dah variance 0")
-}
-
 func TestLoadFillsMissingMaps(t *testing.T) {
-	path := writeFile(t, `{"version": 2, "courses": {"read": {"standing": {"order": "KMU", "level": 2}}}}`)
+	path := writeFile(t, `{"version": 3, "courses": {"read": {"standing": {"order": "KMU", "level": 2}}}}`)
 
 	f, err := Load(path)
 
@@ -244,17 +233,17 @@ func TestSaveAndLoadRoundTrip(t *testing.T) {
 	r := recordOf(f, listen)
 	r.Standing.Level = 5
 	r.Standing.Recent = []bool{true, false, true}
-	r.Stats["K"] = &drill.CharStats{Results: []bool{true, true}, Response: 420 * time.Millisecond}
+	r.Stats['K'] = &drill.CharStats{Results: []drill.CharResult{{Correct: true}, {Correct: true, Response: 420 * time.Millisecond}}}
 	recordOf(f, listenGroups).Standing.Level = 3
 	recordOf(f, listenWords).Standing.Recent = []bool{true}
 	prosigns := recordOf(f, listenProsigns)
 	prosigns.Standing.Level = 4
-	sign := string(prosigns.Standing.Characters()[0])
-	prosigns.Stats[sign] = &drill.CharStats{Results: []bool{false}}
-	f.Profile().StraightDit = 98 * time.Millisecond
-	rhythm := keyer.Textbook()
-	rhythm.Between[1] = keyer.Spread{Mean: 1.9, Var: 0.04, N: 12}
-	f.Profile().Rhythms = map[keyer.Kind]keyer.Rhythm{keyer.Straight: rhythm}
+	sign := prosigns.Standing.Characters()[0]
+	prosigns.Stats[sign] = &drill.CharStats{Results: []drill.CharResult{{}}}
+	f.Profile()[keyer.Straight] = &keyer.Hand{
+		Dit:    98 * time.Millisecond,
+		Rhythm: keyer.Rhythm{keyer.BetweenDah: {Dits: 6.7, Spread: 0.2}},
+	}
 
 	require.NoError(t, Save(path, f))
 	loaded, err := Load(path)
@@ -282,9 +271,9 @@ func TestSaveRefusesWhatLoadRefuses(t *testing.T) {
 			"read:groups": {Standing: koch.Standing{Order: "KMU", Level: 2}},
 		}},
 		"an invalid record": {Version: version, Courses: map[string]*drill.Record{
-			"listen": {Standing: koch.Standing{Order: "KMU", Level: 9}},
+			"listen": {Standing: koch.NewStanding(koch.Order), Stats: map[rune]*drill.CharStats{'K': nil}},
 		}},
-		"an invalid keying": {Version: version, Courses: map[string]*drill.Record{}, Keying: &keyer.Profile{StraightDit: -1}},
+		"an invalid keying": {Version: version, Courses: map[string]*drill.Record{}, Keying: keyer.Profile{keyer.Straight: {Dit: -1}}},
 	} {
 		path := filepath.Join(t.TempDir(), "p.json")
 

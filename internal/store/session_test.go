@@ -64,7 +64,7 @@ func TestStartIntroducesWhatTheModesCharacterCourseHasNotMet(t *testing.T) {
 		chars := recordOf(f, met)
 		chars.Standing.Level = 3
 		for _, ch := range "KMU" {
-			chars.Stats[string(ch)] = &drill.CharStats{Results: []bool{true}}
+			chars.Stats[ch] = &drill.CharStats{Results: []drill.CharResult{{Correct: true}}}
 		}
 		recordOf(f, sendGroups).Standing.Level = 4
 
@@ -88,7 +88,7 @@ func TestStartPlaysTheCallsignsOfTheSettings(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, 7, s.Length())
 	assert.ElementsMatch(t, []rune("W1XYZ"), []rune(s.Standing().Order))
-	assert.Equal(t, 5, s.Standing().Level, "every character of the list unlocked")
+	assert.Equal(t, []rune(s.Standing().Order), s.Standing().Characters(), "every character of the list is open")
 	assert.Contains(t, f.Courses, listenMyCalls.Key())
 }
 
@@ -97,7 +97,7 @@ func TestStartIntroducesTheCallsignCharactersTheModeHasNotMet(t *testing.T) {
 		f := NewFile()
 		chars := recordOf(f, listen)
 		for _, ch := range met {
-			chars.Stats[string(ch)] = &drill.CharStats{Results: []bool{true}}
+			chars.Stats[ch] = &drill.CharStats{Results: []drill.CharResult{{Correct: true}}}
 		}
 		settings := DefaultSettings()
 		settings.Callsign = "W1XYZ"

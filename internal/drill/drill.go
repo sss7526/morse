@@ -93,7 +93,7 @@ func NewSession(c Course, record *Record, length int, rng *rand.Rand) *Session {
 	}
 	s := &Session{kind: c.Kind, material: material, record: record, rng: rng, length: length, src: material.source()}
 	for _, r := range record.Standing.Characters() {
-		if _, seen := record.Stats[string(r)]; !seen {
+		if _, seen := record.Stats[r]; !seen {
 			s.intros = append(s.intros, r)
 		}
 	}
@@ -230,7 +230,7 @@ func (s *Session) score(answer code.Symbol, now time.Time) Result {
 		Correct:  answer.Pattern == s.current.Pattern,
 		Response: now.Sub(s.end),
 	}
-	s.stats(res.Prompt.Text).add(res.Correct, res.Response)
+	s.stats(res.Prompt.Rune()).add(NewCharResult(res.Correct, res.Response))
 	s.count(res.Correct)
 	res.Unlocked = s.unlock()
 	s.results = append(s.results, res)
@@ -238,11 +238,11 @@ func (s *Session) score(answer code.Symbol, now time.Time) Result {
 	return res
 }
 
-func (s *Session) stats(text string) *CharStats {
-	st, ok := s.record.Stats[text]
+func (s *Session) stats(r rune) *CharStats {
+	st, ok := s.record.Stats[r]
 	if !ok {
 		st = &CharStats{}
-		s.record.Stats[text] = st
+		s.record.Stats[r] = st
 	}
 	return st
 }
@@ -275,7 +275,7 @@ func (s *Session) knows(r rune) bool {
 	if s.known == nil {
 		return false
 	}
-	_, ok := s.known.Stats[string(r)]
+	_, ok := s.known.Stats[r]
 	return ok
 }
 

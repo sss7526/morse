@@ -39,6 +39,17 @@ func TestNewStanding(t *testing.T) {
 	assert.False(t, s.Complete())
 }
 
+func TestLevelZeroOpensEveryCharacter(t *testing.T) {
+	s := Standing{Order: "KMU"}
+	require.NoError(t, s.Validate())
+
+	assert.Equal(t, []rune("KMU"), s.Characters())
+	assert.Zero(t, s.Newest())
+	assert.True(t, s.Complete())
+	assert.Zero(t, record(&s, Window, 0))
+	assert.Zero(t, s.Level)
+}
+
 func TestValidate(t *testing.T) {
 	for _, s := range []Standing{
 		{Order: "K", Level: 1},

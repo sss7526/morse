@@ -653,7 +653,7 @@ func TestItemTimingLeavesOutWhatTheItemLacks(t *testing.T) {
 		return keyer.Mark{Start: testutil.T0.Add(time.Duration(start) * ms), Length: time.Duration(length) * ms}
 	}
 	read := func(marks ...keyer.Mark) []string {
-		return itemTiming(keyedOf(t, keyer.Textbook(), marks...))
+		return itemTiming(keyedOf(t, keyer.Rhythm{}, marks...))
 	}
 
 	assert.Equal(t, []string{"20 WPM"}, read(mark(0, 60)), "E has no dah and no gap")

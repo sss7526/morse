@@ -14,7 +14,7 @@ import (
 func Record(f *store.File, c drill.Course) *drill.Record {
 	r, ok := f.Courses[c.Key()]
 	if !ok {
-		r = &drill.Record{Standing: f.Standing(c), Stats: map[string]*drill.CharStats{}}
+		r = &drill.Record{Standing: f.Standing(c), Stats: map[rune]*drill.CharStats{}}
 		f.Courses[c.Key()] = r
 	}
 	return r
@@ -24,5 +24,5 @@ func Record(f *store.File, c drill.Course) *drill.Record {
 // the right answers it needs, so a full window unlocks the next one.
 func Learn(r *drill.Record, n int) {
 	kochtest.Fill(&r.Standing, n)
-	r.Stats[string(r.Standing.Newest())] = &drill.CharStats{Results: slices.Repeat([]bool{true}, drill.NewestNeeds)}
+	r.Stats[r.Standing.Newest()] = &drill.CharStats{Results: slices.Repeat([]drill.CharResult{{Correct: true}}, drill.NewestNeeds)}
 }

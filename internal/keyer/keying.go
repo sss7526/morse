@@ -2,6 +2,7 @@ package keyer
 
 import (
 	"fmt"
+	"maps"
 	"time"
 
 	"github.com/sss7526/morse/internal/timing"
@@ -13,7 +14,7 @@ import (
 type Keying struct {
 	kind      Kind
 	durations timing.Durations
-	profile   *Profile
+	profile   Profile
 	paddle    Paddle // nil for a straight key
 	// Each Keying has a decoder or a reader, as its session keys characters
 	// or sequences.
@@ -29,13 +30,13 @@ type Keying struct {
 // d, learning into p. A straight key starts from p's dit, or from d's when
 // p has none; a paddle keys at d's. Characters end where p's rhythm for
 // kind ends them, or the textbook rhythm when p has none.
-func NewKeying(kind Kind, d timing.Durations, p *Profile, sequence bool) (*Keying, error) {
-	k := &Keying{kind: kind, durations: d, profile: p, dit: d.Dit, rhythm: Textbook()}
-	if r, ok := p.Rhythms[kind]; ok {
-		k.rhythm = r
-	}
-	if kind == Straight && p.StraightDit > 0 {
-		k.dit = p.StraightDit
+func NewKeying(kind Kind, d timing.Durations, p Profile, sequence bool) (*Keying, error) {
+	k := &Keying{kind: kind, durations: d, profile: p, dit: d.Dit, rhythm: Rhythm{}}
+	if h := p[kind]; h != nil {
+		maps.Copy(k.rhythm, h.Rhythm)
+		if h.Dit > 0 {
+			k.dit = h.Dit
+		}
 	}
 	if kind != Straight {
 		paddle, err := newPaddle(kind, d)
@@ -142,7 +143,7 @@ func (k *Keying) LearnChar(c Char, pattern string) Keyed {
 		k.setCharGaps()
 	}
 	if k.kind == Straight {
-		k.profile.StraightDit = k.decoder.Dit()
+		k.hand().Dit = k.decoder.Dit()
 	}
 	return keyed
 }
@@ -153,7 +154,7 @@ func (k *Keying) LearnChar(c Char, pattern string) Keyed {
 func (k *Keying) LearnItem(keyed Keyed, patterns []string) {
 	if k.learn(keyed, patterns) && k.kind == Straight {
 		k.dit = follow(k.dit, keyed.Dit)
-		k.profile.StraightDit = k.dit
+		k.hand().Dit = k.dit
 	}
 }
 
@@ -177,39 +178,59 @@ func (k *Keying) setCharGaps() {
 }
 
 // learn teaches the rhythm from keyed and keeps it in the profile when it
-// learned.
+// learned. A paddle's keyer sends every dah at timing.DahDits, so a paddle
+// learns no dah length.
 func (k *Keying) learn(keyed Keyed, target []string) bool {
 	if !k.rhythm.learn(keyed, target) {
 		return false
 	}
-	if k.profile.Rhythms == nil {
-		k.profile.Rhythms = map[Kind]Rhythm{}
+	if k.kind != Straight {
+		delete(k.rhythm, DahLength)
 	}
-	k.profile.Rhythms[k.kind] = k.rhythm
+	k.hand().Rhythm = maps.Clone(k.rhythm)
 	return true
 }
 
-// Profile holds what keying learns about a learner between sessions.
-type Profile struct {
-	// StraightDit is the learner's dit length on a straight key, as the
-	// Send drills last estimated it. Zero means no estimate yet.
-	StraightDit time.Duration `json:"straight_dit,omitempty"`
-	// Rhythms holds the rhythm the Send drills learned for each keyer.
-	Rhythms map[Kind]Rhythm `json:"rhythms,omitempty"`
+// hand returns the profile's entry for the session's keyer, adding it when
+// the profile has none.
+func (k *Keying) hand() *Hand {
+	h := k.profile[k.kind]
+	if h == nil {
+		h = &Hand{}
+		k.profile[k.kind] = h
+	}
+	return h
 }
 
-// Validate checks that the straight key dit is not negative and that every
-// rhythm belongs to a keyer and is valid.
-func (p *Profile) Validate() error {
-	if p.StraightDit < 0 {
-		return fmt.Errorf("straight key dit %v is negative", p.StraightDit)
-	}
-	for kind, rhythm := range p.Rhythms {
+// Profile holds what keying learns about a learner between sessions, for
+// each keyer they have used.
+type Profile map[Kind]*Hand
+
+// Hand is a learner's keying on one keyer.
+type Hand struct {
+	// Dit is the learner's dit length on a straight key, as the Send drills
+	// last estimated it. It is zero before the first estimate, and for a
+	// paddle, whose keyer times the dits.
+	Dit time.Duration
+	// Rhythm holds the parts the Send drills learned.
+	Rhythm Rhythm
+}
+
+// Validate checks that every entry belongs to a keyer, that no dit is
+// negative, and that every rhythm is one the drills can learn.
+func (p Profile) Validate() error {
+	for kind, h := range p {
 		if _, err := ParseKind(string(kind)); err != nil {
-			return fmt.Errorf("rhythm: %w", err)
+			return err
 		}
-		if err := rhythm.validate(); err != nil {
-			return fmt.Errorf("%s rhythm: %w", kind, err)
+		if h == nil {
+			return fmt.Errorf("keyer: %s has no keying", kind)
+		}
+		if h.Dit < 0 {
+			return fmt.Errorf("keyer: %s dit %v is negative", kind, h.Dit)
+		}
+		if err := h.Rhythm.validate(); err != nil {
+			return fmt.Errorf("%s: %w", kind, err)
 		}
 	}
 	return nil

@@ -191,7 +191,7 @@ func TestWrongAnswer(t *testing.T) {
 	require.True(t, ok)
 	assert.False(t, res.Correct)
 	assert.Equal(t, wrong, res.Answer.Text)
-	assert.Equal(t, []bool{true, false}, s.record.Stats[p.Word[0].Text].Results)
+	assert.Equal(t, []CharResult{{Correct: true}, {}}, s.record.Stats[p.Word[0].Rune()].Results)
 }
 
 func TestAnswerFoldsCaseAndAcceptsLockedCharacters(t *testing.T) {
@@ -268,7 +268,7 @@ func TestAnswerNameCountsAMiss(t *testing.T) {
 	_, ok := s.AnswerName("AX", testutil.T0)
 
 	require.True(t, ok)
-	assert.Equal(t, []bool{true, false}, s.record.Stats[string(code.AR)].Results)
+	assert.Equal(t, []CharResult{{Correct: true}, {}}, s.record.Stats[code.AR].Results)
 	assert.Equal(t, []bool{false}, s.record.Standing.Recent)
 }
 
@@ -307,7 +307,7 @@ func TestAnswerPattern(t *testing.T) {
 	assert.False(t, res.Correct)
 	assert.Empty(t, res.Answer.Text)
 	assert.Equal(t, ".-.-.-.-", res.Answer.Pattern)
-	assert.Equal(t, []bool{true, false}, s.record.Stats[p.Word[0].Text].Results)
+	assert.Equal(t, []CharResult{{Correct: true}, {}}, s.record.Stats[p.Word[0].Rune()].Results)
 
 	next(t, s)
 	res, ok = s.AnswerPattern("-...-", testutil.T0)
@@ -386,7 +386,7 @@ func TestUnlockQueuesIntroduction(t *testing.T) {
 func TestUnlockWaitsForTheNewestCharacter(t *testing.T) {
 	r := seen(listenCharacters, 2)
 	kochtest.Fill(&r.Standing, koch.Window)
-	r.Stats["M"] = &CharStats{Results: slices.Repeat([]bool{true}, NewestNeeds-1)}
+	r.Stats['M'] = &CharStats{Results: slices.Repeat([]CharResult{{Correct: true}}, NewestNeeds-1)}
 	s := NewSession(Course{Kind: Listen}, r, 100, testutil.Rand(1, 2))
 	for {
 		sent := next(t, s).Word[0].Text

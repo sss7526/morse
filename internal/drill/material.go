@@ -5,7 +5,6 @@ import (
 	"math/rand/v2"
 	"slices"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/sss7526/morse/internal/content"
 	"github.com/sss7526/morse/internal/enum"
@@ -164,10 +163,10 @@ func (m Material) order(base string) string {
 }
 
 // startLevel returns the level m's course starts at over base, at least
-// koch.StartLevel. A MyCalls course starts with every character unlocked.
+// koch.StartLevel. A MyCalls course has no level, so every character is open.
 func (m Material) startLevel(base string) int {
 	if m == MyCalls {
-		return utf8.RuneCountInString(base)
+		return 0
 	}
 	src := m.source()
 	if src == nil {

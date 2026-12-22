@@ -134,7 +134,7 @@ func run(k Paddle, d timing.Durations, events []paddleEvent, until time.Duration
 	return out
 }
 
-func newKeying(t *testing.T, kind Kind, p *Profile, sequence bool) *Keying {
+func newKeying(t *testing.T, kind Kind, p Profile, sequence bool) *Keying {
 	t.Helper()
 	k, err := NewKeying(kind, timingtest.Durations(t, speed20), p, sequence)
 	require.NoError(t, err)
