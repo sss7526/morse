@@ -30,6 +30,8 @@ type Sitting struct {
 	Course  drill.Course
 	Started time.Time
 	Speed   timing.Speed
+	// Noise is the level of the hiss, 0 outside the Listen mode.
+	Noise float64
 	// Keyer is empty outside the Send mode.
 	Keyer keyer.Kind
 
@@ -294,8 +296,8 @@ func insertSitting(tx *sql.Tx, course int64, s *Sitting) (int64, error) {
 	if s.Speed.Farnsworth() {
 		fwpm = s.Speed.FWPM
 	}
-	res, err := tx.Exec("INSERT INTO sitting (course, started, wpm, fwpm, keyer) VALUES (?, ?, ?, ?, ?)",
-		course, s.Started.UTC().Format(time.RFC3339), s.Speed.WPM, fwpm, null(string(s.Keyer)))
+	res, err := tx.Exec("INSERT INTO sitting (course, started, wpm, fwpm, noise, keyer) VALUES (?, ?, ?, ?, ?, ?)",
+		course, s.Started.UTC().Format(time.RFC3339), s.Speed.WPM, fwpm, s.Noise, null(string(s.Keyer)))
 	if err != nil {
 		return 0, err
 	}

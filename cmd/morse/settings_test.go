@@ -10,12 +10,12 @@ import (
 )
 
 func TestEverySettingFlagApplies(t *testing.T) {
-	for _, keying := range []bool{false, true} {
+	for _, training := range []bool{false, true} {
 		fs := flag.NewFlagSet("morse", flag.ContinueOnError)
-		f := addSettingFlags(fs, keying)
+		f := addSettingFlags(fs, training)
 		var flags []string
 		fs.VisitAll(func(fl *flag.Flag) { flags = append(flags, fl.Name) })
 
-		assert.ElementsMatch(t, flags, slices.Collect(maps.Keys(f.apply)), "keying %t", keying)
+		assert.ElementsMatch(t, flags, slices.Collect(maps.Keys(f.apply)), "training %t", training)
 	}
 }

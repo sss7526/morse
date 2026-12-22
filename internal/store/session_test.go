@@ -49,11 +49,16 @@ func TestStartMakesEachCourse(t *testing.T) {
 
 func TestStartOpensASitting(t *testing.T) {
 	settings := DefaultSettings()
-	settings.WPM, settings.FWPM, settings.Keyer = 25, 12, keyer.IambicB
-	for c, k := range map[drill.Course]keyer.Kind{sendGroups: keyer.IambicB, listenGroups: ""} {
-		_, sitting, err := NewProgress().Start(c, settings, testutil.T0, testutil.Rand(1, 2))
+	settings.WPM, settings.FWPM, settings.Noise, settings.Keyer = 25, 12, 0.5, keyer.IambicB
+	speed := timing.Speed{WPM: 25, FWPM: 12}
+	for _, want := range []Sitting{
+		{Course: listenGroups, Started: testutil.T0, Speed: speed, Noise: 0.5},
+		{Course: sendGroups, Started: testutil.T0, Speed: speed, Keyer: keyer.IambicB},
+		{Course: drill.Course{Kind: drill.Flash, Material: drill.Groups}, Started: testutil.T0, Speed: speed},
+	} {
+		_, sitting, err := NewProgress().Start(want.Course, settings, testutil.T0, testutil.Rand(1, 2))
 		require.NoError(t, err)
-		assert.Equal(t, &Sitting{Course: c, Started: testutil.T0, Speed: timing.Speed{WPM: 25, FWPM: 12}, Keyer: k}, sitting, "only Send keys")
+		assert.Equal(t, &want, sitting, "only Listen has noise, and only Send keys")
 	}
 }
 

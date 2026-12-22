@@ -74,6 +74,7 @@ func TestParsePlayErrors(t *testing.T) {
 		{"-lead-in", "-1s", "CQ"},
 		{"-latency", "0s", "CQ"},
 		{"-nosuchflag", "CQ"},
+		{"-noise", "0.5", "CQ"},
 	} {
 		_, err := parsePlay(args, &bytes.Buffer{})
 		assert.Error(t, err, "args %q", args)

@@ -18,6 +18,8 @@ CREATE TABLE sitting (
   started TEXT NOT NULL,
   wpm REAL NOT NULL,
   fwpm REAL NOT NULL,
+  -- The hiss's RMS level over the held tone's, and 0 outside the Listen mode.
+  noise REAL NOT NULL CHECK (noise >= 0),
   -- NULL outside the Send mode.
   keyer TEXT
 ) STRICT;

@@ -212,25 +212,25 @@ func TestSaveKeepsTheLevelAfterAnUnlock(t *testing.T) {
 func TestSaveRecordsTheSitting(t *testing.T) {
 	db := newDB(t)
 	a := drill.Answered{Level: 2, Next: 2, Sent: "<AR>", Text: "#", Answers: []bool{false}, Results: []drill.Sent{{Char: 0xE000}}}
-	require.NoError(t, db.Save(&Sitting{Course: listenProsigns, Started: testutil.T0, Speed: timing.Speed{WPM: 25, FWPM: 12}}, a, nil))
+	require.NoError(t, db.Save(&Sitting{Course: listenProsigns, Started: testutil.T0, Speed: timing.Speed{WPM: 25, FWPM: 12}, Noise: 0.5}, a, nil))
 	require.NoError(t, db.Save(&Sitting{Course: send, Started: testutil.T0, Speed: timing.Speed{WPM: 20}, Keyer: keyer.IambicB}, a, nil))
 
 	type row struct {
-		started   string
-		wpm, fwpm float64
-		keyer     sql.NullString
+		started          string
+		wpm, fwpm, noise float64
+		keyer            sql.NullString
 	}
 	var rows []row
-	require.NoError(t, db.each("SELECT started, wpm, fwpm, keyer FROM sitting ORDER BY id", nil, func(rs *sql.Rows) error {
+	require.NoError(t, db.each("SELECT started, wpm, fwpm, noise, keyer FROM sitting ORDER BY id", nil, func(rs *sql.Rows) error {
 		var r row
-		err := rs.Scan(&r.started, &r.wpm, &r.fwpm, &r.keyer)
+		err := rs.Scan(&r.started, &r.wpm, &r.fwpm, &r.noise, &r.keyer)
 		rows = append(rows, r)
 		return err
 	}))
 	started := testutil.T0.UTC().Format(time.RFC3339)
 	assert.Equal(t, []row{
-		{started, 25, 12, sql.NullString{}},
-		{started, 20, 20, sql.NullString{String: "iambic-b", Valid: true}},
+		{started, 25, 12, 0.5, sql.NullString{}},
+		{started, 20, 20, 0, sql.NullString{String: "iambic-b", Valid: true}},
 	}, rows, "with no Farnsworth speed, both speeds are the same")
 
 	var character string

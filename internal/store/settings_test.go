@@ -2,6 +2,7 @@ package store
 
 import (
 	"fmt"
+	"math"
 	"reflect"
 	"strings"
 	"testing"
@@ -71,6 +72,9 @@ func TestSettingsValidate(t *testing.T) {
 		"tone too low":        func(s *Settings) { s.Tone = MinTone - 1 },
 		"tone too high":       func(s *Settings) { s.Tone = MaxTone + 1 },
 		"volume above 1":      func(s *Settings) { s.Volume = 1.1 },
+		"negative noise":      func(s *Settings) { s.Noise = -0.1 },
+		"noise above 2":       func(s *Settings) { s.Noise = 2.1 },
+		"noise no number":     func(s *Settings) { s.Noise = math.NaN() },
 		"zero session":        func(s *Settings) { s.Session = 0 },
 		"negative pause":      func(s *Settings) { s.PauseMS = -1 },
 		"unknown keyer":       func(s *Settings) { s.Keyer = "bug" },
@@ -126,7 +130,7 @@ func TestSaveThenLoadSettings(t *testing.T) {
 	first.Contacts = []string{"N3DEF", "K2ABC", "W1XYZ"}
 	require.NoError(t, db.SaveSettings(first))
 	want := Settings{
-		WPM: 25.5, FWPM: 15, Tone: 700, Volume: 0.25, Session: 30, PauseMS: 250,
+		WPM: 25.5, FWPM: 15, Tone: 700, Volume: 0.25, Noise: 0.75, Session: 30, PauseMS: 250,
 		Keyer: keyer.IambicB, StraightKey: "x", DitKey: "z", DahKey: "c",
 		Materials: Materials{Listen: drill.Groups, Read: drill.Characters, Flash: drill.Groups, Send: drill.QCodes},
 		Callsign:  "W1XYZ", Contacts: []string{"VE3/N3DEF/P", "K2ABC"},

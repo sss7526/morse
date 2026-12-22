@@ -13,8 +13,8 @@ import (
 	"github.com/sss7526/morse/internal/timing"
 )
 
-// The bounds the settings screen steps within. Validate holds the tone and
-// the volume within theirs too, but lets a flag set the speeds, the session
+// The bounds the settings screen steps within. Validate holds the tone,
+// the volume and the noise within theirs too, but lets a flag set the speeds, the session
 // and the pause past theirs, where a drill still runs: -session 1000 plays a
 // thousand answers.
 const (
@@ -23,6 +23,9 @@ const (
 	MaxTone = 3000
 	// MaxVolume bounds the volume, a share of full scale from none up.
 	MaxVolume = 1
+	// MaxNoise bounds the noise level, a share of the tone's level from none
+	// up.
+	MaxNoise = 2
 	// MinWPM and MaxWPM bound the character speed, in words per minute, and
 	// MinWPM the Farnsworth speed when it is on.
 	MinWPM = 5
@@ -46,10 +49,13 @@ var ErrSettings = errors.New("invalid settings")
 // Settings are the learner's choices. Bindings are key names as Bubble Tea's
 // tea.Key.String gives them, such as "space" or "[".
 type Settings struct {
-	WPM         float64
-	FWPM        float64
-	Tone        float64
-	Volume      float64
+	WPM    float64
+	FWPM   float64
+	Tone   float64
+	Volume float64
+	// Noise is the RMS level of the hiss in Listen over that of the held
+	// tone, or 0 for no hiss.
+	Noise       float64
 	Session     int
 	PauseMS     int
 	Keyer       keyer.Kind
@@ -113,6 +119,9 @@ func (s Settings) Validate() error {
 	if !(s.Volume >= 0 && s.Volume <= MaxVolume) {
 		return fmt.Errorf("volume %v, want 0 to %d", s.Volume, MaxVolume)
 	}
+	if !(s.Noise >= 0 && s.Noise <= MaxNoise) {
+		return fmt.Errorf("noise %v, want 0 to %d", s.Noise, MaxNoise)
+	}
 	if s.Session < 1 {
 		return fmt.Errorf("session %d, want at least 1", s.Session)
 	}
@@ -174,6 +183,7 @@ func (s *Settings) fields() map[string]any {
 		"fwpm":         &s.FWPM,
 		"tone_hz":      &s.Tone,
 		"volume":       &s.Volume,
+		"noise":        &s.Noise,
 		"session":      &s.Session,
 		"pause_ms":     &s.PauseMS,
 		"keyer":        &s.Keyer,

@@ -203,6 +203,9 @@ func carry(saved *store.Settings, before, after store.Settings) {
 	if after.Volume != before.Volume {
 		saved.Volume = after.Volume
 	}
+	if after.Noise != before.Noise {
+		saved.Noise = after.Noise
+	}
 	if after.Session != before.Session {
 		saved.Session = after.Session
 	}

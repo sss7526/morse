@@ -31,7 +31,8 @@ func TestOpenRefuses(t *testing.T) {
 		"a text file":                text(string(make([]byte, 5000)) + "notes"),
 		"another program's database": foreign("CREATE TABLE note (body TEXT)"),
 		"another application's id":   foreign("PRAGMA application_id = 5; CREATE TABLE note (body TEXT)"),
-		"format 9":                   foreign("PRAGMA application_id = 1836020339; PRAGMA user_version = 9"),
+		"an older format":            foreign("PRAGMA application_id = 1836020339; PRAGMA user_version = 2"),
+		"a newer format":             foreign("PRAGMA application_id = 1836020339; PRAGMA user_version = 9"),
 	} {
 		path := filepath.Join(t.TempDir(), "morse.db")
 		write(t, path)

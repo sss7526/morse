@@ -22,9 +22,9 @@ type settingFlags struct {
 	apply map[string]func(*store.Settings)
 }
 
-// addSettingFlags registers the speed and tone flags on fs, and with keying
-// set, the session, pause, keyer and binding flags too.
-func addSettingFlags(fs *flag.FlagSet, keying bool) *settingFlags {
+// addSettingFlags registers the speed and tone flags on fs, and with training
+// set, the noise, session, pause, keyer and binding flags too.
+func addSettingFlags(fs *flag.FlagSet, training bool) *settingFlags {
 	d := store.DefaultSettings()
 	f := &settingFlags{fs: fs, apply: map[string]func(*store.Settings){}}
 	override(f, fs.Float64Var, "wpm", d.WPM, "character speed in words per minute",
@@ -35,9 +35,12 @@ func addSettingFlags(fs *flag.FlagSet, keying bool) *settingFlags {
 		func(s *store.Settings, v float64) { s.Tone = v })
 	override(f, fs.Float64Var, "volume", d.Volume, fmt.Sprintf("peak amplitude from 0 to %d", store.MaxVolume),
 		func(s *store.Settings, v float64) { s.Volume = v })
-	if !keying {
+	if !training {
 		return f
 	}
+	override(f, fs.Float64Var, "noise", d.Noise,
+		fmt.Sprintf("level of the hiss in listen against the tone, 0 to %d; 0 is none", store.MaxNoise),
+		func(s *store.Settings, v float64) { s.Noise = v })
 	override(f, fs.IntVar, "session", d.Session, "answers per session",
 		func(s *store.Settings, v int) { s.Session = v })
 	override(f, fs.DurationVar, "pause", d.Pause(), "gap after a correct answer before the next prompt",
