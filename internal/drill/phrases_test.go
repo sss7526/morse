@@ -89,6 +89,36 @@ func TestAnswerPhraseReadsProsigns(t *testing.T) {
 	assert.Equal(t, []bool{true, true, false}, scored.Words, "AR inside a word reads as its letters")
 }
 
+func TestAnswerPhraseReadsLettersThatSpellAProsign(t *testing.T) {
+	for _, tc := range []struct {
+		sent, typed string
+		words       []bool
+		right       int
+	}{
+		{"NAME CARL CARL", "NAME C AR L CARL", []bool{true, true, true}, 12},
+		{"NAME CARL CARL", "NAME AR CARL", []bool{true, false, true}, 10},
+		{"QRZ? DE K5AR K", "QRZ? DE K5 AR K", []bool{true, true, true, true}, 11},
+		{"K5AR DE W1XYZ " + string(code.AR), "K5 AR DE W1XYZ AR", []bool{true, true, true, true}, 12},
+		{"TU 73 " + string(code.SK), "TU 73 AR", []bool{true, true, false}, 4},
+	} {
+		s, _ := phraseSession(42, 50)
+		setItem(s, tc.sent)
+
+		scored, ok := s.AnswerItem(tc.typed)
+
+		require.True(t, ok, tc.typed)
+		assert.Equal(t, tc.words, scored.Words, tc.typed)
+		right, _ := scored.Score()
+		assert.Equal(t, tc.right, right, tc.typed)
+	}
+
+	s, _ := phraseSession(42, 50)
+	setItem(s, "TU 73 "+string(code.SK))
+	scored, ok := s.AnswerItem("TU 73 AR")
+	require.True(t, ok)
+	assert.Equal(t, Pair{Sent: code.SK, Typed: code.AR}, scored.Pairs[len(scored.Pairs)-1], "another prosign stays one")
+}
+
 func TestPhraseMaxTyped(t *testing.T) {
 	s, _ := phraseSession(42, 50)
 	setItem(s, "PSE RPT RST")

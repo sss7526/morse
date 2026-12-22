@@ -73,8 +73,8 @@ func (s *Session) MaxTyped() int {
 // accuracy, right when align sets it against the same character. A group
 // counts each of those results toward the course; a whole item counts each of
 // its words, as wordResults scores them. A typed character reads as decode
-// reads its pattern, and a typed word that names a prosign of the course, such
-// as AR, reads as the prosign. The spaces between typed words score nothing. Item answers leave response times alone: a character
+// reads its pattern, and a typed word that names a prosign of the course as
+// readTyped says. The spaces between typed words score nothing. Item answers leave response times alone: a character
 // typed during an item trails its sound by the learner's copy-behind delay.
 // AnswerItem returns false, and changes nothing,
 // when no item awaits an answer, typed holds more than MaxTyped characters,
@@ -86,19 +86,9 @@ func (s *Session) AnswerItem(typed string) (ItemResult, bool) {
 	if utf8.RuneCountInString(typed) > s.MaxTyped() {
 		return ItemResult{}, false
 	}
-	var answer []rune
-	for w := range strings.FieldsSeq(typed) {
-		if sym, ok := code.Prosign(w); ok && strings.ContainsRune(s.record.Standing.Order, sym.Rune()) {
-			answer = append(answer, sym.Rune())
-			continue
-		}
-		for _, r := range w {
-			sym, ok := code.Character(r)
-			if !ok {
-				return ItemResult{}, false
-			}
-			answer = append(answer, s.decode(sym.Pattern).Rune())
-		}
+	answer, ok := s.readTyped(typed)
+	if !ok {
+		return ItemResult{}, false
 	}
 	return s.answerRunes(answer), true
 }
@@ -190,6 +180,43 @@ func (s *Session) unmet(item string) []rune {
 	return out
 }
 
+// readTyped returns the characters typed reads as, or false when one has no
+// Morse pattern. A word that names a prosign of the course, such as AR, reads
+// as the prosign, or as its letters when those match the item with fewer
+// mistakes: AR may be the prosign, or two letters of CARL.
+func (s *Session) readTyped(typed string) ([]rune, bool) {
+	var words [][]rune
+	letters := map[int][]rune{}
+	for w := range strings.FieldsSeq(typed) {
+		var word []rune
+		for _, r := range w {
+			sym, ok := code.Character(r)
+			if !ok {
+				return nil, false
+			}
+			word = append(word, s.decode(sym.Pattern).Rune())
+		}
+		if sym, ok := code.Prosign(w); ok && strings.ContainsRune(s.record.Standing.Order, sym.Rune()) {
+			letters[len(words)] = word
+			word = []rune{sym.Rune()}
+		}
+		words = append(words, word)
+	}
+	sent := slices.Concat(s.item...).Runes()
+	for i := range words {
+		spelled, ok := letters[i]
+		if !ok {
+			continue
+		}
+		fewest, prosign := mistakes(sent, slices.Concat(words...)), words[i]
+		words[i] = spelled
+		if mistakes(sent, slices.Concat(words...)) >= fewest {
+			words[i] = prosign
+		}
+	}
+	return slices.Concat(words...), true
+}
+
 func (s *Session) answerRunes(answer []rune) ItemResult {
 	texts := make([]string, len(s.item))
 	for i, w := range s.item {
@@ -221,6 +248,17 @@ func (s *Session) answerRunes(answer []rune) ItemResult {
 	}
 	s.item = nil
 	return scored
+}
+
+// mistakes counts the pairs that do not match when answer aligns with sent.
+func mistakes(sent, answer []rune) int {
+	n := 0
+	for _, p := range align(sent, answer) {
+		if !p.Match() {
+			n++
+		}
+	}
+	return n
 }
 
 // wordResults reports whether pairs copy each word of sent right: every
