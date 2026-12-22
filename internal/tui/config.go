@@ -39,6 +39,16 @@ type Output interface {
 	Err() error
 }
 
+// Store keeps progress between runs. *store.DB implements it.
+type Store interface {
+	// Save records one answered prompt and the keying learned from it.
+	Save(s *store.Sitting, a drill.Answered, p keyer.Profile) error
+	// Clear and ClearAll delete what the Progress methods of the same name
+	// do.
+	Clear(courses ...drill.Course) error
+	ClearAll() error
+}
+
 // Config holds what the screens share.
 type Config struct {
 	// Sound is nil when no audio output opened; SoundError says why.
@@ -60,10 +70,11 @@ type Config struct {
 	// releases reports whether the terminal sends key release events. The
 	// app sets it when the terminal confirms them or a release arrives.
 	releases bool
-	Progress *store.File
-	Save     func(*store.File) error
-	Rand     *rand.Rand
-	Now      func() time.Time
+	Progress *store.Progress
+	// Store keeps the changes to Progress, or is nil when nothing does.
+	Store Store
+	Rand  *rand.Rand
+	Now   func() time.Time
 	// NewerRelease returns the version of a release newer than this build,
 	// or "". It may wait on the network, so the app calls it from a
 	// command at start, and only while Settings.UpdateCheck is on. Nil
@@ -156,13 +167,13 @@ func (c *Config) change(edit func(*store.Settings)) (notice string, applied bool
 	return notice, true
 }
 
-// saveProgress saves the progress file and returns the notice that reports
-// a failure, or "" when the save succeeds or nothing saves.
-func (c *Config) saveProgress() string {
-	if c.Save == nil {
+// keep has the store make a change to progress, and returns the notice that
+// reports a failure, or "" when it succeeds or nothing keeps progress.
+func (c *Config) keep(change func(Store) error) (notice string) {
+	if c.Store == nil {
 		return ""
 	}
-	if err := c.Save(c.Progress); err != nil {
+	if err := change(c.Store); err != nil {
 		return "progress not saved: " + err.Error()
 	}
 	return ""

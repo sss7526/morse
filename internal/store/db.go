@@ -5,6 +5,7 @@ import (
 	_ "embed" // schema.sql
 	"errors"
 	"fmt"
+	"io/fs"
 	"math"
 	"net/url"
 	"os"
@@ -56,6 +57,9 @@ type DB struct {
 	db   *sql.DB
 }
 
+// DefaultPath returns morse/morse.db under os.UserConfigDir.
+func DefaultPath() (string, error) { return configPath("morse.db") }
+
 // Open opens the database at path, making it, readable by the user alone,
 // when it is missing. It returns ErrFormat for a file it cannot read as one
 // of morse's, and leaves that file as it was.
@@ -88,8 +92,8 @@ func (db *DB) Load() (*Progress, error) {
 	if err != nil {
 		return nil, db.fail(err)
 	}
-	for key, id := range ids {
-		if err := db.loadAnswers(id, p.Courses[key]); err != nil {
+	for c, id := range ids {
+		if err := db.loadAnswers(id, p.Courses[c]); err != nil {
 			return nil, db.fail(err)
 		}
 	}
@@ -163,8 +167,21 @@ func (db *DB) ClearAll() error {
 	})
 }
 
+// Check reads the whole database and returns ErrFormat when it is damaged.
+func (db *DB) Check() error {
+	var result string
+	if err := db.db.QueryRow("PRAGMA quick_check(1)").Scan(&result); err != nil {
+		return db.fail(err)
+	}
+	if result != "ok" {
+		return db.fail(fmt.Errorf("%w: %s", ErrFormat, result))
+	}
+	return nil
+}
+
 // Backup writes a copy of the database to path, readable by the user alone,
-// in place of any file there. A copy that fails leaves that file as it was.
+// in place of any database there. A copy that fails leaves that one as it
+// was.
 func (db *DB) Backup(path string) error {
 	f, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+"-*")
 	if err != nil {
@@ -180,7 +197,7 @@ func (db *DB) Backup(path string) error {
 	if err := errors.Join(f.Sync(), f.Close()); err != nil {
 		return fmt.Errorf("store: %w", err)
 	}
-	if err := os.Rename(f.Name(), path); err != nil {
+	if err := move(f.Name(), path); err != nil {
 		return fmt.Errorf("store: %w", err)
 	}
 	return nil
@@ -236,9 +253,9 @@ func (db *DB) change(do func(*sql.Tx) error) error {
 }
 
 // loadCourses adds the record of every course to p, with its order and
-// level alone, and returns the courses' rows by drill.Course.Key.
-func (db *DB) loadCourses(p *Progress) (map[string]int64, error) {
-	ids := map[string]int64{}
+// level alone, and returns the courses' rows.
+func (db *DB) loadCourses(p *Progress) (map[drill.Course]int64, error) {
+	ids := map[drill.Course]int64{}
 	return ids, db.each("SELECT id, mode, material, level FROM course", nil, func(rows *sql.Rows) error {
 		var id int64
 		var mode, material string
@@ -252,7 +269,7 @@ func (db *DB) loadCourses(p *Progress) (map[string]int64, error) {
 		}
 		r := &drill.Record{Standing: koch.Standing{Level: level}, Stats: map[rune]*drill.CharStats{}}
 		r.Fit(c, base)
-		p.Courses[c.Key()], ids[c.Key()] = r, id
+		p.Courses[c], ids[c] = r, id
 		return nil
 	})
 }
@@ -353,6 +370,33 @@ func (db *DB) fail(err error) error {
 		return err
 	}
 	return fmt.Errorf("%s%w", prefix, err)
+}
+
+// SetAside renames the file at path, which no DB has open, to backup, in place
+// of any database there.
+func SetAside(path, backup string) error {
+	if err := move(path, backup); err != nil {
+		return fmt.Errorf("store: %w", err)
+	}
+	return nil
+}
+
+// move renames the database at from to to. The files SQLite keeps beside a
+// database, its log and the log's index, go with it, and any beside to go
+// first: SQLite would apply an old log to the new file.
+func move(from, to string) error {
+	beside := []string{"-wal", "-shm"}
+	for _, suffix := range beside {
+		if err := os.Remove(to + suffix); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
+	}
+	for _, suffix := range append(beside, "") {
+		if err := os.Rename(from+suffix, to+suffix); err != nil && (suffix == "" || !errors.Is(err, fs.ErrNotExist)) {
+			return err
+		}
+	}
+	return nil
 }
 
 // makePrivate makes a missing file at path, and its directory, readable by

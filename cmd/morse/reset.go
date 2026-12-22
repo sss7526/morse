@@ -26,8 +26,8 @@ var resetUsage = "usage: morse reset [flags] [MODE...]\n\n" + ansi.Wordwrap(fmt.
 		"such as listen:groups or listen:characters clears one. "+
 		"Read holds only %s, and flash only %s. "+
 		"Send alone also forgets the speed and rhythm the Send drills learned from your keying. "+
-		"With no MODE, or with all, reset starts over and keeps the old progress file "+
-		"with .bak added to its name. Settings stay as they are.",
+		"With no MODE, or with all, reset starts over and keeps a copy of the old "+
+		"database with .bak added to its name. Settings stay as they are.",
 	enum.Series(append(enum.Strings(drill.Kinds), "all"), "or"),
 	offerNames(drill.Read), offerNames(drill.Flash),
 ), 75, "") + "\n\nflags:\n"
@@ -68,7 +68,7 @@ func reset(args []string, stdout, stderr io.Writer) int {
 		return 0
 	}
 	if err == nil && !info.Mode().IsRegular() {
-		_, _ = fmt.Fprintf(stderr, "morse reset: %s is not a progress file\n", path)
+		_, _ = fmt.Fprintf(stderr, "morse reset: %s is not a database\n", path)
 		return 1
 	}
 	unlock, warning, err := lock(path)
@@ -80,49 +80,67 @@ func reset(args []string, stdout, stderr io.Writer) int {
 		_, _ = fmt.Fprintln(stderr, "morse reset:", warning)
 	}
 	defer unlock()
-	// A reset of all progress reads nothing, so it also starts over from a
-	// file this build cannot load.
-	question := fmt.Sprintf("Reset %s in %s?", what, path)
-	backup := kept(path)
-	var progress *store.File
-	if targets == nil {
-		question += backup
-	} else if progress, err = store.Load(path); err != nil {
-		loadFailure(stderr, "morse reset", path, err)
+	db, err := store.Open(path)
+	if err == nil {
+		defer func() { _ = db.Close() }()
+		if targets == nil {
+			err = db.Check()
+		}
+	}
+	readable := err == nil
+	switch {
+	case readable:
+	case targets == nil && errors.Is(err, store.ErrFormat):
+		// A reset of all progress starts over from a file this build cannot
+		// read.
+	default:
+		openFailure(stderr, "morse reset", path, err)
 		return 1
 	}
+	question, backup := fmt.Sprintf("Reset %s in %s?", what, path), ""
+	if targets == nil {
+		backup = kept(path, readable)
+	}
 	if !*yes {
-		_, _ = fmt.Fprintf(stdout, "%s [y/N] ", question)
+		_, _ = fmt.Fprintf(stdout, "%s%s [y/N] ", question, backup)
 		line, _ := bufio.NewReader(stdin).ReadString('\n')
 		if answer := strings.ToLower(strings.TrimSpace(line)); answer != "y" && answer != "yes" {
 			_, _ = fmt.Fprintln(stdout, "Nothing reset.")
 			return 1
 		}
 	}
-	if targets == nil {
-		if err := os.Rename(path, path+".bak"); err != nil {
-			return failure(stderr, "morse reset", err, 1)
+	switch {
+	case targets != nil:
+		err = db.Clear(targets...)
+	case readable:
+		if err = db.Backup(path + ".bak"); err == nil {
+			err = db.ClearAll()
 		}
-		_, _ = fmt.Fprintf(stdout, "Reset all progress.%s\n", backup)
-		return 0
+	default:
+		if db != nil {
+			_ = db.Close()
+		}
+		err = store.SetAside(path, path+".bak")
 	}
-	for _, t := range targets {
-		progress.Clear(t)
-	}
-	if err := store.Save(path, progress); err != nil {
+	if err != nil {
 		return failure(stderr, "morse reset", err, 1)
 	}
-	_, _ = fmt.Fprintf(stdout, "Reset %s.\n", what)
+	_, _ = fmt.Fprintf(stdout, "Reset %s.%s\n", what, backup)
 	return 0
 }
 
-// kept tells where reset all keeps the file at path, and that it replaces
-// the backup an earlier reset left there.
-func kept(path string) string {
-	if _, err := os.Lstat(path + ".bak"); err == nil {
-		return fmt.Sprintf(" The file stays as %s.bak, in place of the backup there.", path)
+// kept tells where reset all keeps the database at path, and that it replaces
+// the backup an earlier reset left there. A readable database is copied,
+// and any other is renamed.
+func kept(path string, readable bool) string {
+	verb := "The file stays as"
+	if readable {
+		verb = "A copy stays as"
 	}
-	return fmt.Sprintf(" The file stays as %s.bak.", path)
+	if _, err := os.Lstat(path + ".bak"); err == nil {
+		return fmt.Sprintf(" %s %s.bak, in place of the backup there.", verb, path)
+	}
+	return fmt.Sprintf(" %s %s.bak.", verb, path)
 }
 
 // resetTargets returns the courses named in args, or nil for all progress,

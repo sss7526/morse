@@ -25,13 +25,13 @@ var ErrStanding = errors.New("koch: invalid standing")
 // Standing is where a course stands in its order: how many of the order's
 // characters are unlocked, and the answers given since the last unlock.
 type Standing struct {
-	Order string `json:"order"`
+	Order string
 	// Level is how many characters of Order are unlocked, or 0 for a course
 	// outside the Koch progression, whose characters are all open.
-	Level int `json:"level"`
+	Level int
 	// Recent holds the answers given since the last promotion, newest last,
 	// at most Window of them.
-	Recent []bool `json:"recent"`
+	Recent []bool
 }
 
 // NewStanding starts a course in order at StartLevel.

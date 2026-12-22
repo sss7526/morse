@@ -259,7 +259,7 @@ func TestMenuLocksMaterialsBelowTheirLevel(t *testing.T) {
 		{listenQCodes, 25, "Listen  ‹ Q-codes ›        opens at Listen level 26", "locked until characters reach level 26 (now 25)", "Q-codes open when Listen characters reach level 26."},
 		{sendWords, 7, "Send      Words            opens at Send level 8", "locked until characters reach level 8 (now 7)", "Words open when Send characters reach level 8."},
 	} {
-		t.Run(tc.course.Key(), func(t *testing.T) {
+		t.Run(tc.course.Name(), func(t *testing.T) {
 			h := newHarness(t, seen(tc.level, tc.course.Kind))
 			*h.cfg.Settings.Materials.For(tc.course.Kind) = tc.course.Material
 			view := h.view()
@@ -270,7 +270,7 @@ func TestMenuLocksMaterialsBelowTheirLevel(t *testing.T) {
 
 			current[*menu](h, "the menu stays open")
 			assert.Contains(t, h.view(), tc.notice)
-			assert.NotContains(t, h.cfg.Progress.Courses, tc.course.Key(), "a locked course starts no record")
+			assert.NotContains(t, h.cfg.Progress.Courses, tc.course, "a locked course starts no record")
 		})
 	}
 }
@@ -286,7 +286,7 @@ func TestMenuMyCallsWithoutCallsigns(t *testing.T) {
 
 	current[*menu](h)
 	assert.Contains(t, h.view(), "Add your callsign or a contact in settings first: press O.")
-	assert.NotContains(t, h.cfg.Progress.Courses, listenMyCalls.Key(), "an empty list starts no record")
+	assert.NotContains(t, h.cfg.Progress.Courses, listenMyCalls, "an empty list starts no record")
 }
 
 func TestListenNeedsSound(t *testing.T) {
@@ -342,8 +342,8 @@ func TestMenuProgressFollowsTheMaterial(t *testing.T) {
 
 func TestFlashRowShowsItsOwnCourses(t *testing.T) {
 	progress := seenCourses(5, readCharacters)
-	progress.Courses["flash"] = seenCourses(3, flashCharacters).Courses["flash"]
-	progress.Courses["flash:groups"] = seenCourses(4, flashGroups).Courses["flash:groups"]
+	progress.Courses[flashCharacters] = seenCourses(3, flashCharacters).Courses[flashCharacters]
+	progress.Courses[flashGroups] = seenCourses(4, flashGroups).Courses[flashGroups]
 	h := newHarness(t, progress)
 
 	assert.Equal(t, "level 5 of 41  K M U R E", rowProgress(t, h, "R  Read"))
@@ -368,7 +368,7 @@ func TestMenuMyCallsProgress(t *testing.T) {
 
 func TestMenuFitsACompleteCourse(t *testing.T) {
 	progress := seen(41, drill.Listen)
-	kochtest.Fill(&progress.Courses["listen"].Standing, koch.Window)
+	kochtest.Fill(&progress.Courses[listenCharacters].Standing, koch.Window)
 	h := newHarness(t, progress)
 
 	for line := range strings.SplitSeq(h.view(), "\n") {

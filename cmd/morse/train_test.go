@@ -16,7 +16,6 @@ import (
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/store"
-	"github.com/sss7526/morse/internal/store/storetest"
 	"github.com/sss7526/morse/internal/testutil"
 	"github.com/sss7526/morse/internal/tui"
 	"github.com/sss7526/morse/internal/update"
@@ -40,7 +39,7 @@ func TestParseTrainDefaults(t *testing.T) {
 	assert.Equal(t, store.DefaultSettings(), cfg.settings)
 	assert.Equal(t, store.DefaultSettings(), cfg.saved)
 	dir := filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "morse")
-	assert.Equal(t, filepath.Join(dir, "progress.json"), cfg.progressPath)
+	assert.Equal(t, filepath.Join(dir, "morse.db"), cfg.progressPath)
 	assert.Equal(t, filepath.Join(dir, "settings.json"), cfg.settingsPath)
 }
 
@@ -122,7 +121,7 @@ func TestParseTrainErrors(t *testing.T) {
 		{"-dah-key", "tab"},
 		{"-dit-key", "x", "-dah-key", "x"},
 	} {
-		_, err := parseAndLoad(append([]string{"-progress", "p.json"}, args...))
+		_, err := parseAndLoad(append([]string{"-progress", "p.db"}, args...))
 		assert.Error(t, err, "args %q", args)
 	}
 }
@@ -155,7 +154,7 @@ func TestTrainChecksForUpdates(t *testing.T) {
 	testutil.Swap(t, &version, "v0.1.0")
 	testutil.Swap(t, &updateState, func() (string, error) { return state, nil })
 
-	code := run([]string{"-progress", filepath.Join(t.TempDir(), "p.json")}, &bytes.Buffer{}, &bytes.Buffer{})
+	code := run([]string{"-progress", filepath.Join(t.TempDir(), "p.db")}, &bytes.Buffer{}, &bytes.Buffer{})
 
 	require.Equal(t, 0, code)
 	require.NotNil(t, (*got).NewerRelease)
@@ -167,7 +166,7 @@ func TestTrainChecksForUpdates(t *testing.T) {
 func TestTrainFlagsWithoutSubcommand(t *testing.T) {
 	fakeOutput(t)
 	got := fakeProgram(t)
-	path := filepath.Join(t.TempDir(), "p.json")
+	path := filepath.Join(t.TempDir(), "p.db")
 
 	code := run([]string{"-wpm", "25", "-progress", path}, &bytes.Buffer{}, &bytes.Buffer{})
 
@@ -181,7 +180,7 @@ func TestTrainSavesSettingsToTheSettingsFile(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "s.json")
 
-	code := run([]string{"-progress", filepath.Join(dir, "p.json"), "-settings", path, "-wpm", "30"}, &bytes.Buffer{}, &bytes.Buffer{})
+	code := run([]string{"-progress", filepath.Join(dir, "p.db"), "-settings", path, "-wpm", "30"}, &bytes.Buffer{}, &bytes.Buffer{})
 
 	require.Equal(t, 0, code)
 	saved := (*got).Saved
@@ -199,7 +198,7 @@ func TestTrainWithoutAudio(t *testing.T) {
 	})
 	got := fakeProgram(t)
 
-	code := run([]string{"train", "-progress", filepath.Join(t.TempDir(), "p.json")}, &bytes.Buffer{}, &bytes.Buffer{})
+	code := run([]string{"train", "-progress", filepath.Join(t.TempDir(), "p.db")}, &bytes.Buffer{}, &bytes.Buffer{})
 
 	assert.Equal(t, 0, code)
 	assert.Nil(t, (*got).Sound)
@@ -208,26 +207,24 @@ func TestTrainWithoutAudio(t *testing.T) {
 
 func TestTrainLoadsAndSavesProgress(t *testing.T) {
 	fakeOutput(t)
-	got := fakeProgram(t)
-	path := saveProgress(t, func(f *store.File) {
-		storetest.Record(f, drill.Course{Kind: drill.Read, Material: drill.Characters}).Standing.Level = 3
+	read := drill.Course{Kind: drill.Read, Material: drill.Characters}
+	path := saveCourses(t, map[drill.Course]int{read: 3})
+	testutil.Swap(t, &runProgram, func(cfg *tui.Config) error {
+		assert.Equal(t, 3, cfg.Progress.Standing(read).Level)
+		return cfg.Store.Save(&store.Sitting{Course: read}, drill.Answered{Level: 3, Next: 4}, nil)
 	})
 
 	code := run([]string{"train", "-progress", path}, &bytes.Buffer{}, &bytes.Buffer{})
 
 	require.Equal(t, 0, code)
-	assert.Equal(t, 3, (*got).Progress.Courses["read"].Standing.Level)
-	(*got).Progress.Courses["read"].Standing.Level = 2
-	require.NoError(t, (*got).Save((*got).Progress))
-	reloaded, err := store.Load(path)
-	require.NoError(t, err)
-	assert.Equal(t, 2, reloaded.Courses["read"].Standing.Level)
+	assert.Equal(t, 4, load(t, path).Standing(read).Level)
+	assert.NoFileExists(t, path+"-wal", "the trainer closes the database")
 }
 
 func TestTrainRejectsBadProgress(t *testing.T) {
 	fakeProgram(t)
-	path := filepath.Join(t.TempDir(), "p.json")
-	require.NoError(t, os.WriteFile(path, []byte("{"), 0o600))
+	path := filepath.Join(t.TempDir(), "p.db")
+	require.NoError(t, os.WriteFile(path, []byte("notes"), 0o600))
 	var stderr bytes.Buffer
 
 	code := run([]string{"train", "-progress", path}, &bytes.Buffer{}, &stderr)
@@ -239,7 +236,7 @@ func TestTrainRejectsBadProgress(t *testing.T) {
 func TestTrainHoldsItsFilesWhileItRuns(t *testing.T) {
 	fakeOutput(t)
 	dir := t.TempDir()
-	files := []string{filepath.Join(dir, "p.json"), filepath.Join(dir, "s.json")}
+	files := []string{filepath.Join(dir, "p.db"), filepath.Join(dir, "s.json")}
 	ran := false
 	testutil.Swap(t, &runProgram, func(*tui.Config) error {
 		ran = true
@@ -263,7 +260,7 @@ func TestTrainHoldsItsFilesWhileItRuns(t *testing.T) {
 func TestTrainRefusesFilesAnotherMorseHolds(t *testing.T) {
 	fakeOutput(t)
 	dir := t.TempDir()
-	progress, settings := filepath.Join(dir, "p.json"), filepath.Join(dir, "s.json")
+	progress, settings := filepath.Join(dir, "p.db"), filepath.Join(dir, "s.json")
 	for _, held := range []string{progress, settings} {
 		got := fakeProgram(t)
 		unlock, err := store.Lock(held)
@@ -293,7 +290,7 @@ func TestTrainLocksTheSettingsBeforeReadingThem(t *testing.T) {
 	defer unlock()
 	var stderr bytes.Buffer
 
-	code := run([]string{"-progress", filepath.Join(dir, "p.json"), "-settings", settings}, &bytes.Buffer{}, &stderr)
+	code := run([]string{"-progress", filepath.Join(dir, "p.db"), "-settings", settings}, &bytes.Buffer{}, &stderr)
 
 	assert.Equal(t, 1, code)
 	assert.Equal(t, "morse: "+settings+" is open in another morse\n", stderr.String(),
@@ -325,7 +322,7 @@ func TestTrainWarnsOfALockItCannotTake(t *testing.T) {
 	fakeOutput(t)
 	got := fakeProgram(t)
 	dir := t.TempDir()
-	progress := filepath.Join(dir, "p.json")
+	progress := filepath.Join(dir, "p.db")
 	require.NoError(t, os.Mkdir(progress+".lock", 0o700))
 	_, lockErr := store.Lock(progress)
 	require.Error(t, lockErr)
@@ -343,7 +340,7 @@ func TestTrainPrintsItsWarningsWhenItStopsBeforeTheMenu(t *testing.T) {
 	fakeOutput(t)
 	got := fakeProgram(t)
 	dir := t.TempDir()
-	progress, settings := filepath.Join(dir, "p.json"), filepath.Join(dir, "s.json")
+	progress, settings := filepath.Join(dir, "p.db"), filepath.Join(dir, "s.json")
 	require.NoError(t, os.Mkdir(progress+".lock", 0o700))
 	_, lockErr := store.Lock(progress)
 	require.Error(t, lockErr)
@@ -365,7 +362,7 @@ func TestTrainShowsItsWarningsOnTheMenu(t *testing.T) {
 	fakeOutput(t)
 	got := fakeProgram(t)
 	dir := t.TempDir()
-	progress, settings := filepath.Join(dir, "p.json"), filepath.Join(dir, "s.json")
+	progress, settings := filepath.Join(dir, "p.db"), filepath.Join(dir, "s.json")
 	require.NoError(t, os.Mkdir(progress+".lock", 0o700))
 	_, lockErr := store.Lock(progress)
 	require.Error(t, lockErr)

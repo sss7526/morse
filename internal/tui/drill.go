@@ -17,6 +17,7 @@ import (
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/koch"
+	"github.com/sss7526/morse/internal/store"
 	"github.com/sss7526/morse/internal/timing"
 )
 
@@ -74,10 +75,12 @@ type (
 )
 
 type drillScreen struct {
-	cfg       *Config
-	kind      drill.Kind
-	material  drill.Material
-	session   *drill.Session
+	cfg      *Config
+	kind     drill.Kind
+	material drill.Material
+	session  *drill.Session
+	// sitting groups the answers the store saves.
+	sitting   *store.Sitting
 	durations timing.Durations
 
 	phase    phase
@@ -109,7 +112,8 @@ func newDrill(cfg *Config, kind drill.Kind, material drill.Material) (*drillScre
 	if err != nil {
 		return nil, err
 	}
-	session, err := cfg.Progress.Start(drill.Course{Kind: kind, Material: material}, cfg.Settings, cfg.Rand)
+	course := drill.Course{Kind: kind, Material: material}
+	session, err := cfg.Progress.Start(course, cfg.Settings, cfg.Rand)
 	if err != nil {
 		return nil, err
 	}
@@ -119,11 +123,13 @@ func newDrill(cfg *Config, kind drill.Kind, material drill.Material) (*drillScre
 		material:  material,
 		durations: durations,
 		session:   session,
+		sitting:   &store.Sitting{Course: course, Started: cfg.Now(), Speed: cfg.Settings.Speed()},
 	}
 	if kind == drill.Send {
 		if d.keys, err = newKeyState(cfg.Settings, cfg.keyer(), durations, cfg.Progress.Profile(), material.Sequence()); err != nil {
 			return nil, err
 		}
+		d.sitting.Keyer = d.keys.keying.Kind()
 	}
 	return d, nil
 }
@@ -423,7 +429,6 @@ func (d *drillScreen) finish() (screen, tea.Cmd) {
 	if d.keys != nil {
 		d.closeKeys()
 	}
-	d.save()
 	status := d.status
 	if d.lostSound() {
 		status = strings.TrimSpace(fmt.Sprintf("Audio stopped: %v\n%s", d.cfg.SoundError, status))
@@ -431,8 +436,12 @@ func (d *drillScreen) finish() (screen, tea.Cmd) {
 	return newResults(d.cfg, d.session.Summary(), d.material, status), nil
 }
 
+// save records the last answer.
 func (d *drillScreen) save() {
-	if notice := d.cfg.saveProgress(); notice != "" {
+	notice := d.cfg.keep(func(s Store) error {
+		return s.Save(d.sitting, d.session.Answered(), d.cfg.Progress.Keying)
+	})
+	if notice != "" {
 		d.status = notice
 	}
 }

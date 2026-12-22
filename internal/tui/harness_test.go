@@ -113,22 +113,47 @@ type scheduled struct {
 	msg tea.Msg
 }
 
+// fakeStore counts the changes it is asked to keep.
+type fakeStore struct {
+	answers []drill.Answered
+	sitting *store.Sitting
+	cleared []drill.Course
+	resets  int
+	err     error
+}
+
+func (f *fakeStore) Save(s *store.Sitting, a drill.Answered, _ keyer.Profile) error {
+	f.sitting = s
+	f.answers = append(f.answers, a)
+	return f.err
+}
+
+func (f *fakeStore) Clear(courses ...drill.Course) error {
+	f.cleared = append(f.cleared, courses...)
+	return f.err
+}
+
+func (f *fakeStore) ClearAll() error {
+	f.resets++
+	return f.err
+}
+
 type harness struct {
 	t      *testing.T
 	app    App
 	sound  *fakeSound
 	now    time.Time
-	saves  int
+	store  *fakeStore
 	cfg    *Config
 	ticks  []scheduled
 	output *fakeOutput
 }
 
-func newHarness(t *testing.T, progress *store.File) *harness {
+func newHarness(t *testing.T, progress *store.Progress) *harness {
 	t.Helper()
-	h := &harness{t: t, sound: &fakeSound{}, output: &fakeOutput{latency: testLatency}, now: testutil.T0}
+	h := &harness{t: t, sound: &fakeSound{}, store: &fakeStore{}, output: &fakeOutput{latency: testLatency}, now: testutil.T0}
 	if progress == nil {
-		progress = store.NewFile()
+		progress = store.NewProgress()
 	}
 	h.cfg = &Config{
 		Sound:    h.sound,
@@ -137,7 +162,7 @@ func newHarness(t *testing.T, progress *store.File) *harness {
 		Saved:    store.DefaultSettings(),
 		releases: true,
 		Progress: progress,
-		Save:     func(*store.File) error { h.saves++; return nil },
+		Store:    h.store,
 		Rand:     testutil.Rand(1, 2),
 		Now:      func() time.Time { return h.now },
 	}
@@ -319,7 +344,7 @@ func (h *harness) lastLine() string {
 
 // seen returns progress whose characters courses have stats for their unlocked
 // characters, so drills skip the introductions.
-func seen(level int, kinds ...drill.Kind) *store.File {
+func seen(level int, kinds ...drill.Kind) *store.Progress {
 	courses := make([]drill.Course, len(kinds))
 	for i, k := range kinds {
 		courses[i] = drill.Course{Kind: k, Material: drill.Characters}
@@ -329,8 +354,8 @@ func seen(level int, kinds ...drill.Kind) *store.File {
 
 // seenCourses returns progress with each course at level and an answer for
 // each of its characters.
-func seenCourses(level int, courses ...drill.Course) *store.File {
-	f := store.NewFile()
+func seenCourses(level int, courses ...drill.Course) *store.Progress {
+	f := store.NewProgress()
 	for _, c := range courses {
 		r := storetest.Record(f, c)
 		r.Standing.Level = level
@@ -341,7 +366,7 @@ func seenCourses(level int, courses ...drill.Course) *store.File {
 
 // seenWords returns progress with the Listen character and words courses at
 // level 8, every unlocked character answered in both.
-func seenWords() *store.File { return seenCourses(8, listenCharacters, listenWords) }
+func seenWords() *store.Progress { return seenCourses(8, listenCharacters, listenWords) }
 
 // answer gives r an answer for each character unlocked, except those in
 // unseen.
@@ -355,11 +380,11 @@ func answer(r *drill.Record, unseen ...rune) {
 
 // prosigns returns progress whose prosigns course in kind is at level, with
 // every prosign there answered unless listed in unseen.
-func prosigns(kind drill.Kind, level int, unseen ...rune) *store.File {
+func prosigns(kind drill.Kind, level int, unseen ...rune) *store.Progress {
 	c := drill.Course{Kind: kind, Material: drill.Prosigns}
 	f := seenCourses(level, c)
 	for _, ch := range unseen {
-		delete(f.Courses[c.Key()].Stats, ch)
+		delete(f.Courses[c].Stats, ch)
 	}
 	return f
 }
@@ -367,7 +392,7 @@ func prosigns(kind drill.Kind, level int, unseen ...rune) *store.File {
 // vocabularyProgress returns progress with the skill's characters at level
 // 26, where both vocabulary courses open, and c at its start level with
 // every character seen.
-func vocabularyProgress(c drill.Course) *store.File {
+func vocabularyProgress(c drill.Course) *store.Progress {
 	f := seenCourses(26, drill.Course{Kind: c.Kind, Material: drill.Characters})
 	answer(storetest.Record(f, c))
 	return f
@@ -388,7 +413,7 @@ func rowKey(t *testing.T, k drill.Kind) string {
 }
 
 // openSettings opens the settings screen and records each save.
-func openSettings(t *testing.T, progress *store.File) (*harness, *[]store.Settings) {
+func openSettings(t *testing.T, progress *store.Progress) (*harness, *[]store.Settings) {
 	t.Helper()
 	h := newHarness(t, progress)
 	var saves []store.Settings
@@ -411,7 +436,7 @@ func startSendWords(t *testing.T) (*harness, *drillScreen) {
 
 // startItem starts c on progress, trying seeds until the first item is
 // want, or any item when want is "".
-func startItem(t *testing.T, progress func() *store.File, c drill.Course, want string) (*harness, *drillScreen) {
+func startItem(t *testing.T, progress func() *store.Progress, c drill.Course, want string) (*harness, *drillScreen) {
 	t.Helper()
 	for seed := range uint64(20) {
 		h := newHarness(t, progress())

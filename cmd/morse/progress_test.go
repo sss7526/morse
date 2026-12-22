@@ -4,29 +4,31 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/store"
 )
 
-// unloadable holds progress files this build refuses.
-var unloadable = map[string]string{
-	"cut off":                  `{"version": 3, "courses": {"read": {"stan`,
-	"a course no longer there": `{"version": 3, "courses": {"read:groups": {"standing": {"order": "KMU", "level": 2}}}}`,
+// unreadable holds what a database this build refuses may be.
+var unreadable = map[string]string{
+	"a text file": "notes",
+	"no database": strings.Repeat("notes", 1000),
 }
 
-func TestAFileThatFailsToLoadNamesTheWayOut(t *testing.T) {
+func TestAFileThatFailsToOpenNamesTheWayOut(t *testing.T) {
 	fakeProgram(t)
-	for name, content := range unloadable {
+	for name, content := range unreadable {
 		fakeOutput(t)
-		path := filepath.Join(t.TempDir(), "my progress.json")
+		path := filepath.Join(t.TempDir(), "my morse.db")
 		require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
 		hint := "morse reset -progress '" + path + "' all starts over and keeps the file as " + path + ".bak.\n"
-		_, loadErr := store.Load(path)
-		require.Error(t, loadErr)
+		_, openErr := store.Open(path)
+		require.Error(t, openErr)
 
 		for prefix, args := range map[string][]string{
 			"morse":       {"-progress", path},
@@ -35,7 +37,7 @@ func TestAFileThatFailsToLoadNamesTheWayOut(t *testing.T) {
 			var stderr bytes.Buffer
 			code := run(args, &bytes.Buffer{}, &stderr)
 			assert.Equal(t, 1, code, name, prefix)
-			assert.Equal(t, prefix+": "+loadErr.Error()+"\n"+hint, stderr.String(), name, prefix)
+			assert.Equal(t, prefix+": "+openErr.Error()+"\n"+hint, stderr.String(), name, prefix)
 		}
 
 		var stdout bytes.Buffer
@@ -46,6 +48,20 @@ func TestAFileThatFailsToLoadNamesTheWayOut(t *testing.T) {
 		assert.Equal(t, content, string(kept), name)
 		assert.Equal(t, 0, run([]string{"-progress", path}, &bytes.Buffer{}, &bytes.Buffer{}), "%s: the trainer starts over", name)
 	}
+}
+
+func TestResetAllMendsACourseThisBuildLacks(t *testing.T) {
+	fakeOutput(t)
+	fakeProgram(t)
+	path := saveCourses(t, map[drill.Course]int{{Kind: drill.Read, Material: drill.Groups}: 2})
+	var stderr bytes.Buffer
+	require.Equal(t, 1, run([]string{"-progress", path}, &bytes.Buffer{}, &stderr))
+	assert.Contains(t, stderr.String(), "read has no groups course")
+	assert.Contains(t, stderr.String(), " all starts over")
+
+	require.Equal(t, 0, run([]string{"reset", "-y", "-progress", path, "all"}, &bytes.Buffer{}, &bytes.Buffer{}))
+
+	assert.Equal(t, 0, run([]string{"-progress", path}, &bytes.Buffer{}, &bytes.Buffer{}))
 }
 
 func TestTrainOffersNoResetForAFileItCannotOpen(t *testing.T) {
@@ -66,7 +82,7 @@ func TestTheWayOutOfTheDefaultFileNeedsNoPath(t *testing.T) {
 	path, err := store.DefaultPath()
 	require.NoError(t, err)
 	require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o700))
-	require.NoError(t, os.WriteFile(path, []byte("{"), 0o600))
+	require.NoError(t, os.WriteFile(path, []byte("notes"), 0o600))
 	t.Cleanup(func() { _ = os.Remove(path) })
 	var stderr bytes.Buffer
 
@@ -77,18 +93,18 @@ func TestTheWayOutOfTheDefaultFileNeedsNoPath(t *testing.T) {
 
 func TestCommandArg(t *testing.T) {
 	for in, want := range map[string]string{
-		"/home/a/.config/morse/progress.json": "/home/a/.config/morse/progress.json",
-		"/tmp/my progress.json":               "'/tmp/my progress.json'",
-		"/tmp/it's.json":                      `'/tmp/it'\''s.json'`,
-		"/tmp/$HOME.json":                     "'/tmp/$HOME.json'",
-		"":                                    "''",
+		"/home/a/.config/morse/morse.db": "/home/a/.config/morse/morse.db",
+		"/tmp/my morse.db":               "'/tmp/my morse.db'",
+		"/tmp/it's.db":                   `'/tmp/it'\''s.db'`,
+		"/tmp/$HOME.db":                  "'/tmp/$HOME.db'",
+		"":                               "''",
 	} {
 		assert.Equal(t, want, commandArg("linux", in), in)
 	}
 	for in, want := range map[string]string{
-		`C:\Users\a\progress.json`:     `C:\Users\a\progress.json`,
-		`C:\Users\a b\progress.json`:   `"C:\Users\a b\progress.json"`,
-		`D:\morse (old)\progress.json`: `"D:\morse (old)\progress.json"`,
+		`C:\Users\a\morse.db`:     `C:\Users\a\morse.db`,
+		`C:\Users\a b\morse.db`:   `"C:\Users\a b\morse.db"`,
+		`D:\morse (old)\morse.db`: `"D:\morse (old)\morse.db"`,
 	} {
 		assert.Equal(t, want, commandArg("windows", in), in)
 	}

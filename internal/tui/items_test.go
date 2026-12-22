@@ -25,10 +25,10 @@ import (
 // with a progress file that opens it and an answer to type.
 var listenItems = []struct {
 	course   drill.Course
-	progress func() *store.File
+	progress func() *store.Progress
 	answer   string
 }{
-	{listenGroups, func() *store.File { return seenCourses(2, listenGroups) }, "KM"},
+	{listenGroups, func() *store.Progress { return seenCourses(2, listenGroups) }, "KM"},
 	{listenWords, seenWords, "MA"},
 }
 
@@ -103,7 +103,7 @@ func TestGroupsStartAtTheBottomOfTheirCourse(t *testing.T) {
 	for _, s := range d.prompt.Word {
 		assert.Contains(t, []string{"K", "M"}, s.Text)
 	}
-	assert.Equal(t, 10, progress.Courses["listen"].Standing.Level)
+	assert.Equal(t, 10, progress.Courses[listenCharacters].Standing.Level)
 }
 
 func TestWordsSkipIntroductionsTheCharacterCourseGave(t *testing.T) {
@@ -114,7 +114,7 @@ func TestWordsSkipIntroductionsTheCharacterCourseGave(t *testing.T) {
 
 	assert.Equal(t, koch.Standing{Order: "KMURESNAPTLWIJZFOYVGQHBCDX", Level: 8}, d.session.Standing())
 	assert.Regexp(t, `^[KMURESNA]+$`, d.prompt.Word.Text())
-	assert.Equal(t, 10, progress.Courses["listen"].Standing.Level)
+	assert.Equal(t, 10, progress.Courses[listenCharacters].Standing.Level)
 }
 
 func TestGroupsLeaveTheCharacterCourseAlone(t *testing.T) {
@@ -131,7 +131,7 @@ func TestGroupsLeaveTheCharacterCourseAlone(t *testing.T) {
 	assert.Equal(t, len(d.prompt.Word), d.item.Correct())
 	assert.Empty(t, chars.Standing.Recent)
 	assert.Empty(t, chars.Stats)
-	assert.Len(t, progress.Courses["listen:groups"].Standing.Recent, len(d.prompt.Word))
+	assert.Len(t, progress.Courses[listenGroups].Standing.Recent, len(d.prompt.Word))
 }
 
 func TestGroupsIgnoreTextOfSeveralCharacters(t *testing.T) {
@@ -162,7 +162,7 @@ func TestGroupsTypeDuringPlaybackAndSubmitAfter(t *testing.T) {
 	assert.Equal(t, phaseFeedback, d.phase)
 	require.NotNil(t, d.item)
 	assert.True(t, d.item.Full())
-	assert.Equal(t, 1, h.saves)
+	assert.Len(t, h.store.answers, 1)
 	assert.Len(t, h.sound.plays, 1, "a full copy replays nothing")
 	assert.Contains(t, h.view(), "5 of 5 right")
 }
@@ -197,7 +197,7 @@ func TestWordsAnswerStopsAtMaxTyped(t *testing.T) {
 
 func TestItemTabReplayKeepsTheAnswer(t *testing.T) {
 	for _, tc := range listenItems {
-		t.Run(tc.course.Key(), func(t *testing.T) {
+		t.Run(tc.course.Name(), func(t *testing.T) {
 			h := newHarness(t, tc.progress())
 			d := h.start(tc.course)
 			h.typeText(tc.answer)
@@ -218,7 +218,7 @@ func TestItemTabReplayKeepsTheAnswer(t *testing.T) {
 
 func TestItemPauseClearsTheAnswerAndResumeReplays(t *testing.T) {
 	for _, tc := range listenItems {
-		t.Run(tc.course.Key(), func(t *testing.T) {
+		t.Run(tc.course.Name(), func(t *testing.T) {
 			h := newHarness(t, tc.progress())
 			d := h.start(tc.course)
 			h.typeText(tc.answer)
@@ -245,8 +245,8 @@ func TestWordsRightCopyCountsOneAnswer(t *testing.T) {
 
 	require.NotNil(t, d.item)
 	assert.True(t, d.item.Full())
-	assert.Equal(t, []bool{true}, progress.Courses["listen:words"].Standing.Recent)
-	assert.Empty(t, progress.Courses["listen"].Standing.Recent)
+	assert.Equal(t, []bool{true}, progress.Courses[listenWords].Standing.Recent)
+	assert.Empty(t, progress.Courses[listenCharacters].Standing.Recent)
 	assert.Len(t, h.sound.plays, 1, "a right copy replays nothing")
 	assert.Contains(t, h.view(), "copied right")
 	assert.Contains(t, h.view(), "words   1/50")
@@ -261,7 +261,7 @@ func TestGroupsEmptyAnswerScoresFiveMisses(t *testing.T) {
 
 	require.NotNil(t, d.item)
 	assert.Zero(t, d.item.Correct())
-	assert.Len(t, h.cfg.Progress.Courses["listen:groups"].Standing.Recent, len(d.prompt.Word))
+	assert.Len(t, h.cfg.Progress.Courses[listenGroups].Standing.Recent, len(d.prompt.Word))
 }
 
 func TestGroupsMissReplaysTheGroup(t *testing.T) {
@@ -299,7 +299,7 @@ func TestWordsMissReplaysTheWord(t *testing.T) {
 	require.Len(t, h.sound.plays, 2)
 	assert.Equal(t, play{d.spans, compareGap}, h.sound.plays[1])
 	assert.Contains(t, h.view(), "missed")
-	assert.Equal(t, []bool{false}, h.cfg.Progress.Courses["listen:words"].Standing.Recent)
+	assert.Equal(t, []bool{false}, h.cfg.Progress.Courses[listenWords].Standing.Recent)
 }
 
 func TestFlashGroupsMissHoldsAsLongAsAReplay(t *testing.T) {
@@ -408,7 +408,7 @@ func TestSendWordsFeedbackWaitsForEnter(t *testing.T) {
 
 func TestGroupsUnlockShowsAndIntroducesTheCharacter(t *testing.T) {
 	progress := seenCourses(2, listenGroups)
-	storetest.Learn(progress.Courses["listen:groups"], koch.Window-2)
+	storetest.Learn(progress.Courses[listenGroups], koch.Window-2)
 	h := newHarness(t, progress)
 	d := h.start(listenGroups)
 	h.typeText(d.prompt.Word.Text())
@@ -425,7 +425,7 @@ func TestGroupsUnlockShowsAndIntroducesTheCharacter(t *testing.T) {
 
 func TestWordsUnlockShowsAndIntroducesTheLetter(t *testing.T) {
 	progress := seenWords()
-	storetest.Learn(progress.Courses["listen:words"], koch.Window-1)
+	storetest.Learn(progress.Courses[listenWords], koch.Window-1)
 	h := newHarness(t, progress)
 	d := h.start(listenWords)
 	h.typeText(d.prompt.Word.Text())
@@ -537,7 +537,7 @@ func TestSendWordsMissShowsThePatterns(t *testing.T) {
 
 func TestItemPanelKeepsItsSize(t *testing.T) {
 	progress := seenCourses(8, sendCharacters, sendWords)
-	storetest.Learn(progress.Courses["send:words"], koch.Window-1)
+	storetest.Learn(progress.Courses[sendWords], koch.Window-1)
 	h := newHarness(t, progress)
 	d := h.start(sendWords)
 	h.keyItem("EEEE", 60*ms)
@@ -553,9 +553,9 @@ func TestItemPanelKeepsItsSize(t *testing.T) {
 }
 
 func TestVocabularyPanelKeepsItsSize(t *testing.T) {
-	progress := func() *store.File {
+	progress := func() *store.Progress {
 		f := vocabularyProgress(sendQCodes)
-		storetest.Learn(f.Courses["send:qcodes"], koch.Window-1)
+		storetest.Learn(f.Courses[sendQCodes], koch.Window-1)
 		return f
 	}
 	h, d := startItem(t, progress, sendQCodes, "QRM")
@@ -578,7 +578,7 @@ func TestVocabularyPanelKeepsItsSize(t *testing.T) {
 }
 
 func TestListenLongAnswerMovesTheMeaning(t *testing.T) {
-	h, d := startItem(t, func() *store.File { return vocabularyProgress(listenQCodes) }, listenQCodes, "QRM")
+	h, d := startItem(t, func() *store.Progress { return vocabularyProgress(listenQCodes) }, listenQCodes, "QRM")
 	h.typeText("TTARM")
 	h.ended()
 	h.press("enter")
@@ -589,9 +589,9 @@ func TestListenLongAnswerMovesTheMeaning(t *testing.T) {
 }
 
 func TestSendLongAnswerMovesTheMeaning(t *testing.T) {
-	progress := func() *store.File {
+	progress := func() *store.Progress {
 		f := vocabularyProgress(sendQCodes)
-		storetest.Learn(f.Courses["send:qcodes"], koch.Window-1)
+		storetest.Learn(f.Courses[sendQCodes], koch.Window-1)
 		return f
 	}
 	h, d := startItem(t, progress, sendQCodes, "QRM")

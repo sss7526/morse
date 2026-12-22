@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"path/filepath"
 	"sync"
 	"testing"
@@ -9,8 +10,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/sss7526/morse/internal/audio/output"
+	"github.com/sss7526/morse/internal/drill"
+	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/store"
 	"github.com/sss7526/morse/internal/testutil"
+	"github.com/sss7526/morse/internal/timing"
 	"github.com/sss7526/morse/internal/tui"
 )
 
@@ -68,14 +72,32 @@ func fakeProgram(t *testing.T) **tui.Config {
 	return &got
 }
 
-// saveProgress writes the progress file that edit makes of an empty one and
-// returns its path.
-func saveProgress(t *testing.T, edit func(*store.File)) string {
+// saveCourses writes a database with an answer in each course of levels, at
+// its level, and a straight key dit of 100 ms when one is a Send course. It
+// returns the database's path.
+func saveCourses(t *testing.T, levels map[drill.Course]int) string {
 	t.Helper()
-	path := filepath.Join(t.TempDir(), "p.json")
-	f, err := store.Load(path)
+	path := filepath.Join(t.TempDir(), "my morse.db")
+	db, err := store.Open(path)
 	require.NoError(t, err)
-	edit(f)
-	require.NoError(t, store.Save(path, f))
+	for c, level := range levels {
+		s := &store.Sitting{Course: c, Speed: timing.Speed{WPM: 20}}
+		if c.Kind == drill.Send {
+			s.Keyer = keyer.Straight
+		}
+		require.NoError(t, db.Save(s, drill.Answered{Level: level, Next: level, Answers: []bool{true}},
+			keyer.Profile{keyer.Straight: {Dit: 100 * time.Millisecond}}))
+	}
+	require.NoError(t, db.Close())
 	return path
+}
+
+// load returns the progress the database at path holds.
+func load(t *testing.T, path string) *store.Progress {
+	t.Helper()
+	db, err := store.Open(path)
+	require.NoError(t, err)
+	p, err := db.Load()
+	require.NoError(t, errors.Join(err, db.Close()))
+	return p
 }

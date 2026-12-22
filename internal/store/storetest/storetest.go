@@ -9,13 +9,13 @@ import (
 	"github.com/sss7526/morse/internal/store"
 )
 
-// Record returns c's record in f, adding the record a new course starts
-// with when f has none.
-func Record(f *store.File, c drill.Course) *drill.Record {
-	r, ok := f.Courses[c.Key()]
+// Record returns c's record in p, adding the record a new course starts
+// with when p has none.
+func Record(p *store.Progress, c drill.Course) *drill.Record {
+	r, ok := p.Courses[c]
 	if !ok {
-		r = &drill.Record{Standing: f.Standing(c), Stats: map[rune]*drill.CharStats{}}
-		f.Courses[c.Key()] = r
+		r = &drill.Record{Standing: p.Standing(c), Stats: map[rune]*drill.CharStats{}}
+		p.Courses[c] = r
 	}
 	return r
 }

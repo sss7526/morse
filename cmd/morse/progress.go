@@ -15,15 +15,25 @@ import (
 )
 
 // addProgressFlag registers -progress on fs and returns a function that
-// gives the path it names, or the default progress file.
+// gives the path of the database it names, or the default one, with links
+// followed.
 func addProgressFlag(fs *flag.FlagSet) func() (string, error) {
-	path := fs.String("progress", "", "progress file (default: morse/progress.json in the user config directory)")
+	path := fs.String("progress", "", "progress database (default: morse/morse.db in the user config directory)")
 	return func() (string, error) {
 		if *path != "" {
-			return *path, nil
+			return store.Target(*path), nil
 		}
-		return store.DefaultPath()
+		return defaultPath()
 	}
+}
+
+// defaultPath returns store.DefaultPath with links followed.
+func defaultPath() (string, error) {
+	path, err := store.DefaultPath()
+	if err != nil {
+		return "", err
+	}
+	return store.Target(path), nil
 }
 
 // lock locks path for this run of the command. It fails when another morse
@@ -37,11 +47,10 @@ func lock(path string) (unlock func(), warning string, err error) {
 	return unlock, "", err
 }
 
-// loadFailure reports a progress file at path that failed to load and, for
-// a file this build cannot read, the command that starts over from it. A
-// file the system will not open, as a directory, is past what a reset
-// mends.
-func loadFailure(stderr io.Writer, prefix, path string, err error) {
+// openFailure reports a database at path that failed to open or load and, for
+// one this build cannot read, the command that starts over from it. A file
+// the system will not open, as a directory, is past what a reset mends.
+func openFailure(stderr io.Writer, prefix, path string, err error) {
 	_, _ = fmt.Fprintf(stderr, "%s: %v\n", prefix, err)
 	if _, ok := errors.AsType[*os.PathError](err); ok {
 		return
@@ -51,7 +60,7 @@ func loadFailure(stderr io.Writer, prefix, path string, err error) {
 
 // resetAllCommand returns the command that resets all progress in path.
 func resetAllCommand(path string) string {
-	if def, err := store.DefaultPath(); err == nil && def == path {
+	if def, err := defaultPath(); err == nil && def == path {
 		return "morse reset all"
 	}
 	return "morse reset -progress " + commandArg(runtime.GOOS, path) + " all"

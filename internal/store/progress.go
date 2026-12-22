@@ -1,6 +1,8 @@
 package store
 
 import (
+	"maps"
+
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/koch"
@@ -13,16 +15,15 @@ const base = koch.Order
 // Progress is a learner's progress in memory, which the drills read and
 // change.
 type Progress struct {
-	// Courses is keyed by drill.Course.Key.
-	Courses map[string]*drill.Record `json:"courses"`
+	Courses map[drill.Course]*drill.Record
 	// Keying is what the Send drills learned of the learner's keying, for
 	// every Send material, or nil until a Send drill starts.
-	Keying keyer.Profile `json:"keying,omitempty"`
+	Keying keyer.Profile
 }
 
 // NewProgress returns the progress of a learner who has answered nothing.
 func NewProgress() *Progress {
-	return &Progress{Courses: map[string]*drill.Record{}}
+	return &Progress{Courses: map[drill.Course]*drill.Record{}}
 }
 
 // Profile returns the keying profile, starting an empty one when there is
@@ -51,18 +52,13 @@ func (p *Progress) Held(c drill.Course) (right int, held bool) { return p.record
 // too; clearing one Send course keeps it.
 func (p *Progress) Clear(c drill.Course) {
 	if c.Material != "" {
-		delete(p.Courses, c.Key())
+		delete(p.Courses, c)
 		return
 	}
 	if c.Kind == drill.Send {
 		p.Keying = nil
 	}
-	for key := range p.Courses {
-		// Load accepts only keys that parse.
-		if k, _ := drill.ParseCourse(key); k.Kind == c.Kind {
-			delete(p.Courses, key)
-		}
-	}
+	maps.DeleteFunc(p.Courses, func(k drill.Course, _ *drill.Record) bool { return k.Kind == c.Kind })
 }
 
 // ClearAll deletes all progress, the keying profile included.
@@ -75,7 +71,7 @@ func (p *Progress) ClearAll() {
 // drill.NewCourseRecord gives the order c's material takes from base and the
 // level its course starts at.
 func (p *Progress) record(c drill.Course) *drill.Record {
-	if r, ok := p.Courses[c.Key()]; ok {
+	if r, ok := p.Courses[c]; ok {
 		return r
 	}
 	return drill.NewCourseRecord(c, base)

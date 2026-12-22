@@ -29,8 +29,8 @@ func writeFile(t *testing.T, content string) string {
 }
 
 // recordOf returns c's record in f, adding a new one when f has none.
-func recordOf(f *File, c drill.Course) *drill.Record {
+func recordOf(f *Progress, c drill.Course) *drill.Record {
 	r := f.record(c)
-	f.Courses[c.Key()] = r
+	f.Courses[c] = r
 	return r
 }

@@ -16,7 +16,6 @@ import (
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/koch"
 	"github.com/sss7526/morse/internal/store"
-	"github.com/sss7526/morse/internal/store/storetest"
 	"github.com/sss7526/morse/internal/timing"
 )
 
@@ -147,15 +146,21 @@ func TestSessionRunsToResults(t *testing.T) {
 }
 
 func TestLevelSurvivesRestart(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "progress.json")
-	progress := seen(2, drill.Listen)
-	storetest.Learn(progress.Courses["listen"], koch.Window-1)
-	h := newHarness(t, progress)
-	h.cfg.Save = func(f *store.File) error { return store.Save(path, f) }
-	h.start(listenCharacters)
-	h.press(current[*drillScreen](h).prompt.Word[0].Text)
+	db, err := store.Open(filepath.Join(t.TempDir(), "morse.db"))
+	require.NoError(t, err)
+	defer func() { require.NoError(t, db.Close()) }()
+	h := newHarness(t, nil)
+	h.cfg.Store = db
+	h.cfg.Settings.Session = koch.Window
+	d := h.start(listenCharacters)
+	for d.session.Standing().Level == koch.StartLevel {
+		if d.phase == phasePrompt {
+			h.press(d.prompt.Word[0].Text)
+		}
+		h.advance()
+	}
 
-	loaded, err := store.Load(path)
+	loaded, err := db.Load()
 	require.NoError(t, err)
 	restarted := newHarness(t, loaded)
 
@@ -223,8 +228,8 @@ func TestFlashGroupsRun(t *testing.T) {
 	require.Equal(t, phaseFeedback, d.phase)
 	assert.True(t, d.item.Full())
 	progress := h.cfg.Progress
-	assert.Equal(t, slices.Repeat([]bool{true}, len(group)), progress.Courses["flash:groups"].Standing.Recent)
-	assert.Empty(t, progress.Courses["flash"].Standing.Recent)
+	assert.Equal(t, slices.Repeat([]bool{true}, len(group)), progress.Courses[flashGroups].Standing.Recent)
+	assert.Empty(t, progress.Courses[flashCharacters].Standing.Recent)
 	assert.Contains(t, h.view(), "5 of 5 right")
 	next, due, ok := lastTick[nextMsg](h)
 	require.True(t, ok, "the feedback moves on by itself")
@@ -250,7 +255,7 @@ func TestFlashGroupsSessionRunsToResults(t *testing.T) {
 	assert.Contains(t, view, "Flash · Groups session")
 	assert.Contains(t, view, "2 groups, 1 copied without an error")
 	assert.Equal(t, 2, r.summary.Items)
-	assert.Len(t, progress.Courses["flash:groups"].Standing.Recent, 10)
+	assert.Len(t, progress.Courses[flashGroups].Standing.Recent, 10)
 }
 
 func TestWordsSessionRunsToResults(t *testing.T) {
@@ -303,8 +308,8 @@ func TestListenCallsignsRun(t *testing.T) {
 
 	require.NotNil(t, d.item)
 	assert.True(t, d.item.Full())
-	assert.Equal(t, []bool{true}, progress.Courses["listen:callsigns"].Standing.Recent)
-	assert.Empty(t, progress.Courses["listen"].Standing.Recent)
+	assert.Equal(t, []bool{true}, progress.Courses[listenCallsigns].Standing.Recent)
+	assert.Empty(t, progress.Courses[listenCharacters].Standing.Recent)
 	assert.Contains(t, h.view(), "copied right")
 }
 
@@ -348,8 +353,8 @@ func TestSendCallsignsRun(t *testing.T) {
 	require.Equal(t, phaseFeedback, d.phase, "a right callsign ends on its own")
 	assert.True(t, d.item.Full())
 	progress := h.cfg.Progress
-	assert.Equal(t, []bool{true}, progress.Courses["send:callsigns"].Standing.Recent)
-	assert.Empty(t, progress.Courses["send"].Standing.Recent)
+	assert.Equal(t, []bool{true}, progress.Courses[sendCallsigns].Standing.Recent)
+	assert.Empty(t, progress.Courses[sendCharacters].Standing.Recent)
 	assert.Contains(t, progress.Profile(), keyer.Straight, "a Send callsign teaches the learner's rhythm")
 	assert.Contains(t, h.view(), "keyed right")
 }
@@ -379,8 +384,8 @@ func TestListenMyCallsRun(t *testing.T) {
 	assert.Nil(t, cmd, "the feedback waits for Enter")
 	assert.Contains(t, h.view(), "Enter next   Esc pause")
 	progress := h.cfg.Progress
-	assert.Equal(t, []bool{true}, progress.Courses["listen:mycalls"].Standing.Recent)
-	assert.NotContains(t, progress.Courses, "listen")
+	assert.Equal(t, []bool{true}, progress.Courses[listenMyCalls].Standing.Recent)
+	assert.NotContains(t, progress.Courses, listenCharacters)
 }
 
 func TestListenMyCallsIntroducesMidSession(t *testing.T) {
@@ -428,15 +433,15 @@ func TestSendMyCallsRun(t *testing.T) {
 	require.Equal(t, phaseFeedback, d.phase, "a right callsign ends on its own")
 	assert.True(t, d.item.Full())
 	progress := h.cfg.Progress
-	assert.Equal(t, []bool{true}, progress.Courses["send:mycalls"].Standing.Recent)
-	assert.Empty(t, progress.Courses["send"].Standing.Recent)
+	assert.Equal(t, []bool{true}, progress.Courses[sendMyCalls].Standing.Recent)
+	assert.Empty(t, progress.Courses[sendCharacters].Standing.Recent)
 	assert.Contains(t, progress.Profile(), keyer.Straight, "a Send callsign teaches the learner's rhythm")
 }
 
 func TestListenVocabularyRun(t *testing.T) {
 	for _, m := range []drill.Material{drill.QCodes, drill.Abbreviations} {
 		c := drill.Course{Kind: drill.Listen, Material: m}
-		h, d := startItem(t, func() *store.File { return vocabularyProgress(c) }, c, "")
+		h, d := startItem(t, func() *store.Progress { return vocabularyProgress(c) }, c, "")
 		item := d.prompt.Word.Text()
 		meaning := d.prompt.Meaning
 		require.NotEmpty(t, meaning, item)
@@ -448,7 +453,7 @@ func TestListenVocabularyRun(t *testing.T) {
 
 		require.Equal(t, phaseFeedback, d.phase, m)
 		assert.True(t, d.item.Full(), m)
-		assert.Equal(t, []bool{true}, h.cfg.Progress.Courses["listen:"+string(m)].Standing.Recent, m)
+		assert.Equal(t, []bool{true}, h.cfg.Progress.Courses[c].Standing.Recent, m)
 		assert.Nil(t, cmd, "%s: the feedback waits for Enter", m)
 		view := h.view()
 		assert.Contains(t, view, "sent  "+strings.Join(strings.Split(item, ""), " ")+"   "+meaning, m)
@@ -463,7 +468,7 @@ func TestListenVocabularyRun(t *testing.T) {
 }
 
 func TestSendAbbreviationsRun(t *testing.T) {
-	progress := func() *store.File { return vocabularyProgress(sendAbbreviations) }
+	progress := func() *store.Progress { return vocabularyProgress(sendAbbreviations) }
 	h, d := startItem(t, progress, sendAbbreviations, "")
 	item := d.prompt.Word.Text()
 	meaning := d.prompt.Meaning
@@ -479,7 +484,7 @@ func TestSendAbbreviationsRun(t *testing.T) {
 
 	require.Equal(t, phaseFeedback, d.phase)
 	assert.True(t, d.item.Full())
-	assert.Equal(t, []bool{true}, h.cfg.Progress.Courses["send:abbreviations"].Standing.Recent)
+	assert.Equal(t, []bool{true}, h.cfg.Progress.Courses[sendAbbreviations].Standing.Recent)
 	box := panelBox(t, h.view())
 	assert.Contains(t, strings.Join(box, "\n"), "sent  "+strings.Join(strings.Split(item, ""), " ")+"   "+meaning)
 	assert.Equal(t, rowColumn(t, box, "sent  "), rowColumn(t, box, "keyed "), "the rows keep their columns")

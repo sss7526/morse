@@ -106,7 +106,7 @@ func TestOwnBindingsListsEveryBinding(t *testing.T) {
 func TestHelpLines(t *testing.T) {
 	listen := seen(2, drill.Listen)
 	for name, tc := range map[string]struct {
-		progress *store.File
+		progress *store.Progress
 		reach    func(h *harness)
 		want     string
 	}{

@@ -197,7 +197,7 @@ so it follows the learner's speed as it changes. A mark of two dits or more is
 a dah. The decoder ends a character after a silence its caller sets: two dits
 for a stream of characters, the midpoint between the element gap and the
 character gap, and three in the send drill, which asks for one character at a
-time. The progress file keeps the estimate apart from any course: Send
+time. The database keeps the estimate apart from any course: Send
 characters saves it after each answer, the other Send materials move it part
 of the way toward each right item's dit, and the next Send session reads the
 straight key from it. With no saved estimate the session starts from the
@@ -300,26 +300,40 @@ no sound server.
 
 ## Settings and progress
 
-`internal/store` keeps two JSON files in `morse/` under the user config
-directory that `os.UserConfigDir` returns: `settings.json` and
-`progress.json`. Each carries a format version. Before v1 no build migrates
-a file or keeps a field it does not know: a change older files still
-satisfy keeps the version, any other change raises it, and a build reads
-only its own format. `store.Load` and `store.Save` run one check, so the
-trainer never writes a file it would refuse to read. A progress file that
-fails to load names `morse reset all`, which reads nothing and renames the
-file to `progress.json.bak`. `internal/jsonfile`
-finds, reads and writes them and the update check's `update.json`; its
-writes go to a temporary file renamed over the old one. `train` locks
-`progress.json` and `settings.json` for its whole run, and `morse reset`
-locks `progress.json`, through `store.Lock`: an advisory lock with
-`github.com/gofrs/flock` on a `.lock` file beside each, since a lock on
-the data file would not survive the rename. `train` reads the settings
-only once it holds them. A second trainer, or a reset, exits naming the
-file. On a system or filesystem without locks morse runs without them;
-when a lock fails for any other reason, it warns and runs without it.
-`train` shows its warnings on the first menu, through `tui.Config.Notice`,
-since the menu covers a line written to the terminal before it.
+`internal/store` keeps two files in `morse/` under the user config directory
+that `os.UserConfigDir` returns: `morse.db`, a SQLite database that holds
+progress and every answer, and `settings.json`. Each carries a format
+version. Before v1 no build migrates a file, and a build reads only its own
+format.
+
+`train` opens `morse.db` for its whole run, through `modernc.org/sqlite`,
+which needs no cgo, and loads the courses and the keying into a
+`store.Progress` that the drills read and change. After each answer it saves,
+in one transaction, the prompt, what was sent and answered, the answers the
+unlock rule counts, a result for each character, the course's level and the
+learner's keying on the keyer in use. An answer is saved once: the last 50
+answers and each character's last 10 results are queries. `schema.sql` in
+`internal/store` describes the tables. The write-ahead log
+(`journal_mode=WAL`, `synchronous=NORMAL`) keeps a typical save under 1 ms on the
+update loop. A crash of morse loses no saved answer; a power failure can lose
+the newest ones and leaves the file whole. The user alone can read the file.
+
+A file that is no morse database, is damaged or has another format fails to
+open, and the message names `morse reset all`, which renames that file to
+`morse.db.bak` and starts over. From a database it can read, `morse reset
+all` first copies to `morse.db.bak`, answers still in the log included.
+
+`train` locks `morse.db` and `settings.json` for its whole run, and
+`morse reset` locks `morse.db`, through `store.Lock`: an advisory lock with
+`github.com/gofrs/flock` on a `.lock` file beside each, with links followed
+first. `train` reads the settings only once it holds them. A second trainer,
+or a reset, exits naming the file. On a system or filesystem without locks
+morse runs without them; when a lock fails for any other reason, it warns and
+runs without it. `train` shows its warnings on the first menu, through
+`tui.Config.Notice`, since the menu covers a line written to the terminal
+before it. `internal/jsonfile` finds, reads and writes `settings.json` and the
+update check's `update.json`; its writes go to a temporary file renamed over
+the old one.
 
 `settings.json` holds character and Farnsworth speed, tone frequency and
 volume, answers per session, the pause after a correct answer, the keyer, the
@@ -329,7 +343,7 @@ field keeps its default. `store.LoadSettings` warns of the first member
 the file holds that no field takes, found by `jsonfile.Unknown`, and
 returns the warning with any error from its later checks. `train` shows
 the warning on the menu, or on stderr when it stops before the menu, and
-`morse play` on stderr. The progress file takes no such check. The
+`morse play` on stderr. The
 command-line flags of `morse train` and `morse play` override the saved
 settings for one run; `-settings PATH` names another file.
 
@@ -363,7 +377,7 @@ asks before clearing, and takes `-y` to skip the question. Resetting all of
 send also clears the learned keying, the straight key dit length and each
 keyer's rhythm (the gap lengths and, on a straight key, the dah length, in
 dits); resetting one send material keeps it. Resetting all
-from the command line keeps the old file as `progress.json.bak`. A reset
+from the command line keeps a copy as `morse.db.bak`. A reset
 leaves the settings alone.
 
 ## Frontend
@@ -375,7 +389,7 @@ A graphical frontend would use a native toolkit such as Gio, Fyne or
 Ebitengine. On Linux each of them needs cgo or loads system libraries at
 runtime, so a GUI waits on a change to the static-binary constraint. The drill
 engine, keyers and store carry no frontend code, so a GUI would reuse them
-unchanged: `store.File` starts a course's session, says when a course opens,
+unchanged: `store.Progress` starts a course's session, says when a course opens,
 and gives its progress for the menu.
 
 ## Layout
@@ -395,7 +409,7 @@ internal/keyer/             decoder, iambic and tap keyers, Send keying and lear
 internal/audio/             synthesizer
 internal/audio/output/      platform output: pulse on Linux, oto on Windows and macOS
 internal/jsonfile/          finding, reading and writing the JSON files
-internal/store/             settings and progress files, the database, the lock on them; starts sessions, says when a course opens
+internal/store/             the database of progress and answers, the settings file, the lock on them; starts sessions, says when a course opens
 internal/store/storetest/   test helpers for code that uses store
 internal/update/            update check against GitHub's latest release
 internal/tui/               terminal frontend
@@ -407,7 +421,7 @@ clock, and a paddle keyer advances only when asked for its next element, so
 tests drive them with exact times. `keyer.Keying` holds a Send session's
 keying the same way: it takes key and paddle times, reads characters and
 items, and learns the dit and rhythm into a `keyer.Profile`, which the
-progress file keeps beside the courses. Frontends turn key events and timers
+database keeps beside the courses. Frontends turn key events and timers
 into engine calls and render what the engine returns.
 
 ### Inside a package
@@ -470,7 +484,7 @@ check a value without it:
 
 | case | example |
 |---|---|
-| the only constructor of a type whose zero value is invalid | `koch.NewStanding`, `store.NewFile` |
+| the only constructor of a type whose zero value is invalid | `koch.NewStanding`, `store.NewProgress` |
 | a parameter of a rule that tests need to build a state at the rule's edge | `koch.Window` |
 | the type of an exported field, or a value such a field holds | `keyer.Rhythm`, `keyer.Mark`, `keyer.IambicB`, `store.Materials` |
 | an error that callers match with `errors.Is` | `timing.ErrSpeed`, `output.ErrClosed` |
@@ -483,7 +497,7 @@ check a value without it:
 | course | a mode and a material, which the learner works through by the Koch method | `drill.Course` |
 | standing | where a course stands in its order: the order, how many of its characters are unlocked, and the answers since the last unlock | `koch.Standing` |
 | record | a course's saved state: its standing and the statistics of its characters | `drill.Record` |
-| progress | the learner's saved training state, for one course or for all: one course's progress is its record, and all progress is the progress file, which adds the Send keying profile | `drill.Record` for one course; `store.File`, `progress.json` and `-progress` for all; `morse reset` clears either |
+| progress | the learner's saved training state, for one course or for all: one course's progress is its record, and all progress is every course and the Send keying profile | `drill.Record` for one course; `store.Progress`, `morse.db` and `-progress` for all; `morse reset` clears either |
 
 ## Local CI
 
@@ -635,8 +649,8 @@ audio) by recording the default sink's monitor while the static binary played:
 - The level survives a restart.
 
 **Result:** `morse` with no arguments opens the menu: L listen, R read
-(pattern), F flash. Progress saves after every answer to `morse/progress.json`
-under the user config directory, through a temporary file and a rename.
+(pattern), F flash. Progress saves after every answer to `morse/morse.db`
+under the user config directory.
 
 - The TUI tests drive the app with key presses and timer messages against a
   fake sound player and clock. They cover a session from menu to results,
@@ -809,7 +823,7 @@ mean response time, which group copy does not measure.
 - In a pseudo-terminal, the binary ran a two-group session at 20 WPM with
   Farnsworth 10 WPM. `KMKMK` typed for `MMKMK` scored 4 of 5, an empty answer
   scored 5 misses, the results screen read "10 answers, 4 correct (40%)" and
-  "2 groups, 0 copied without an error", and the progress file held the 10
+  "2 groups, 0 copied without an error", and the saved progress held the 10
   group answers.
 - A group session ran by hand from menu to results.
 
@@ -884,9 +898,8 @@ takes one key.
 **Goal:** each material keeps its own Koch course, so finishing one material
 never opens another at full difficulty.
 
-- `progress.json` keys each course by skill and material: `listen` for
-  Listen's characters, and `listen:groups` for its groups. A key without a
-  material names the character course. An unknown key is an error.
+- `morse.db` holds a row for each course, named by its skill and material. A
+  skill or material the program lacks is an error.
 - Groups keep their own level, window and per-character accuracy. A group
   answer counts in the groups course only, and a single-character answer in
   the character course only.
@@ -899,15 +912,15 @@ never opens another at full difficulty.
   `morse reset listen:groups` or `listen:characters` clears one.
 
 **Deliverables:**
-- Course keys in `internal/drill` and `internal/store`
+- Courses in `internal/drill` and `internal/store`
 - Groups on their own course, with introductions skipped for characters the
   character course introduced
 - Menu progress line, settings reset row and `morse reset` by material
 - README and PLAN updates
 
 **Done when:**
-- Store tests cover course keys: a v0.1.0 file, a round trip with a groups
-  course, an unknown key rejected, and resets of one course, of a skill, and
+- Store tests cover a round trip with a groups course, an unknown course
+  rejected, and resets of one course, of a skill, and
   of everything.
 - Session tests show introductions skipped for characters another record
   knows, at the start and at an unlock.
@@ -917,12 +930,11 @@ never opens another at full difficulty.
 - `morse reset` tests cover a skill, a skill and material, and an unknown
   material.
 
-**Result:** Listen's groups keep a course of their own under `listen:groups`.
+**Result:** Listen's groups keep a course of their own.
 
-- `drill.Course` pairs a mode with a material and gives the progress file
-  key. Store tests load a file without materials, round-trip a groups course,
-  reject an unknown mode, an unknown material and `listen:characters`, and
-  reset one course, every course of a skill, and everything.
+- `drill.Course` pairs a mode with a material. Store tests round-trip every
+  course, reject an unknown mode, an unknown material and a course its mode
+  does not offer, and reset one course, every course of a skill, and everything.
 - Drill tests skip the introductions of characters the character course has
   answers for, at the start and at an unlock, and introduce everything when
   there is no character course.
@@ -951,7 +963,7 @@ character course has unlocked their first lesson.
 - 8.2 Send groups and Send words, read against a rhythm the decoder learns for
   each learner and keyer. Done: the keyer learns a log-normal rhythm per keyer
   from every answer whose elements match the prompt and keeps it in the
-  progress file; the character drill ends characters at that rhythm; Send
+  database; the character drill ends characters at that rhythm; Send
   offers Groups and Words, which end on their own when they read right and on
   Enter otherwise, and whose feedback stays up until Enter and spells out the
   wrong characters' dots and dashes.
@@ -1051,7 +1063,7 @@ uses, and test helpers that serve one package sit beside it in a
 ### Vocabulary ✓
 
 **Goal:** course, standing, record and progress each name one thing in
-the code, and the progress file keys its records by course.
+the code.
 
 ### One database and the unlock rule
 

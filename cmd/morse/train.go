@@ -116,9 +116,15 @@ func train(args []string, stderr io.Writer) int {
 	if err != nil {
 		return failure(stderr, "morse", err, 2)
 	}
-	progress, err := store.Load(cfg.progressPath)
+	db, err := store.Open(cfg.progressPath)
 	if err != nil {
-		loadFailure(stderr, "morse", cfg.progressPath, err)
+		openFailure(stderr, "morse", cfg.progressPath, err)
+		return 1
+	}
+	defer func() { _ = db.Close() }()
+	progress, err := db.Load()
+	if err != nil {
+		openFailure(stderr, "morse", cfg.progressPath, err)
 		return 1
 	}
 
@@ -127,7 +133,7 @@ func train(args []string, stderr io.Writer) int {
 		Saved:        cfg.saved,
 		SaveSettings: func(s store.Settings) error { return store.SaveSettings(cfg.settingsPath, s) },
 		Progress:     progress,
-		Save:         func(f *store.File) error { return store.Save(cfg.progressPath, f) },
+		Store:        db,
 		Notice:       strings.Join(cfg.notices, "\n"),
 	}
 	c.Rand = rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())) // #nosec G404 -- drill order needs no cryptographic randomness.

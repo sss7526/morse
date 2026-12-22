@@ -56,8 +56,8 @@ func (h *harness) promptFor(text string) *drillScreen {
 
 // progressOver returns progress whose course c runs over order with every
 // character unlocked, and answered unless listed in unseen.
-func progressOver(c drill.Course, order string, unseen ...rune) *store.File {
-	f := store.NewFile()
+func progressOver(c drill.Course, order string, unseen ...rune) *store.Progress {
+	f := store.NewProgress()
 	r := storetest.Record(f, c)
 	r.Standing.Order = order
 	r.Standing.Level = len([]rune(order))
@@ -264,7 +264,7 @@ func TestListenCorrectAnswer(t *testing.T) {
 	assert.True(t, d.result.Correct)
 	assert.Equal(t, 300*time.Millisecond, d.result.Response)
 	assert.Equal(t, phaseFeedback, d.phase)
-	assert.Equal(t, 1, h.saves)
+	assert.Len(t, h.store.answers, 1)
 	assert.Len(t, h.sound.plays, 1, "a correct answer replays nothing")
 	assert.Contains(t, h.view(), "correct, 0.30 s")
 }
@@ -335,7 +335,7 @@ func TestFlashGroupsIntroduceUnseenCharacters(t *testing.T) {
 
 func TestFlashGroupsKnowFlashCharacters(t *testing.T) {
 	for name, tc := range map[string]struct {
-		progress *store.File
+		progress *store.Progress
 		intro    bool
 	}{
 		"Read's answers": {seenCourses(2, readCharacters), true},
@@ -362,10 +362,10 @@ func TestFlashKeepsItsOwnCourse(t *testing.T) {
 
 	h.press(d.prompt.Word[0].Text)
 
-	require.Contains(t, progress.Courses, "flash")
-	assert.Equal(t, []bool{true}, progress.Courses["flash"].Standing.Recent)
-	assert.Equal(t, 2, progress.Courses["flash"].Standing.Level, "Flash starts at K and M")
-	assert.Empty(t, progress.Courses["read"].Standing.Recent, "the answer leaves Read's course alone")
+	require.Contains(t, progress.Courses, flashCharacters)
+	assert.Equal(t, []bool{true}, progress.Courses[flashCharacters].Standing.Recent)
+	assert.Equal(t, 2, progress.Courses[flashCharacters].Standing.Level, "Flash starts at K and M")
+	assert.Empty(t, progress.Courses[readCharacters].Standing.Recent, "the answer leaves Read's course alone")
 }
 
 func TestLatencyIsMeasuredForEachPrompt(t *testing.T) {
@@ -730,7 +730,7 @@ func TestStoppedOutputEndsWhatNeedsSound(t *testing.T) {
 			if tc.before != nil {
 				tc.before(h)
 			}
-			saves, stops := h.saves, h.sound.stops
+			stops := h.sound.stops
 			h.output.err = errStreamClosed
 
 			tc.after(h)
@@ -739,7 +739,6 @@ func TestStoppedOutputEndsWhatNeedsSound(t *testing.T) {
 			assert.Contains(t, h.view(), "Audio stopped: output: stream closed")
 			_, answered := d.session.Score()
 			assert.Zero(t, answered, "the message that found the output stopped answers nothing")
-			assert.Greater(t, h.saves, saves, "the session saves before it ends")
 			assert.Nil(t, h.cfg.Sound)
 			require.ErrorIs(t, h.cfg.SoundError, errStreamClosed)
 			assert.Nil(t, h.sound.keyer, "the synthesizer lets go of the paddle")
@@ -754,8 +753,9 @@ func TestStoppedOutputEndsWhatNeedsSound(t *testing.T) {
 
 func TestStoppedOutputKeepsASaveFailure(t *testing.T) {
 	h := newHarness(t, seen(2, drill.Listen))
-	h.start(listenCharacters)
-	h.cfg.Save = func(*store.File) error { return errors.New("disk full") }
+	d := h.start(listenCharacters)
+	h.store.err = errors.New("disk full")
+	h.press(d.prompt.Word[0].Text)
 	h.output.err = errStreamClosed
 
 	h.press("esc")
@@ -804,9 +804,27 @@ func TestStoppedOutputLeavesSilentDrillsRunning(t *testing.T) {
 	}
 }
 
+func TestDrillSavesEachAnswerUnderOneSitting(t *testing.T) {
+	h := newHarness(t, seen(2, drill.Listen, drill.Send))
+	started := h.now
+	d := h.start(listenCharacters)
+	h.press(d.prompt.Word[0].Text)
+	first := h.store.sitting
+	h.advance()
+	h.press(d.prompt.Word[0].Text)
+
+	assert.Len(t, h.store.answers, 2)
+	assert.Equal(t, d.session.Answered(), h.store.answers[1])
+	assert.Same(t, first, h.store.sitting)
+	assert.Equal(t, &store.Sitting{Course: listenCharacters, Started: started, Speed: h.cfg.Settings.Speed()}, first)
+	h.press("esc")
+	h.press("esc")
+	assert.Len(t, h.store.answers, 2, "a session that ends saves nothing more")
+}
+
 func TestDrillReportsAFailedProgressSave(t *testing.T) {
 	h := newHarness(t, seen(2, drill.Listen))
-	h.cfg.Save = func(*store.File) error { return errors.New("disk full") }
+	h.store.err = errors.New("disk full")
 	d := h.start(listenCharacters)
 
 	h.press(d.prompt.Word[0].Text)
@@ -838,7 +856,7 @@ func TestProsignIntroShowsTheMeaning(t *testing.T) {
 
 func TestUnlockShowsAndIntroduces(t *testing.T) {
 	progress := seen(2, drill.Listen)
-	storetest.Learn(progress.Courses["listen"], koch.Window-1)
+	storetest.Learn(progress.Courses[listenCharacters], koch.Window-1)
 	h := newHarness(t, progress)
 	h.start(listenCharacters)
 
@@ -853,7 +871,7 @@ func TestUnlockShowsAndIntroduces(t *testing.T) {
 
 func TestFeedbackNamesAnUnlockedProsign(t *testing.T) {
 	progress := prosigns(drill.Listen, 2)
-	storetest.Learn(progress.Courses["listen:prosigns"], koch.Window-1)
+	storetest.Learn(progress.Courses[listenProsigns], koch.Window-1)
 	h := newHarness(t, progress)
 	d := h.start(listenProsigns)
 
@@ -942,7 +960,7 @@ func TestGridLightsTheAnswerByPattern(t *testing.T) {
 func TestDrillHelpLines(t *testing.T) {
 	listen := seen(2, drill.Listen)
 	for name, tc := range map[string]struct {
-		progress *store.File
+		progress *store.Progress
 		reach    func(h *harness)
 		phase    phase
 		want     string

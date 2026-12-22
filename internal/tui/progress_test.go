@@ -38,7 +38,7 @@ func TestProgressLineShowsAccuracyOnceAnswered(t *testing.T) {
 
 func TestCourseLineNamesWhatHoldsTheNextCharacter(t *testing.T) {
 	progress := seen(40, drill.Listen)
-	r := progress.Courses["listen"]
+	r := progress.Courses[listenCharacters]
 	storetest.Learn(r, koch.Window)
 	cfg := &Config{Progress: progress}
 

@@ -39,8 +39,8 @@ var characters = []entry{
 }
 
 // The prosigns' runes, from the Unicode private use area. The drill engine
-// keys courses and statistics by rune, and the progress file stores these,
-// so each keeps its value.
+// keys courses and statistics by rune. The database stores names, so the
+// values may change.
 const (
 	AR rune = 0xE000 + iota
 	AS

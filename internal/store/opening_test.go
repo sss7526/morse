@@ -20,26 +20,26 @@ func TestOpensFollowsTheModesCharacterCourse(t *testing.T) {
 		chars := drill.Course{Kind: k, Material: drill.Characters}
 		for _, m := range drill.Offers(k) {
 			c := drill.Course{Kind: k, Material: m}
-			f := NewFile()
+			f := NewProgress()
 
 			o := f.Opens(c)
 
-			assert.Equal(t, Opening{Level: levels[m], Now: koch.StartLevel}, o, c.Key())
+			assert.Equal(t, Opening{Level: levels[m], Now: koch.StartLevel}, o, c.Name())
 			if o.Level == 0 {
-				assert.True(t, o.Open(), "%s opens with the course", c.Key())
+				assert.True(t, o.Open(), "%s opens with the course", c.Name())
 				continue
 			}
-			assert.False(t, o.Open(), "%s is locked on a new character course", c.Key())
+			assert.False(t, o.Open(), "%s is locked on a new character course", c.Name())
 			recordOf(f, chars).Standing.Level = o.Level - 1
-			assert.False(t, f.Opens(c).Open(), c.Key())
+			assert.False(t, f.Opens(c).Open(), c.Name())
 			recordOf(f, chars).Standing.Level = o.Level
-			assert.True(t, f.Opens(c).Open(), c.Key())
+			assert.True(t, f.Opens(c).Open(), c.Name())
 		}
 	}
 }
 
 func TestOpensReadsTheCourseOfItsOwnMode(t *testing.T) {
-	f := NewFile()
+	f := NewProgress()
 	recordOf(f, send).Standing.Level = 40
 	recordOf(f, listen).Standing.Level = 5
 
@@ -50,7 +50,7 @@ func TestOpensReadsTheCourseOfItsOwnMode(t *testing.T) {
 }
 
 func TestStartedCourseStaysOpen(t *testing.T) {
-	f := NewFile()
+	f := NewProgress()
 	recordOf(f, listenWords).Stats['K'] = &drill.CharStats{Results: []drill.CharResult{{Correct: true}}}
 
 	assert.True(t, f.Opens(listenWords).Open(), "the character course is at its start")

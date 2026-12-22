@@ -119,8 +119,8 @@ func (s *Session) nextItem() Prompt {
 }
 
 // drawItem draws a whole item from src. When the source spells nothing at
-// the course's level, which only a progress file edited below the material's
-// start level can cause, the item is the favored character alone.
+// the course's level, which only a level below the material's start
+// can cause, the item is the favored character alone.
 func (s *Session) drawItem(src itemSource) string {
 	chars := s.record.Standing.Characters()
 	var item string

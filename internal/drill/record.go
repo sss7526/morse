@@ -20,9 +20,9 @@ const (
 // Record is one course's saved state: its standing and the statistics of its
 // characters.
 type Record struct {
-	Standing koch.Standing `json:"standing"`
+	Standing koch.Standing
 	// Stats is keyed by character, a prosign by its rune.
-	Stats map[rune]*CharStats `json:"stats"`
+	Stats map[rune]*CharStats
 }
 
 // NewCourseRecord starts a record for course c over the base order: its
@@ -81,16 +81,16 @@ func (r *Record) unlock() bool {
 // CharStats tracks one character's recent answers within one course.
 type CharStats struct {
 	// Results holds the latest HistoryLength answers, newest last.
-	Results []CharResult `json:"results"`
+	Results []CharResult
 }
 
 // CharResult is one answer to a character.
 type CharResult struct {
-	Correct bool `json:"correct"`
+	Correct bool
 	// Response is the response time of a right answer in whole milliseconds,
 	// at least one. It is zero for a wrong answer, and in the courses that
 	// time no characters.
-	Response time.Duration `json:"response,omitempty"`
+	Response time.Duration
 }
 
 // NewCharResult returns the result of an answer timed at response, which is

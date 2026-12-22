@@ -155,14 +155,14 @@ func TestSettingsResetNeedsConfirmation(t *testing.T) {
 	assert.Contains(t, h.view(), "Reset send progress? Y resets, any other key cancels.")
 	h.press("n")
 	assert.Contains(t, h.view(), "Reset canceled.")
-	assert.Contains(t, progress.Courses, "send")
-	assert.Zero(t, h.saves)
+	assert.Contains(t, progress.Courses, sendCharacters)
+	assert.Empty(t, h.store.cleared)
 
 	h.press("enter")
 	h.press("y")
-	assert.NotContains(t, progress.Courses, "send")
-	assert.Contains(t, progress.Courses, "listen")
-	assert.Equal(t, 1, h.saves)
+	assert.NotContains(t, progress.Courses, sendCharacters)
+	assert.Contains(t, progress.Courses, listenCharacters)
+	assert.Equal(t, []drill.Course{{Kind: drill.Send}}, h.store.cleared)
 	assert.Contains(t, h.view(), "Send progress reset.")
 
 	progress.Profile()[keyer.Straight] = &keyer.Hand{Dit: 100 * ms}
@@ -171,6 +171,7 @@ func TestSettingsResetNeedsConfirmation(t *testing.T) {
 	h.press("y")
 	assert.Empty(t, progress.Courses)
 	assert.Nil(t, progress.Keying)
+	assert.Equal(t, 1, h.store.resets)
 	assert.Contains(t, h.view(), "All progress reset.")
 
 	h.press("esc")
@@ -179,7 +180,7 @@ func TestSettingsResetNeedsConfirmation(t *testing.T) {
 
 func TestSettingsResetReportsAFailedSave(t *testing.T) {
 	h, _ := openSettings(t, seen(2, drill.Listen))
-	h.cfg.Save = func(*store.File) error { return errors.New("disk full") }
+	h.store.err = errors.New("disk full")
 	h.selectRow("Reset listen progress")
 	h.press("enter")
 	h.press("y")
@@ -214,9 +215,9 @@ func TestSettingsResetOneListenMaterial(t *testing.T) {
 	assert.Contains(t, h.view(), "Reset listen groups progress? Y resets")
 	h.press("y")
 
-	assert.ElementsMatch(t, []string{"listen", "read"}, slices.Collect(maps.Keys(progress.Courses)))
+	assert.ElementsMatch(t, []drill.Course{listenCharacters, readCharacters}, slices.Collect(maps.Keys(progress.Courses)))
 	assert.Contains(t, h.view(), "Listen groups progress reset.")
-	assert.Equal(t, 1, h.saves)
+	assert.Equal(t, []drill.Course{listenGroups}, h.store.cleared)
 
 	h.press("right")
 	assert.Contains(t, h.view(), "‹ Prosigns ›")
@@ -235,7 +236,7 @@ func TestSettingsResetOneListenMaterial(t *testing.T) {
 	h.press("right")
 	h.press("enter")
 	h.press("y")
-	assert.Equal(t, []string{"read"}, slices.Collect(maps.Keys(progress.Courses)))
+	assert.Equal(t, []drill.Course{readCharacters}, slices.Collect(maps.Keys(progress.Courses)))
 	assert.Contains(t, h.view(), "Listen characters progress reset.")
 }
 
@@ -248,7 +249,7 @@ func TestSettingsResetNamesQCodes(t *testing.T) {
 	assert.Contains(t, h.view(), "Reset listen Q-codes progress? Y resets")
 	h.press("y")
 	assert.Contains(t, h.view(), "Listen Q-codes progress reset.")
-	assert.Equal(t, []string{"listen"}, slices.Collect(maps.Keys(progress.Courses)))
+	assert.Equal(t, []drill.Course{listenCharacters}, slices.Collect(maps.Keys(progress.Courses)))
 }
 
 func TestSettingsResetListenWords(t *testing.T) {
@@ -261,7 +262,7 @@ func TestSettingsResetListenWords(t *testing.T) {
 	assert.Contains(t, h.view(), "Reset listen words progress? Y resets")
 	h.press("y")
 
-	assert.ElementsMatch(t, []string{"listen", "listen:groups"}, slices.Collect(maps.Keys(progress.Courses)))
+	assert.ElementsMatch(t, []drill.Course{listenCharacters, listenGroups}, slices.Collect(maps.Keys(progress.Courses)))
 	assert.Contains(t, h.view(), "Listen words progress reset.")
 }
 
@@ -274,7 +275,7 @@ func TestSettingsResetFlashGroups(t *testing.T) {
 	h.press("enter")
 	assert.Contains(t, h.view(), "Reset flash groups progress? Y resets")
 	h.press("y")
-	assert.Equal(t, []string{"flash"}, slices.Collect(maps.Keys(progress.Courses)))
+	assert.Equal(t, []drill.Course{flashCharacters}, slices.Collect(maps.Keys(progress.Courses)))
 	assert.Contains(t, h.view(), "Flash groups progress reset.")
 }
 
@@ -286,7 +287,7 @@ func TestSettingsResetFlashScopes(t *testing.T) {
 	assert.Contains(t, h.view(), "Reset flash progress  ‹ Characters ›")
 	h.press("enter")
 	h.press("y")
-	assert.Equal(t, []string{"flash:groups"}, slices.Collect(maps.Keys(progress.Courses)), "the characters scope keeps the groups")
+	assert.Equal(t, []drill.Course{flashGroups}, slices.Collect(maps.Keys(progress.Courses)), "the characters scope keeps the groups")
 
 	h.press("left")
 	h.press("enter")
@@ -304,7 +305,7 @@ func TestSettingsResetReadKeepsFlash(t *testing.T) {
 	assert.Contains(t, h.view(), "Reset read progress? Y resets")
 	h.press("y")
 
-	assert.ElementsMatch(t, []string{"flash", "flash:groups"}, slices.Collect(maps.Keys(progress.Courses)))
+	assert.ElementsMatch(t, []drill.Course{flashCharacters, flashGroups}, slices.Collect(maps.Keys(progress.Courses)))
 	assert.Contains(t, h.view(), "Read progress reset.")
 }
 
@@ -318,7 +319,7 @@ func TestSettingsResetSendProsigns(t *testing.T) {
 	assert.Contains(t, h.view(), "Reset send prosigns progress? Y resets")
 	h.press("y")
 
-	assert.Equal(t, []string{"send"}, slices.Collect(maps.Keys(progress.Courses)))
+	assert.Equal(t, []drill.Course{sendCharacters}, slices.Collect(maps.Keys(progress.Courses)))
 	assert.Contains(t, h.view(), "Send prosigns progress reset.")
 }
 
@@ -333,7 +334,7 @@ func TestSettingsResetOfOneSendCourseKeepsTheKeying(t *testing.T) {
 	assert.Contains(t, h.view(), "Reset send characters progress? Y resets")
 	h.press("y")
 
-	assert.Equal(t, []string{"send:words"}, slices.Collect(maps.Keys(progress.Courses)))
+	assert.Equal(t, []drill.Course{sendWords}, slices.Collect(maps.Keys(progress.Courses)))
 	assert.Same(t, hand, progress.Keying[keyer.Straight], "the keying belongs to the learner")
 }
 
@@ -346,9 +347,9 @@ func TestSettingsResetOfAllSendForgetsTheKeying(t *testing.T) {
 	assert.Contains(t, h.view(), "Reset send progress? Y resets")
 	h.press("y")
 
-	assert.Equal(t, []string{"listen"}, slices.Collect(maps.Keys(progress.Courses)))
+	assert.Equal(t, []drill.Course{listenCharacters}, slices.Collect(maps.Keys(progress.Courses)))
 	assert.Nil(t, progress.Keying)
-	assert.Equal(t, 1, h.saves)
+	assert.Equal(t, []drill.Course{{Kind: drill.Send}}, h.store.cleared)
 }
 
 func TestSettingsResetRowScopeStartsAtAll(t *testing.T) {

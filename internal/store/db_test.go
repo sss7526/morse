@@ -103,6 +103,17 @@ func play(t *testing.T, db *DB, p *Progress, c drill.Course, n int) {
 	}
 }
 
+func TestDefaultPath(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	config, err := os.UserConfigDir()
+	require.NoError(t, err)
+
+	path, err := DefaultPath()
+
+	require.NoError(t, err)
+	assert.Equal(t, filepath.Join(config, "morse", "morse.db"), path)
+}
+
 func TestSaveThenLoad(t *testing.T) {
 	db := newDB(t)
 	p := NewProgress()
@@ -111,7 +122,7 @@ func TestSaveThenLoad(t *testing.T) {
 			c := drill.Course{Kind: k, Material: m}
 			play(t, db, p, c, 25)
 			// A second session goes on from the first, close to an unlock.
-			r := p.Courses[c.Key()]
+			r := p.Courses[c]
 			play(t, db, p, c, 60)
 			require.NotEmpty(t, r.Stats, c.Name())
 		}
@@ -122,10 +133,10 @@ func TestSaveThenLoad(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, got.Courses, len(p.Courses))
 	for key, want := range p.Courses {
-		assert.Equal(t, want.Standing.Level, got.Courses[key].Standing.Level, key)
-		assert.Equal(t, want.Standing.Recent, got.Courses[key].Standing.Recent, key)
-		assert.Equal(t, want.Stats, got.Courses[key].Stats, key)
-		require.NoError(t, got.Courses[key].Validate(), key)
+		assert.Equal(t, want.Standing.Level, got.Courses[key].Standing.Level, key.Name())
+		assert.Equal(t, want.Standing.Recent, got.Courses[key].Standing.Recent, key.Name())
+		assert.Equal(t, want.Stats, got.Courses[key].Stats, key.Name())
+		require.NoError(t, got.Courses[key].Validate(), key.Name())
 	}
 	assert.Equal(t, p.Keying, got.Keying)
 	assert.Equal(t, 2*len(p.Courses), count(t, db, "session"))
@@ -240,10 +251,10 @@ func TestLoadRefusesUnknownKeyers(t *testing.T) {
 }
 
 func TestClear(t *testing.T) {
-	for c, left := range map[drill.Course][]string{
-		listen:             {"listen:groups", "send"},
-		{Kind: drill.Send}: {"listen", "listen:groups"},
-		send:               {"listen", "listen:groups"},
+	for c, left := range map[drill.Course][]drill.Course{
+		listen:             {listenGroups, send},
+		{Kind: drill.Send}: {listen, listenGroups},
+		send:               {listen, listenGroups},
 	} {
 		db := newDB(t)
 		p := NewProgress()
@@ -258,7 +269,7 @@ func TestClear(t *testing.T) {
 		require.NoError(t, err)
 		assert.Len(t, got.Courses, len(left), c.Name())
 		for _, key := range left {
-			assert.Equal(t, p.Courses[key].Stats, got.Courses[key].Stats, "%s keeps %s", c.Name(), key)
+			assert.Equal(t, p.Courses[key].Stats, got.Courses[key].Stats, "%s keeps %s", c.Name(), key.Name())
 		}
 		assert.Equal(t, p.Keying, got.Keying, c.Name())
 		assert.Equal(t, len(left), count(t, db, "session"), "a course takes its answers with it")
@@ -298,8 +309,53 @@ func TestBackup(t *testing.T) {
 	assert.Empty(t, entries, "no temporary file stays")
 	got, err := openDB(t, path).Load()
 	require.NoError(t, err)
-	assert.Equal(t, p.Courses["send"].Stats, got.Courses["send"].Stats)
+	assert.Equal(t, p.Courses[send].Stats, got.Courses[send].Stats)
 	assert.Equal(t, p.Keying, got.Keying)
+}
+
+func TestBackupDropsTheLogOfTheOlderOne(t *testing.T) {
+	db := newDB(t)
+	play(t, db, NewProgress(), listen, 10)
+	path := db.path + ".bak"
+	require.NoError(t, os.WriteFile(path+"-wal", []byte("older"), 0o600))
+
+	require.NoError(t, db.Backup(path))
+
+	assert.NoFileExists(t, path+"-wal", "SQLite would apply it to the new copy")
+}
+
+func TestSetAsideTakesTheLogAlong(t *testing.T) {
+	dir := t.TempDir()
+	path, backup := filepath.Join(dir, "morse.db"), filepath.Join(dir, "morse.db.bak")
+	for _, name := range []string{path, path + "-wal", backup, backup + "-shm"} {
+		require.NoError(t, os.WriteFile(name, []byte(name), 0o600))
+	}
+
+	require.NoError(t, SetAside(path, backup))
+
+	assert.NoFileExists(t, path)
+	assert.NoFileExists(t, path+"-wal")
+	assert.NoFileExists(t, backup+"-shm")
+	for name, want := range map[string]string{backup: path, backup + "-wal": path + "-wal"} {
+		data, err := os.ReadFile(name) // #nosec G304 -- a file this test wrote.
+		require.NoError(t, err)
+		assert.Equal(t, want, string(data))
+	}
+	require.Error(t, SetAside(path, backup), "no file")
+}
+
+func TestCheckFindsDamage(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "morse.db")
+	db := openDB(t, path)
+	play(t, db, NewProgress(), listen, 200)
+	require.NoError(t, db.Check())
+	require.NoError(t, db.Close())
+	data, err := os.ReadFile(path) // #nosec G304 -- the test's own database.
+	require.NoError(t, err)
+	copy(data[len(data)/2:], make([]byte, 8192))
+	require.NoError(t, os.WriteFile(path, data, 0o600)) // #nosec G703 -- the test's own directory.
+
+	require.ErrorIs(t, openDB(t, path).Check(), ErrFormat)
 }
 
 func TestBackupThatFailsKeepsTheOlderOne(t *testing.T) {
@@ -400,5 +456,5 @@ func TestOpenAfterACrashKeepsTheAnswers(t *testing.T) {
 	got, err := openDB(t, path).Load()
 
 	require.NoError(t, err)
-	assert.Equal(t, p.Courses["listen"].Stats, got.Courses["listen"].Stats)
+	assert.Equal(t, p.Courses[listen].Stats, got.Courses[listen].Stats)
 }

@@ -22,9 +22,9 @@ func (p *Progress) Start(c drill.Course, s Settings, rng *rand.Rand) (*drill.Ses
 	} else {
 		session = drill.NewSession(c, record, s.Session, rng)
 	}
-	p.Courses[c.Key()] = record
+	p.Courses[c] = record
 	if c.Material != drill.Characters {
-		session.Know(p.Courses[drill.Course{Kind: c.Kind, Material: drill.Characters}.Key()])
+		session.Know(p.Courses[drill.Course{Kind: c.Kind, Material: drill.Characters}])
 	}
 	return session, nil
 }

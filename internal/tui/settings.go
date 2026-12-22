@@ -135,13 +135,15 @@ func (s *settingsScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 
 func (s *settingsScreen) resetProgress(row settingRow) {
 	what := s.resetWhat(row)
+	forget := Store.ClearAll
 	if c, ok := s.resetCourse(row); ok {
 		s.cfg.Progress.Clear(c)
+		forget = func(st Store) error { return st.Clear(c) }
 	} else {
 		s.cfg.Progress.ClearAll()
 	}
 	s.notice = strings.ToUpper(what[:1]) + what[1:] + " reset."
-	if notice := s.cfg.saveProgress(); notice != "" {
+	if notice := s.cfg.keep(forget); notice != "" {
 		s.notice = notice
 	}
 }

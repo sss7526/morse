@@ -3,7 +3,6 @@ package main
 import (
 	"bytes"
 	"io"
-	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -17,25 +16,24 @@ import (
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/store"
-	"github.com/sss7526/morse/internal/store/storetest"
 	"github.com/sss7526/morse/internal/testutil"
 )
 
-// savedProgress writes a progress file with every course and returns its
-// path.
+// savedProgress writes a database with every mode's characters and some other
+// courses, and returns its path.
 func savedProgress(t *testing.T) string {
 	t.Helper()
-	return saveProgress(t, func(f *store.File) {
-		for _, k := range drill.Kinds {
-			storetest.Record(f, drill.Course{Kind: k, Material: drill.Characters}).Standing.Level = 5
-		}
-		storetest.Record(f, drill.Course{Kind: drill.Listen, Material: drill.Groups}).Standing.Level = 3
-		storetest.Record(f, drill.Course{Kind: drill.Flash, Material: drill.Groups}).Standing.Level = 4
-		storetest.Record(f, drill.Course{Kind: drill.Listen, Material: drill.Words}).Standing.Level = 9
-		storetest.Record(f, drill.Course{Kind: drill.Listen, Material: drill.Callsigns})
-		myCalls := storetest.Record(f, drill.Course{Kind: drill.Listen, Material: drill.MyCalls})
-		myCalls.Standing.Order, myCalls.Standing.Level = "KMW1", 4
-	})
+	levels := map[drill.Course]int{
+		{Kind: drill.Listen, Material: drill.Groups}:    3,
+		{Kind: drill.Flash, Material: drill.Groups}:     4,
+		{Kind: drill.Listen, Material: drill.Words}:     9,
+		{Kind: drill.Listen, Material: drill.Callsigns}: 21,
+		{Kind: drill.Listen, Material: drill.MyCalls}:   0,
+	}
+	for _, k := range drill.Kinds {
+		levels[drill.Course{Kind: k, Material: drill.Characters}] = 5
+	}
+	return saveCourses(t, levels)
 }
 
 func withStdin(t *testing.T, input string) {
@@ -43,17 +41,24 @@ func withStdin(t *testing.T, input string) {
 	testutil.Swap(t, &stdin, io.Reader(strings.NewReader(input)))
 }
 
+// courses names each course the database at path holds as reset's arguments
+// do.
 func courses(t *testing.T, path string) []string {
 	t.Helper()
-	f, err := store.Load(path)
-	require.NoError(t, err)
-	return slices.Collect(maps.Keys(f.Courses))
+	var names []string
+	for c := range load(t, path).Courses {
+		names = append(names, string(c.Kind)+":"+string(c.Material))
+	}
+	return names
 }
 
 // without returns the courses of savedProgress but those named.
-func without(keys ...string) []string {
-	all := []string{"listen", "listen:groups", "listen:words", "listen:callsigns", "listen:mycalls", "read", "flash", "flash:groups", "send"}
-	return slices.DeleteFunc(all, func(k string) bool { return slices.Contains(keys, k) })
+func without(names ...string) []string {
+	all := []string{
+		"listen:characters", "listen:groups", "listen:words", "listen:callsigns", "listen:mycalls",
+		"read:characters", "flash:characters", "flash:groups", "send:characters",
+	}
+	return slices.DeleteFunc(all, func(k string) bool { return slices.Contains(names, k) })
 }
 
 func TestResetOneModeAfterConfirmation(t *testing.T) {
@@ -65,7 +70,7 @@ func TestResetOneModeAfterConfirmation(t *testing.T) {
 
 	assert.Equal(t, 0, code)
 	assert.Equal(t, "Reset send progress in "+path+"? [y/N] Reset send progress.\n", stdout.String())
-	assert.ElementsMatch(t, without("send"), courses(t, path))
+	assert.ElementsMatch(t, without("send:characters"), courses(t, path))
 }
 
 func TestResetDeclined(t *testing.T) {
@@ -75,7 +80,7 @@ func TestResetDeclined(t *testing.T) {
 		var stdout bytes.Buffer
 		code := run([]string{"reset", "-progress", path}, &stdout, &bytes.Buffer{})
 		assert.Equal(t, 1, code, "answer %q", answer)
-		assert.Contains(t, stdout.String(), "Reset all progress in "+path+"? The file stays as "+path+".bak. [y/N] Nothing reset.")
+		assert.Contains(t, stdout.String(), "Reset all progress in "+path+"? A copy stays as "+path+".bak. [y/N] Nothing reset.")
 		assert.ElementsMatch(t, without(), courses(t, path), "answer %q", answer)
 	}
 }
@@ -83,33 +88,67 @@ func TestResetDeclined(t *testing.T) {
 func TestResetAllWithoutAsking(t *testing.T) {
 	for _, args := range [][]string{{}, {"all"}, {"listen", "all"}} {
 		path := savedProgress(t)
-		old, err := os.ReadFile(path) // #nosec G304 -- the path is the test's own temporary file.
-		require.NoError(t, err)
+		before := load(t, path)
 		withStdin(t, "")
 		var stdout bytes.Buffer
 		code := run(append([]string{"reset", "-y", "-progress", path}, args...), &stdout, &bytes.Buffer{})
 		assert.Equal(t, 0, code, "args %q", args)
-		assert.Equal(t, "Reset all progress. The file stays as "+path+".bak.\n", stdout.String())
-		assert.NoFileExists(t, path, "a missing file is empty progress")
-		kept, err := os.ReadFile(path + ".bak") // #nosec G304 -- the path is the test's own temporary file.
-		require.NoError(t, err)
-		assert.Equal(t, old, kept)
+		assert.Equal(t, "Reset all progress. A copy stays as "+path+".bak.\n", stdout.String())
+		assert.Equal(t, store.NewProgress(), load(t, path))
+		assert.Equal(t, before, load(t, path+".bak"))
 	}
 }
 
 func TestResetAllReplacesAnOlderBackup(t *testing.T) {
 	path := savedProgress(t)
+	before := load(t, path)
 	require.NoError(t, os.WriteFile(path+".bak", []byte("older"), 0o600))
 	withStdin(t, "y\n")
 	var stdout bytes.Buffer
 
 	require.Equal(t, 0, run([]string{"reset", "-progress", path}, &stdout, &bytes.Buffer{}))
 
-	kept := " The file stays as " + path + ".bak, in place of the backup there."
+	kept := " A copy stays as " + path + ".bak, in place of the backup there."
 	assert.Equal(t, "Reset all progress in "+path+"?"+kept+" [y/N] Reset all progress."+kept+"\n", stdout.String())
+	assert.Equal(t, before, load(t, path+".bak"))
+}
 
-	_, err := store.Load(path + ".bak")
-	require.NoError(t, err, "the backup holds the file reset all replaced")
+func TestResetAllBacksUpTheAnswersACrashLeftInTheLog(t *testing.T) {
+	open := savedProgress(t)
+	db, err := store.Open(open)
+	require.NoError(t, err)
+	defer func() { _ = db.Close() }()
+	listen := drill.Course{Kind: drill.Listen, Material: drill.Characters}
+	a := drill.Answered{Level: 5, Next: 6, Answers: []bool{true}}
+	require.NoError(t, db.Save(&store.Sitting{Course: listen}, a, nil))
+	// What a killed trainer leaves: the database and its log.
+	path := filepath.Join(t.TempDir(), "morse.db")
+	for _, suffix := range []string{"", "-wal"} {
+		data, err := os.ReadFile(open + suffix) // #nosec G304 -- the test's own database.
+		require.NoError(t, err)
+		require.NoError(t, os.WriteFile(path+suffix, data, 0o600)) // #nosec G703 -- the test's own directory.
+	}
+
+	require.Equal(t, 0, run([]string{"reset", "-y", "-progress", path}, &bytes.Buffer{}, &bytes.Buffer{}))
+
+	assert.Equal(t, 6, load(t, path+".bak").Standing(listen).Level)
+	assert.Empty(t, load(t, path).Courses)
+}
+
+func TestResetFollowsALink(t *testing.T) {
+	path := savedProgress(t)
+	link := filepath.Join(t.TempDir(), "link.db")
+	require.NoError(t, os.Symlink(path, link))
+	unlock, err := store.Lock(path)
+	require.NoError(t, err)
+	assert.Equal(t, 1, run([]string{"reset", "-y", "-progress", link}, &bytes.Buffer{}, &bytes.Buffer{}), "the link and its file share a lock")
+	unlock()
+
+	require.Equal(t, 0, run([]string{"reset", "-y", "-progress", link}, &bytes.Buffer{}, &bytes.Buffer{}))
+
+	assert.Empty(t, load(t, path).Courses)
+	assert.FileExists(t, path+".bak")
+	assert.NoFileExists(t, link+".bak")
 }
 
 func TestResetSeveralModes(t *testing.T) {
@@ -118,7 +157,7 @@ func TestResetSeveralModes(t *testing.T) {
 	code := run([]string{"reset", "-y", "-progress", path, "listen", "read", "flash"}, &stdout, &bytes.Buffer{})
 	assert.Equal(t, 0, code)
 	assert.Equal(t, "Reset listen, read and flash progress.\n", stdout.String())
-	assert.Equal(t, []string{"send"}, courses(t, path))
+	assert.Equal(t, []string{"send:characters"}, courses(t, path))
 }
 
 func TestResetOneMaterial(t *testing.T) {
@@ -130,12 +169,12 @@ func TestResetOneMaterial(t *testing.T) {
 		"listen:words":      {"listen words", without("listen:words")},
 		"listen:callsigns":  {"listen callsigns", without("listen:callsigns")},
 		"listen:mycalls":    {"listen my calls", without("listen:mycalls")},
-		"listen:characters": {"listen characters", without("listen")},
-		"read:characters":   {"read characters", without("read")},
-		"flash:characters":  {"flash characters", without("flash")},
+		"listen:characters": {"listen characters", without("listen:characters")},
+		"read:characters":   {"read characters", without("read:characters")},
+		"flash:characters":  {"flash characters", without("flash:characters")},
 		"flash:groups":      {"flash groups", without("flash:groups")},
-		"read":              {"read", without("read")},
-		"flash":             {"flash", without("flash", "flash:groups")},
+		"read":              {"read", without("read:characters")},
+		"flash":             {"flash", without("flash:characters", "flash:groups")},
 	} {
 		path := savedProgress(t)
 		var stdout bytes.Buffer
@@ -152,30 +191,24 @@ func TestResetKeepsTheKeyingUnlessItClearsAllOfSend(t *testing.T) {
 		"send:characters": true,
 		"listen":          true,
 	} {
-		path := saveProgress(t, func(f *store.File) {
-			storetest.Record(f, drill.Course{Kind: drill.Send, Material: drill.Characters})
-			storetest.Record(f, drill.Course{Kind: drill.Listen, Material: drill.Characters})
-			f.Profile()[keyer.Straight] = &keyer.Hand{Dit: 100 * time.Millisecond}
+		path := saveCourses(t, map[drill.Course]int{
+			{Kind: drill.Send, Material: drill.Characters}: 2, {Kind: drill.Listen, Material: drill.Characters}: 2,
 		})
 
 		require.Equal(t, 0, run([]string{"reset", "-y", "-progress", path, arg}, &bytes.Buffer{}, &bytes.Buffer{}), arg)
 
-		f, err := store.Load(path)
-		require.NoError(t, err, arg)
+		keying := load(t, path).Keying
 		if kept {
-			require.NotNil(t, f.Keying, arg)
-			assert.Equal(t, 100*time.Millisecond, f.Keying[keyer.Straight].Dit, arg)
+			require.Contains(t, keying, keyer.Straight, arg)
+			assert.Equal(t, 100*time.Millisecond, keying[keyer.Straight].Dit, arg)
 		} else {
-			assert.Nil(t, f.Keying, arg)
+			assert.Nil(t, keying, arg)
 		}
 	}
 }
 
 func TestResetVocabulary(t *testing.T) {
-	path := saveProgress(t, func(f *store.File) {
-		storetest.Record(f, drill.Course{Kind: drill.Listen, Material: drill.QCodes})
-		storetest.Record(f, drill.Course{Kind: drill.Send, Material: drill.Abbreviations})
-	})
+	path := saveCourses(t, map[drill.Course]int{{Kind: drill.Listen, Material: drill.QCodes}: 2, {Kind: drill.Send, Material: drill.Abbreviations}: 2})
 
 	var stdout bytes.Buffer
 	code := run([]string{"reset", "-y", "-progress", path, "listen:qcodes"}, &stdout, &bytes.Buffer{})
@@ -186,18 +219,14 @@ func TestResetVocabulary(t *testing.T) {
 }
 
 func TestResetProsigns(t *testing.T) {
-	path := saveProgress(t, func(f *store.File) {
-		storetest.Record(f, drill.Course{Kind: drill.Send, Material: drill.Characters})
-		storetest.Record(f, drill.Course{Kind: drill.Send, Material: drill.Prosigns})
-		storetest.Record(f, drill.Course{Kind: drill.Listen, Material: drill.Prosigns})
-	})
+	path := saveCourses(t, map[drill.Course]int{{Kind: drill.Send, Material: drill.Characters}: 2, {Kind: drill.Send, Material: drill.Prosigns}: 2, {Kind: drill.Listen, Material: drill.Prosigns}: 2})
 
 	var stdout bytes.Buffer
 	code := run([]string{"reset", "-y", "-progress", path, "send:prosigns"}, &stdout, &bytes.Buffer{})
 
 	assert.Equal(t, 0, code)
 	assert.Equal(t, "Reset send prosigns progress.\n", stdout.String())
-	assert.ElementsMatch(t, []string{"send", "listen:prosigns"}, courses(t, path))
+	assert.ElementsMatch(t, []string{"send:characters", "listen:prosigns"}, courses(t, path))
 }
 
 func TestResetNamesEachCourseOfAMixedList(t *testing.T) {
@@ -208,7 +237,7 @@ func TestResetNamesEachCourseOfAMixedList(t *testing.T) {
 
 	assert.Equal(t, 0, code)
 	assert.Equal(t, "Reset read progress and flash groups progress.\n", stdout.String())
-	assert.ElementsMatch(t, without("read", "flash:groups"), courses(t, path))
+	assert.ElementsMatch(t, without("read:characters", "flash:groups"), courses(t, path))
 }
 
 func TestResetRefusesADirectory(t *testing.T) {
@@ -219,7 +248,7 @@ func TestResetRefusesADirectory(t *testing.T) {
 	code := run([]string{"reset", "-y", "-progress", dir, "all"}, &bytes.Buffer{}, &stderr)
 
 	assert.Equal(t, 1, code)
-	assert.Equal(t, "morse reset: "+dir+" is not a progress file\n", stderr.String())
+	assert.Equal(t, "morse reset: "+dir+" is not a database\n", stderr.String())
 	assert.DirExists(t, dir)
 	assert.NoDirExists(t, dir+".bak")
 }
@@ -235,7 +264,7 @@ func TestResetWarnsOfALockItCannotTake(t *testing.T) {
 
 	assert.Equal(t, 0, code, "the reset runs without the lock")
 	assert.Equal(t, "morse reset: "+lockErr.Error()+"; another morse could change the file too\n", stderr.String())
-	assert.ElementsMatch(t, without("send"), courses(t, path))
+	assert.ElementsMatch(t, without("send:characters"), courses(t, path))
 }
 
 func TestResetRefusesAFileAnotherMorseHolds(t *testing.T) {
@@ -280,8 +309,8 @@ flash, send or all. A mode alone clears every material's course in it, and
 a mode and material such as listen:groups or listen:characters clears one.
 Read holds only characters, and flash only characters and groups. Send
 alone also forgets the speed and rhythm the Send drills learned from your
-keying. With no MODE, or with all, reset starts over and keeps the old
-progress file with .bak added to its name. Settings stay as they are.`)
+keying. With no MODE, or with all, reset starts over and keeps a copy of
+the old database with .bak added to its name. Settings stay as they are.`)
 }
 
 func TestResetRefusesACourseTheModeNeverPlays(t *testing.T) {

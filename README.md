@@ -376,8 +376,8 @@ on macOS, and `%LocalAppData%` on Windows.
 
 ## Your files
 
-Your settings and progress are two files, `settings.json` and
-`progress.json`, in a `morse` folder:
+Your settings and progress are two files, `settings.json` and `morse.db`, in
+a `morse` folder:
 
 | system | folder |
 |---|---|
@@ -390,12 +390,19 @@ Your settings and progress are two files, `settings.json` and
   first. The system frees the lock when morse exits, even after a crash. If
   morse cannot take the lock, as on a `.lock` file another user owns, it runs
   without it and says so.
+- **What morse records.** `morse.db` holds your levels, what the Send drills
+  learned of your keying, and every answer: what morse sent, what you
+  answered, whether it was right and how long it took. It stays on your
+  computer. It is a SQLite database, which other tools can read.
+- **Copying your progress.** Quit morse first, then copy `morse.db`. If morse
+  crashed, start and quit it once before you copy, since the newest answers
+  may still be in a second file beside it.
 - **Unknown settings.** A setting morse does not know, such as a misspelled
   name, changes nothing. The menu and `morse play` name it at start.
 - **Upgrades.** Until version 1, a new version of morse can refuse the files
   an older one wrote, and the reverse. When morse cannot read your progress,
   it says why and names `morse reset all`, which starts over and keeps the
-  old file as `progress.json.bak`. To keep the choice of going back, copy both
+  old file as `morse.db.bak`. To keep the choice of going back, copy both
   files before you upgrade.
 
 ## Commands
@@ -411,7 +418,7 @@ morse version              print the version
 
 - `morse play` writes prosigns as `<AR>`.
 - `morse reset` asks before it clears anything. With nothing named, it clears
-  every course and keeps the old file as `progress.json.bak`.
+  every course and keeps a copy as `morse.db.bak`.
 - The materials `morse reset` takes are `characters`, `groups`, `prosigns`,
   `words`, `callsigns`, `mycalls`, `qcodes` and `abbreviations`. Read holds
   only characters, and Flash only characters and groups.
