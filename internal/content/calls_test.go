@@ -59,7 +59,7 @@ func TestCallListStart(t *testing.T) {
 func TestCallListDrawsYourCallsignAtItsShare(t *testing.T) {
 	const n = 10000
 	got := draws(testList, runesOf(testList), 0, n)
-	assert.InDelta(t, ownShare, float64(got["W1XYZ"])/n, 0.02)
+	assert.InDelta(t, 0.4, float64(got["W1XYZ"])/n, 0.02)
 	for _, c := range testList.Contacts {
 		assert.Positive(t, got[c], c)
 	}

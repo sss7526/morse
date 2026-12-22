@@ -23,6 +23,7 @@ import (
 // fakeStream renders continuously, as fast as the CPU allows, until Close.
 type fakeStream struct {
 	opts     output.Options
+	latency  time.Duration
 	stop     chan struct{}
 	wg       sync.WaitGroup
 	mu       sync.Mutex
@@ -31,7 +32,7 @@ type fakeStream struct {
 
 func fakeOutput(t *testing.T) *fakeStream {
 	t.Helper()
-	f := &fakeStream{stop: make(chan struct{})}
+	f := &fakeStream{latency: time.Millisecond, stop: make(chan struct{})}
 	testutil.Swap(t, &openOutput, func(render output.Render, opts output.Options) (output.Stream, error) {
 		f.opts = opts
 		f.wg.Go(func() {
@@ -53,7 +54,7 @@ func fakeOutput(t *testing.T) *fakeStream {
 	return f
 }
 
-func (f *fakeStream) Latency() (time.Duration, error) { return time.Millisecond, nil }
+func (f *fakeStream) Latency() (time.Duration, error) { return f.latency, nil }
 
 func (f *fakeStream) Err() error { return nil }
 

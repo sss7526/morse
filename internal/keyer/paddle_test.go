@@ -39,6 +39,19 @@ func TestIambicSqueezeReleasedDuringElement(t *testing.T) {
 	assert.Equal(t, 600*ms, b[3].at)
 }
 
+func TestIambicSqueezeStartedDuringAnElement(t *testing.T) {
+	// The dah is held. A dit tap sends the dit at 240 ms, and a second dit
+	// press squeezes both paddles for 30 ms of it.
+	events := []paddleEvent{
+		press(0, Dah), press(50*ms, Dit), release(60*ms, Dit),
+		press(250*ms, Dit), release(280*ms, Dah), release(280*ms, Dit),
+	}
+	d := timingtest.Durations(t, speed20)
+
+	assert.Equal(t, "-..", pattern(run(paddleOf(t, IambicA), d, events, 2*time.Second)), "mode A sends the second dit")
+	assert.Equal(t, "-.-.", pattern(run(paddleOf(t, IambicB), d, events, 2*time.Second)), "mode B sends a dah before it")
+}
+
 func TestIambicHoldRepeats(t *testing.T) {
 	d := timingtest.Durations(t, speed20)
 	dits := run(paddleOf(t, IambicA), d, []paddleEvent{press(0, Dit), release(250*ms, Dit)}, time.Second)
@@ -120,7 +133,7 @@ func TestTapQueueIsCapped(t *testing.T) {
 		}
 		sent++
 	}
-	assert.Equal(t, tapQueue, sent)
+	assert.Equal(t, 8, sent)
 }
 
 func TestTapReset(t *testing.T) {

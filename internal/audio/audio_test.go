@@ -181,6 +181,18 @@ func TestStopFallsWithoutCutting(t *testing.T) {
 	assert.Zero(t, g[len(g)-1])
 }
 
+func TestPlayAfterStopStartsAtOnce(t *testing.T) {
+	s := newSynth(t, testTone)
+	s.Play(timingtest.Timeline(t, "PARIS", timing.Speed{WPM: 20}), 0)
+	render(s, rate/10)
+	s.Stop()
+
+	s.Play(timingtest.Timeline(t, "E", timing.Speed{WPM: 20}), 0)
+
+	require.Len(t, s.marks, 1)
+	assert.Equal(t, int64(rate/10), s.marks[0].start, "the canceled timeline holds no time")
+}
+
 func TestPendingCountsDownToTheLastDone(t *testing.T) {
 	s := newSynth(t, testTone)
 	assert.Zero(t, s.Pending(), "nothing scheduled")
@@ -284,6 +296,7 @@ func TestMarkEnvelope(t *testing.T) {
 		require.Zero(t, g[i], "sample %d before the mark", i)
 	}
 	assert.Greater(t, g[start], 0.0)
+	assert.InDelta(t, 0.1464466, g[start+ramp/4-1], 1e-6, "a raised cosine a quarter of the way up")
 	assert.Less(t, g[start+ramp-2], 1.0)
 	for i := start + ramp - 1; i < end; i++ {
 		require.InDelta(t, 1.0, g[i], 1e-12, "sample %d inside the mark", i)

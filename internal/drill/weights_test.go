@@ -41,6 +41,17 @@ func TestWeights(t *testing.T) {
 	assert.InDelta(t, 2.0, w[2], 1e-9, "twice the median response adds 1")
 }
 
+func TestWeightsCapASlowResponse(t *testing.T) {
+	stats := map[rune]*CharStats{}
+	for r, response := range map[rune]time.Duration{'K': 200, 'M': 400, 'U': 1600} {
+		stats[r] = &CharStats{Results: []CharResult{NewCharResult(true, response*time.Millisecond)}}
+	}
+
+	w := weights([]rune("KMU"), stats, 0, nil)
+
+	assert.InDeltaSlice(t, []float64{1, 1, 2}, w, 1e-9, "against a 400 ms median")
+}
+
 func TestWeightsGiveTheNewestItsShare(t *testing.T) {
 	share := func(level, right int) float64 {
 		r := seen(listenCharacters, level)

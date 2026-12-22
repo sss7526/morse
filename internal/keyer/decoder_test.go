@@ -249,12 +249,12 @@ func TestDecoderClipsEachSample(t *testing.T) {
 	d := newDecoder(60*time.Millisecond, Rhythm{})
 	d.Down(testutil.T0)
 	d.Up(testutil.T0.Add(900 * ms))
-	assert.Equal(t, 60*ms+time.Duration(adaptWeight*float64(60*ms)), d.Dit())
+	assert.Equal(t, 75*ms, d.Dit())
 
 	d = newDecoder(60*time.Millisecond, Rhythm{})
 	d.Down(testutil.T0)
 	d.Up(testutil.T0.Add(10 * ms))
-	assert.Equal(t, 60*ms-time.Duration(adaptWeight*float64(30*ms)), d.Dit())
+	assert.Equal(t, 52500*time.Microsecond, d.Dit())
 }
 
 func TestDecoderClampsItsEstimate(t *testing.T) {

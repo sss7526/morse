@@ -277,6 +277,33 @@ func TestResetWarnsOfALockItCannotTake(t *testing.T) {
 	assert.ElementsMatch(t, without("send:characters"), courses(t, path))
 }
 
+// lockReader answers yes to reset, and records the error of a Lock on path
+// while reset waits for the answer.
+type lockReader struct {
+	path string
+	err  error
+}
+
+func (r *lockReader) Read(p []byte) (int, error) {
+	var unlock func()
+	unlock, r.err = store.Lock(r.path)
+	unlock()
+	return copy(p, "y\n"), nil
+}
+
+func TestResetHoldsTheLockWhileItAsks(t *testing.T) {
+	path := savedProgress(t)
+	in := &lockReader{path: path}
+	testutil.Swap(t, &stdin, io.Reader(in))
+
+	require.Equal(t, 0, run([]string{"reset", "-data", path, "listen"}, &bytes.Buffer{}, &bytes.Buffer{}))
+
+	require.ErrorIs(t, in.err, store.ErrLocked)
+	unlock, err := store.Lock(path)
+	require.NoError(t, err, "free once reset ends")
+	unlock()
+}
+
 func TestResetRefusesAFileAnotherMorseHolds(t *testing.T) {
 	path := savedProgress(t)
 	unlock, err := store.Lock(path)

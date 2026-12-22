@@ -186,6 +186,18 @@ func TestWordAnswerUpdatesLetterAccuracy(t *testing.T) {
 	assert.Len(t, s.results, 4, "one result per sent letter")
 }
 
+func TestWordAnswerWithAnExtraLetterIsWrong(t *testing.T) {
+	record := seen(listenWords, 8)
+	s := NewSession(listenWords, record, 50, testutil.Rand(1, 2))
+	setItem(s, "MAKE")
+
+	scored, ok := s.AnswerItem("MAKES")
+
+	require.True(t, ok)
+	assert.False(t, scored.Full())
+	assert.Equal(t, []bool{false}, record.Standing.Recent)
+}
+
 func TestWordUnlockIntroducesTheLetter(t *testing.T) {
 	for name, tc := range map[string]struct {
 		known int

@@ -89,11 +89,11 @@ func TestNewerCountsAPseudoVersion(t *testing.T) {
 
 func TestNewerUsesAFreshState(t *testing.T) {
 	for checked, asks := range map[time.Time]bool{
-		testutil.T0.Add(-time.Hour):              false,
-		testutil.T0.Add(-interval + time.Second): false,
-		testutil.T0.Add(-interval):               true,
-		testutil.T0.Add(24 * time.Hour):          true,
-		testutil.T0.Add(-30 * 24 * time.Hour):    true,
+		testutil.T0.Add(-time.Hour):                  false,
+		testutil.T0.Add(-24*time.Hour + time.Second): false,
+		testutil.T0.Add(-24 * time.Hour):             true,
+		testutil.T0.Add(24 * time.Hour):              true,
+		testutil.T0.Add(-30 * 24 * time.Hour):        true,
 	} {
 		srv, requests := release(t, http.StatusOK, tagged("v0.4.0"))
 		saved := state{checked: checked, latest: "v0.3.0"}
@@ -145,7 +145,7 @@ func TestNewerFailuresGiveNoNotice(t *testing.T) {
 		assert.Empty(t, checker(url, "v0.2.0", &saved).Newer(), name)
 		assert.Zero(t, saved, name)
 
-		stale := state{checked: testutil.T0.Add(-2 * interval), latest: "v0.2.5"}
+		stale := state{checked: testutil.T0.Add(-48 * time.Hour), latest: "v0.2.5"}
 		saved = stale
 		assert.Equal(t, "v0.2.5", checker(url, "v0.2.0", &saved).Newer(), "%s: the saved version still shows", name)
 		assert.Equal(t, stale, saved, name)
@@ -167,7 +167,7 @@ func TestUpdateCheckLastsADay(t *testing.T) {
 	c.Now = func() time.Time { return now }
 
 	assert.Equal(t, "v0.3.0", c.Newer())
-	now = now.Add(interval - time.Second)
+	now = now.Add(24*time.Hour - time.Second)
 	assert.Equal(t, "v0.3.0", c.Newer())
 	assert.Equal(t, int32(1), requests.Load())
 	now = now.Add(time.Second)

@@ -287,7 +287,7 @@ func TestListenIntroducesThenDrills(t *testing.T) {
 	d := h.start(listenCharacters)
 	assert.Equal(t, phaseIntro, d.phase)
 	assert.Equal(t, "K", d.prompt.Word[0].Text)
-	assert.Len(t, h.sound.plays, introRepeats)
+	assert.Len(t, h.sound.plays, 3)
 	assert.Contains(t, h.view(), "New character")
 
 	h.advance()
@@ -295,7 +295,7 @@ func TestListenIntroducesThenDrills(t *testing.T) {
 
 	h.advance()
 	assert.Equal(t, phasePrompt, current[*drillScreen](h).phase)
-	assert.Len(t, h.sound.plays, 2*introRepeats+1)
+	assert.Len(t, h.sound.plays, 7)
 }
 
 func TestSendIntroShowsAndPlaysTheCode(t *testing.T) {
@@ -331,7 +331,7 @@ func TestGroupsIntroduceUnseenCharacters(t *testing.T) {
 	d := h.start(listenGroups)
 	assert.Equal(t, phaseIntro, d.phase)
 	assert.Equal(t, "K", d.prompt.Word[0].Text)
-	assert.Len(t, h.sound.plays, introRepeats)
+	assert.Len(t, h.sound.plays, 3)
 	assert.Contains(t, h.view(), "New character")
 }
 
@@ -478,14 +478,14 @@ func TestFeedbackHolds(t *testing.T) {
 	h.press(h.other(d.prompt.Word[0].Text))
 	_, due, ok = lastTick[nextMsg](h)
 	require.True(t, ok)
-	assert.Equal(t, h.now.Add(wrongHold), due, "a wrong one holds for the correction")
+	assert.Equal(t, h.now.Add(1500*time.Millisecond), due, "a wrong one holds for the correction")
 
 	h = newHarness(t, seen(2, drill.Send))
 	d = h.start(sendCharacters)
 	h.keyStraight(d.prompt.Word[0].Pattern)
 	_, due, ok = lastTick[nextMsg](h)
 	require.True(t, ok)
-	assert.Equal(t, h.now.Add(sendHold), due, "a right Send answer holds to show its timing")
+	assert.Equal(t, h.now.Add(time.Second), due, "a right Send answer holds to show its timing")
 
 	h.advance()
 	h.ticks = nil
@@ -502,7 +502,7 @@ func TestFeedbackHolds(t *testing.T) {
 	h.keyStraight(wrongPattern(d.prompt.Word[0].Pattern))
 	_, due, ok = lastTick[nextMsg](h)
 	require.True(t, ok)
-	assert.Equal(t, h.now.Add(wrongHold), due, "without sound a wrong Send answer holds for the correction")
+	assert.Equal(t, h.now.Add(1500*time.Millisecond), due, "without sound a wrong Send answer holds for the correction")
 
 	h = newHarness(t, seen(2, drill.Listen))
 	d = h.start(listenCharacters)
@@ -685,7 +685,7 @@ func TestPausedIntroPlaysAgain(t *testing.T) {
 
 	assert.Equal(t, phaseIntro, d.phase)
 	assert.Equal(t, "K", d.prompt.Word[0].Text, "the paused character comes in again")
-	assert.Len(t, h.sound.plays, 2*introRepeats)
+	assert.Len(t, h.sound.plays, 6)
 	h.advance()
 	assert.Equal(t, "M", d.prompt.Word[0].Text)
 }

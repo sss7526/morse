@@ -153,6 +153,17 @@ func TestPlayRendersWholeTimeline(t *testing.T) {
 	assert.GreaterOrEqual(t, f.rendered, 2580*48+240)
 }
 
+func TestPlayWaitsOutTheLatency(t *testing.T) {
+	f := fakeOutput(t)
+	f.latency = 300 * time.Millisecond
+	start := time.Now()
+
+	code := play([]string{"-lead-in", "0s", "E"}, &bytes.Buffer{}, &bytes.Buffer{})
+
+	assert.Equal(t, 0, code)
+	assert.GreaterOrEqual(t, time.Since(start), f.latency, "the last sound is still in the output's buffer")
+}
+
 func TestPlayOutputError(t *testing.T) {
 	testutil.Swap(t, &openOutput, func(output.Render, output.Options) (output.Stream, error) {
 		return nil, errors.New("no device")

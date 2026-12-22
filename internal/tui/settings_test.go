@@ -504,6 +504,9 @@ func TestSettingsSteps(t *testing.T) {
 	s.PauseMS = 0
 	stepPause(&s, -1)
 	assert.Zero(t, s.PauseMS)
+	s.PauseMS = 200
+	stepPause(&s, 1)
+	assert.Equal(t, 300, s.PauseMS)
 	s.PauseMS = 250
 	stepPause(&s, 1)
 	assert.Equal(t, 300, s.PauseMS)
