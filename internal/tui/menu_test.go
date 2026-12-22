@@ -101,10 +101,12 @@ func TestMenuCyclesAndSavesListenMaterial(t *testing.T) {
 	h.press("right")
 	assert.Equal(t, drill.Abbreviations, h.cfg.Settings.Materials.Listen)
 	h.press("right")
+	assert.Equal(t, drill.Phrases, h.cfg.Settings.Materials.Listen)
+	h.press("right")
 	assert.Equal(t, drill.Characters, h.cfg.Settings.Materials.Listen, "right wraps around")
 	h.press("left")
-	assert.Equal(t, drill.Abbreviations, h.cfg.Settings.Materials.Listen)
-	assert.Len(t, h.store.settings, 9)
+	assert.Equal(t, drill.Phrases, h.cfg.Settings.Materials.Listen)
+	assert.Len(t, h.store.settings, 10)
 }
 
 func TestMenuCyclesFlashMaterial(t *testing.T) {
@@ -231,6 +233,7 @@ func TestMenuLocksMaterialsBelowTheirLevel(t *testing.T) {
 		{listenWords, 7, "Listen  ‹ Words ›          opens at Listen level 8", "locked until characters reach level 8 (now 7)", "Words open when Listen characters reach level 8."},
 		{listenCallsigns, 23, "Listen  ‹ Callsigns ›      opens at Listen level 24", "locked until characters reach level 24 (now 23)", "Callsigns open when Listen characters reach level 24."},
 		{listenQCodes, 25, "Listen  ‹ Q-codes ›        opens at Listen level 26", "locked until characters reach level 26 (now 25)", "Q-codes open when Listen characters reach level 26."},
+		{listenPhrases, 31, "Listen  ‹ Phrases ›        opens at Listen level 32", "locked until characters reach level 32 (now 31)", "Phrases open when Listen characters reach level 32."},
 		{sendWords, 7, "Send      Words            opens at Send level 8", "locked until characters reach level 8 (now 7)", "Words open when Send characters reach level 8."},
 	} {
 		t.Run(tc.course.Name(), func(t *testing.T) {

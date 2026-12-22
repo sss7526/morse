@@ -611,7 +611,8 @@ func (d *drillScreen) keyingItem() bool { return d.keys != nil && d.course.Mater
 
 // waitsForEnter reports whether the feedback on screen stays up until Enter:
 // a Send item's does; in Listen, a callsign's, generated or from the
-// learner's list, a Q-code's and an abbreviation's; and in every skill, that
+// learner's list, a Q-code's, an abbreviation's and a phrase's; and in every
+// skill, that
 // of a prompt with a meaning, such as a prosign or =.
 func (d *drillScreen) waitsForEnter() bool {
 	if d.phase != phaseFeedback {
@@ -622,7 +623,8 @@ func (d *drillScreen) waitsForEnter() bool {
 
 // bindings returns the drill's bindings, each enabled in the phases that take
 // it: Tab replays in Listen and Flash, Backspace edits a typed sequence or a
-// prosign's letters, and the keyer's keys key in the prompt. A release finds
+// prosign's letters, Space submits a typed sequence except a phrase, which it
+// types a space in, and the keyer's keys key in the prompt. A release finds
 // its press in keyState.down in any phase, so the keyer keys here serve the
 // help line.
 func (d *drillScreen) bindings() drillKeyMap {
@@ -637,6 +639,9 @@ func (d *drillScreen) bindings() drillKeyMap {
 	k.next.SetEnabled(d.waitsForEnter())
 	k.done.SetEnabled(prompt && d.keyingItem())
 	k.submit.SetEnabled(prompt && d.keys == nil && d.course.Material.Sequence())
+	if d.course.Material == drill.Phrases {
+		k.submit.SetKeys("enter")
+	}
 	k.erase.SetEnabled(k.submit.Enabled() || prompt && d.entry != "")
 	k.replay.SetEnabled(prompt && (d.course.Kind == drill.Listen || d.course.Kind == drill.Flash))
 	return k

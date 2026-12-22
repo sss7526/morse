@@ -96,6 +96,36 @@ func TestMyCallsResults(t *testing.T) {
 	assert.NotContains(t, view, "level")
 }
 
+func TestResultsCountPhrases(t *testing.T) {
+	h := newHarness(t, nil)
+	sum := drill.Summary{Course: listenPhrases, Answers: 52, Correct: 47, Items: 13, FullItems: 9}
+	sum.Standing = koch.Standing{Order: koch.Order, Level: 26}
+
+	rows := resultsRows(h.cfg, sum)
+
+	assert.Contains(t, rows, "Listen · Phrases session")
+	assert.Contains(t, rows, "52 words, 47 copied right (90%)")
+	assert.Contains(t, rows, "13 phrases, 9 copied without an error")
+}
+
+func TestResultsFitPhrases(t *testing.T) {
+	h := newHarness(t, nil)
+	var chars []drill.CharSummary
+	for _, r := range h.cfg.Progress.Standing(listenPhrases).Order {
+		chars = append(chars, drill.CharSummary{Text: string(r), Answers: 50, Correct: 40})
+	}
+	require.Len(t, chars, 42)
+	sum := drill.Summary{Course: listenPhrases, Answers: 500, Correct: 480, Items: 120, FullItems: 100, Chars: chars, Unlocked: []rune{code.BK}}
+	sum.Standing = h.cfg.Progress.Standing(listenPhrases)
+
+	lines := strings.Split(ansi.Strip(newResults(h.cfg, sum, "").view()), "\n")
+
+	assert.LessOrEqual(t, len(lines), 24)
+	for _, line := range lines {
+		assert.LessOrEqual(t, lipgloss.Width(line), 80, line)
+	}
+}
+
 func TestResultsNameWhereResponseStarts(t *testing.T) {
 	assert.Equal(t, "after the character ended", responseFrom(drill.Listen))
 	assert.Equal(t, "after the character ended", responseFrom(drill.Flash))

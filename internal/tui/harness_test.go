@@ -37,6 +37,7 @@ var (
 	listenCallsigns   = drill.Course{Kind: drill.Listen, Material: drill.Callsigns}
 	listenMyCalls     = drill.Course{Kind: drill.Listen, Material: drill.MyCalls}
 	listenQCodes      = drill.Course{Kind: drill.Listen, Material: drill.QCodes}
+	listenPhrases     = drill.Course{Kind: drill.Listen, Material: drill.Phrases}
 	readCharacters    = drill.Course{Kind: drill.Read, Material: drill.Characters}
 	flashCharacters   = drill.Course{Kind: drill.Flash, Material: drill.Characters}
 	flashGroups       = drill.Course{Kind: drill.Flash, Material: drill.Groups}
@@ -253,6 +254,10 @@ func (h *harness) other(text string) string {
 func (h *harness) typeText(text string) {
 	h.t.Helper()
 	for _, r := range text {
+		if r == ' ' {
+			h.press("space")
+			continue
+		}
 		h.press(string(r))
 	}
 }
@@ -480,6 +485,21 @@ func startItem(t *testing.T, progress func() *store.Progress, c drill.Course, wa
 		d := h.start(c)
 		require.Equal(t, phasePrompt, d.phase)
 		if want == "" || d.prompt.Word().Text() == want {
+			return h, d
+		}
+	}
+	require.FailNow(t, "no seed draws "+want)
+	return nil, nil
+}
+
+// startPhrase starts phrases in c with every character unlocked and met, at
+// the first seed whose first phrase has the meaning want.
+func startPhrase(t *testing.T, c drill.Course, want string) (*harness, *drillScreen) {
+	t.Helper()
+	for seed := range uint64(1000) {
+		h := newHarness(t, seenCourses(42, c))
+		h.cfg.Rand = testutil.Rand(seed, 2)
+		if d := h.start(c); d.prompt.Meaning == want {
 			return h, d
 		}
 	}

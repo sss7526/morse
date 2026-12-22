@@ -403,6 +403,129 @@ func TestGroupsUnlockShowsAndIntroducesTheCharacter(t *testing.T) {
 	assert.Equal(t, "U", d.prompt.Word()[0].Text)
 }
 
+func TestListenPhrasePlaysWordGaps(t *testing.T) {
+	h, d := startPhrase(t, listenPhrases, "signing off")
+
+	require.Len(t, d.prompt.Words, 5)
+	require.Len(t, h.sound.plays, 1)
+	assert.Equal(t, timing.Timeline(d.prompt.Words, d.durations), h.sound.plays[0].spans)
+	gaps := 0
+	for _, s := range h.sound.plays[0].spans {
+		if !s.Down && s.Duration > timing.CharGapDits*d.durations.Dit {
+			gaps++
+		}
+	}
+	assert.Equal(t, 4, gaps)
+	view := h.view()
+	assert.Contains(t, view, "Listen · Phrases")
+	assert.Contains(t, view, "words   0/50")
+	assert.Contains(t, view, "type the phrase you hear")
+	assert.NotContains(t, view, "signing off", "the prompt keeps the meaning back")
+}
+
+func TestPhraseTypingTakesSpaces(t *testing.T) {
+	h, d := startPhrase(t, listenPhrases, "please send slower")
+
+	h.press("space")
+	assert.Empty(t, d.typed, "no space comes first")
+	h.typeText("qrs  ")
+	assert.Equal(t, "QRS ", string(d.typed), "no space follows a space")
+	assert.Contains(t, h.view(), "QRS _")
+	h.press("enter")
+	assert.Equal(t, phasePrompt, d.phase, "the phrase has not played through")
+
+	h.ended()
+	h.press("space")
+	assert.Equal(t, phasePrompt, d.phase, "Space never submits a phrase")
+	h.typeText("pse")
+	assert.Contains(t, h.view(), "Enter submit")
+	h.press("enter")
+	require.Equal(t, phaseFeedback, d.phase)
+	assert.True(t, d.item.Full())
+}
+
+func TestPhraseFeedbackShowsMeaning(t *testing.T) {
+	const meaning = "thank you, best regards, end"
+	h, d := startPhrase(t, listenPhrases, meaning)
+	h.typeText("TU 73 SK")
+	h.ended()
+
+	cmd := h.press("enter")
+
+	require.Equal(t, phaseFeedback, d.phase)
+	assert.Nil(t, cmd, "the feedback waits for Enter")
+	view := h.view()
+	assert.Contains(t, view, "sent  TU 73 SK ")
+	assert.Contains(t, view, "typed TU 73 SK ")
+	assert.Contains(t, view, meaning)
+	assert.Contains(t, view, "copied right")
+	assert.Contains(t, view, "words   3/50")
+	assert.Contains(t, view, "Enter next")
+	assert.Len(t, h.sound.plays, 1)
+}
+
+func TestPhraseMissCountsTheWordsRight(t *testing.T) {
+	h, d := startPhrase(t, listenPhrases, "please repeat the report")
+	h.typeText("PSE RPT RSN")
+	h.ended()
+	h.press("enter")
+
+	assert.Contains(t, h.view(), "2 of 3 words right")
+	require.Len(t, h.sound.plays, 2, "a missed phrase plays again")
+	assert.Equal(t, play{d.spans, compareGap}, h.sound.plays[1])
+}
+
+func TestPhraseRowsMarkWords(t *testing.T) {
+	pair := func(sent, typed rune) drill.Pair { return drill.Pair{Sent: sent, Typed: typed} }
+	k, _ := code.Character('K')
+	end, _ := code.Character(code.AR)
+	words := []code.Word{{k, k}, {k}, {end}}
+
+	sent, typed := phraseRows([]drill.Pair{
+		pair('K', 'K'), pair('K', 0), pair(0, 'E'), pair('K', code.Unreadable), pair(code.AR, 'R'),
+	}, words)
+
+	assert.Equal(t, "KK· K AR", ansi.Strip(sent), "an extra character stays with the word before it")
+	assert.Equal(t, "K·E # R ", ansi.Strip(typed))
+}
+
+func TestPhraseFeedbackFits(t *testing.T) {
+	h := newHarness(t, seenCourses(42, listenPhrases))
+	d := h.start(listenPhrases)
+	words, err := code.Encode("VE3QRS/P DE W1XYZ/M W1XYZ/M <AR>")
+	require.NoError(t, err)
+	d.prompt = drill.Prompt{Words: words, Meaning: "thanks, best regards, end of contact"}
+	var pairs []drill.Pair
+	for _, sym := range d.prompt.Word() {
+		pairs = append(pairs, drill.Pair{Sent: sym.Rune(), Typed: 'E'})
+	}
+	d.phase, d.item = phaseFeedback, &drill.ItemResult{Pairs: pairs, Words: make([]bool, 5)}
+	lines := strings.Split(ansi.Strip(d.itemPanel()), "\n")
+	assert.Equal(t, "VE3QRS/P DE W1XYZ/M W1XYZ/M AR", lines[0][len("sent  "):], "a phrase of 30 columns keeps its label")
+
+	for range 8 {
+		pairs = append(pairs, drill.Pair{Typed: 'E'})
+	}
+	d.item.Pairs, d.item.Unlocked = pairs, 'X'
+	lines = strings.Split(ansi.Strip(d.itemPanel()), "\n")
+	assert.Equal(t, "VE3QRS/P DE W1XYZ/M W1XYZ/M AR"+strings.Repeat(gapMark, 8), lines[0], "a wider row drops its label")
+
+	for range 8 {
+		pairs = append(pairs, drill.Pair{Typed: 'E'})
+	}
+	d.item.Pairs = pairs
+	lines = strings.Split(ansi.Strip(d.itemPanel()), "\n")
+	for _, row := range lines[:2] {
+		assert.Equal(t, panelInner, lipgloss.Width(row), row)
+		assert.True(t, strings.HasSuffix(row, "…"), row)
+	}
+	box := panelBox(t, h.view())
+	assert.Len(t, box, panelHeight)
+	for _, line := range box {
+		assert.Equal(t, panelWidth, lipgloss.Width(line), line)
+	}
+}
+
 func TestWordsTypingShowsNoLength(t *testing.T) {
 	h := newHarness(t, seenWords())
 	d := h.start(listenWords)

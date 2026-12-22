@@ -30,7 +30,7 @@ var (
 )
 
 // every lists the materials in the material table's order.
-var every = []Material{Characters, Groups, Prosigns, Words, Callsigns, MyCalls, QCodes, Abbreviations}
+var every = []Material{Characters, Groups, Prosigns, Words, Callsigns, MyCalls, QCodes, Abbreviations, Phrases}
 
 // seen returns c's record at level, with an answer for each character
 // unlocked, so sessions skip the introductions.

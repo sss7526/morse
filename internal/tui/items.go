@@ -7,6 +7,7 @@ import (
 	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/drill"
@@ -25,9 +26,10 @@ const meaningGap = "   "
 // fit the panel above the straight key's two timing lines.
 const maxWrongLines = 2
 
-// itemKey edits and submits the typed answer. Enter and Space submit only
-// once the item has played through, so an early press cannot cut it short. A
-// replay after that does not hold the answer back.
+// itemKey edits and submits the typed answer. In a phrase Space types a space
+// after a word. The submit keys act only once the item has played through, so
+// an early press cannot cut it short. A replay after that does not hold the
+// answer back.
 func (d *drillScreen) itemKey(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 	k := d.bindings()
 	switch {
@@ -42,7 +44,11 @@ func (d *drillScreen) itemKey(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 		}
 		return d, nil
 	}
-	if r, ok := morseRune(msg); ok && len(d.typed) < d.session.MaxTyped() {
+	r, ok := morseRune(msg)
+	if n := len(d.typed); d.course.Material == drill.Phrases && answerText(msg) == " " {
+		r, ok = ' ', n > 0 && d.typed[n-1] != ' '
+	}
+	if ok && len(d.typed) < d.session.MaxTyped() {
 		d.typed = append(d.typed, r)
 	}
 	return d, nil
@@ -129,34 +135,32 @@ func (d *drillScreen) keyingPanel() string {
 // itemPanel sets the sent item above the answer, column by column.
 func (d *drillScreen) itemPanel() string {
 	g := d.item
+	phrase := d.course.Material == drill.Phrases
 	sent, typed := spacedRows(g.Pairs)
-	right, asked := g.Score()
-	verdict := fmt.Sprintf("%d of %d right", right, asked)
-	if d.course.Material.Whole() {
-		verdict = "missed"
-		if g.Full() {
-			verdict = answered(d.course.Kind) + " right"
-		}
+	if phrase {
+		sent, typed = phraseRows(g.Pairs, d.prompt.Words)
 	}
 	row := "typed "
 	if d.keyingItem() {
 		row = "keyed "
 	}
-	sentRow := dimStyle.Render("sent  ") + sent
-	answerRow := dimStyle.Render(row) + typed
+	sentRow, answerRow := dimStyle.Render("sent  ")+sent, dimStyle.Render(row)+typed
+	if phrase && lipgloss.Width(sentRow) > panelInner {
+		sentRow, answerRow = ansi.Truncate(sent, panelInner, "…"), ansi.Truncate(typed, panelInner, "…")
+	}
 	// A meaning ends the sent row, and the answer row pads to its width, so
-	// the centered rows keep their columns. An answer long enough to push the
-	// row past the panel moves the meaning to the line under the rows.
+	// the centered rows keep their columns. A phrase's, or one that an answer
+	// is long enough to push past the panel, takes the line under the rows.
 	under := ""
 	if m := d.prompt.Meaning; m != "" {
-		if w := lipgloss.Width(sentRow) + lipgloss.Width(meaningGap) + lipgloss.Width(m); w <= panelInner {
+		if w := lipgloss.Width(sentRow) + lipgloss.Width(meaningGap) + lipgloss.Width(m); !phrase && w <= panelInner {
 			sentRow += dimStyle.Render(meaningGap + m)
 			answerRow += strings.Repeat(" ", w-lipgloss.Width(answerRow))
 		} else {
 			under = dimStyle.Render(m)
 		}
 	}
-	lines := []string{sentRow, answerRow, under, dimStyle.Render(verdict)}
+	lines := []string{sentRow, answerRow, under, dimStyle.Render(d.verdict())}
 	if d.keyingItem() {
 		lines = append(lines, wrongPatterns(g.Pairs, d.keys.keyedItem.Patterns())...)
 	}
@@ -171,6 +175,29 @@ func (d *drillScreen) itemPanel() string {
 	return strings.Join(lines, "\n")
 }
 
+// verdict sums up the scored item: a group's characters, a phrase's words,
+// or whether any other item came out right.
+func (d *drillScreen) verdict() string {
+	g := d.item
+	if !d.course.Material.Whole() {
+		right, asked := g.Score()
+		return fmt.Sprintf("%d of %d right", right, asked)
+	}
+	if g.Full() {
+		return answered(d.course.Kind) + " right"
+	}
+	if d.course.Material != drill.Phrases {
+		return "missed"
+	}
+	right := 0
+	for _, ok := range g.Words {
+		if ok {
+			right++
+		}
+	}
+	return fmt.Sprintf("%d of %d words right", right, len(g.Words))
+}
+
 // spacedRows draws the characters sent and the answer to them, one column
 // for each pair with a space between columns.
 func spacedRows(pairs []drill.Pair) (sent, typed string) {
@@ -179,6 +206,30 @@ func spacedRows(pairs []drill.Pair) (sent, typed string) {
 		above[i], below[i] = pairLabels(p)
 	}
 	return strings.Join(above, " "), strings.Join(below, " ")
+}
+
+// phraseRows draws the characters sent and the answer to them as words, one
+// column for each pair at the wider of its labels, with a space in both rows
+// where a word of sent starts.
+func phraseRows(pairs []drill.Pair, sent []code.Word) (above, below string) {
+	var up, down strings.Builder
+	word, left := 0, len(sent[0])
+	for _, p := range pairs {
+		if p.Sent != 0 {
+			if left == 0 {
+				word++
+				left = len(sent[word])
+				up.WriteByte(' ')
+				down.WriteByte(' ')
+			}
+			left--
+		}
+		s, t := pairLabels(p)
+		w := max(lipgloss.Width(s), lipgloss.Width(t))
+		up.WriteString(lipgloss.PlaceHorizontal(w, lipgloss.Left, s))
+		down.WriteString(lipgloss.PlaceHorizontal(w, lipgloss.Left, t))
+	}
+	return up.String(), down.String()
 }
 
 // pairLabels draws the two sides of p. A side with no character shows

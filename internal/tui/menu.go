@@ -38,6 +38,7 @@ var about = map[drill.Course]string{
 	{Kind: drill.Listen, Material: drill.MyCalls}:       "hear your callsigns, type them",
 	{Kind: drill.Listen, Material: drill.QCodes}:        "hear a Q-code, type it",
 	{Kind: drill.Listen, Material: drill.Abbreviations}: "hear an abbreviation, type it",
+	{Kind: drill.Listen, Material: drill.Phrases}:       "hear a QSO phrase, type it",
 	{Kind: drill.Read, Material: drill.Characters}:      "see a character's pattern, press its key",
 	{Kind: drill.Flash, Material: drill.Characters}:     "watch a lamp key a character, press its key",
 	{Kind: drill.Flash, Material: drill.Groups}:         "watch a lamp key five characters, type them",

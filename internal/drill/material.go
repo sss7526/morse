@@ -190,7 +190,9 @@ func (m Material) source() itemSource {
 // mode the program lacks.
 func Offers(k Kind) []Material {
 	switch k {
-	case Listen, Send:
+	case Listen:
+		return allMaterials()
+	case Send:
 		return slices.DeleteFunc(allMaterials(), func(m Material) bool { return m == Phrases })
 	case Read:
 		return []Material{Characters}

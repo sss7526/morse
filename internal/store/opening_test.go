@@ -15,6 +15,7 @@ func TestOpensFollowsTheModesCharacterCourse(t *testing.T) {
 		drill.Abbreviations: 10,
 		drill.Callsigns:     24,
 		drill.QCodes:        26,
+		drill.Phrases:       32,
 	}
 	for _, k := range drill.Kinds {
 		chars := drill.Course{Kind: k, Material: drill.Characters}
