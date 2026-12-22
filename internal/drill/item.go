@@ -166,8 +166,8 @@ func (s *Session) drawItem(src itemSource) content.Item {
 }
 
 // unmet returns the characters of item, once each and in item order, that
-// the session has not introduced and that neither its record nor the record
-// passed to Know has answers for. It marks them met.
+// the session has not introduced and that neither its record nor the records
+// passed to Know have answers for. It marks them met.
 func (s *Session) unmet(item string) []rune {
 	var out []rune
 	for _, r := range item {

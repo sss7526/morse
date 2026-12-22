@@ -143,8 +143,8 @@ func (r Rhythm) wordEnd(e Element) float64 {
 // words element for element, labeling each gap from target, whatever k's
 // reading made of it. A gap between words teaches nothing: learned as one
 // between characters, it would stretch that class past the learner's own
-// spacing. When k has dits and dahs, it moves the dah length
-// toward k's as it moves a gap. It reports whether it learned.
+// spacing. When k has dits and dahs, it moves the dah length toward k's as it
+// moves a gap. It reports whether it learned.
 func (r Rhythm) learn(k Keyed, target [][]string) bool {
 	if strings.Join(k.Patterns(), "") != strings.Join(slices.Concat(target...), "") {
 		return false
