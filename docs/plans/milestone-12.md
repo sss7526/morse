@@ -86,8 +86,9 @@ session length, so it can run up to five words over.
 pattern reads as the course's character with that pattern, as
 `Session.decode` reads one now, so `+` and `.-.-.` read as AR in the
 phrases course. A typed word that spells a prosign of the course reads as
-that prosign. No template word or filler spells a prosign name. A prosign's
-letters typed against another word read as letters.
+that prosign, or as its letters when those match the phrase with fewer
+mistakes, as `AR` typed for part of `CARL` does. No template word or filler
+spells a prosign name.
 
 ### Listen
 
@@ -128,7 +129,7 @@ word gap when the keyed characters match the phrase:
   its label width.
 - Feedback sets the sent phrase above the answer, one column per aligned
   pair at the wider of its two labels, with a space column where a sent
-  word starts.
+  word starts. `·` fills the column beside a narrower label.
 - Rows wider than the panel's 42 columns drop their `sent`, `typed` and
   `keyed` labels. Rows still too wide end in `…` at column 42.
 - The meaning takes the line under the rows (M4).
@@ -403,7 +404,7 @@ The commit reads "Add the phrases of an ordinary contact".
    `content.Phrases.With(own)` as its source.
 3. `internal/drill/item.go`: `maxPhraseTyped` is 40, and `MaxTyped` returns
    it for Phrases. `AnswerItem` splits typed text at spaces and reads a word
-   that names a prosign of the course's order as that prosign (D7).
+   that names a prosign of the course's order as D7 says.
 4. `internal/drill/drill.go`: `Know(others ...*Record)` skips the
    introductions any of the records has answers for, and passes over a nil
    record, which `Progress.Start` gives for a course never started.
@@ -559,7 +560,8 @@ The commit reads "Keep word gaps out of the learned rhythm".
    from `Session.KeyedText`, with `#` for an unreadable pattern, cut to its
    last 41 columns behind `…`.
 4. `itemTiming` shows the three means of D10 when `WordGaps` gives them.
-   Otherwise it shows the inside and between means, as for any item.
+   A missed phrase shows the inside mean alone, since a between mean would
+   take in the word gaps.
 5. Tests:
    - `send_test.go`: `TestSendPhraseSubmitsOnSilence`, keyed with word gaps
      and KN as one character.

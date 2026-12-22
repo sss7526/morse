@@ -245,7 +245,8 @@ func spacedRows(pairs []drill.Pair) (sent, typed string) {
 
 // phraseRows draws the characters sent and the answer to them as words, one
 // column for each pair at the wider of its labels, with a space in both rows
-// where a word of sent starts.
+// where a word of sent starts. gapMark fills the narrower label's column, since
+// a space there would read as the end of a word.
 func phraseRows(pairs []drill.Pair, sent []code.Word) (above, below string) {
 	var up, down strings.Builder
 	word, left := 0, len(sent[0])
@@ -260,9 +261,9 @@ func phraseRows(pairs []drill.Pair, sent []code.Word) (above, below string) {
 			left--
 		}
 		s, t := pairLabels(p)
-		w := max(lipgloss.Width(s), lipgloss.Width(t))
-		up.WriteString(lipgloss.PlaceHorizontal(w, lipgloss.Left, s))
-		down.WriteString(lipgloss.PlaceHorizontal(w, lipgloss.Left, t))
+		short := lipgloss.Width(t) - lipgloss.Width(s)
+		up.WriteString(s + dimStyle.Render(strings.Repeat(gapMark, max(0, short))))
+		down.WriteString(t + dimStyle.Render(strings.Repeat(gapMark, max(0, -short))))
 	}
 	return up.String(), down.String()
 }
@@ -340,8 +341,9 @@ func widest(texts []string) int {
 
 // itemTiming summarizes a keyed item against its own dit, in the layout of
 // keyedTiming: speedLine, then the mean gap inside and between characters,
-// leaving out what the item lacks. An item that keys sent, words of a phrase,
-// adds the mean gap between words.
+// leaving out what the item lacks. A phrase that keys its words, sent, adds the
+// mean gap between words. A missed one shows only the gap inside characters,
+// since nothing tells its word gaps from the rest.
 func itemTiming(k keyer.Keyed, sent []code.Word) []string {
 	speed := speedLine(k)
 	var gaps []string
@@ -350,7 +352,7 @@ func itemTiming(k keyer.Keyed, sent []code.Word) []string {
 	}
 	if between, word, ok := k.WordGaps(sent); ok {
 		gaps = append(gaps, "between "+gapText(between), "words "+gapText(word))
-	} else if between, ok := k.Between(); ok {
+	} else if between, ok := k.Between(); ok && len(sent) == 1 {
 		gaps = append(gaps, "between "+gapText(between))
 	}
 	if len(gaps) == 0 {

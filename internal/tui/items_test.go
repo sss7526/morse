@@ -496,7 +496,7 @@ func TestPhraseRowsMarkWords(t *testing.T) {
 	}, words)
 
 	assert.Equal(t, "KK· K AR", ansi.Strip(sent), "an extra character stays with the word before it")
-	assert.Equal(t, "K·E # R ", ansi.Strip(typed))
+	assert.Equal(t, "K·E # R·", ansi.Strip(typed), "a mark fills AR's second column")
 }
 
 func TestPhraseFeedbackFits(t *testing.T) {
@@ -747,7 +747,8 @@ func TestSendPhraseTimingShowsWordGaps(t *testing.T) {
 	h.keyItem("QRS PSI", 60*ms)
 	h.press("enter")
 	require.Equal(t, phaseFeedback, d.phase)
-	assert.NotContains(t, h.view(), "words 7.0", "a missed phrase measures no word gaps")
+	assert.Contains(t, h.view(), "inside 1.0 dits")
+	assert.NotContains(t, h.view(), "between", "nothing tells a missed phrase's word gaps from the rest")
 	assert.Contains(t, h.view(), "2 words right")
 }
 
@@ -823,7 +824,7 @@ func TestItemTimingLeavesOutWhatTheItemLacks(t *testing.T) {
 		return keyer.Mark{Start: testutil.T0.Add(time.Duration(start) * ms), Length: time.Duration(length) * ms}
 	}
 	read := func(marks ...keyer.Mark) []string {
-		return itemTiming(keyedOf(t, keyer.Rhythm{}, marks...), nil)
+		return itemTiming(keyedOf(t, keyer.Rhythm{}, marks...), make([]code.Word, 1))
 	}
 
 	assert.Equal(t, []string{"20 WPM"}, read(mark(0, 60)), "E has no dah and no gap")
