@@ -177,17 +177,13 @@ func (k Keyed) done(r Rhythm) (time.Time, bool) {
 // gapMean returns the geometric mean of the gaps whose index keep accepts, in
 // the item's dits, false when it accepts none.
 func (k Keyed) gapMean(keep func(int) bool) (float64, bool) {
-	sum, n := 0.0, 0
+	var logs []float64
 	for i, g := range k.gaps {
 		if keep(i) {
-			sum += g.log
-			n++
+			logs = append(logs, g.log)
 		}
 	}
-	if n == 0 {
-		return 0, false
-	}
-	return math.Exp(sum / float64(n)), true
+	return expMean(logs)
 }
 
 // itemReader collects the marks of one keyed item, such as a word.
@@ -272,28 +268,33 @@ func split(values []float64, minRatio, boundary float64) []bool {
 	return long
 }
 
+// geoMean returns the geometric mean of the values whose index keep accepts,
+// false when it accepts none.
+func geoMean(values []float64, keep func(int) bool) (float64, bool) {
+	var logs []float64
+	for i, v := range values {
+		if keep(i) {
+			logs = append(logs, math.Log(v))
+		}
+	}
+	return expMean(logs)
+}
+
+// expMean returns the geometric mean of the values whose natural logarithms
+// are logs, false when there are none.
+func expMean(logs []float64) (float64, bool) {
+	if len(logs) == 0 {
+		return 0, false
+	}
+	return math.Exp(mean(logs)), true
+}
+
 func mean(xs []float64) float64 {
 	sum := 0.0
 	for _, x := range xs {
 		sum += x
 	}
 	return sum / float64(len(xs))
-}
-
-// geoMean returns the geometric mean of the values whose index keep accepts,
-// false when it accepts none.
-func geoMean(values []float64, keep func(int) bool) (float64, bool) {
-	sum, n := 0.0, 0
-	for i, v := range values {
-		if keep(i) {
-			sum += math.Log(v)
-			n++
-		}
-	}
-	if n == 0 {
-		return 0, false
-	}
-	return math.Exp(sum / float64(n)), true
 }
 
 // positive keeps a length a logarithm can take: a mark or gap the clock saw
