@@ -35,8 +35,7 @@ func TestSettingsOpensTheCallsignEditor(t *testing.T) {
 		h.selectRow("Callsigns")
 		view := h.view()
 		assert.Contains(t, view, "Callsigns            none")
-		assert.Contains(t, view, "Enter edits your callsign and your contacts'.")
-		assert.Contains(t, view, "up/down select   left/right change   Enter rebind, edit or reset   Esc menu")
+		assert.Contains(t, view, "up/down select   Enter edit   Esc menu")
 
 		assert.NotNil(t, h.press(key), key)
 

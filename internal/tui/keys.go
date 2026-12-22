@@ -44,7 +44,7 @@ var settingsKeys = struct {
 }{
 	previous: key.NewBinding(withKeys("left", "h"), key.WithHelp("left/right", "change")),
 	next:     key.NewBinding(withKeys("right", "l")),
-	choose:   key.NewBinding(withKeys("enter", "space"), key.WithHelp("Enter", "rebind, edit or reset")),
+	choose:   key.NewBinding(withKeys("enter", "space"), key.WithHelp("Enter", "reset")),
 	back:     key.NewBinding(withKeys("esc", "q"), key.WithHelp("Esc", "menu")),
 	// cancel leaves a rebinding; confirm accepts a reset.
 	cancel:  key.NewBinding(withKeys("esc")),

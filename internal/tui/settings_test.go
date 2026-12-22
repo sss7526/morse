@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"maps"
 	"slices"
-	"strings"
 	"testing"
 
+	"charm.land/lipgloss/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -80,7 +80,7 @@ func TestSettingsTogglesTheUpdateCheck(t *testing.T) {
 	h.cfg.Settings.WPM = 30 // as -wpm 30 sets it for one run
 	h.selectRow("Check for updates")
 	assert.Contains(t, h.view(), "> Check for updates    on")
-	assert.Contains(t, h.view(), "Left and right turn it on or off. morse asks GitHub when it starts.")
+	assert.Contains(t, h.view(), "Asks GitHub when morse starts.")
 
 	h.press("right")
 
@@ -339,10 +339,58 @@ func TestSettingsShowsCurrentValues(t *testing.T) {
 	current[*menu](h)
 }
 
-func TestSettingsFitTheScreen(t *testing.T) {
+func TestSettingsKeepTheirSize(t *testing.T) {
 	h, _ := openSettings(t, nil)
+	fits := func(what string) {
+		t.Helper()
+		width, height := lipgloss.Size(h.view())
+		assert.Equal(t, settingsWidth, width, what)
+		assert.Equal(t, 24, height, what)
+	}
+	for _, r := range settingRows {
+		h.selectRow(r.label)
+		for range max(1, len(r.scopes())) {
+			fits(r.label)
+			if r.isReset() || r.bind != nil {
+				h.press("enter")
+				fits(r.label + ", asking")
+				h.press("esc")
+				fits(r.label + ", canceled")
+			}
+			if r.scopes() != nil {
+				h.press("right")
+			}
+		}
+	}
 
-	assert.LessOrEqual(t, len(strings.Split(h.view(), "\n")), 24)
+	h.store.err = errors.New("store: /home/learner/.config/morse/morse.db: disk full")
+	h.selectRow("Volume")
+	h.press("right")
+	assert.Contains(t, h.view(), "settings not saved")
+	fits("a wrapped notice")
+
+	h.cfg.releases = false
+	h.cfg.Settings.Keyer = keyer.IambicA
+	fits("a keyer the terminal cannot serve")
+}
+
+func TestSettingsHelpFollowsTheRow(t *testing.T) {
+	h, _ := openSettings(t, nil)
+	for label, want := range map[string]string{
+		"Tone":                  "up/down select   left/right change   Esc menu",
+		"Dit paddle":            "up/down select   Enter rebind   Esc menu",
+		"Callsigns":             "up/down select   Enter edit   Esc menu",
+		"Reset listen progress": "up/down select   left/right material   Enter reset   Esc menu",
+		"Reset read progress":   "up/down select   Enter reset   Esc menu",
+		"Reset all progress":    "up/down select   Enter reset   Esc menu",
+	} {
+		h.selectRow(label)
+		assert.Contains(t, h.view(), want, label)
+	}
+
+	h.selectRow("Reset all progress")
+	h.press("enter")
+	assert.NotContains(t, h.view(), "up/down select", "the question names the keys it takes")
 }
 
 func TestResetScopesFollowTheMenu(t *testing.T) {

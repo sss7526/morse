@@ -130,7 +130,7 @@ func TestHelpLines(t *testing.T) {
 	}{
 		"menu": {nil, func(*harness) {}, "L R F S start   up/down select   left/right material   O settings   Q quit"},
 		"settings": {nil, func(h *harness) { h.press("o") },
-			"up/down select   left/right change   Enter rebind, edit or reset   Esc menu"},
+			"up/down select   left/right change   Esc menu"},
 		"callsigns": {nil, func(h *harness) {
 			h.press("o")
 			h.selectRow("Callsigns")

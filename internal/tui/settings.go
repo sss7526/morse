@@ -30,7 +30,7 @@ var settingRows = []settingRow{
 	keyRow("Dah paddle", func(s *store.Settings) *string { return &s.DahKey }),
 	{label: "Callsigns", value: callsValue, open: func(s *settingsScreen) screen { return newCalls(s) }},
 	{label: "Check for updates", value: updateCheckValue, adjust: toggleUpdateCheck,
-		hint: "Left and right turn it on or off. morse asks GitHub when it starts."},
+		note: "Asks GitHub when morse starts."},
 	{label: "Reset listen progress", reset: drill.Listen, gap: true},
 	{label: "Reset read progress", reset: drill.Read},
 	{label: "Reset flash progress", reset: drill.Flash},
@@ -44,6 +44,15 @@ const (
 	pauseStep   = 100 // milliseconds
 	toneStep    = 10
 	volumeSteps = 20 // 5% each
+)
+
+const (
+	// settingsWidth holds the widest row, question and key help, so the
+	// centered screen stays in place as the lines under the list change.
+	settingsWidth = 72
+	// statusLines is the room kept for the status, enough for a wrapped
+	// notice while the screen still fits 24 lines.
+	statusLines = 2
 )
 
 type settingsScreen struct {
@@ -193,13 +202,13 @@ func (s *settingsScreen) view() string {
 		}
 		rows = append(rows, line)
 	}
-	rows = append(rows, "", s.status())
-	rows = append(rows, "", helpLine(upKey, settingsKeys.previous, settingsKeys.choose, settingsKeys.back))
+	rows = append(rows, "", lipgloss.NewStyle().Width(settingsWidth).Height(statusLines).Render(s.status()))
+	rows = append(rows, helpLine(s.help()...))
 	return lipgloss.JoinVertical(lipgloss.Left, rows...)
 }
 
-// status is the line under the list: a prompt while a key press is
-// awaited, the last notice, or a hint for the selected row.
+// status is the text under the list: a question while a key press is
+// awaited, the last notice, or the selected row's note.
 func (s *settingsScreen) status() string {
 	row := settingRows[s.selected]
 	switch {
@@ -209,18 +218,30 @@ func (s *settingsScreen) status() string {
 		return badStyle.Render("Reset " + s.resetWhat(row) + "? Y resets, any other key cancels.")
 	case s.notice != "":
 		return keyStyle.Render(s.notice)
-	case row.hint != "":
-		return dimStyle.Render(row.hint)
-	case row.adjust != nil:
-		return dimStyle.Render("Left and right change it; changes save at once.")
-	case row.bind != nil:
-		return dimStyle.Render("Enter, then press the key to use.")
-	case row.open != nil:
-		return dimStyle.Render("Enter edits your callsign and your contacts'.")
-	case row.scopes() != nil:
-		return dimStyle.Render("Left and right choose every course or one material. Enter, then Y to confirm.")
 	}
-	return dimStyle.Render("Enter, then Y to confirm.")
+	return dimStyle.Render(row.note)
+}
+
+// help returns the bindings the selected row takes, each named for what it
+// does there. It returns none while a question waits, which names its own
+// keys.
+func (s *settingsScreen) help() []key.Binding {
+	if s.binding || s.confirm {
+		return nil
+	}
+	row := settingRows[s.selected]
+	change, choose := settingsKeys.previous, settingsKeys.choose
+	change.SetEnabled(row.adjust != nil || row.scopes() != nil)
+	choose.SetEnabled(row.adjust == nil)
+	switch {
+	case row.bind != nil:
+		choose.SetHelp("Enter", "rebind")
+	case row.open != nil:
+		choose.SetHelp("Enter", "edit")
+	case row.scopes() != nil:
+		change.SetHelp("left/right", "material")
+	}
+	return []key.Binding{upKey, change, choose, settingsKeys.back}
 }
 
 // settingRow is one line of the settings screen. A row with adjust changes
@@ -235,7 +256,7 @@ type settingRow struct {
 	open   func(*settingsScreen) screen
 	reset  drill.Kind // the mode whose courses a reset row clears; "" clears every mode
 	gap    bool       // a blank line comes before the row
-	hint   string     // the line under the list while the row is selected, in place of its kind's
+	note   string     // the text under the list while the row is selected
 }
 
 // keyRow is the row of the key binding that bind points to.
