@@ -12,14 +12,14 @@ import (
 // materials lists the materials in the order ParseCourse's error names
 // them and Listen and Send offer them.
 var materials = []materialInfo{
-	{material: Characters, label: "Characters"},
-	{material: Groups, label: "Groups"},
-	{material: Prosigns, label: "Prosigns"},
-	{material: Words, label: "Words", noun: "word", source: content.Words},
-	{material: Callsigns, label: "Callsigns", noun: "callsign", source: content.Callsigns, listenWaits: true},
-	{material: MyCalls, label: "My calls", noun: "callsign", listenWaits: true},
-	{material: QCodes, label: "Q-codes", noun: "Q-code", source: content.QCodes, listenWaits: true},
-	{material: Abbreviations, label: "Abbreviations", noun: "abbreviation", source: content.Abbreviations, listenWaits: true},
+	{material: Characters, label: "Characters", answer: "answer"},
+	{material: Groups, label: "Groups", noun: "group", answer: "answer"},
+	{material: Prosigns, label: "Prosigns", answer: "answer"},
+	{material: Words, label: "Words", noun: "word", answer: "word", source: content.Words},
+	{material: Callsigns, label: "Callsigns", noun: "callsign", answer: "callsign", source: content.Callsigns, listenWaits: true},
+	{material: MyCalls, label: "My calls", noun: "callsign", answer: "callsign", listenWaits: true},
+	{material: QCodes, label: "Q-codes", noun: "Q-code", answer: "Q-code", source: content.QCodes, listenWaits: true},
+	{material: Abbreviations, label: "Abbreviations", noun: "abbreviation", answer: "abbreviation", source: content.Abbreviations, listenWaits: true},
 }
 
 // itemSource draws the items of a material made of whole items.
@@ -37,8 +37,11 @@ type itemSource interface {
 type materialInfo struct {
 	material Material
 	label    string
-	noun     string
-	source   itemSource
+	// noun names one item, or is "" for a material of single characters.
+	noun string
+	// answer names what counts as one answer.
+	answer string
+	source itemSource
 	// listenWaits keeps every Listen result on screen until Enter, so the
 	// learner can check a callsign letter by letter or read a meaning.
 	listenWaits bool
@@ -104,11 +107,18 @@ func (m Material) Sequence() bool { return m == Groups || m.Whole() }
 // only when copied exactly.
 func (m Material) Whole() bool { return m == MyCalls || m.source() != nil }
 
-// Noun names one item of a whole material, such as "word". It returns "" for
-// Characters, Groups and Prosigns.
+// Noun names one item of a Sequence material, such as "word". It returns ""
+// for Characters and Prosigns.
 func (m Material) Noun() string {
 	info, _ := m.info()
 	return info.noun
+}
+
+// Counts names what m counts as one answer: "word" for Words, and "answer"
+// for Characters, Groups and Prosigns, which count each character.
+func (m Material) Counts() string {
+	info, _ := m.info()
+	return info.answer
 }
 
 // Opens returns the level of the skill's character course over base at which

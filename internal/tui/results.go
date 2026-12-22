@@ -47,17 +47,20 @@ func (r *results) update(msg tea.Msg) (screen, tea.Cmd) {
 
 func (r *results) view() string {
 	s := r.summary
+	noun, counts := s.Course.Material.Noun(), s.Course.Material.Counts()
+	right := "correct"
+	if counts != "answer" {
+		right = answered(s.Course.Kind) + " right"
+	}
 	rows := []string{
 		titleStyle.Render(title(s.Course) + " session"),
 		"",
-		fmt.Sprintf("%s, %d correct (%s)", count(s.Answers, "answer"), s.Correct, percent(s.Correct, s.Answers)),
+		fmt.Sprintf("%s, %d %s (%s)", count(s.Answers, counts), s.Correct, right, percent(s.Correct, s.Answers)),
 	}
 	switch {
-	case s.Course.Material.Whole():
-		rows[2] = fmt.Sprintf("%s, %d %s right (%s)", count(s.Answers, s.Course.Material.Noun()), s.Correct, answered(s.Course.Kind), percent(s.Correct, s.Answers))
-	case s.Items > 0:
-		rows = append(rows, fmt.Sprintf("%s, %d %s without an error", count(s.Items, "group"), s.FullItems, answered(s.Course.Kind)))
-	case s.Correct > 0:
+	case s.Items > 0 && noun != counts:
+		rows = append(rows, fmt.Sprintf("%s, %d %s without an error", count(s.Items, noun), s.FullItems, answered(s.Course.Kind)))
+	case s.Items == 0 && s.Correct > 0:
 		rows = append(rows, fmt.Sprintf("mean response %.2f s %s", s.MeanResponse.Seconds(), responseFrom(s.Course.Kind)))
 	}
 	if len(s.Chars) > 0 {

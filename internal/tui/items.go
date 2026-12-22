@@ -90,9 +90,9 @@ func (d *drillScreen) showItem(item drill.ItemResult) tea.Cmd {
 // each character still to type, under the lamp in Flash; a whole item shows
 // a cursor, so the screen does not give away the item's length.
 func (d *drillScreen) typingPanel() string {
-	if noun := d.course.Material.Noun(); noun != "" {
+	if d.course.Material.Whole() {
 		return keyStyle.Render(string(d.typed)) + dimStyle.Render("_") + "\n\n" +
-			dimStyle.Render("type the "+noun+" you hear")
+			dimStyle.Render("type the "+d.course.Material.Noun()+" you hear")
 	}
 	cells := make([]string, len(d.prompt.Word()))
 	for i := range cells {
@@ -117,17 +117,13 @@ func (d *drillScreen) keyingPanel() string {
 	for i, sym := range word {
 		text[i] = sym.Text
 	}
-	noun := d.course.Material.Noun()
-	if noun == "" {
-		noun = "group"
-	}
 	shown := keyStyle.Render(strings.Join(text, " "))
 	if d.prompt.Meaning != "" {
 		shown += "\n" + dimStyle.Render(d.prompt.Meaning)
 	}
 	return shown + "\n\n" +
 		dimStyle.Render(strings.Join(d.keys.keying.Item().Patterns(), " ")) + "\n\n" +
-		dimStyle.Render("key the "+noun+" shown")
+		dimStyle.Render("key the "+d.course.Material.Noun()+" shown")
 }
 
 // itemPanel sets the sent item above the answer, column by column. A keyed

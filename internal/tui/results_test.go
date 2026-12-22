@@ -155,8 +155,9 @@ func TestResultsOneColumnKeepsLongBars(t *testing.T) {
 }
 
 func TestPluralsMatchEveryNoun(t *testing.T) {
-	nouns := []string{"answer", "group", "contact"}
+	nouns := []string{"contact"}
 	for _, m := range drill.Offers(drill.Listen) {
+		nouns = append(nouns, m.Counts())
 		if n := m.Noun(); n != "" {
 			nouns = append(nouns, n)
 		}

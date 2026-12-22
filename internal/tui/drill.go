@@ -463,10 +463,7 @@ func (d *drillScreen) view() string {
 	standing := d.session.Standing()
 	right, answered := d.session.Score()
 	name := title(d.course)
-	counted := "answers"
-	if noun := d.course.Material.Noun(); noun != "" {
-		counted = english.PluralWord(2, noun, "")
-	}
+	counted := english.PluralWord(2, d.course.Material.Counts(), "")
 	level := fmt.Sprintf("level %2d of %d   ", standing.Level, utf8.RuneCountInString(standing.Order))
 	if d.course.Material == drill.MyCalls {
 		level = ""

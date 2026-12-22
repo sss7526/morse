@@ -11,20 +11,22 @@ import (
 func TestMaterialShape(t *testing.T) {
 	for m, want := range map[Material]struct {
 		sequence, whole bool
-		noun, label     string
+		noun, counts    string
+		label           string
 	}{
-		Characters:    {label: "Characters"},
-		Groups:        {sequence: true, label: "Groups"},
-		Prosigns:      {label: "Prosigns"},
-		Words:         {sequence: true, whole: true, noun: "word", label: "Words"},
-		Callsigns:     {sequence: true, whole: true, noun: "callsign", label: "Callsigns"},
-		MyCalls:       {sequence: true, whole: true, noun: "callsign", label: "My calls"},
-		QCodes:        {sequence: true, whole: true, noun: "Q-code", label: "Q-codes"},
-		Abbreviations: {sequence: true, whole: true, noun: "abbreviation", label: "Abbreviations"},
+		Characters:    {counts: "answer", label: "Characters"},
+		Groups:        {sequence: true, noun: "group", counts: "answer", label: "Groups"},
+		Prosigns:      {counts: "answer", label: "Prosigns"},
+		Words:         {sequence: true, whole: true, noun: "word", counts: "word", label: "Words"},
+		Callsigns:     {sequence: true, whole: true, noun: "callsign", counts: "callsign", label: "Callsigns"},
+		MyCalls:       {sequence: true, whole: true, noun: "callsign", counts: "callsign", label: "My calls"},
+		QCodes:        {sequence: true, whole: true, noun: "Q-code", counts: "Q-code", label: "Q-codes"},
+		Abbreviations: {sequence: true, whole: true, noun: "abbreviation", counts: "abbreviation", label: "Abbreviations"},
 	} {
 		assert.Equal(t, want.sequence, m.Sequence(), m)
 		assert.Equal(t, want.whole, m.Whole(), m)
 		assert.Equal(t, want.noun, m.Noun(), m)
+		assert.Equal(t, want.counts, m.Counts(), m)
 		assert.Equal(t, want.label, m.Label(), m)
 	}
 	assert.Equal(t, "bogus", Material("bogus").Label(), "a material the program lacks")
