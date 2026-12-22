@@ -26,14 +26,14 @@ type Mark struct {
 // decoder turns key-down and key-up times into characters keyed one at a
 // time. A mark is a dah when it reaches √dah times its dit estimate, for the
 // rhythm's dah, as read classifies a lone mark. A character ends after the
-// silence the rhythm's loneCharEnd gives. An adaptive decoder moves the
-// estimate toward each mark it reads, so it follows the keyer's speed.
+// silence the rhythm's loneCharEnd gives. Each mark it classifies moves the
+// estimate, so it follows the learner's speed. A mark from a paddle brings its
+// element, and leaves the estimate at the speed the paddle keys at.
 type decoder struct {
 	dit time.Duration
 	// rhythm is the Keying's own, so what the Keying learns applies to the
 	// next mark.
 	rhythm Rhythm
-	adapt  bool
 	down   bool
 	downAt time.Time
 	lastUp time.Time
@@ -41,8 +41,8 @@ type decoder struct {
 }
 
 // newDecoder returns a decoder that starts from dit and reads by rhythm.
-func newDecoder(dit time.Duration, rhythm Rhythm, adapt bool) *decoder {
-	return &decoder{dit: min(max(dit, minDit), maxDit), rhythm: rhythm, adapt: adapt}
+func newDecoder(dit time.Duration, rhythm Rhythm) *decoder {
+	return &decoder{dit: dit, rhythm: rhythm}
 }
 
 // Dit returns the current dit estimate.
@@ -71,9 +71,6 @@ func (d *decoder) Up(at time.Time) {
 	}
 	d.marks = append(d.marks, Mark{Element: e, Start: d.downAt, Length: length})
 	d.lastUp = at
-	if !d.adapt {
-		return
-	}
 	sample := length
 	if e == Dah {
 		sample = time.Duration(float64(length) / dah)
@@ -81,6 +78,18 @@ func (d *decoder) Up(at time.Time) {
 	sample = min(max(sample, d.dit/2), 2*d.dit)
 	d.dit = running.Toward(d.dit, sample, adaptWeight)
 	d.dit = min(max(d.dit, minDit), maxDit)
+}
+
+// Add records a mark whose element is known, from a paddle. When the silence
+// before it already ended a character, Add returns that character and leaves
+// the mark out.
+func (d *decoder) Add(m Mark) (Char, bool) {
+	if c, ok := d.Flush(m.Start); ok {
+		return c, true
+	}
+	d.marks = append(d.marks, m)
+	d.lastUp = m.Start.Add(m.Length)
+	return Char{}, false
 }
 
 // Deadline returns when the current character ends if the key stays up. It

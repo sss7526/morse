@@ -49,7 +49,7 @@ func NewKeying(kind Kind, d timing.Durations, p Profile, sequence bool) (*Keying
 		k.reader = &itemReader{}
 		return k, nil
 	}
-	k.decoder = newDecoder(k.dit, k.rhythm, kind == Straight)
+	k.decoder = newDecoder(k.dit, k.rhythm)
 	return k, nil
 }
 
@@ -83,16 +83,12 @@ func (k *Keying) Up(at time.Time) {
 // the set speed makes it. When the silence before it already ended a
 // character, Element returns that character and leaves the element out.
 func (k *Keying) Element(e Element, at time.Time) (Char, bool) {
-	length := k.durations.Mark(e == Dah)
+	m := Mark{Element: e, Start: at, Length: k.durations.Mark(e == Dah)}
 	if k.reader != nil {
-		k.reader.Add(Mark{Element: e, Start: at, Length: length})
+		k.reader.Add(m)
 		return Char{}, false
 	}
-	if c, ok := k.decoder.Down(at); ok {
-		return c, true
-	}
-	k.decoder.Up(at.Add(length))
-	return Char{}, false
+	return k.decoder.Add(m)
 }
 
 // Deadline returns when the character, or the item's last character, ends

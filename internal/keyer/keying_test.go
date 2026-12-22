@@ -61,6 +61,25 @@ func TestKeyingKeysAPaddleAtTheSetSpeed(t *testing.T) {
 	assert.Equal(t, testutil.T0.Add(180*ms+3*60*ms), end, "the textbook rhythm ends it 3 dits after the dah")
 }
 
+func TestKeyingReadsAPaddleAtAnySpeed(t *testing.T) {
+	for _, wpm := range []float64{1, 20, 95, 200} {
+		d := timingtest.Durations(t, timing.Speed{WPM: wpm})
+		k, err := NewKeying(IambicB, d, Profile{}, false)
+		require.NoError(t, err)
+		at := testutil.T0
+		for _, e := range []Element{Dah, Dit, Dah, Dit} {
+			_, ok := k.Element(e, at)
+			require.False(t, ok, "%g WPM", wpm)
+			at = at.Add(d.Mark(e == Dah) + d.ElementGap)
+		}
+		end, ok := k.Deadline()
+		require.True(t, ok)
+		c, ok := k.Flush(end)
+		require.True(t, ok)
+		assert.Equal(t, "-.-.", c.Pattern, "%g WPM", wpm)
+	}
+}
+
 func TestKeyingEndsCharactersAtTheLearnedRhythm(t *testing.T) {
 	rhythm := Rhythm{InsideDah: {Dits: 4 * math.Exp(-tail*startSpread), Spread: startSpread}}
 	require.InDelta(t, 4, rhythm.loneCharEnd(Dah), 1e-9)
