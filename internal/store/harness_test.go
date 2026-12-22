@@ -25,10 +25,10 @@ var (
 	send           = drill.Course{Kind: drill.Send, Material: drill.Characters}
 )
 
-// recordOf returns c's record in f, adding a new one when f has none.
-func recordOf(f *Progress, c drill.Course) *drill.Record {
-	r := f.record(c)
-	f.Courses[c] = r
+// recordOf returns c's record in p, adding a new one when p has none.
+func recordOf(p *Progress, c drill.Course) *drill.Record {
+	r := p.record(c)
+	p.Courses[c] = r
 	return r
 }
 

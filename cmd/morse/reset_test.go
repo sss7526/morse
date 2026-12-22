@@ -295,7 +295,7 @@ func TestResetRefusesAFileAnotherMorseHolds(t *testing.T) {
 }
 
 func TestResetWithNoFile(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "none.json")
+	path := filepath.Join(t.TempDir(), "none.db")
 	var stdout bytes.Buffer
 	assert.Equal(t, 0, run([]string{"reset", "-data", path}, &stdout, &bytes.Buffer{}))
 	assert.Equal(t, "No progress saved at "+path+".\n", stdout.String())

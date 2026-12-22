@@ -18,79 +18,79 @@ import (
 )
 
 func everyCourse() *Progress {
-	f := NewProgress()
+	p := NewProgress()
 	for _, c := range []drill.Course{listen, listenGroups, read, send} {
-		recordOf(f, c)
+		recordOf(p, c)
 	}
-	return f
+	return p
 }
 
 func TestProfileStartsOnce(t *testing.T) {
-	f := everyCourse()
-	require.Nil(t, f.Keying)
+	p := everyCourse()
+	require.Nil(t, p.Keying)
 
-	p := f.Profile()
+	profile := p.Profile()
 
-	require.NotNil(t, p)
-	assert.Empty(t, p)
-	p[keyer.Straight] = &keyer.Hand{}
-	assert.Equal(t, p, f.Keying)
-	assert.Equal(t, p, f.Profile())
+	require.NotNil(t, profile)
+	assert.Empty(t, profile)
+	profile[keyer.Straight] = &keyer.Hand{}
+	assert.Equal(t, profile, p.Keying)
+	assert.Equal(t, profile, p.Profile())
 }
 
 func TestStandingAddsNoRecord(t *testing.T) {
-	f := NewProgress()
+	p := NewProgress()
 
-	assert.Equal(t, koch.NewStanding(koch.Order), f.Standing(listen))
-	assert.Equal(t, koch.Standing{Order: "KMURESNAPTLWIJZFOYVGQHBCDX", Level: 8}, f.Standing(listenWords))
-	assert.Empty(t, f.Courses)
+	assert.Equal(t, koch.NewStanding(koch.Order), p.Standing(listen))
+	assert.Equal(t, koch.Standing{Order: "KMURESNAPTLWIJZFOYVGQHBCDX", Level: 8}, p.Standing(listenWords))
+	assert.Empty(t, p.Courses)
 
-	recordOf(f, listenWords).Standing.Level = 9
-	assert.Equal(t, 9, f.Standing(listenWords).Level)
+	recordOf(p, listenWords).Standing.Level = 9
+	assert.Equal(t, 9, p.Standing(listenWords).Level)
 }
 
 func TestStartedNeedsAnAnswer(t *testing.T) {
-	f := NewProgress()
-	assert.False(t, f.Started(listen), "a new course")
+	p := NewProgress()
+	assert.False(t, p.Started(listen), "a new course")
 
-	s, err := f.Start(listen, DefaultSettings(), testutil.Rand(1, 2))
+	s, err := p.Start(listen, DefaultSettings(), testutil.Rand(1, 2))
 	require.NoError(t, err)
-	assert.False(t, f.Started(listen), "a session with no answer")
+	assert.False(t, p.Started(listen), "a session with no answer")
 
-	p, ok := s.Next()
-	for ok && p.Intro {
-		p, ok = s.Next()
+	prompt, ok := s.Next()
+	for ok && prompt.Intro {
+		prompt, ok = s.Next()
 	}
 	require.True(t, ok)
-	_, answered := s.Answer(p.Word[0].Text, testutil.T0)
+	_, answered := s.Answer(prompt.Word[0].Text, testutil.T0)
 	require.True(t, answered)
-	assert.True(t, f.Started(listen))
-	assert.False(t, f.Started(listenWords), "another course")
+	assert.True(t, p.Started(listen))
+	assert.False(t, p.Started(listenWords), "another course")
 
-	recordOf(f, listen).Standing.Level++
-	recordOf(f, listen).Standing.Recent = nil
-	assert.True(t, f.Started(listen), "a new level with no answer")
+	recordOf(p, listen).Standing.Level++
+	recordOf(p, listen).Standing.Recent = nil
+	assert.True(t, p.Started(listen), "a new level with no answer")
 
-	f.Clear(listen)
-	assert.False(t, f.Started(listen), "a course reset")
+	p.Clear(listen)
+	assert.False(t, p.Started(listen), "a course reset")
 }
 
 func TestClearAModeClearsEveryCourseInIt(t *testing.T) {
-	f := everyCourse()
+	p := everyCourse()
 
-	f.Clear(drill.Course{Kind: drill.Listen})
+	p.Clear(drill.Course{Kind: drill.Listen})
 
-	assert.ElementsMatch(t, []drill.Course{read, send}, slices.Collect(maps.Keys(f.Courses)))
+	assert.ElementsMatch(t, []drill.Course{read, send}, slices.Collect(maps.Keys(p.Courses)))
 }
 
 func TestClearACourseClearsItAlone(t *testing.T) {
-	f := everyCourse()
+	p := everyCourse()
 
-	f.Clear(listenGroups)
-	assert.ElementsMatch(t, []drill.Course{listen, read, send}, slices.Collect(maps.Keys(f.Courses)))
+	p.Clear(listenGroups)
+	assert.ElementsMatch(t, []drill.Course{listen, read, send}, slices.Collect(maps.Keys(p.Courses)))
 
-	f.Clear(listen)
-	assert.ElementsMatch(t, []drill.Course{read, send}, slices.Collect(maps.Keys(f.Courses)))
+	p.Clear(listen)
+	assert.ElementsMatch(t, []drill.Course{read, send}, slices.Collect(maps.Keys(p.Courses)))
 }
 
 func TestClearKeepsTheKeyingUnlessItClearsAllOfSend(t *testing.T) {
@@ -100,29 +100,29 @@ func TestClearKeepsTheKeyingUnlessItClearsAllOfSend(t *testing.T) {
 		{Kind: drill.Listen}: true,
 		listenGroups:         true,
 	} {
-		f := everyCourse()
+		p := everyCourse()
 		hand := &keyer.Hand{Dit: 98 * time.Millisecond}
-		f.Profile()[keyer.Straight] = hand
+		p.Profile()[keyer.Straight] = hand
 
-		f.Clear(c)
+		p.Clear(c)
 
 		if kept {
-			assert.Same(t, hand, f.Keying[keyer.Straight], c.Name())
+			assert.Same(t, hand, p.Keying[keyer.Straight], c.Name())
 		} else {
-			assert.Nil(t, f.Keying, c.Name())
+			assert.Nil(t, p.Keying, c.Name())
 		}
 	}
 }
 
 func TestClearAll(t *testing.T) {
-	f := everyCourse()
-	f.Profile()[keyer.Straight] = &keyer.Hand{Dit: 98 * time.Millisecond}
+	p := everyCourse()
+	p.Profile()[keyer.Straight] = &keyer.Hand{Dit: 98 * time.Millisecond}
 
-	f.ClearAll()
+	p.ClearAll()
 
-	assert.Empty(t, f.Courses)
-	assert.NotNil(t, f.Courses, "a cleared file still takes new records")
-	assert.Nil(t, f.Keying)
+	assert.Empty(t, p.Courses)
+	assert.NotNil(t, p.Courses, "cleared progress still takes new records")
+	assert.Nil(t, p.Keying)
 }
 
 func TestSaveThenLoad(t *testing.T) {

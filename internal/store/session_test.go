@@ -21,7 +21,7 @@ func shortSessions() Settings {
 	return s
 }
 
-func TestStartMakesEachCourseFromTheFile(t *testing.T) {
+func TestStartMakesEachCourse(t *testing.T) {
 	for _, k := range drill.Kinds {
 		for _, m := range drill.Offers(k) {
 			if m == drill.MyCalls {
@@ -29,27 +29,27 @@ func TestStartMakesEachCourseFromTheFile(t *testing.T) {
 			}
 			c := drill.Course{Kind: k, Material: m}
 			t.Run(c.Name(), func(t *testing.T) {
-				f := NewProgress()
-				want := f.Standing(c)
+				p := NewProgress()
+				want := p.Standing(c)
 
-				s, err := f.Start(c, shortSessions(), testutil.Rand(1, 2))
+				s, err := p.Start(c, shortSessions(), testutil.Rand(1, 2))
 
 				require.NoError(t, err)
 				assert.Equal(t, want, s.Standing(), "a new course starts where its material starts")
 				assert.Equal(t, 7, s.Length())
-				require.Contains(t, f.Courses, c)
-				f.Courses[c].Standing.Level++
-				assert.Equal(t, f.Courses[c].Standing, s.Standing(), "the session counts its answers into the file's record")
+				require.Contains(t, p.Courses, c)
+				p.Courses[c].Standing.Level++
+				assert.Equal(t, p.Courses[c].Standing, s.Standing(), "the session counts its answers into the progress's record")
 			})
 		}
 	}
 }
 
 func TestStartResumesARecord(t *testing.T) {
-	f := NewProgress()
-	recordOf(f, listenGroups).Standing.Level = 5
+	p := NewProgress()
+	recordOf(p, listenGroups).Standing.Level = 5
 
-	s, err := f.Start(listenGroups, DefaultSettings(), testutil.Rand(1, 2))
+	s, err := p.Start(listenGroups, DefaultSettings(), testutil.Rand(1, 2))
 
 	require.NoError(t, err)
 	assert.Equal(t, 5, s.Standing().Level)
@@ -60,62 +60,62 @@ func TestStartIntroducesWhatTheModesCharacterCourseHasNotMet(t *testing.T) {
 		send:   "R",
 		listen: "K",
 	} {
-		f := NewProgress()
-		chars := recordOf(f, met)
+		p := NewProgress()
+		chars := recordOf(p, met)
 		chars.Standing.Level = 3
 		for _, ch := range "KMU" {
 			chars.Stats[ch] = &drill.CharStats{Results: []drill.CharResult{{Correct: true}}}
 		}
-		recordOf(f, sendGroups).Standing.Level = 4
+		recordOf(p, sendGroups).Standing.Level = 4
 
-		s, err := f.Start(sendGroups, DefaultSettings(), testutil.Rand(1, 2))
+		s, err := p.Start(sendGroups, DefaultSettings(), testutil.Rand(1, 2))
 
 		require.NoError(t, err)
-		p, ok := s.Next()
+		prompt, ok := s.Next()
 		require.True(t, ok)
-		assert.True(t, p.Intro, met.Name())
-		assert.Equal(t, first, p.Word.Text(), "%s met K, M and U", met.Name())
+		assert.True(t, prompt.Intro, met.Name())
+		assert.Equal(t, first, prompt.Word.Text(), "%s met K, M and U", met.Name())
 	}
 }
 
 func TestStartPlaysTheCallsignsOfTheSettings(t *testing.T) {
-	f := NewProgress()
+	p := NewProgress()
 	settings := shortSessions()
 	settings.Callsign = "W1XYZ"
 
-	s, err := f.Start(listenMyCalls, settings, testutil.Rand(1, 2))
+	s, err := p.Start(listenMyCalls, settings, testutil.Rand(1, 2))
 
 	require.NoError(t, err)
 	assert.Equal(t, 7, s.Length())
 	assert.ElementsMatch(t, []rune("W1XYZ"), []rune(s.Standing().Order))
 	assert.Equal(t, []rune(s.Standing().Order), s.Standing().Characters(), "every character of the list is open")
-	assert.Contains(t, f.Courses, listenMyCalls)
+	assert.Contains(t, p.Courses, listenMyCalls)
 }
 
 func TestStartIntroducesTheCallsignCharactersTheModeHasNotMet(t *testing.T) {
 	for met, intro := range map[string]bool{"": true, "W1XYZ": false} {
-		f := NewProgress()
-		chars := recordOf(f, listen)
+		p := NewProgress()
+		chars := recordOf(p, listen)
 		for _, ch := range met {
 			chars.Stats[ch] = &drill.CharStats{Results: []drill.CharResult{{Correct: true}}}
 		}
 		settings := DefaultSettings()
 		settings.Callsign = "W1XYZ"
 
-		s, err := f.Start(listenMyCalls, settings, testutil.Rand(1, 2))
+		s, err := p.Start(listenMyCalls, settings, testutil.Rand(1, 2))
 
 		require.NoError(t, err)
-		p, ok := s.Next()
+		prompt, ok := s.Next()
 		require.True(t, ok)
-		assert.Equal(t, intro, p.Intro, "Listen characters met %q", met)
+		assert.Equal(t, intro, prompt.Intro, "Listen characters met %q", met)
 	}
 }
 
 func TestStartRefusesMyCallsWithNoCallsigns(t *testing.T) {
-	f := NewProgress()
+	p := NewProgress()
 
-	_, err := f.Start(listenMyCalls, DefaultSettings(), testutil.Rand(1, 2))
+	_, err := p.Start(listenMyCalls, DefaultSettings(), testutil.Rand(1, 2))
 
 	require.ErrorContains(t, err, "the callsigns use 0 characters")
-	assert.Empty(t, f.Courses, "a refused start adds no record")
+	assert.Empty(t, p.Courses, "a refused start adds no record")
 }
