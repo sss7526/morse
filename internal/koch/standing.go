@@ -19,11 +19,12 @@ const (
 	passPercent = 90
 )
 
-// ErrProgress reports a Progress that Validate rejects.
-var ErrProgress = errors.New("koch: invalid progress")
+// ErrStanding reports a Standing that Validate rejects.
+var ErrStanding = errors.New("koch: invalid standing")
 
-// Progress is one training mode's place in the course.
-type Progress struct {
+// Standing is where a course stands in its order: how many of the order's
+// characters are unlocked, and the answers given since the last unlock.
+type Standing struct {
 	Order string `json:"order"`
 	Level int    `json:"level"`
 	// Recent holds the answers given since the last promotion, newest last,
@@ -31,71 +32,71 @@ type Progress struct {
 	Recent []bool `json:"recent"`
 }
 
-// NewProgress starts a course in order at StartLevel.
-func NewProgress(order string) Progress {
-	return Progress{Order: order, Level: StartLevel}
+// NewStanding starts a course in order at StartLevel.
+func NewStanding(order string) Standing {
+	return Standing{Order: order, Level: StartLevel}
 }
 
 // Validate checks that every character in the order has a Morse pattern,
 // is no lowercase letter and appears once, and that the level and window
 // fit the order.
-func (p Progress) Validate() error {
-	order := []rune(p.Order)
+func (s Standing) Validate() error {
+	order := []rune(s.Order)
 	if len(order) < StartLevel {
-		return fmt.Errorf("%w: order %q has fewer than %d characters", ErrProgress, p.Order, StartLevel)
+		return fmt.Errorf("%w: order %q has fewer than %d characters", ErrStanding, s.Order, StartLevel)
 	}
 	seen := map[rune]bool{}
 	for _, r := range order {
 		sym, ok := code.Character(r)
 		if !ok || sym.Text != string(r) {
-			return fmt.Errorf("%w: order character %q is not an uppercase character with a Morse pattern", ErrProgress, r)
+			return fmt.Errorf("%w: order character %q is not an uppercase character with a Morse pattern", ErrStanding, r)
 		}
 		if seen[r] {
-			return fmt.Errorf("%w: order repeats %q", ErrProgress, r)
+			return fmt.Errorf("%w: order repeats %q", ErrStanding, r)
 		}
 		seen[r] = true
 	}
-	if p.Level < StartLevel || p.Level > len(order) {
-		return fmt.Errorf("%w: level %d, want %d to %d", ErrProgress, p.Level, StartLevel, len(order))
+	if s.Level < StartLevel || s.Level > len(order) {
+		return fmt.Errorf("%w: level %d, want %d to %d", ErrStanding, s.Level, StartLevel, len(order))
 	}
-	if len(p.Recent) > Window {
-		return fmt.Errorf("%w: %d recent answers, want at most %d", ErrProgress, len(p.Recent), Window)
+	if len(s.Recent) > Window {
+		return fmt.Errorf("%w: %d recent answers, want at most %d", ErrStanding, len(s.Recent), Window)
 	}
 	return nil
 }
 
 // Characters returns the unlocked characters in course order.
-func (p Progress) Characters() []rune {
-	order := []rune(p.Order)
-	return order[:min(p.Level, len(order))]
+func (s Standing) Characters() []rune {
+	order := []rune(s.Order)
+	return order[:min(s.Level, len(order))]
 }
 
 // Newest returns the most recently unlocked character.
-func (p Progress) Newest() rune {
-	chars := p.Characters()
+func (s Standing) Newest() rune {
+	chars := s.Characters()
 	return chars[len(chars)-1]
 }
 
 // Complete reports whether every character in the order is unlocked.
-func (p Progress) Complete() bool {
-	return p.Level >= utf8.RuneCountInString(p.Order)
+func (s Standing) Complete() bool {
+	return s.Level >= utf8.RuneCountInString(s.Order)
 }
 
 // Accuracy returns the correct and total answers in Recent.
-func (p Progress) Accuracy() (correct, total int) {
-	return running.Count(p.Recent), len(p.Recent)
+func (s Standing) Accuracy() (correct, total int) {
+	return running.Count(s.Recent), len(s.Recent)
 }
 
 // Record adds an answer to Recent. Once Recent holds a full Window at
 // passPercent or better, Record unlocks the next character, clears Recent and
 // returns true.
-func (p *Progress) Record(correct bool) bool {
-	p.Recent = running.Append(p.Recent, correct, Window)
-	right, total := p.Accuracy()
-	if total < Window || right*100 < total*passPercent || p.Complete() {
+func (s *Standing) Record(correct bool) bool {
+	s.Recent = running.Append(s.Recent, correct, Window)
+	right, total := s.Accuracy()
+	if total < Window || right*100 < total*passPercent || s.Complete() {
 		return false
 	}
-	p.Level++
-	p.Recent = nil
+	s.Level++
+	s.Recent = nil
 	return true
 }

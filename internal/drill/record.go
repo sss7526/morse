@@ -18,7 +18,7 @@ const responseWeight = 0.3
 
 // Record is one mode's saved state.
 type Record struct {
-	Course koch.Progress `json:"course"`
+	Course koch.Standing `json:"course"`
 	// Stats is keyed by character.
 	Stats map[string]*CharStats `json:"stats"`
 }
@@ -33,7 +33,7 @@ func NewCourseRecord(c Course, base string) *Record {
 
 // newRecord starts a record for a course in order.
 func newRecord(order string) *Record {
-	return &Record{Course: koch.NewProgress(order), Stats: map[string]*CharStats{}}
+	return &Record{Course: koch.NewStanding(order), Stats: map[string]*CharStats{}}
 }
 
 // Validate checks the course, and that every stats key is a character.

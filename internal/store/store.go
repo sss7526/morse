@@ -45,7 +45,7 @@ func (f *File) Profile() *keyer.Profile {
 
 // Course returns c's progress, or the progress a new course starts with
 // when the file has none, without adding a record.
-func (f *File) Course(c drill.Course) koch.Progress { return f.record(c).Course }
+func (f *File) Course(c drill.Course) koch.Standing { return f.record(c).Course }
 
 // Started reports whether course c holds an answer. Its progress cannot
 // say, since a new level empties the answers Accuracy counts.

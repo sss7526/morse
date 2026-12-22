@@ -29,7 +29,7 @@ func TestNewCallsSessionSetsTheCourse(t *testing.T) {
 	_, err := NewCallsSession(Listen, content.CallList{Own: "W1XYZ", Contacts: []string{"K2ABC"}}, record, koch.Order, 50, testutil.Rand(1, 2))
 
 	require.NoError(t, err)
-	assert.Equal(t, koch.Progress{Order: "KAWZY2BC1X", Level: 10, Recent: []bool{true, false}}, record.Course)
+	assert.Equal(t, koch.Standing{Order: "KAWZY2BC1X", Level: 10, Recent: []bool{true, false}}, record.Course)
 	assert.True(t, record.Course.Complete())
 	require.NoError(t, record.Validate())
 }
@@ -40,7 +40,7 @@ func TestNewCallsSessionTakesTwoCharacters(t *testing.T) {
 	_, err := NewCallsSession(Listen, content.CallList{Own: "K1"}, record, koch.Order, 50, testutil.Rand(1, 2))
 
 	require.NoError(t, err)
-	assert.Equal(t, koch.Progress{Order: "K1", Level: 2}, record.Course)
+	assert.Equal(t, koch.Standing{Order: "K1", Level: 2}, record.Course)
 }
 
 func TestCallsSessionFollowsAnEditedList(t *testing.T) {

@@ -10,31 +10,31 @@ import (
 // mostWrong is the most wrong answers a full Window holds and still passes.
 const mostWrong = Window * (100 - passPercent) / 100
 
-func record(p *Progress, correct, wrong int) (promotions int) {
+func record(s *Standing, correct, wrong int) (promotions int) {
 	for range wrong {
-		if p.Record(false) {
+		if s.Record(false) {
 			promotions++
 		}
 	}
 	for range correct {
-		if p.Record(true) {
+		if s.Record(true) {
 			promotions++
 		}
 	}
 	return promotions
 }
 
-func TestNewProgress(t *testing.T) {
-	p := NewProgress(Order)
+func TestNewStanding(t *testing.T) {
+	s := NewStanding(Order)
 
-	require.NoError(t, p.Validate())
-	assert.Equal(t, []rune("KM"), p.Characters())
-	assert.Equal(t, 'M', p.Newest())
-	assert.False(t, p.Complete())
+	require.NoError(t, s.Validate())
+	assert.Equal(t, []rune("KM"), s.Characters())
+	assert.Equal(t, 'M', s.Newest())
+	assert.False(t, s.Complete())
 }
 
 func TestValidate(t *testing.T) {
-	for _, p := range []Progress{
+	for _, s := range []Standing{
 		{Order: "K", Level: 1},
 		{Order: "KK", Level: 2},
 		{Order: "Km", Level: 2},
@@ -43,63 +43,63 @@ func TestValidate(t *testing.T) {
 		{Order: "KMU", Level: 4},
 		{Order: "KMU", Level: 2, Recent: make([]bool, Window+1)},
 	} {
-		assert.ErrorIs(t, p.Validate(), ErrProgress, "%+v", p)
+		assert.ErrorIs(t, s.Validate(), ErrStanding, "%+v", s)
 	}
 }
 
 func TestAccuracy(t *testing.T) {
-	right, total := Progress{}.Accuracy()
+	right, total := Standing{}.Accuracy()
 	assert.Zero(t, right)
 	assert.Zero(t, total)
 
-	right, total = Progress{Recent: []bool{true, false, true}}.Accuracy()
+	right, total = Standing{Recent: []bool{true, false, true}}.Accuracy()
 	assert.Equal(t, 2, right)
 	assert.Equal(t, 3, total)
 }
 
 func TestPromotionNeedsAFullWindow(t *testing.T) {
-	p := NewProgress(Order)
+	s := NewStanding(Order)
 
-	assert.Zero(t, record(&p, Window-1, 0))
-	assert.Equal(t, StartLevel, p.Level)
+	assert.Zero(t, record(&s, Window-1, 0))
+	assert.Equal(t, StartLevel, s.Level)
 
-	assert.True(t, p.Record(true))
-	assert.Equal(t, StartLevel+1, p.Level)
-	assert.Equal(t, 'U', p.Newest())
-	assert.Empty(t, p.Recent)
+	assert.True(t, s.Record(true))
+	assert.Equal(t, StartLevel+1, s.Level)
+	assert.Equal(t, 'U', s.Newest())
+	assert.Empty(t, s.Recent)
 }
 
 func TestPromotionAtExactlyPassPercent(t *testing.T) {
-	p := NewProgress(Order)
+	s := NewStanding(Order)
 
-	assert.Equal(t, 1, record(&p, Window-mostWrong, mostWrong))
+	assert.Equal(t, 1, record(&s, Window-mostWrong, mostWrong))
 }
 
 func TestNoPromotionBelowPassPercent(t *testing.T) {
-	p := NewProgress(Order)
+	s := NewStanding(Order)
 	wrong := mostWrong + 1
 
-	assert.Zero(t, record(&p, Window-wrong, wrong))
-	assert.Equal(t, StartLevel, p.Level)
-	assert.Len(t, p.Recent, Window)
+	assert.Zero(t, record(&s, Window-wrong, wrong))
+	assert.Equal(t, StartLevel, s.Level)
+	assert.Len(t, s.Recent, Window)
 }
 
 func TestWindowSlides(t *testing.T) {
-	p := NewProgress(Order)
-	record(&p, 0, Window)
+	s := NewStanding(Order)
+	record(&s, 0, Window)
 
 	// Each correct answer pushes out one wrong one; the window passes once
 	// it holds no more than mostWrong wrong answers.
 	needed := Window - mostWrong
-	assert.Zero(t, record(&p, needed-1, 0))
-	assert.True(t, p.Record(true))
+	assert.Zero(t, record(&s, needed-1, 0))
+	assert.True(t, s.Record(true))
 }
 
 func TestCompleteCourseStopsPromoting(t *testing.T) {
-	p := Progress{Order: "KMU", Level: 3}
-	require.NoError(t, p.Validate())
-	require.True(t, p.Complete())
+	s := Standing{Order: "KMU", Level: 3}
+	require.NoError(t, s.Validate())
+	require.True(t, s.Complete())
 
-	assert.Zero(t, record(&p, Window, 0))
-	assert.Equal(t, 3, p.Level)
+	assert.Zero(t, record(&s, Window, 0))
+	assert.Equal(t, 3, s.Level)
 }

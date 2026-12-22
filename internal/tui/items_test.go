@@ -113,7 +113,7 @@ func TestWordsSkipIntroductionsTheCharacterCourseGave(t *testing.T) {
 	h := newHarness(t, progress)
 	d := h.start(listenWords)
 
-	assert.Equal(t, koch.Progress{Order: "KMURESNAPTLWIJZFOYVGQHBCDX", Level: 8}, d.session.Course())
+	assert.Equal(t, koch.Standing{Order: "KMURESNAPTLWIJZFOYVGQHBCDX", Level: 8}, d.session.Course())
 	assert.Regexp(t, `^[KMURESNA]+$`, d.prompt.Word.Text())
 	assert.Equal(t, 10, progress.Modes["listen"].Course.Level)
 }

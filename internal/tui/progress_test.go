@@ -16,26 +16,26 @@ func TestProgressLineListsTheNewestCharacters(t *testing.T) {
 		11: "level 11 of 41  … M U R E S N A P T L",
 		41: "level 41 of 41  … B ? 4 7 C 1 D 6 0 X  (course complete)",
 	} {
-		assert.Equal(t, want, progressLine(koch.Progress{Order: koch.Order, Level: level}, true), level)
+		assert.Equal(t, want, progressLine(koch.Standing{Order: koch.Order, Level: level}, true), level)
 	}
-	full := koch.Progress{Order: koch.Order, Level: 41}
+	full := koch.Standing{Order: koch.Order, Level: 41}
 	kochtest.Fill(&full, koch.Window)
 	assert.Equal(t, "level 41 of 41  … B ? 4 7 C 1 D 6 0 X  (last 50: 100%, course complete)", progressLine(full, true))
-	assert.Equal(t, "level 11 of 11  … AS SN CL HH CT SOS  (course complete)", progressLine(koch.Progress{Order: koch.Prosigns, Level: 11}, true),
+	assert.Equal(t, "level 11 of 11  … AS SN CL HH CT SOS  (course complete)", progressLine(koch.Standing{Order: koch.Prosigns, Level: 11}, true),
 		"six prosigns fit the 19 columns")
 }
 
 func TestProgressLineShowsAccuracyOnceAnswered(t *testing.T) {
-	assert.Equal(t, "level 2 of 11  AR SK  (not started)", progressLine(koch.Progress{Order: koch.Prosigns, Level: 2}, false))
-	assert.Equal(t, "level 5 of 41  K M U R E", progressLine(koch.Progress{Order: koch.Order, Level: 5}, true),
+	assert.Equal(t, "level 2 of 11  AR SK  (not started)", progressLine(koch.Standing{Order: koch.Prosigns, Level: 2}, false))
+	assert.Equal(t, "level 5 of 41  K M U R E", progressLine(koch.Standing{Order: koch.Order, Level: 5}, true),
 		"a new level")
-	p := koch.Progress{Order: koch.Order, Level: 5, Recent: []bool{true, true, false}}
-	assert.Equal(t, "level 5 of 41  K M U R E  (last 3: 66%)", progressLine(p, true))
+	s := koch.Standing{Order: koch.Order, Level: 5, Recent: []bool{true, true, false}}
+	assert.Equal(t, "level 5 of 41  K M U R E  (last 3: 66%)", progressLine(s, true))
 }
 
 func TestCallsLineNeverReadsComplete(t *testing.T) {
 	list := withCallsigns("W1XYZ", "K2ABC").Calls()
-	calls := koch.Progress{Order: "W1XYZK2ABC", Level: 10}
+	calls := koch.Standing{Order: "W1XYZK2ABC", Level: 10}
 	assert.True(t, calls.Complete(), "a My calls course starts with every character unlocked")
 	assert.Equal(t, "W1XYZ and 1 contact  (not started)", callsLine(list, calls, false))
 	calls.Recent = []bool{true, true, false}

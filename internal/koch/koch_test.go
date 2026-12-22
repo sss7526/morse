@@ -12,7 +12,7 @@ import (
 func TestOrder(t *testing.T) {
 	assert.Len(t, Order, 41)
 	assert.Equal(t, "KM", Order[:2])
-	require.NoError(t, NewProgress(Order).Validate())
+	require.NoError(t, NewStanding(Order).Validate())
 }
 
 func TestProsignsOrder(t *testing.T) {
@@ -22,8 +22,8 @@ func TestProsignsOrder(t *testing.T) {
 	}
 	assert.Equal(t, []string{"AR", "SK", "KN", "BT", "BK", "AS", "SN", "CL", "HH", "CT", "SOS"}, labels)
 
-	p := Progress{Order: Prosigns, Level: 11}
-	require.NoError(t, p.Validate())
-	assert.True(t, p.Complete())
-	assert.Equal(t, code.SOS, p.Newest())
+	s := Standing{Order: Prosigns, Level: 11}
+	require.NoError(t, s.Validate())
+	assert.True(t, s.Complete())
+	assert.Equal(t, code.SOS, s.Newest())
 }

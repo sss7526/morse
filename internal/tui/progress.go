@@ -19,21 +19,21 @@ import (
 // complete course's line fits an 80-column terminal under a menu row.
 const progressWidth = 19
 
-// courseLine summarizes course, whose progress is c: the learner's
+// courseLine summarizes course, whose standing is s: the learner's
 // callsigns for My calls, and progressLine for the others.
-func courseLine(cfg *Config, course drill.Course, c koch.Progress) string {
+func courseLine(cfg *Config, course drill.Course, s koch.Standing) string {
 	started := cfg.Progress.Started(course)
 	if course.Material == drill.MyCalls {
-		return callsLine(cfg.Settings.Calls(), c, started)
+		return callsLine(cfg.Settings.Calls(), s, started)
 	}
-	return progressLine(c, started)
+	return progressLine(s, started)
 }
 
 // progressLine summarizes a course: level, the newest characters, and
 // accuracy over the promotion window. A started course shows no accuracy
 // before the first answer at its level.
-func progressLine(c koch.Progress, started bool) string {
-	unlocked := c.Characters()
+func progressLine(s koch.Standing, started bool) string {
+	unlocked := s.Characters()
 	var newest []string
 	width := -1
 	for _, r := range slices.Backward(unlocked) {
@@ -49,13 +49,13 @@ func progressLine(c koch.Progress, started bool) string {
 	if len(newest) < len(unlocked) {
 		chars = "… " + chars
 	}
-	line := fmt.Sprintf("level %d of %d  %s", c.Level, utf8.RuneCountInString(c.Order), chars)
-	right, total := c.Accuracy()
+	line := fmt.Sprintf("level %d of %d  %s", s.Level, utf8.RuneCountInString(s.Order), chars)
+	right, total := s.Accuracy()
 	note := windowNote(right, total, started)
 	switch {
-	case c.Complete() && total == 0:
+	case s.Complete() && total == 0:
 		note = "course complete"
-	case c.Complete():
+	case s.Complete():
 		note += ", course complete"
 	}
 	if note == "" {
@@ -68,11 +68,11 @@ func progressLine(c koch.Progress, started bool) string {
 // accuracy over its recent answers, or says how to add callsigns. A My calls
 // course starts with every character unlocked, so its line leaves out
 // progressLine's "course complete".
-func callsLine(list content.CallList, c koch.Progress, started bool) string {
+func callsLine(list content.CallList, s koch.Standing, started bool) string {
 	if list.Empty() {
 		return "add your callsign and contacts in settings (O)"
 	}
-	right, total := c.Accuracy()
+	right, total := s.Accuracy()
 	if note := windowNote(right, total, started); note != "" {
 		return fmt.Sprintf("%s  (%s)", callsSummary(list), note)
 	}

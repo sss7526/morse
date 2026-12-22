@@ -17,7 +17,7 @@ type Summary struct {
 	MeanResponse time.Duration
 	Chars        []CharSummary
 	Unlocked     []rune
-	Course       koch.Progress
+	Course       koch.Standing
 	// Items counts the items answered in a session of any material but
 	// characters, and FullItems those copied or keyed without an error.
 	Items     int

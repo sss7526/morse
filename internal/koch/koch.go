@@ -1,5 +1,6 @@
-// Package koch holds the Koch method course: its character order and a
-// training mode's progress through it.
+// Package koch holds the Koch method: the orders its courses introduce
+// characters in, and a course's standing, with the rule that unlocks its
+// next character.
 package koch
 
 import "github.com/sss7526/morse/internal/code"

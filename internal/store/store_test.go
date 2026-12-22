@@ -40,8 +40,8 @@ func TestProfileStartsOnce(t *testing.T) {
 func TestCourseAddsNoRecord(t *testing.T) {
 	f := NewFile()
 
-	assert.Equal(t, koch.NewProgress(koch.Order), f.Course(listen))
-	assert.Equal(t, koch.Progress{Order: "KMURESNAPTLWIJZFOYVGQHBCDX", Level: 8}, f.Course(listenWords))
+	assert.Equal(t, koch.NewStanding(koch.Order), f.Course(listen))
+	assert.Equal(t, koch.Standing{Order: "KMURESNAPTLWIJZFOYVGQHBCDX", Level: 8}, f.Course(listenWords))
 	assert.Empty(t, f.Modes)
 
 	recordOf(f, listenWords).Course.Level = 9
@@ -170,7 +170,7 @@ func TestLoadRefusesACourseItsModeDoesNotOffer(t *testing.T) {
 func TestLoadNamesTheFilesOwnKey(t *testing.T) {
 	for content, want := range map[string]string{
 		`{"version": 1, "modes": {"flash:groups": null}}`:                                     `mode "flash:groups" has no record`,
-		`{"version": 1, "modes": {"flash:groups": {"course": {"order": "KMU", "level": 9}}}}`: `mode "flash:groups": koch: invalid progress`,
+		`{"version": 1, "modes": {"flash:groups": {"course": {"order": "KMU", "level": 9}}}}`: `mode "flash:groups": koch: invalid standing`,
 	} {
 		path := writeFile(t, content)
 
@@ -289,14 +289,14 @@ func TestSaveRefusesWhatLoadRefuses(t *testing.T) {
 	for name, f := range map[string]*File{
 		"another format": {Version: version + 1, Modes: map[string]*drill.Record{}},
 		"a key that is no course": {Version: version, Modes: map[string]*drill.Record{
-			"copy": {Course: koch.Progress{Order: "KMU", Level: 2}},
+			"copy": {Course: koch.Standing{Order: "KMU", Level: 2}},
 		}},
 		"no record": {Version: version, Modes: map[string]*drill.Record{"listen": nil}},
 		"a course not offered": {Version: version, Modes: map[string]*drill.Record{
-			"read:groups": {Course: koch.Progress{Order: "KMU", Level: 2}},
+			"read:groups": {Course: koch.Standing{Order: "KMU", Level: 2}},
 		}},
 		"an invalid record": {Version: version, Modes: map[string]*drill.Record{
-			"listen": {Course: koch.Progress{Order: "KMU", Level: 9}},
+			"listen": {Course: koch.Standing{Order: "KMU", Level: 9}},
 		}},
 		"an invalid keying": {Version: version, Modes: map[string]*drill.Record{}, Keying: &keyer.Profile{StraightDit: -1}},
 	} {

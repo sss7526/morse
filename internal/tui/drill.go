@@ -438,21 +438,21 @@ func (d *drillScreen) save() {
 }
 
 func (d *drillScreen) view() string {
-	course := d.session.Course()
+	standing := d.session.Course()
 	right, answered := d.session.Score()
 	name := title(d.kind, d.material)
 	counted := "answers"
 	if noun := d.material.Noun(); noun != "" {
 		counted = english.PluralWord(2, noun, "")
 	}
-	level := fmt.Sprintf("level %2d of %d   ", course.Level, utf8.RuneCountInString(course.Order))
+	level := fmt.Sprintf("level %2d of %d   ", standing.Level, utf8.RuneCountInString(standing.Order))
 	if d.material == drill.MyCalls {
 		level = ""
 	}
 	header := lipgloss.PlaceHorizontal(6, lipgloss.Left, titleStyle.Render(name)) +
 		fmt.Sprintf("   %s%s %3d/%d   correct %4s", level, counted, answered, d.session.Length(), percent(right, answered))
 
-	rows := []string{header, "", panelStyle.Render(d.panel()), "", d.grid(course)}
+	rows := []string{header, "", panelStyle.Render(d.panel()), "", d.grid(standing)}
 	if d.status != "" {
 		rows = append(rows, badStyle.Render(d.status))
 	}
@@ -561,10 +561,10 @@ func (d *drillScreen) feedbackPanel() string {
 
 // grid shows the unlocked characters and lights the one just answered, by
 // its pattern, so + lights AR.
-func (d *drillScreen) grid(course koch.Progress) string {
+func (d *drillScreen) grid(standing koch.Standing) string {
 	var rows, cells []string
 	width := 0
-	for _, r := range course.Characters() {
+	for _, r := range standing.Characters() {
 		sym, _ := code.Character(r)
 		style := cellStyle
 		if d.phase == phaseFeedback && d.result != nil && d.result.Answer.Pattern == sym.Pattern {

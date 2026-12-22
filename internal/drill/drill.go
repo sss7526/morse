@@ -108,7 +108,7 @@ func (s *Session) Know(other *Record) {
 }
 
 // Course returns the course as it stands now.
-func (s *Session) Course() koch.Progress { return s.record.Course }
+func (s *Session) Course() koch.Standing { return s.record.Course }
 
 // Score returns the answers toward the course so far, and how many were
 // right.

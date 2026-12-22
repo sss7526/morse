@@ -224,7 +224,7 @@ func TestMenuOpensWordsAtTheirLevel(t *testing.T) {
 
 	d := current[*drillScreen](h)
 	assert.Equal(t, drill.Words, d.material)
-	assert.Equal(t, koch.Progress{Order: "KMURESNAPTLWIJZFOYVGQHBCDX", Level: 8}, d.session.Course())
+	assert.Equal(t, koch.Standing{Order: "KMURESNAPTLWIJZFOYVGQHBCDX", Level: 8}, d.session.Course())
 }
 
 func TestMenuLocksWordsWithoutACharacterCourse(t *testing.T) {

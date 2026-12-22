@@ -7,7 +7,7 @@ import (
 	"github.com/sss7526/morse/internal/koch"
 )
 
-// Fill sets p's window to n right answers.
-func Fill(p *koch.Progress, n int) {
-	p.Recent = slices.Repeat([]bool{true}, n)
+// Fill sets the window of s to n right answers.
+func Fill(s *koch.Standing, n int) {
+	s.Recent = slices.Repeat([]bool{true}, n)
 }

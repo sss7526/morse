@@ -20,19 +20,19 @@ func TestNewCourseRecord(t *testing.T) {
 	qcodes := NewCourseRecord(Course{Kind: Listen, Material: QCodes}, koch.Order)
 	abbreviations := NewCourseRecord(Course{Kind: Send, Material: Abbreviations}, koch.Order)
 
-	assert.Equal(t, koch.Progress{Order: letterOrder, Level: 8}, words.Course)
+	assert.Equal(t, koch.Standing{Order: letterOrder, Level: 8}, words.Course)
 	require.NoError(t, words.Validate())
-	assert.Equal(t, koch.Progress{Order: callsignOrder, Level: 21}, callsigns.Course)
+	assert.Equal(t, koch.Standing{Order: callsignOrder, Level: 21}, callsigns.Course)
 	require.NoError(t, callsigns.Validate())
 	assert.Equal(t, newRecord(koch.Order), chars)
-	assert.Equal(t, koch.Progress{Order: koch.Prosigns, Level: 2}, prosigns.Course)
+	assert.Equal(t, koch.Standing{Order: koch.Prosigns, Level: 2}, prosigns.Course)
 	assert.Equal(t, 11, utf8.RuneCountInString(prosigns.Course.Order))
 	require.NoError(t, prosigns.Validate())
-	assert.Equal(t, koch.Progress{Order: koch.Order, Level: 41}, calls.Course)
+	assert.Equal(t, koch.Standing{Order: koch.Order, Level: 41}, calls.Course)
 	require.NoError(t, calls.Validate())
-	assert.Equal(t, koch.Progress{Order: qcodeOrder, Level: 15}, qcodes.Course)
+	assert.Equal(t, koch.Standing{Order: qcodeOrder, Level: 15}, qcodes.Course)
 	require.NoError(t, qcodes.Validate())
-	assert.Equal(t, koch.Progress{Order: abbreviationOrder, Level: 10}, abbreviations.Course)
+	assert.Equal(t, koch.Standing{Order: abbreviationOrder, Level: 10}, abbreviations.Course)
 	require.NoError(t, abbreviations.Validate())
 }
 
@@ -49,7 +49,7 @@ func TestRecordValidate(t *testing.T) {
 
 	r = newRecord(koch.Order)
 	r.Course.Level = 99
-	require.ErrorIs(t, r.Validate(), koch.ErrProgress)
+	require.ErrorIs(t, r.Validate(), koch.ErrStanding)
 }
 
 func TestCharStatsAdd(t *testing.T) {
