@@ -9,6 +9,10 @@ import (
 	"strings"
 )
 
+// minItems is the fewest items a level must spell for a Q-code, abbreviation
+// or phrases course to start there.
+const minItems = 10
+
 // Item is one drawn item of a material.
 type Item struct {
 	// Text holds the item's words, joined by single spaces.
@@ -16,6 +20,9 @@ type Item struct {
 	// Meaning says what the item stands for, or is "".
 	Meaning string
 }
+
+// entry is an item of a vocabulary and its meaning.
+type entry struct{ item, meaning string }
 
 // Usable returns the characters of base that uses accepts, in base's order.
 func Usable(base string, uses func(rune) bool) string {

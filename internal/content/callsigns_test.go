@@ -2,7 +2,6 @@ package content
 
 import (
 	"fmt"
-	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -13,8 +12,6 @@ import (
 )
 
 var callsignOrder = usedOrder(Callsigns)
-
-var callsignFormat = regexp.MustCompile(`^([A-Z]{1,2})([0-9])([A-Z]{1,3})(/[PM])?$`)
 
 func TestCallsignsUses(t *testing.T) {
 	for _, r := range "AZ09/" {
@@ -104,15 +101,6 @@ func TestCallsignsPortableOnlyNowAndThen(t *testing.T) {
 	assert.InDelta(t, 1000, portable, 150, "one in ten")
 }
 
-func TestCallsignsHolds(t *testing.T) {
-	assert.True(t, Callsigns.holds([]rune("K5M/"), '/'))
-	assert.True(t, Callsigns.holds([]rune("K5P/"), '/'))
-	assert.False(t, Callsigns.holds([]rune("K5A/"), '/'), "a / needs P or M after it")
-	assert.True(t, Callsigns.holds([]rune("K5"), '5'))
-	assert.False(t, Callsigns.holds([]rune("K5"), 'A'), "chars lack A")
-	assert.False(t, Callsigns.holds([]rune("K5?"), '?'))
-}
-
 func TestCallsignsPortableNeedsItsLetter(t *testing.T) {
 	rng := testutil.Rand(1, 2)
 	chars := slices.DeleteFunc(level(callsignOrder, 22), func(r rune) bool { return r == 'M' })
@@ -151,4 +139,13 @@ func TestCallsignsVary(t *testing.T) {
 	assert.Len(t, digits, 10, "every digit comes up")
 	assert.Equal(t, map[int]bool{1: true, 2: true, 3: true}, lengths, "a two-letter prefix takes one to three letters")
 	assert.Equal(t, map[string]bool{"/P": true, "/M": true}, portable)
+}
+
+func TestCallsignsHolds(t *testing.T) {
+	assert.True(t, Callsigns.holds([]rune("K5M/"), '/'))
+	assert.True(t, Callsigns.holds([]rune("K5P/"), '/'))
+	assert.False(t, Callsigns.holds([]rune("K5A/"), '/'), "a / needs P or M after it")
+	assert.True(t, Callsigns.holds([]rune("K5"), '5'))
+	assert.False(t, Callsigns.holds([]rune("K5"), 'A'), "chars lack A")
+	assert.False(t, Callsigns.holds([]rune("K5?"), '?'))
 }

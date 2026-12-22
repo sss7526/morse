@@ -6,10 +6,6 @@ import (
 	"strings"
 )
 
-// minItems is the fewest items a level must spell for a Q-code, abbreviation
-// or phrases course to start there.
-const minItems = 10
-
 var (
 	// QCodes holds the Q-codes of an ordinary contact.
 	QCodes = newVocabulary([]entry{
@@ -85,9 +81,6 @@ var (
 		{"5NN", "signal report 599"},
 	})
 )
-
-// entry is an item of a vocabulary and its meaning.
-type entry struct{ item, meaning string }
 
 // Vocabulary is a list of operating shorthand, each item with its meaning.
 type Vocabulary struct {

@@ -2,7 +2,6 @@ package content
 
 import (
 	"regexp"
-	"slices"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -13,11 +12,6 @@ import (
 	"github.com/sss7526/morse/internal/koch"
 	"github.com/sss7526/morse/internal/testutil"
 )
-
-func uniq(s []string) []string {
-	slices.Sort(s)
-	return slices.Compact(s)
-}
 
 func TestVocabularyLists(t *testing.T) {
 	item := regexp.MustCompile(`^[A-Z0-9]+$`)
