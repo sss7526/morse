@@ -255,7 +255,7 @@ The commit reads "Return each drawn item with its meaning".
 2. `Session.item` becomes `[]code.Word`. `nextItem` splits the drawn text
    at spaces.
 3. `drillScreen.next` passes `p.Words` to `timing.Timeline`. Every other use
-   of `.Word` becomes `.Word()`: 174 lines of tests hold one. In a
+   of `.Word` becomes `.Word()`: 190 lines of tests hold one. In a
    `Prompt` literal, `Word: code.Word{x}` becomes
    `Words: []code.Word{{x}}`.
 
@@ -267,7 +267,10 @@ The commit reads "Hold a prompt as words".
    - `wordResults(pairs []Pair, sent []code.Word) []bool` applies D6.
    - `ItemResult` gains `Words []bool`, one per sent word, nil for Groups.
    - `answerRunes` counts each character for Groups and each of `Words` for
-     every other material, in place of its branch on `Whole`.
+     every other material, in place of its branch on `Whole`. It gives
+     `begin` the item's words joined by single spaces, so the database keeps
+     a phrase as its text.
+   - `ItemResult.Score` keeps counting characters, which Groups shows.
    - `Session.KeyedText(patterns []string) []rune` reads each pattern
      through `decode`, or as `code.Unreadable`. `AnswerKeyed` and
      `drillScreen.itemCheck` use it.
@@ -292,7 +295,7 @@ The commit reads "Score every item by its words".
 
 ### Step 11.1.4: Materials name what they count
 
-1. The material table gains what one answer is: `answer` for Characters,
+1. `materialInfo` gains the field `answer`, what one answer is: `answer` for Characters,
    Groups and Prosigns, and the noun for the others. `Material.Counts()`
    returns it. Groups' noun becomes `group`.
 2. `internal/tui`:
@@ -397,10 +400,11 @@ The commit reads "Add the phrases of an ordinary contact".
    record, which `Progress.Start` gives for a course never started.
 5. `internal/store/session.go`: `Progress.Start` starts Phrases through
    `NewPhraseSession` with the settings' `Callsign`, and passes `Know` the
-   mode's Prosigns record beside its characters record.
-6. Tests that use `phrases` as the name of a material the program lacks take
-   `poems`: `TestParseMaterial` and `TestSettingsValidate`. The lists of
-   names in error texts gain `phrases`.
+   mode's Prosigns record beside its characters record. The sitting it
+   returns needs no change.
+6. The lists of materials in the error texts of `TestParseCourse` and
+   `TestSettingsValidate` gain `phrases`, and so does `every` in `drill`'s
+   `harness_test.go`.
 7. New tests:
    - `material_test.go`: the shape, order, start level 26 and `Opens` 32 of
      Phrases.
@@ -417,10 +421,16 @@ The commit reads "Add the phrases of an ordinary contact".
    - `drill_test.go`: `TestKnowSeveralRecords`, a nil record among them.
    - `session_test.go` in `store`: a phrase session knows the characters
      both courses have met, and starts with neither course in the file.
+   - `opening_test.go` in `store`: Phrases opens at character level 32.
 
 The commit reads "Add the phrases course and its session".
 
 ### Step 11.2.3: Listen phrases on screen
+
+Two commits. The first moves the columns `itemPanel` draws into
+`spacedRows(pairs []drill.Pair) (sent, typed string)` in
+`internal/tui/items.go`, with no change on screen, and reads "Draw an item's
+rows in a function of their own". The second makes the rest of the step.
 
 1. `Offers` gives Phrases to Listen, and `about` in `menu.go` gains `hear a
    QSO phrase, type it`. The settings' reset scopes and `morse reset
@@ -431,17 +441,18 @@ The commit reads "Add the phrases course and its session".
    - `itemKey` types a space for Phrases as D8 says.
    - `typingPanel` shows the typed text with its spaces and the cursor over
      `type the phrase you hear`.
-   - `itemPanel` takes its two rows from a function per layout: the spaced
-     columns it draws now, and D11's rows for Phrases. Phrases show each
+   - `phraseRows` draws D11's rows, and `itemPanel` takes its two rows from
+     it for Phrases and from `spacedRows` for every other material. Phrases show each
      character by its label, since a prosign's rune does not print. Their
      verdict reads `copied right`, or `3 of 4 words right`.
 4. Tests:
-   - `menu_test.go`: `TestMenuLocksPhrasesBelowTheirLevel`: locked at
-     character level 31, open at 32.
+   - `menu_test.go`: `TestMenuLocksMaterialsBelowTheirLevel` gains Listen
+     phrases at character level 31.
    - `items_test.go`:
      - `TestListenPhrasePlaysWordGaps`.
      - `TestPhraseTypingTakesSpaces`: no leading or double space; Space
-       never submits; Enter before the end does nothing.
+       never submits; Enter before the phrase has played through does
+       nothing.
      - `TestPhraseFeedbackShowsMeaning`: hidden on the prompt, shown on the
        feedback, which waits for Enter.
      - `TestPhraseRowsMarkWords`: a space column at each word start in both
@@ -451,7 +462,9 @@ The commit reads "Add the phrases course and its session".
    - `results_test.go`: `TestResultsCountPhrases`, and
      `TestResultsFitPhrases`: 42 characters with prosign labels fit 80 by
      24.
-   - `settings_test.go`: `TestSettingsResetListenPhrases`.
+
+`TestResetScopesFollowTheMenu` and `TestResetTakesEveryCourseTheMenuPlays`
+cover the resets, since both read `Offers`.
 
 The commit reads "Offer phrases in Listen".
 
@@ -466,8 +479,8 @@ The commit reads "Offer phrases in Listen".
   | During a drill | Space types a space in a phrase |
   | Settings | the callsign serves My calls and Phrases; Farnsworth spacing lengthens word gaps too |
 - `PLAN.md`: a Phrases paragraph under Materials, Space in the Interaction
-  model, `content`'s line under Layout, slice 11.2's result under the
-  milestone, and the Status line, which stops at milestone 9.
+  model, `content`'s line under Layout, and slice 11.2's result under the
+  milestone.
 
 The commit reads "Document phrases in Listen".
 
@@ -494,10 +507,15 @@ The commit reads "Document phrases in Listen".
 2. `Keying.LearnItem(keyed Keyed, words []code.Word)` takes the prompt's
    words. `LearnChar` passes its pattern as a target of one word.
 3. `internal/keyer/item.go`:
-   `func (k Keyed) WordGaps(words []code.Word) (between, word float64, ok bool)`
-   returns the geometric mean of the gaps between characters and between
-   words, in the item's dits, labeled as `learn` labels them. `ok` is false
-   when `k` does not key `words` or `words` holds only one word.
+   - `gap` gains `end bool`, whether the reading ended a character there, in
+     place of the parallel slice `Keyed.ends`.
+   - `gapMean` takes a function that picks the gaps to average, by index.
+     `Inside` and `Between` pick by `end`, and `WordGaps` by the target's
+     labels.
+   - `func (k Keyed) WordGaps(words []code.Word) (between, word float64, ok bool)`
+     returns the geometric mean of the gaps between characters and between
+     words, in the item's dits, labeled as `learn` labels them. `ok` is false
+     when `k` does not key `words` or `words` holds only one word.
 4. Tests:
    - `rhythm_test.go`: `TestLearnSkipsWordGaps`: for each of `rhythmGens`,
      a phrase keyed with word gaps moves `BetweenDit` and `BetweenDah` by its
@@ -527,7 +545,6 @@ The commit reads "Keep word gaps out of the learned rhythm".
      - `TestSendPhraseTimingShowsWordGaps`.
      - `TestSendPhraseFeedbackFits`: 9 lines with two wrong characters and
        an unlock, in a panel of 48 by 13.
-   - `settings_test.go`: `TestSettingsResetSendPhrases`.
 
 The commit reads "Offer phrases in Send".
 

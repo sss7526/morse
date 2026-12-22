@@ -77,7 +77,7 @@ func TestSettingsValidate(t *testing.T) {
 		"empty binding":       func(s *Settings) { s.StraightKey = "" },
 		"reserved binding":    func(s *Settings) { s.DitKey = "esc" },
 		"same paddles":        func(s *Settings) { s.DahKey = s.DitKey },
-		"unknown material":    func(s *Settings) { s.Materials.Send = "phrases" },
+		"unknown material":    func(s *Settings) { s.Materials.Send = "poems" },
 	} {
 		s := DefaultSettings()
 		change(&s)

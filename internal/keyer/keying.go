@@ -131,10 +131,9 @@ func (k *Keying) MarkCount() int {
 
 // LearnChar reads c, a character Down, Element or Flush returned in a
 // session of characters, and learns the rhythm from it when it keys
-// pattern, the character asked for.
-// The learned rhythm then reads the characters that follow. A straight key
-// keeps the decoder's dit estimate, which follows every mark keyed. It
-// returns c as read, for its timing.
+// pattern, the character asked for. The learned rhythm then reads the
+// characters that follow. A straight key keeps the decoder's dit estimate,
+// which follows every mark keyed. It returns c as read, for its timing.
 func (k *Keying) LearnChar(c Char, pattern string) Keyed {
 	keyed := read(c.Marks, k.decoder.Dit(), k.rhythm)
 	k.learn(keyed, []string{pattern})

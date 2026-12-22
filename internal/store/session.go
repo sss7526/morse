@@ -9,10 +9,11 @@ import (
 
 // Start makes a session of course c and the sitting its answers save under,
 // which begins at now with the speeds of s, and in Send its keyer. It adds the
-// course's record when the learner has none. A My calls session plays the callsigns of s; Start returns
-// drill.NewCallsSession's error when they use too few characters, and adds
-// no record. A session of any material but characters knows the characters
-// the mode's character course has met, and introduces only the others.
+// course's record when the learner has none. A My calls session plays the
+// callsigns of s; Start returns drill.NewCallsSession's error when they use
+// too few characters, and adds no record. A session of any material but
+// characters knows the characters the mode's character course has met, and
+// introduces only the others.
 func (p *Progress) Start(c drill.Course, s Settings, now time.Time, rng *rand.Rand) (*drill.Session, *Sitting, error) {
 	record := p.record(c)
 	var session *drill.Session

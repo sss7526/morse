@@ -4,11 +4,13 @@ A Morse code trainer for amateur radio operators, built on the Koch method.
 Each platform gets one Go binary, built with `CGO_ENABLED=0`, with every asset
 embedded.
 
-Status: milestones 0 through 9 are done. Milestones 0 through 4 make up the
-proof of concept, released as v0.1.0, and v0.2.0 adds milestones 5 through 7.
-Milestone 5 adds group copy, milestone 6 the menu's choice of material,
-milestone 7 a course per material, milestone 8 words and callsigns for Listen
-and Send, and groups for Send, and milestone 9 the learner's own callsigns.
+Status: milestones 0 through 10 are done, and milestone 11, QSO phrases, is
+next. Milestones 0 through 4 make up the proof of concept, released as v0.1.0,
+and v0.2.0 adds milestones 5 through 7. Milestone 5 adds group copy, milestone
+6 the menu's choice of material, milestone 7 a course per material, milestone 8
+words and callsigns for Listen and Send, and groups for Send, milestone 9 the
+learner's own callsigns, and milestone 10 prosigns, Q-codes, abbreviations and
+Flash groups.
 
 ## Constraints
 
@@ -198,15 +200,16 @@ so it follows the learner's speed as it changes. A mark of √dah dits or more i
 a dah, where dah is the length the rhythm has learned for the learner's dahs,
 in dits, and 3 before it learns one. The decoder ends a character after the
 silence the rhythm gives, never under three dits, since the send drill asks
-for one character at a time. The database keeps the estimate apart from any course: Send
-characters saves it after each answer, the other Send materials move it part
-of the way toward each right item's dit, and the next Send session reads the
-straight key from it. With no saved estimate the session starts from the
-character speed. A learner who keys slower than the character speed then
-has the first marks read against a short dit. The Send characters course
-opens with K and M, which both start with a dah: a slow dah still
-reads as a dah against a short dit, and moves the estimate toward the
-learner's speed.
+for one character at a time. A paddle's elements keep the kind the keyer sent.
+
+The database keeps the estimate apart from any course. Send characters saves
+it after each answer, the other Send materials move it part of the way toward
+each right item's dit, and the next Send session reads the straight key from
+it. With no saved estimate the session starts from the character speed, so a
+learner who keys slower than that has the first marks read against a short
+dit. The Send characters course opens with K and M, which both start with a
+dah: a slow dah still reads as a dah against a short dit, and moves the
+estimate toward the learner's speed.
 
 Release events by input source:
 
@@ -490,7 +493,7 @@ check a value without it:
 | the only constructor of a type whose zero value is invalid | `koch.NewStanding`, `store.NewProgress` |
 | a parameter of a rule that tests need to build a state at the rule's edge | `koch.Window` |
 | the type of an exported field, or a value such a field holds | `keyer.Rhythm`, `keyer.Mark`, `keyer.IambicB`, `store.Materials` |
-| an error that callers match with `errors.Is` | `timing.ErrSpeed`, `output.ErrClosed` |
+| an error that another package's tests return or match with `errors.Is` | `timing.ErrSpeed`, `output.ErrClosed` |
 
 ### Words
 
@@ -749,10 +752,11 @@ after the pause setting.
   typed. The answer holds at most five characters, and the drill refuses keys
   past that.
 - Backspace removes the last character.
-- Enter or Space submits once the group has finished playing. Before that they
+- Enter or Space submits once the group has played through. Before that they
   do nothing, so an early press cannot cut a group short. An empty answer
   scores five misses.
-- Tab replays the group and keeps the typed answer.
+- Tab replays the group and keeps the typed answer. Enter and Space submit
+  during a replay of a group that has played through.
 - Esc pauses. Resuming plays the group again from the start with an empty
   answer.
 
@@ -1105,8 +1109,9 @@ measurements behind them, the phrase lists, and each step with its tests.
   `keyer` has the strongest case for a module of its own, since no Go
   library offers iambic keying or an adaptive straight key decoder, and
   the nearest Go project is GPL. Milestones 11.3 and 13 change it, and
-  each change would cross two repositories. `code`, `timing` and `audio`
-  would go with it as one module.
+  each change would cross two repositories. One module would hold `keyer`,
+  the packages it imports (`code`, `timing` and `enum`, which needs
+  `go-humanize`), and `audio`, which plays its paddle.
 - **Milestone 12: Statistics.** Screens that show per-character accuracy
   and response time over weeks, from the answers `morse.db` holds. It
   follows milestone 11, whose phrases count an answer for each word. The
@@ -1157,6 +1162,13 @@ measurements behind them, the phrase lists, and each step with its tests.
 
 ## Open decisions
 
+- The latency query before each Listen and Send prompt runs on the update
+  loop, so a sound server that answers slowly can hold up the screen. A
+  measurement against a loaded server decides whether the query moves to a
+  command.
+- The output reports a stream that takes no samples for three seconds as
+  stopped. On Linux the clock it reads stops while the machine sleeps. A
+  sleep and wake on Windows shows whether the output there reports a stall.
 - A screen reader front end: a linear text mode would suit blind
   operators, and the engine has no screen code in its way. It would be a
   milestone of its own.
