@@ -41,6 +41,9 @@ LICENSE_ARCH ?= $(shell go env GOARCH)
 # GoReleaser's build post-hook sets these for each binary.
 STATIC_OS ?= $(shell go env GOOS)
 
+# The image holds VHS and the terminal, browser and encoder it runs.
+VHS_IMAGE := ghcr.io/charmbracelet/vhs@sha256:fa3ee7d3a83ff04336b62cb9071ba81ad6a8ef3f55942d15b3d3cc40252b961c
+
 # coverage-report reads PROFILE, or what test-coverage writes when PROFILE is
 # empty.
 COVERAGE_PROFILE := coverage/project.coverprofile
@@ -295,6 +298,25 @@ coverage-report:
 	'
 	@echo ""
 	@go tool cover -func="$(REPORT_PROFILE)" | grep '^total:'
+
+##@ Documentation
+
+## demo: record the README's GIFs from docs/demo/*.tape; needs Docker and a PulseAudio socket, and plays sound
+.PHONY: demo
+demo: $(patsubst docs/demo/%.tape,demo-%,$(wildcard docs/demo/*.tape))
+
+# Each tape runs in a directory of its own, on a database of its own. The
+# container has no network, and reaches the sound server through its socket.
+demo-%: docs/demo/%.tape
+	@set -e; tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	CGO_ENABLED=0 GOOS=linux go build -o "$$tmp/morse" ./cmd/morse; \
+	go run ./docs/demo "$$tmp/demo.db"; \
+	cp $< "$$tmp"; \
+	docker run --rm --network none --user "$$(id -u):$$(id -g)" \
+		-e HOME=/tmp -e PULSE_SERVER=unix:/tmp/pulse.sock \
+		-v "$${XDG_RUNTIME_DIR:?}/pulse/native:/tmp/pulse.sock" \
+		-v "$$tmp:/vhs" $(VHS_IMAGE) $*.tape; \
+	cp "$$tmp/$*.gif" docs/$*.gif
 
 ##@ Cleanup
 

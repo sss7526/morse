@@ -443,6 +443,8 @@ internal/store/storetest/   test helpers for code that uses store
 internal/update/            update check against GitHub's latest release
 internal/tui/               terminal frontend
 internal/testutil/          test setup several packages' tests share
+docs/                       the README's recordings
+docs/demo/                  the recordings' tapes, and the program that writes their database
 ```
 
 The drill engine and the decoder take timestamps as input and never read the
@@ -544,6 +546,7 @@ check a value without it:
 | `make dist` | `goreleaser build --snapshot`: the six release binaries, `CGO_ENABLED=0` on linux, darwin and windows for amd64 and arm64, written to `dist/` with each platform's license files. `make static-check` runs on each binary and fails the build |
 | `make licenses` | `go-licenses save` for one platform, `LICENSE_OS` and `LICENSE_ARCH` (the host's by default), into `dist/licenses/OS_ARCH/`, plus Go's own `LICENSE` in `go/` and the word list's `NOTICE` in `words/` |
 | `make static-check` | fails unless `go version -m` finds `CGO_ENABLED=0` in the build info of the binary at `STATIC_PATH` and, when `STATIC_OS` is linux, `file` reports it statically linked |
+| `make demo` | VHS in Docker, outside `make ci`: records `docs/*.gif` from the tapes in `docs/demo/`, each on a fresh database that `docs/demo/main.go` writes. The container has no network and plays through the host's PulseAudio socket |
 | `make release-check` | `goreleaser check` on `.goreleaser.yaml` |
 | `make release-snapshot` | the release archives for HEAD, written to `dist/` without publishing |
 | `make release` | publishes the GitHub release for the tag at HEAD; the release workflow runs it |

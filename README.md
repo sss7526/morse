@@ -4,23 +4,7 @@ A Morse code trainer for the terminal. It teaches by the Koch method: every
 character plays at full speed from the first lesson, and a new character
 joins once you know the ones you have.
 
-```
-Morse Koch trainer
-
-> L  Listen  ‹ Characters ›     hear a character, press its key
-      level 12 of 41  … U R E S N A P T L W  (last 37: 89%)
-  R  Read      Characters       see a character's pattern, press its key
-      level 12 of 41  … U R E S N A P T L W  (last 37: 89%)
-  F  Flash     Characters       watch a lamp key a character, press its key
-      level 2 of 41  K M  (not started)
-  S  Send      Characters       see a character, key it
-      level 12 of 41  … U R E S N A P T L W  (last 37: 89%)
-      keyer: tap paddle on [ dit   ] dah
-
-20 WPM   50 answers per session
-
-L R F S start   up/down select   left/right material   O settings   Q quit
-```
+![The menu: choosing a material for Listen, then opening a Listen session and returning](docs/menu.gif)
 
 - **Four skills.** Copy by ear, read dot-dash patterns, read a flashing lamp,
   and send with your keyboard as a straight key or a paddle.
@@ -358,6 +342,8 @@ In a terminal that does not, the Send drill uses the tap paddle whichever
 keyer you chose. Run `morse keytest` to see what your terminal reports.
 
 ## Settings
+
+![The settings screen: changing the character speed and the noise](docs/settings.gif)
 
 Press **O** on the menu. Up and down choose a setting; left and right change
 it and save it at once.
