@@ -64,11 +64,11 @@ func read(marks []Mark, dit time.Duration, r Rhythm) Keyed {
 		k.gaps = append(k.gaps, g)
 		k.ends = append(k.ends, end)
 		if end {
-			k.chars = append(k.chars, newChar(marks[start:i], k.Dit))
+			k.chars = append(k.chars, newChar(marks[start:i]))
 			start = i
 		}
 	}
-	k.chars = append(k.chars, newChar(marks[start:], k.Dit))
+	k.chars = append(k.chars, newChar(marks[start:]))
 	return k
 }
 

@@ -136,7 +136,7 @@ func (k *Keying) MarkCount() int {
 // keeps the decoder's dit estimate, which follows every mark keyed. It
 // returns c as read, for its timing.
 func (k *Keying) LearnChar(c Char, pattern string) Keyed {
-	keyed := read(c.Marks, c.dit, k.rhythm)
+	keyed := read(c.Marks, k.decoder.Dit(), k.rhythm)
 	k.learn(keyed, []string{pattern})
 	if k.kind == Straight {
 		k.hand().Dit = k.decoder.Dit()

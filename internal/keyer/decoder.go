@@ -108,7 +108,7 @@ func (d *decoder) Flush(now time.Time) (Char, bool) {
 	if !ok || now.Before(end) {
 		return Char{}, false
 	}
-	c := newChar(d.marks, d.dit)
+	c := newChar(d.marks)
 	d.marks = nil
 	return c, true
 }
@@ -124,16 +124,14 @@ func (d *decoder) Reset() {
 type Char struct {
 	Pattern string
 	Marks   []Mark
-	// dit is the decoder's dit estimate when the character ended.
-	dit time.Duration
 }
 
-func newChar(marks []Mark, dit time.Duration) Char {
+func newChar(marks []Mark) Char {
 	var p strings.Builder
 	for _, m := range marks {
 		p.WriteByte(byte(m.Element))
 	}
-	return Char{Pattern: p.String(), Marks: marks, dit: dit}
+	return Char{Pattern: p.String(), Marks: marks}
 }
 
 // Gaps returns the silences between consecutive marks.

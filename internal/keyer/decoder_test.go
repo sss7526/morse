@@ -159,7 +159,6 @@ func TestDecoderDeadline(t *testing.T) {
 	c, ok := d.Flush(end)
 	require.True(t, ok)
 	assert.Equal(t, ".", c.Pattern)
-	assert.Equal(t, 60*time.Millisecond, c.dit)
 
 	_, ok = d.Flush(end.Add(time.Second))
 	assert.False(t, ok, "a character flushes once")
