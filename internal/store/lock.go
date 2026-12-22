@@ -13,9 +13,6 @@ import (
 // ErrLocked reports a file another morse holds open.
 var ErrLocked = errors.New("open in another morse")
 
-// maxLinks is how many links Target follows before it takes them for a loop.
-const maxLinks = 40
-
 // Lock takes an advisory lock on path for as long as the process runs or
 // until unlock, making path's directory, readable by the user alone, when it
 // is missing. The lock sits on path.lock, apart from the locks SQLite takes on
@@ -39,28 +36,6 @@ func Lock(path string) (unlock func(), err error) {
 		return none, lockError(path, err)
 	}
 	return func() { _ = f.Unlock() }, nil
-}
-
-// Target follows the links at path to the file they lead to, which may be
-// missing. It returns path when it is no link.
-func Target(path string) string {
-	for range maxLinks {
-		target, err := os.Readlink(path)
-		if err != nil {
-			break
-		}
-		if !filepath.IsAbs(target) {
-			// The system reads .. in target from the folder that holds the
-			// link, which path may reach through a link of its own.
-			dir := filepath.Dir(path)
-			if real, err := filepath.EvalSymlinks(dir); err == nil {
-				dir = real
-			}
-			target = filepath.Join(dir, target)
-		}
-		path = target
-	}
-	return path
 }
 
 // lockError returns Lock's error for a lock on path that TryLock did not

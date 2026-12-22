@@ -58,36 +58,6 @@ func TestLockReportsALockItCannotTake(t *testing.T) {
 	}
 }
 
-func TestTarget(t *testing.T) {
-	dir, err := filepath.EvalSymlinks(t.TempDir())
-	require.NoError(t, err)
-	file := filepath.Join(dir, "data", "morse.db")
-	near, far := filepath.Join(dir, "near.db"), filepath.Join(dir, "far.db")
-	require.NoError(t, os.Symlink(filepath.Join("data", "morse.db"), near))
-	require.NoError(t, os.Symlink(near, far))
-	loop := filepath.Join(dir, "loop.db")
-	require.NoError(t, os.Symlink(loop, loop))
-
-	assert.Equal(t, file, Target(file))
-	assert.Equal(t, file, Target(near), "a relative link, to a file not there yet")
-	assert.Equal(t, file, Target(far), "a link to a link")
-	assert.Equal(t, loop, Target(loop))
-}
-
-func TestTargetReadsALinkFromTheFolderItLiesIn(t *testing.T) {
-	dir, err := filepath.EvalSymlinks(t.TempDir())
-	require.NoError(t, err)
-	folder := filepath.Join(dir, "dot", "morse")
-	require.NoError(t, os.MkdirAll(folder, 0o700))
-	require.NoError(t, os.Mkdir(filepath.Join(dir, "config"), 0o700))
-	require.NoError(t, os.Symlink(folder, filepath.Join(dir, "config", "morse")))
-	require.NoError(t, os.Symlink(filepath.Join("..", "shared", "morse.db"), filepath.Join(folder, "morse.db")))
-
-	got := Target(filepath.Join(dir, "config", "morse", "morse.db"))
-
-	assert.Equal(t, filepath.Join(dir, "dot", "shared", "morse.db"), got)
-}
-
 func TestLockError(t *testing.T) {
 	for _, err := range []error{
 		&fs.PathError{Op: "flock", Path: "morse.db.lock", Err: syscall.ENOTSUP},

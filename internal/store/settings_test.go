@@ -118,21 +118,6 @@ func TestSettingsValidateAcceptsCallsigns(t *testing.T) {
 	assert.NoError(t, s.Validate())
 }
 
-func TestMaterialsFor(t *testing.T) {
-	var m Materials
-	for i, k := range drill.Kinds {
-		*m.For(k) = drill.Material(fmt.Sprint(i))
-	}
-	assert.Equal(t, Materials{Listen: "0", Read: "1", Flash: "2", Send: "3"}, m)
-	assert.Nil(t, m.For("copy"))
-}
-
-func TestBindingErrorText(t *testing.T) {
-	require.EqualError(t, &BindingError{flag: "straight-key"}, "-straight-key is empty")
-	require.EqualError(t, &BindingError{flag: "dit-key", key: "tab", Reserved: true}, `-dit-key "tab": the drills use tab`)
-	require.EqualError(t, &BindingError{flag: "dah-key", key: "x"}, `-dit-key and -dah-key are both "x"`)
-}
-
 func TestSaveThenLoadSettings(t *testing.T) {
 	db := newDB(t)
 	first := DefaultSettings()
@@ -236,4 +221,19 @@ func TestSaveSettingsRefusesWhatValidateRefuses(t *testing.T) {
 	require.ErrorContains(t, db.SaveSettings(s), "tone 3001 Hz")
 
 	assert.Zero(t, count(t, db, "setting"))
+}
+
+func TestMaterialsFor(t *testing.T) {
+	var m Materials
+	for i, k := range drill.Kinds {
+		*m.For(k) = drill.Material(fmt.Sprint(i))
+	}
+	assert.Equal(t, Materials{Listen: "0", Read: "1", Flash: "2", Send: "3"}, m)
+	assert.Nil(t, m.For("copy"))
+}
+
+func TestBindingErrorText(t *testing.T) {
+	require.EqualError(t, &BindingError{flag: "straight-key"}, "-straight-key is empty")
+	require.EqualError(t, &BindingError{flag: "dit-key", key: "tab", Reserved: true}, `-dit-key "tab": the drills use tab`)
+	require.EqualError(t, &BindingError{flag: "dah-key", key: "x"}, `-dit-key and -dah-key are both "x"`)
 }

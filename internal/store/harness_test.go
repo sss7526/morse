@@ -2,12 +2,18 @@ package store
 
 import (
 	"context"
+	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
 	"github.com/sss7526/morse/internal/drill"
+	"github.com/sss7526/morse/internal/keyer"
+	"github.com/sss7526/morse/internal/testutil"
+	"github.com/sss7526/morse/internal/timing"
 )
 
 var (
@@ -41,6 +47,48 @@ func newDB(t *testing.T) *DB {
 	return openDB(t, filepath.Join(t.TempDir(), "morse.db"))
 }
 
+// play answers a session of n prompts of course c, four in five of them
+// right, saving each.
+func play(t *testing.T, db *DB, p *Progress, c drill.Course, n int) {
+	t.Helper()
+	settings := DefaultSettings()
+	settings.Session, settings.Callsign = n, "W1XYZ"
+	s, err := p.Start(c, settings, testutil.Rand(1, 2))
+	require.NoError(t, err)
+	sitting := &Sitting{Course: c, Started: testutil.T0, Speed: timing.Speed{WPM: 20}}
+	profile := keyer.Profile{}
+	if c.Kind == drill.Send {
+		sitting.Keyer, profile = keyer.Straight, p.Profile()
+	}
+	for i := 0; ; i++ {
+		prompt, ok := s.Next()
+		if !ok {
+			return
+		}
+		if prompt.Intro {
+			continue
+		}
+		patterns := prompt.Word.Patterns()
+		if i%5 == 0 {
+			patterns[0] = "......-"
+		}
+		if c.Material.Sequence() {
+			_, ok = s.AnswerKeyed(patterns)
+		} else {
+			s.Expect(testutil.T0)
+			_, ok = s.AnswerPattern(patterns[0], testutil.T0.Add(time.Duration(i-3)*123456*time.Microsecond))
+		}
+		require.True(t, ok)
+		if sitting.Keyer != "" {
+			profile[keyer.Straight] = &keyer.Hand{
+				Dit:    60*time.Millisecond + time.Duration(i)*time.Microsecond/3,
+				Rhythm: keyer.Rhythm{keyer.DahLength: {Dits: 3.1, Spread: 0.3 / float64(i+1)}},
+			}
+		}
+		require.NoError(t, db.Save(sitting, s.Answered(), profile))
+	}
+}
+
 // count returns how many rows table holds.
 func count(t *testing.T, db *DB, table string) int {
 	t.Helper()
@@ -54,4 +102,15 @@ func exec(t *testing.T, db *DB, statement string) {
 	t.Helper()
 	_, err := db.db.ExecContext(context.Background(), statement)
 	require.NoError(t, err)
+}
+
+// requirePrivate checks that the user alone can read the file at path, where
+// the platform has modes.
+func requirePrivate(t *testing.T, path string) {
+	t.Helper()
+	info, err := os.Stat(path)
+	require.NoError(t, err)
+	if runtime.GOOS != "windows" {
+		require.Equal(t, os.FileMode(0o600), info.Mode().Perm(), path)
+	}
 }

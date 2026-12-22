@@ -1,16 +1,42 @@
 package store
 
 import (
+	"database/sql"
+	"errors"
+	"fmt"
 	"maps"
+	"math"
+	"slices"
+	"time"
 
+	"modernc.org/sqlite"
+
+	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/koch"
+	"github.com/sss7526/morse/internal/timing"
 )
 
 // base is the order the courses take their characters from, all but
 // Prosigns, whose material has an order of its own.
 const base = koch.Order
+
+// ErrProgress reports a database whose progress this build cannot use, as one
+// that holds a course it lacks.
+var ErrProgress = errors.New("holds progress this version cannot use")
+
+// Sitting is one run of a course, whose answers DB.Save records together.
+type Sitting struct {
+	Course  drill.Course
+	Started time.Time
+	Speed   timing.Speed
+	// Keyer is empty outside the Send mode.
+	Keyer keyer.Kind
+
+	// id is the session's row, or 0 before the first save.
+	id int64
+}
 
 // Progress is a learner's progress in memory, which the drills read and
 // change.
@@ -75,4 +101,254 @@ func (p *Progress) record(c drill.Course) *drill.Record {
 		return r
 	}
 	return drill.NewCourseRecord(c, base)
+}
+
+// Load reads all progress. It fits each course to the order and levels its
+// material has now. It returns ErrProgress for a value this build refuses.
+func (db *DB) Load() (*Progress, error) {
+	p := NewProgress()
+	if err := db.load(p); err != nil {
+		if _, ok := errors.AsType[*sqlite.Error](err); !ok {
+			err = fmt.Errorf("%w: %w", ErrProgress, err)
+		}
+		return nil, db.fail(err)
+	}
+	return p, nil
+}
+
+// Save records one answered prompt of s, the course's level after it, and
+// p's keying on s's keyer, all of them or none.
+func (db *DB) Save(s *Sitting, a drill.Answered, p keyer.Profile) error {
+	id := s.id
+	err := db.change(func(tx *sql.Tx) error {
+		var course int64
+		if err := tx.QueryRow(`INSERT INTO course (mode, material, level) VALUES (?, ?, ?)
+			ON CONFLICT DO UPDATE SET level = excluded.level RETURNING id`,
+			string(s.Course.Kind), string(s.Course.Material), a.Next).Scan(&course); err != nil {
+			return err
+		}
+		if id == 0 {
+			var err error
+			if id, err = insertSession(tx, course, s); err != nil {
+				return err
+			}
+		}
+		if err := insertItem(tx, course, id, a); err != nil {
+			return err
+		}
+		if h := p[s.Keyer]; h != nil {
+			return saveHand(tx, s.Keyer, h)
+		}
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	s.id = id
+	return nil
+}
+
+// Clear deletes what Progress.Clear deletes for each of courses, all of them
+// or none.
+func (db *DB) Clear(courses ...drill.Course) error {
+	return db.change(func(tx *sql.Tx) error {
+		for _, c := range courses {
+			if c.Material != "" {
+				if _, err := tx.Exec("DELETE FROM course WHERE mode = ? AND material = ?", string(c.Kind), string(c.Material)); err != nil {
+					return err
+				}
+				continue
+			}
+			if _, err := tx.Exec("DELETE FROM course WHERE mode = ?", string(c.Kind)); err != nil {
+				return err
+			}
+			if c.Kind == drill.Send {
+				if _, err := tx.Exec("DELETE FROM keyer"); err != nil {
+					return err
+				}
+			}
+		}
+		return nil
+	})
+}
+
+// ClearAll deletes all progress, the keying included, and keeps the settings.
+func (db *DB) ClearAll() error {
+	return db.change(func(tx *sql.Tx) error {
+		_, err := tx.Exec("DELETE FROM course; DELETE FROM keyer")
+		return err
+	})
+}
+
+// load reads all progress into p, which is empty.
+func (db *DB) load(p *Progress) error {
+	ids, err := db.loadCourses(p)
+	if err != nil {
+		return err
+	}
+	for c, id := range ids {
+		if err := db.loadAnswers(id, p.Courses[c]); err != nil {
+			return err
+		}
+	}
+	return db.loadKeying(p)
+}
+
+// loadCourses adds the record of every course to p, with its order and
+// level alone, and returns the courses' rows.
+func (db *DB) loadCourses(p *Progress) (map[drill.Course]int64, error) {
+	ids := map[drill.Course]int64{}
+	return ids, db.each("SELECT id, mode, material, level FROM course", nil, func(rows *sql.Rows) error {
+		var id int64
+		var mode, material string
+		var level int
+		if err := rows.Scan(&id, &mode, &material, &level); err != nil {
+			return err
+		}
+		c, err := course(mode, material)
+		if err != nil {
+			return err
+		}
+		r := &drill.Record{Standing: koch.Standing{Level: level}, Stats: map[rune]*drill.CharStats{}}
+		r.Fit(c, base)
+		p.Courses[c], ids[c] = r, id
+		return nil
+	})
+}
+
+// loadAnswers fills r with the answers of the course in row id: the window at
+// its level, and the latest results of each character in its order.
+func (db *DB) loadAnswers(id int64, r *drill.Record) error {
+	err := db.each("SELECT correct FROM answer WHERE course = ? AND level = ? ORDER BY id DESC LIMIT ?",
+		[]any{id, r.Standing.Level, koch.Window}, func(rows *sql.Rows) error {
+			var correct bool
+			err := rows.Scan(&correct)
+			r.Standing.Recent = append(r.Standing.Recent, correct)
+			return err
+		})
+	if err != nil {
+		return err
+	}
+	slices.Reverse(r.Standing.Recent)
+	for _, char := range r.Standing.Order {
+		stats := &drill.CharStats{}
+		err := db.each("SELECT correct, response_ms FROM result WHERE course = ? AND character = ? ORDER BY id DESC LIMIT ?",
+			[]any{id, code.Label(string(char)), drill.HistoryLength}, func(rows *sql.Rows) error {
+				var res drill.CharResult
+				var ms sql.NullInt64
+				err := rows.Scan(&res.Correct, &ms)
+				res.Response = time.Duration(ms.Int64) * time.Millisecond
+				stats.Results = append(stats.Results, res)
+				return err
+			})
+		if err != nil {
+			return err
+		}
+		if len(stats.Results) > 0 {
+			slices.Reverse(stats.Results)
+			r.Stats[char] = stats
+		}
+	}
+	return nil
+}
+
+func (db *DB) loadKeying(p *Progress) error {
+	err := db.each("SELECT name, dit_ms FROM keyer", nil, func(rows *sql.Rows) error {
+		var name string
+		var ms sql.NullFloat64
+		err := rows.Scan(&name, &ms)
+		p.Profile()[keyer.Kind(name)] = &keyer.Hand{Dit: time.Duration(math.Round(ms.Float64 * float64(time.Millisecond)))}
+		return err
+	})
+	if err != nil {
+		return err
+	}
+	err = db.each("SELECT name, part, dits, spread FROM rhythm JOIN keyer ON keyer = name", nil, func(rows *sql.Rows) error {
+		var name, part string
+		var s keyer.Spread
+		if err := rows.Scan(&name, &part, &s.Dits, &s.Spread); err != nil {
+			return err
+		}
+		h := p.Keying[keyer.Kind(name)]
+		if h.Rhythm == nil {
+			h.Rhythm = keyer.Rhythm{}
+		}
+		h.Rhythm[keyer.Part(part)] = s
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	return p.Keying.Validate()
+}
+
+// course returns the course a row names, or an error when no mode plays it.
+func course(mode, material string) (drill.Course, error) {
+	kind, err := drill.ParseKind(mode)
+	if err != nil {
+		return drill.Course{}, err
+	}
+	m, err := drill.ParseMaterial(material)
+	if err != nil {
+		return drill.Course{}, err
+	}
+	return drill.Course{Kind: kind, Material: m}, drill.CheckOffered(kind, m, func(m drill.Material) string { return string(m) })
+}
+
+func insertSession(tx *sql.Tx, course int64, s *Sitting) (int64, error) {
+	fwpm := s.Speed.WPM
+	if s.Speed.Farnsworth() {
+		fwpm = s.Speed.FWPM
+	}
+	res, err := tx.Exec("INSERT INTO session (course, started, wpm, fwpm, keyer) VALUES (?, ?, ?, ?, ?)",
+		course, s.Started.UTC().Format(time.RFC3339), s.Speed.WPM, fwpm, null(string(s.Keyer)))
+	if err != nil {
+		return 0, err
+	}
+	return res.LastInsertId()
+}
+
+func insertItem(tx *sql.Tx, course, session int64, a drill.Answered) error {
+	res, err := tx.Exec("INSERT INTO item (session, sent, answered) VALUES (?, ?, ?)", session, a.Sent, a.Text)
+	if err != nil {
+		return err
+	}
+	item, err := res.LastInsertId()
+	if err != nil {
+		return err
+	}
+	for _, correct := range a.Answers {
+		if _, err := tx.Exec("INSERT INTO answer (item, course, level, correct) VALUES (?, ?, ?, ?)",
+			item, course, a.Level, correct); err != nil {
+			return err
+		}
+	}
+	for _, r := range a.Results {
+		if _, err := tx.Exec("INSERT INTO result (item, course, character, correct, response_ms) VALUES (?, ?, ?, ?, ?)",
+			item, course, code.Label(string(r.Char)), r.Correct, null(r.Response.Milliseconds())); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func saveHand(tx *sql.Tx, k keyer.Kind, h *keyer.Hand) error {
+	if _, err := tx.Exec("INSERT INTO keyer (name, dit_ms) VALUES (?, ?) ON CONFLICT DO UPDATE SET dit_ms = excluded.dit_ms",
+		string(k), null(float64(h.Dit)/float64(time.Millisecond))); err != nil {
+		return err
+	}
+	for part, s := range h.Rhythm {
+		if _, err := tx.Exec(`INSERT INTO rhythm (keyer, part, dits, spread) VALUES (?, ?, ?, ?)
+			ON CONFLICT DO UPDATE SET dits = excluded.dits, spread = excluded.spread`,
+			string(k), string(part), s.Dits, s.Spread); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// null stores the zero value as NULL.
+func null[T comparable](v T) sql.Null[T] {
+	var zero T
+	return sql.Null[T]{V: v, Valid: v != zero}
 }
