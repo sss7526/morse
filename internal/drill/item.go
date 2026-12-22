@@ -74,11 +74,11 @@ func (s *Session) MaxTyped() int {
 // counts each of those results toward the course; a whole item counts each of
 // its words, as wordResults scores them. A typed character reads as decode
 // reads its pattern, and a typed word that names a prosign of the course as
-// readTyped says. The spaces between typed words score nothing. Item answers leave response times alone: a character
-// typed during an item trails its sound by the learner's copy-behind delay.
-// AnswerItem returns false, and changes nothing,
-// when no item awaits an answer, typed holds more than MaxTyped characters,
-// or a typed character has no Morse pattern.
+// readTyped says. The spaces between typed words score nothing. Item answers
+// leave response times alone: a character typed during an item trails its
+// sound by the learner's copy-behind delay. AnswerItem returns false, and
+// changes nothing, when no item awaits an answer, typed holds more than
+// MaxTyped characters, or a typed character has no Morse pattern.
 func (s *Session) AnswerItem(typed string) (ItemResult, bool) {
 	if s.item == nil {
 		return ItemResult{}, false
@@ -250,6 +250,25 @@ func (s *Session) answerRunes(answer []rune) ItemResult {
 	return scored
 }
 
+// PairWords returns, for each of pairs, the index of the word of sent it
+// belongs to. An extra character belongs to the word before it, or to the
+// first when none comes before.
+func PairWords(pairs []Pair, sent []code.Word) []int {
+	out := make([]int, len(pairs))
+	word, left := 0, len(sent[0])
+	for i, p := range pairs {
+		if p.Sent != 0 {
+			if left == 0 {
+				word++
+				left = len(sent[word])
+			}
+			left--
+		}
+		out[i] = word
+	}
+	return out
+}
+
 // mistakes counts the pairs that do not match when answer aligns with sent.
 func mistakes(sent, answer []rune) int {
 	n := 0
@@ -261,24 +280,15 @@ func mistakes(sent, answer []rune) int {
 	return n
 }
 
-// wordResults reports whether pairs copy each word of sent right: every
-// character matches and no extra character follows one of them. Extra
-// characters before the first word count against it.
+// wordResults reports whether pairs copy each word of sent right: each pair
+// PairWords puts in the word matches.
 func wordResults(pairs []Pair, sent []code.Word) []bool {
 	right := make([]bool, len(sent))
 	for i := range right {
 		right[i] = true
 	}
-	word, left := 0, len(sent[0])
-	for _, p := range pairs {
-		if p.Sent != 0 {
-			if left == 0 {
-				word++
-				left = len(sent[word])
-			}
-			left--
-		}
-		if !p.Match() {
+	for i, word := range PairWords(pairs, sent) {
+		if !pairs[i].Match() {
 			right[word] = false
 		}
 	}

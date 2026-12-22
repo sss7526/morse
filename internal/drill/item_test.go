@@ -475,6 +475,12 @@ func TestAnsweredDescribesAnItem(t *testing.T) {
 	assert.Equal(t, []bool{true, true, true, false}, group.Answered().Answers, "a group counts each character")
 }
 
+func TestPairWords(t *testing.T) {
+	pairs := []Pair{{Typed: 'E'}, {Sent: 'T', Typed: 'T'}, {Sent: 'U'}, {Typed: 'E'}, {Sent: 'K', Typed: 'K'}, {Typed: 'E'}}
+
+	assert.Equal(t, []int{0, 0, 0, 0, 1, 1}, PairWords(pairs, words("TU K")))
+}
+
 func TestWordResults(t *testing.T) {
 	sent := words("UR RST 599 599")
 	for typed, want := range map[string][]bool{

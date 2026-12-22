@@ -258,16 +258,11 @@ func spacedRows(pairs []drill.Pair) (sent, typed string) {
 // a space there would read as the end of a word.
 func phraseRows(pairs []drill.Pair, sent []code.Word) (above, below string) {
 	var up, down strings.Builder
-	word, left := 0, len(sent[0])
-	for _, p := range pairs {
-		if p.Sent != 0 {
-			if left == 0 {
-				word++
-				left = len(sent[word])
-				up.WriteByte(' ')
-				down.WriteByte(' ')
-			}
-			left--
+	words := drill.PairWords(pairs, sent)
+	for i, p := range pairs {
+		if i > 0 && words[i] != words[i-1] {
+			up.WriteByte(' ')
+			down.WriteByte(' ')
 		}
 		s, t := pairLabels(p)
 		short := lipgloss.Width(t) - lipgloss.Width(s)
