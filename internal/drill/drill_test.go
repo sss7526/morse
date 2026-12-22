@@ -81,7 +81,7 @@ func TestKnowSkipsTheIntroductionOfAnUnlockedCharacter(t *testing.T) {
 			scored, ok := s.AnswerItem(sent)
 
 			require.True(t, ok)
-			assert.Equal(t, 'U', scored.Results[0].Unlocked)
+			assert.Equal(t, 'U', scored.Unlocked)
 			assert.Equal(t, tc.intro, next(t, s).Intro)
 		})
 	}

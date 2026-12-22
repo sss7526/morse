@@ -185,8 +185,8 @@ func (d *drillScreen) itemPanel() string {
 			lines = append(lines, dimStyle.Render(l))
 		}
 	}
-	if len(g.Unlocked) > 0 {
-		lines = append(lines, unlockedLine(g.Unlocked))
+	if g.Unlocked != 0 {
+		lines = append(lines, unlockedLine([]rune{g.Unlocked}))
 	}
 	return strings.Join(lines, "\n")
 }

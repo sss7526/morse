@@ -87,11 +87,14 @@ func (s Standing) Accuracy() (correct, total int) {
 	return running.Count(s.Recent), len(s.Recent)
 }
 
-// Record adds an answer to Recent. Once Recent holds a full Window at
-// passPercent or better, Record unlocks the next character, clears Recent and
-// returns true.
-func (s *Standing) Record(correct bool) bool {
+// Add adds an answer to Recent.
+func (s *Standing) Add(correct bool) {
 	s.Recent = running.Append(s.Recent, correct, Window)
+}
+
+// Unlock unlocks the next character, clears Recent and returns true once
+// Recent holds a full Window at passPercent or better.
+func (s *Standing) Unlock() bool {
 	right, total := s.Accuracy()
 	if total < Window || right*100 < total*passPercent || s.Complete() {
 		return false

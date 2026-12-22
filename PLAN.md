@@ -700,8 +700,8 @@ counts as one answer.
 
 **Course.** Groups keep a Koch course of their own (milestone 7). Each sent
 character adds one answer to its window: ten groups fill the 50-answer
-window, and the 90% rule promotes as it does in Listen. A character unlocked
-partway through a group joins from the next group, after its introduction.
+window, and the unlock rule applies once a whole group is scored. The new
+character joins from the next group, after its introduction.
 
 Group answers record each character's accuracy and no response time. A
 character typed during a group trails its sound by the learner's copy-behind
@@ -780,7 +780,7 @@ mean response time, which group copy does not measure.
 - Session tests show that every group character comes from the unlocked set,
   that no character comes up three times in a row across a group boundary,
   that each sent character records one answer in the groups course and leaves
-  response times unchanged, that a character unlocked mid-group gets its
+  response times unchanged, that a character a group unlocks gets its
   introduction before the next group, and that a 50-answer session runs ten
   groups.
 - TUI tests cover typing during playback, Enter and Space ignored until the
@@ -794,8 +794,8 @@ mean response time, which group copy does not measure.
 - `internal/drill` scores groups with `align`. Its tests pass for each row of
   the scoring table and both tie-breaks. The session tests draw 100 groups at
   level 6 with no character three times in a row, keep a saved response time
-  through a group answer, unlock U on the second character of a group with the
-  other three starting the next window, and run 5, 12 and 50 answer sessions
+  through a group answer, unlock U at the end of a group with an empty next
+  window, and run 5, 12 and 50 answer sessions
   as 1, 3 and 10 groups.
 - The TUI tests cover the items listed above. Breaking each rule in turn (the
   submit wait, the five-character limit, the answer cleared on pause, the

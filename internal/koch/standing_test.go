@@ -10,14 +10,20 @@ import (
 // mostWrong is the most wrong answers a full Window holds and still passes.
 const mostWrong = Window * (100 - passPercent) / 100
 
+// add adds an answer and reports whether it unlocked a character.
+func add(s *Standing, correct bool) bool {
+	s.Add(correct)
+	return s.Unlock()
+}
+
 func record(s *Standing, correct, wrong int) (promotions int) {
 	for range wrong {
-		if s.Record(false) {
+		if add(s, false) {
 			promotions++
 		}
 	}
 	for range correct {
-		if s.Record(true) {
+		if add(s, true) {
 			promotions++
 		}
 	}
@@ -63,7 +69,7 @@ func TestPromotionNeedsAFullWindow(t *testing.T) {
 	assert.Zero(t, record(&s, Window-1, 0))
 	assert.Equal(t, StartLevel, s.Level)
 
-	assert.True(t, s.Record(true))
+	assert.True(t, add(&s, true))
 	assert.Equal(t, StartLevel+1, s.Level)
 	assert.Equal(t, 'U', s.Newest())
 	assert.Empty(t, s.Recent)
@@ -92,7 +98,7 @@ func TestWindowSlides(t *testing.T) {
 	// it holds no more than mostWrong wrong answers.
 	needed := Window - mostWrong
 	assert.Zero(t, record(&s, needed-1, 0))
-	assert.True(t, s.Record(true))
+	assert.True(t, add(&s, true))
 }
 
 func TestCompleteCourseStopsPromoting(t *testing.T) {

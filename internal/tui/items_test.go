@@ -417,7 +417,7 @@ func TestGroupsUnlockShowsAndIntroducesTheCharacter(t *testing.T) {
 
 	h.press("enter")
 
-	assert.Equal(t, []rune{'U'}, d.item.Unlocked, "the second character fills the window")
+	assert.Equal(t, 'U', d.item.Unlocked)
 	assert.Contains(t, h.view(), "Unlocked U")
 	h.advance()
 	assert.Equal(t, phaseIntro, d.phase)
@@ -434,7 +434,7 @@ func TestWordsUnlockShowsAndIntroducesTheLetter(t *testing.T) {
 
 	h.press("enter")
 
-	assert.Equal(t, []rune{'P'}, d.item.Unlocked)
+	assert.Equal(t, 'P', d.item.Unlocked)
 	assert.Contains(t, h.view(), "Unlocked P")
 	h.advance()
 	assert.Equal(t, phaseIntro, d.phase, "the character course has not met P")
@@ -546,7 +546,7 @@ func TestItemPanelKeepsItsSize(t *testing.T) {
 	h.press("enter")
 
 	require.Equal(t, phaseFeedback, d.phase)
-	require.Len(t, d.item.Unlocked, 1)
+	require.NotZero(t, d.item.Unlocked)
 	box := panelBox(t, h.view())
 	assert.Len(t, box, panelHeight)
 	assert.Contains(t, strings.Join(box, "\n"), "keyed", "the missed word spells out a wrong character")
@@ -566,7 +566,7 @@ func TestVocabularyPanelKeepsItsSize(t *testing.T) {
 
 	require.Equal(t, phaseFeedback, d.phase)
 	require.False(t, d.item.Full())
-	require.Len(t, d.item.Unlocked, 1, "a full window at 98% unlocks the next character")
+	require.NotZero(t, d.item.Unlocked, "a full window at 98% unlocks the next character")
 	box := panelBox(t, h.view())
 	assert.Len(t, box, panelHeight)
 	for _, line := range box {
@@ -602,7 +602,7 @@ func TestSendLongAnswerMovesTheMeaning(t *testing.T) {
 
 	require.Equal(t, phaseFeedback, d.phase)
 	require.Len(t, d.item.Pairs, 5)
-	require.Len(t, d.item.Unlocked, 1)
+	require.NotZero(t, d.item.Unlocked)
 	meaningUnder(t, panelBox(t, h.view()), "keyed", "interference from stations")
 }
 

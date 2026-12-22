@@ -138,7 +138,7 @@ func TestGroupSessionRunsTheFewestGroupsThatReachItsLength(t *testing.T) {
 	}
 }
 
-func TestUnlockMidGroupIntroducesBeforeTheNextGroup(t *testing.T) {
+func TestGroupUnlocksAfterItsLastCharacter(t *testing.T) {
 	record := seen(listenCharacters, 2)
 	kochtest.Fill(&record.Standing, koch.Window-2)
 	s := NewSession(Course{Kind: Listen, Material: Groups}, record, 50, testutil.Rand(1, 2))
@@ -147,9 +147,8 @@ func TestUnlockMidGroupIntroducesBeforeTheNextGroup(t *testing.T) {
 	scored, ok := s.AnswerItem(sent)
 
 	require.True(t, ok)
-	assert.Equal(t, 'U', scored.Results[1].Unlocked, "the second character fills the window")
-	assert.Equal(t, []rune{'U'}, scored.Unlocked)
-	assert.Len(t, record.Standing.Recent, groupLength-2, "the rest of the group starts the next window")
+	assert.Equal(t, 'U', scored.Unlocked)
+	assert.Empty(t, record.Standing.Recent, "no answer from the old level counts toward the new one")
 	intro := next(t, s)
 	assert.Equal(t, Prompt{Word: code.Word{symbol('U')}, Intro: true}, intro)
 	assert.Equal(t, []rune{'U'}, s.Summary().Unlocked)
@@ -208,7 +207,7 @@ func TestWordUnlockIntroducesTheLetter(t *testing.T) {
 			scored, ok := s.AnswerItem(next(t, s).Word.Text())
 
 			require.True(t, ok)
-			assert.Equal(t, []rune{'P'}, scored.Unlocked)
+			assert.Equal(t, 'P', scored.Unlocked)
 			assert.Equal(t, 9, s.Standing().Level)
 			p := next(t, s)
 			if tc.intro {

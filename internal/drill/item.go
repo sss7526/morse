@@ -19,8 +19,8 @@ type ItemResult struct {
 	Pairs []Pair
 	// Results holds one result per sent character, in item order.
 	Results []Result
-	// Unlocked holds the characters the item's answers unlocked.
-	Unlocked []rune
+	// Unlocked holds the character the item unlocked, or zero.
+	Unlocked rune
 }
 
 // Full reports whether the answer copied the item without an error.
@@ -167,18 +167,15 @@ func (s *Session) answerRunes(answer []rune) ItemResult {
 		}
 		s.stats(res.Prompt.Text).addResult(res.Correct)
 		if !whole {
-			if res.Unlocked = s.count(res.Correct); res.Unlocked != 0 {
-				scored.Unlocked = append(scored.Unlocked, res.Unlocked)
-			}
+			s.count(res.Correct)
 		}
 		s.results = append(s.results, res)
 		scored.Results = append(scored.Results, res)
 	}
 	if whole {
-		if r := s.count(scored.Full()); r != 0 {
-			scored.Unlocked = append(scored.Unlocked, r)
-		}
+		s.count(scored.Full())
 	}
+	scored.Unlocked = s.unlock()
 	s.items++
 	if scored.Full() {
 		s.fullItems++

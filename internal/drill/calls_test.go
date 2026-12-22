@@ -210,7 +210,7 @@ func TestCallsSessionNeverUnlocks(t *testing.T) {
 		call := nextCall(t, s)
 		res, ok := s.AnswerItem(call)
 		require.True(t, ok)
-		assert.Empty(t, res.Unlocked)
+		assert.Zero(t, res.Unlocked)
 	}
 
 	assert.Equal(t, 5, record.Standing.Level)

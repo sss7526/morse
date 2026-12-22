@@ -35,7 +35,8 @@ type Result struct {
 	// Response runs from the time passed to Expect to the answer. It is
 	// negative for an answer given before the prompt finished.
 	Response time.Duration
-	// Unlocked holds the character this answer unlocked, or zero.
+	// Unlocked holds the character this answer unlocked, or zero. An item's
+	// results leave it to ItemResult.Unlocked.
 	Unlocked rune
 }
 
@@ -230,7 +231,8 @@ func (s *Session) score(answer code.Symbol, now time.Time) Result {
 		Response: now.Sub(s.end),
 	}
 	s.stats(res.Prompt.Text).add(res.Correct, res.Response)
-	res.Unlocked = s.count(res.Correct)
+	s.count(res.Correct)
+	res.Unlocked = s.unlock()
 	s.results = append(s.results, res)
 	s.remember(res.Prompt.Rune())
 	return res
@@ -245,15 +247,20 @@ func (s *Session) stats(text string) *CharStats {
 	return st
 }
 
-// count records one answer toward the course. It returns the character the
-// answer unlocked, or zero, and queues that character's introduction unless
-// the record passed to Know has answers for it.
-func (s *Session) count(correct bool) rune {
+// count records one answer toward the course.
+func (s *Session) count(correct bool) {
 	s.answered++
 	if correct {
 		s.right++
 	}
-	if !s.record.Standing.Record(correct) {
+	s.record.Standing.Add(correct)
+}
+
+// unlock unlocks the course's next character once its answers pass. It
+// returns the character, or zero, and queues its introduction unless the
+// record passed to Know has answers for it.
+func (s *Session) unlock() rune {
+	if !s.record.Standing.Unlock() {
 		return 0
 	}
 	r := s.record.Standing.Newest()
