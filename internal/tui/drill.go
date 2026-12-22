@@ -134,12 +134,23 @@ func newDrill(cfg *Config, course drill.Course) (*drillScreen, error) {
 
 func (d *drillScreen) init() tea.Cmd {
 	d.token++
+	d.setNoise(d.cfg.Settings.Noise)
 	ready := tick(readyDelay, nextMsg{d.token})
 	if d.keys == nil || d.keys.keying.Paddle() == nil || d.cfg.Sound == nil {
 		return ready
 	}
 	d.cfg.Sound.SetKeyer(d.keys.keying.Paddle())
 	return tea.Batch(ready, waitElement(d.keys.keying.Paddle()))
+}
+
+// setNoise plays the hiss of a Listen session at level, or ends it at 0.
+func (d *drillScreen) setNoise(level float64) {
+	if d.course.Kind != drill.Listen {
+		return
+	}
+	if err := d.cfg.sound().SetNoise(level); err != nil {
+		d.status = err.Error()
+	}
 }
 
 func (d *drillScreen) update(msg tea.Msg) (screen, tea.Cmd) {
@@ -397,6 +408,7 @@ func (d *drillScreen) compare(res drill.Result) <-chan struct{} {
 func (d *drillScreen) pause() screen {
 	d.token++
 	d.cfg.sound().Stop()
+	d.setNoise(0)
 	d.paused = d.phase
 	d.phase = phasePaused
 	d.lit = false
@@ -409,6 +421,7 @@ func (d *drillScreen) pause() screen {
 }
 
 func (d *drillScreen) resume() (screen, tea.Cmd) {
+	d.setNoise(d.cfg.Settings.Noise)
 	switch d.paused {
 	case phasePrompt:
 		d.phase = phasePrompt
@@ -425,6 +438,7 @@ func (d *drillScreen) resume() (screen, tea.Cmd) {
 func (d *drillScreen) finish() (screen, tea.Cmd) {
 	d.token++
 	d.cfg.sound().Stop()
+	d.setNoise(0)
 	if d.keys != nil {
 		d.closeKeys()
 	}

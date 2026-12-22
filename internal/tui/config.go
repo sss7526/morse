@@ -23,6 +23,9 @@ type Sounder interface {
 	SetKey(down bool)
 	SetKeyer(k audio.Keyer)
 	SetTone(frequency, volume float64) error
+	// SetNoise mixes a hiss under the tone at level, a share of the tone's
+	// own, until it is set to 0. Stop leaves it playing.
+	SetNoise(level float64) error
 	// Pending returns how long the sound Play scheduled has left to render,
 	// before the output latency.
 	Pending() time.Duration
@@ -186,6 +189,7 @@ func (silent) Stop()                                             {}
 func (silent) SetKey(bool)                                       {}
 func (silent) SetKeyer(audio.Keyer)                              {}
 func (silent) SetTone(float64, float64) error                    { return nil }
+func (silent) SetNoise(float64) error                            { return nil }
 func (silent) Pending() time.Duration                            { return 0 }
 
 // carry copies into saved each setting that differs between before and

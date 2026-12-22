@@ -664,6 +664,68 @@ func TestPauseResumeAndEnd(t *testing.T) {
 	current[*menu](h)
 }
 
+func TestListenPlaysNoiseThroughTheSession(t *testing.T) {
+	h := newHarness(t, seen(2, drill.Listen))
+	h.cfg.Settings.Noise = 0.5
+	h.press(rowKey(t, drill.Listen))
+	d := current[*drillScreen](h)
+	assert.Equal(t, phaseReady, d.phase)
+	assert.Equal(t, []float64{0.5}, h.sound.noises, "the hiss starts before the first prompt")
+
+	h.advance()
+	h.press("tab")
+	h.typeAnswer(d.prompt.Word[0])
+	assert.Equal(t, phaseFeedback, d.phase)
+	h.advance()
+	h.press(h.other(d.prompt.Word.Text()))
+	assert.Equal(t, phaseFeedback, d.phase)
+	h.advance()
+	assert.Equal(t, []float64{0.5}, h.sound.noises, "prompts, replays, gaps and feedback leave it alone")
+
+	h.press("esc")
+	assert.Zero(t, h.sound.noise(), "a pause is quiet")
+	h.press("enter")
+	assert.InDelta(t, 0.5, h.sound.noise(), 0)
+
+	h.press("esc")
+	h.press("esc")
+	current[*results](h)
+	assert.Zero(t, h.sound.noise())
+}
+
+func TestListenNoiseEndsWithTheLastAnswer(t *testing.T) {
+	h := newHarness(t, seen(2, drill.Listen))
+	h.cfg.Settings.Noise, h.cfg.Settings.Session = 0.5, 1
+	d := h.start(listenCharacters)
+	h.typeAnswer(d.prompt.Word[0])
+	assert.InDelta(t, 0.5, h.sound.noise(), 0)
+
+	h.advance()
+
+	current[*results](h)
+	assert.Zero(t, h.sound.noise())
+}
+
+func TestListenPlaysNoNoiseByDefault(t *testing.T) {
+	h := newHarness(t, seen(2, drill.Listen))
+	h.start(listenCharacters)
+	assert.Zero(t, h.sound.noise())
+}
+
+func TestOnlyListenPlaysNoise(t *testing.T) {
+	for _, c := range []drill.Course{readCharacters, flashCharacters, sendCharacters} {
+		h := newHarness(t, seen(2, c.Kind))
+		h.cfg.Settings.Noise = 0.5
+		h.start(c)
+		h.press("esc")
+		h.press("enter")
+		h.press("esc")
+		h.press("esc")
+		current[*results](h)
+		assert.Empty(t, h.sound.noises, c.Name())
+	}
+}
+
 func TestPausedIntroPlaysAgain(t *testing.T) {
 	h := newHarness(t, nil)
 	d := h.start(listenCharacters)

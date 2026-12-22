@@ -66,12 +66,18 @@ type fakeSound struct {
 	keyer   audio.Keyer
 	tones   [][2]float64
 	toneErr error
+	noises  []float64 // SetNoise calls in order
 	pending time.Duration
 }
 
 func (f *fakeSound) SetTone(frequency, volume float64) error {
 	f.tones = append(f.tones, [2]float64{frequency, volume})
 	return f.toneErr
+}
+
+func (f *fakeSound) SetNoise(level float64) error {
+	f.noises = append(f.noises, level)
+	return nil
 }
 
 func (f *fakeSound) SetKey(down bool) { f.keys = append(f.keys, down) }
@@ -86,6 +92,14 @@ func (f *fakeSound) Play(spans []timing.Span, delay time.Duration) <-chan struct
 func (f *fakeSound) Stop() { f.stops++ }
 
 func (f *fakeSound) Pending() time.Duration { return f.pending }
+
+// noise returns the level of the hiss that plays now.
+func (f *fakeSound) noise() float64 {
+	if len(f.noises) == 0 {
+		return 0
+	}
+	return f.noises[len(f.noises)-1]
+}
 
 // fakeOutput is the stream the harness's sound fills.
 type fakeOutput struct {
