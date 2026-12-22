@@ -48,3 +48,11 @@ func TestOpensReadsTheCourseOfItsOwnMode(t *testing.T) {
 	assert.Equal(t, Opening{Level: 8, Now: 5}, o)
 	assert.False(t, o.Open(), "Send characters open no Listen material")
 }
+
+func TestStartedCourseStaysOpen(t *testing.T) {
+	f := NewFile()
+	recordOf(f, listenWords).Stats["K"] = &drill.CharStats{Results: []bool{true}}
+
+	assert.True(t, f.Opens(listenWords).Open(), "the character course is at its start")
+	assert.False(t, f.Opens(drill.Course{Kind: drill.Send, Material: drill.Words}).Open(), "Send words hold no answer")
+}

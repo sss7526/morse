@@ -61,7 +61,8 @@ with enough items to drill: words at level 8 (KMURESNA), callsigns at level
 21, the first with a digit. A material opens on the menu once the same
 skill's character course has unlocked every character of its first lesson,
 words at level 8 and callsigns at level 24, so its first lesson holds only
-characters the learner has met one at a time. A word or a callsign is one
+characters the learner has met one at a time. A course that holds an answer
+stays open after a reset of the character course. A word or a callsign is one
 answer, right only when copied exactly.
 
 My calls drills the callsigns the learner enters in the settings, on Listen

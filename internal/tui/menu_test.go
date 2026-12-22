@@ -213,6 +213,16 @@ func TestMenuShowsCharactersForAMaterialTheRowLacks(t *testing.T) {
 	assert.Equal(t, drill.Characters, current[*drillScreen](h).material)
 }
 
+func TestMenuEntersAStartedCourseBelowItsLevel(t *testing.T) {
+	h := newHarness(t, seenCourses(8, listenWords))
+	h.cfg.Settings.Materials.Listen = drill.Words
+
+	assert.NotContains(t, h.view(), "locked until")
+	h.press("l")
+
+	assert.Equal(t, drill.Words, current[*drillScreen](h).material)
+}
+
 func TestMenuOpensWordsAtTheirLevel(t *testing.T) {
 	h := newHarness(t, seen(8, drill.Listen))
 	h.cfg.Settings.Materials.Listen = drill.Words
