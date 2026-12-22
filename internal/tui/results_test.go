@@ -46,6 +46,11 @@ func TestResultsFollowTheSummarysCourse(t *testing.T) {
 	view = ansi.Strip(newResults(h.cfg, groups, "").view())
 	assert.Contains(t, view, "Send · Groups session")
 	assert.Contains(t, view, "10 groups, 7 keyed without an error")
+
+	words := drill.Summary{Course: listenWords, Answers: 20, Correct: 18, Items: 20, FullItems: 18, Standing: standing}
+	view = ansi.Strip(newResults(h.cfg, words, "").view())
+	assert.Contains(t, view, "20 words, 18 copied right (90%)")
+	assert.NotContains(t, view, "without an error", "each word is one answer, so the first line counts the items")
 }
 
 func TestResultsReadTheirOwnCourse(t *testing.T) {
