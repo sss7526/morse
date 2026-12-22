@@ -42,6 +42,10 @@ var schema string
 // format.
 var ErrFormat = errors.New("not a morse database this version can read")
 
+// ErrProgress reports a database whose progress this build cannot use, as one
+// that holds a course it lacks.
+var ErrProgress = errors.New("holds progress this version cannot use")
+
 // Sitting is one run of a course, whose answers DB.Save records together.
 type Sitting struct {
 	Course  drill.Course
@@ -71,7 +75,7 @@ func DefaultPath() (string, error) {
 
 // Open opens the database at path, making it, readable by the user alone,
 // when it is missing. It returns ErrFormat for a file it cannot read as one
-// of morse's, and leaves that file as it was.
+// of morse's, and leaves the data in that file as it was.
 func Open(path string) (*DB, error) {
 	if err := makePrivate(path); err != nil {
 		return nil, fmt.Errorf("store: %w", err)
@@ -111,19 +115,13 @@ func OpenReadOnly(path string) (*DB, error) {
 }
 
 // Load reads all progress. It fits each course to the order and levels its
-// material has now.
+// material has now. It returns ErrProgress for a value this build refuses.
 func (db *DB) Load() (*Progress, error) {
 	p := NewProgress()
-	ids, err := db.loadCourses(p)
-	if err != nil {
-		return nil, db.fail(err)
-	}
-	for c, id := range ids {
-		if err := db.loadAnswers(id, p.Courses[c]); err != nil {
-			return nil, db.fail(err)
+	if err := db.load(p); err != nil {
+		if _, ok := errors.AsType[*sqlite.Error](err); !ok {
+			err = fmt.Errorf("%w: %w", ErrProgress, err)
 		}
-	}
-	if err := db.loadKeying(p); err != nil {
 		return nil, db.fail(err)
 	}
 	return p, nil
@@ -318,6 +316,20 @@ func (db *DB) change(do func(*sql.Tx) error) error {
 	return nil
 }
 
+// load reads all progress into p, which is empty.
+func (db *DB) load(p *Progress) error {
+	ids, err := db.loadCourses(p)
+	if err != nil {
+		return err
+	}
+	for c, id := range ids {
+		if err := db.loadAnswers(id, p.Courses[c]); err != nil {
+			return err
+		}
+	}
+	return db.loadKeying(p)
+}
+
 // loadCourses adds the record of every course to p, with its order and
 // level alone, and returns the courses' rows.
 func (db *DB) loadCourses(p *Progress) (map[drill.Course]int64, error) {
@@ -449,7 +461,8 @@ func SetAside(path, backup string) error {
 
 // move renames the database at from to to. The files SQLite keeps beside a
 // database, its log and the log's index, go with it, and any beside to go
-// first: SQLite would apply an old log to the new file.
+// first: SQLite would apply an old log to the new file. When the database
+// cannot move, its log stays with it.
 func move(from, to string) error {
 	beside := []string{"-wal", "-shm"}
 	for _, suffix := range beside {
@@ -457,8 +470,11 @@ func move(from, to string) error {
 			return err
 		}
 	}
-	for _, suffix := range append(beside, "") {
+	for i, suffix := range append(beside, "") {
 		if err := os.Rename(from+suffix, to+suffix); err != nil && (suffix == "" || !errors.Is(err, fs.ErrNotExist)) {
+			for _, moved := range beside[:i] {
+				_ = os.Rename(to+moved, from+moved)
+			}
 			return err
 		}
 	}

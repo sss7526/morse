@@ -153,7 +153,7 @@ func (c *Config) change(edit func(*store.Settings)) (notice string, applied bool
 		return "the saved settings would be invalid: " + err.Error(), false
 	}
 	c.Settings, c.Saved = after, saved
-	notice = c.keep("settings", func(st Store) error { return st.SaveSettings(saved) })
+	notice = c.keep("settings not saved", func(st Store) error { return st.SaveSettings(saved) })
 	if after.Tone != before.Tone || after.Volume != before.Volume {
 		if err := c.sound().SetTone(after.Tone, after.Volume); err != nil {
 			return err.Error(), true
@@ -164,15 +164,15 @@ func (c *Config) change(edit func(*store.Settings)) (notice string, applied bool
 	return notice, true
 }
 
-// keep has the store make a change to what, "progress" or "settings". It
-// returns the notice that reports a failure, or "" when the change succeeds or
-// there is no store.
-func (c *Config) keep(what string, change func(Store) error) (notice string) {
+// keep has the store make a change. It returns the notice that reports a
+// failure, which starts with failed, or "" when the change succeeds or there
+// is no store.
+func (c *Config) keep(failed string, change func(Store) error) (notice string) {
 	if c.Store == nil {
 		return ""
 	}
 	if err := change(c.Store); err != nil {
-		return what + " not saved: " + err.Error()
+		return failed + ": " + err.Error()
 	}
 	return ""
 }

@@ -388,18 +388,16 @@ func TestUnlockWaitsForTheNewestCharacter(t *testing.T) {
 	kochtest.Fill(&r.Standing, koch.Window)
 	r.Stats['M'] = &CharStats{Results: slices.Repeat([]CharResult{{Correct: true}}, NewestNeeds-1)}
 	s := NewSession(Course{Kind: Listen}, r, 100, testutil.Rand(1, 2))
-	for {
-		sent := next(t, s).Word[0].Text
 
-		res, ok := s.Answer(sent, testutil.T0)
+	ask(s, symbol('K'))
+	res, ok := s.Answer("K", testutil.T0)
+	require.True(t, ok)
+	require.Zero(t, res.Unlocked, "a right K says nothing about M")
 
-		require.True(t, ok)
-		if sent == "M" {
-			assert.Equal(t, 'U', res.Unlocked)
-			return
-		}
-		require.Zero(t, res.Unlocked, "a right %s says nothing about M", sent)
-	}
+	ask(s, symbol('M'))
+	res, ok = s.Answer("M", testutil.T0)
+	require.True(t, ok)
+	assert.Equal(t, 'U', res.Unlocked)
 }
 
 func TestSessionUnlocksAProsign(t *testing.T) {

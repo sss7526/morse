@@ -64,6 +64,19 @@ func TestValidate(t *testing.T) {
 	}
 }
 
+func TestPassesAtNinetyPercentOfFifty(t *testing.T) {
+	for _, tc := range []struct {
+		right, wrong int
+		want         bool
+	}{{44, 6, false}, {45, 5, true}, {49, 0, false}} {
+		s := NewStanding(Order)
+		for i := range tc.right + tc.wrong {
+			s.Add(i >= tc.wrong)
+		}
+		assert.Equal(t, tc.want, s.Passes(), "%d right, %d wrong", tc.right, tc.wrong)
+	}
+}
+
 func TestAccuracy(t *testing.T) {
 	right, total := Standing{}.Accuracy()
 	assert.Zero(t, right)

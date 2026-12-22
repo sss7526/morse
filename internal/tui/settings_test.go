@@ -185,8 +185,9 @@ func TestSettingsResetReportsAFailedSave(t *testing.T) {
 	h.press("enter")
 	h.press("y")
 
-	assert.Contains(t, h.view(), "progress not saved: disk full")
+	assert.Contains(t, h.view(), "progress not reset: disk full")
 	assert.NotContains(t, h.view(), "progress reset.")
+	assert.True(t, h.cfg.Progress.Started(drill.Course{Kind: drill.Listen, Material: drill.Characters}), "the progress stays, as the store's does")
 }
 
 func TestSettingsResetOneListenMaterial(t *testing.T) {

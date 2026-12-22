@@ -108,9 +108,9 @@ phrases (milestone 11).
   10 answers to the newest character are right. Without the second condition,
   the characters already known can carry the newest: at level 40 it fills
   about 5 of 50 prompts, as many as the first condition lets a learner miss.
-  The window carries across sessions. Each skill keeps its own course: listening, reading and sending
-  are separate skills. Within a skill, each material keeps its own course
-  (see Materials).
+  The window carries across sessions. Each skill keeps its own course:
+  listening, reading and sending are separate skills. Within a skill, each
+  material keeps its own course (see Materials).
 - Character speed stays fixed (default 20 WPM). Farnsworth spacing lowers the
   effective speed when the learner sets one.
 - The default order is `koch.Order`:
@@ -125,9 +125,10 @@ phrases (milestone 11).
   which sends BT, show their meaning on their introduction, the Send prompt
   and the feedback, and their feedback waits for Enter.
 - Prompt selection weights each learned character by the error rate and the
-  mean response time of its last 10 answers in the course. The newest character
-  takes at least a fifth of the draws until it has its 8 right answers, so 50
-  answers ask it about 10 times. No character comes up three times in a row.
+  mean response time of its last 10 answers in the course. The newest
+  character takes about one draw in five or more until it has its 8 right
+  answers, so 50 answers ask it about 10 times. No character comes up three
+  times in a row.
 - A drill introduces each newly unlocked character, and each unlocked
   character with no answers yet, before asking for it: listen mode plays it
   three times, the read modes show its pattern, and the send drill shows its
@@ -234,10 +235,10 @@ Windows.
 
 Defaults: Space for the straight key, `[` for dit and `]` for dah. The
 settings screen rebinds them from the next key pressed, and the flags
-`-keyer`, `-straight-key`, `-dit-key` and `-dah-key` override them for one run,
-using Bubble Tea key names. A held key repeats: the drill ignores presses the kitty protocol
-marks as repeats, and a second press without a release in between where
-releases arrive.
+`-keyer`, `-straight-key`, `-dit-key` and `-dah-key` override them for one
+run, using Bubble Tea key names. A held key repeats: the drill ignores presses
+the kitty protocol marks as repeats, and a second press without a release in
+between where releases arrive.
 
 The straight key sets the synthesizer's live key state. A paddle keyer runs on
 the synthesizer's sample clock: the synthesizer asks it for the next element
@@ -311,18 +312,21 @@ which needs no cgo, and loads the courses and the keying into a
 `store.Progress` that the drills read and change. After each answer it saves,
 in one transaction, the prompt, what was sent and answered, the answers the
 unlock rule counts, a result for each character, the course's level and the
-learner's keying on the keyer in use. An answer is saved once: the last 50
+learner's keying on the keyer in use. It saves an answer once: the last 50
 answers and each character's last 10 results are queries. `schema.sql` in
 `internal/store` describes the tables. The write-ahead log
-(`journal_mode=WAL`, `synchronous=NORMAL`) keeps a typical save under 1 ms on the
-update loop. A crash of morse loses no saved answer; a power failure can lose
-the newest ones and leaves the file whole. The user alone can read the file.
+(`journal_mode=WAL`, `synchronous=NORMAL`) keeps a typical save under 1 ms on
+the update loop. A crash of morse loses no saved answer; a power failure can
+lose the newest ones and leaves the file whole. The user alone can read the
+file.
 
 A file that is no morse database, is damaged or has another format fails to
 open, and the message names `morse reset all`, which renames that file to
-`morse.db.bak` and starts over, settings included. From a database it can read, `morse reset
-all` first copies to `morse.db.bak`, answers still in the log included, and
-keeps the settings.
+`morse.db.bak` and starts over, settings included. From a database it can
+read, `morse reset all` first copies to `morse.db.bak`, answers still in the
+log included, and keeps the settings. `train` also names the reset for
+progress it cannot use, as a course the build lacks (`store.ErrProgress`), and
+for no other failure.
 
 `train` locks `morse.db` for its whole run, and `morse reset` while it
 clears, through `store.Lock`: an advisory lock with `github.com/gofrs/flock`
@@ -337,14 +341,15 @@ database read-only, beside a running trainer too, and creates no file.
 
 The settings are the character and Farnsworth speed, tone frequency and
 volume, answers per session, the pause after a correct answer, the keyer, the
-three key bindings, each menu row's material, the learner's callsign and
-their contacts', and whether to check for updates. The `setting` table holds
-each under a name, and `contact` holds the contacts in order. A name the
-table lacks takes its default, and one the build does not know stays unread.
-When a value fails its check, `store.ErrSettings` comes with the defaults:
-`train` and `morse play` run on them with a warning, and the next save on the
-settings screen writes them. The command-line flags of `morse train` and
-`morse play` override the saved settings for one run.
+three key bindings, each menu row's material, the learner's callsign and their
+contacts', and whether to check for updates. The `setting` table holds each
+under a name, and `contact` holds the contacts in order. A name the table
+lacks takes its default, and one the build does not know stays unread. When a
+value fails its check, `store.ErrSettings` comes with the defaults and the
+saved callsigns: `train` and `morse play` run on them with a warning, and the
+next change to a setting or a menu row's material saves them. The command-line
+flags of `morse train` and `morse play` override the saved settings for one
+run.
 
 The settings screen, opened with O from the menu, changes each setting with
 left and right and saves it at once. A change made there applies to the
@@ -407,7 +412,7 @@ internal/content/           word, Q-code and abbreviation lists; callsign genera
 internal/keyer/             decoder, iambic and tap keyers, Send keying and learning
 internal/audio/             synthesizer
 internal/audio/output/      platform output: pulse on Linux, oto on Windows and macOS
-internal/store/             the database of progress, answers, settings and the last update check, and the lock on it; starts sessions, says when a course opens
+internal/store/             the database and its lock; starts sessions, says when a course opens
 internal/store/storetest/   test helpers for code that uses store
 internal/update/            update check against GitHub's latest release
 internal/tui/               terminal frontend
@@ -652,9 +657,8 @@ under the user config directory.
 
 - The TUI tests drive the app with key presses and timer messages against a
   fake sound player and clock. They cover a session from menu to results,
-  answers during playback (scored with a negative response time), unlocking U
-  at 90% over 50 answers with its introduction, and the level reloading from
-  the saved file.
+  answers during playback, unlocking U at 90% over 50 answers with its
+  introduction, and the level reloading from the saved file.
 - In a pseudo-terminal, the static binary ran a read session to its results
   screen, saved the answers, and exited on `q` and on ctrl+c with status 0.
 - With the monitor recorded, listen mode played the K and M introductions
@@ -726,11 +730,11 @@ character typed during a group trails its sound by the learner's copy-behind
 delay, which a single-character response does not include.
 
 **Groups.** The drill draws each character of a group with the weights that
-single characters use:
-missed and slow characters come up more often, and the newest character keeps
-its extra weight. No character comes up three times in a row, inside a group
-or across two groups. A session holds the fewest groups that reach the answers
-per session setting, so the default of 50 answers makes ten groups. Groups are
+single characters use: missed and slow characters come up more often, and the
+newest character keeps its share of the draws until it has its 8 right
+answers. No character comes up three times in a row, inside a group or across
+two groups. A session holds the fewest groups that reach the answers per
+session setting, so the default of 50 answers makes ten groups. Groups are
 five characters long.
 
 **Playback.** Each group plays as one word on the PARIS timeline, so the gaps
@@ -852,10 +856,10 @@ takes one key.
 
 - Materials in this milestone: Characters on every row, and Groups on Listen,
   which plays the group copy drill of milestone 5.
-- The settings keep each row's material. A missing
-  entry means characters, a row shows characters for a material it does not
-  offer, and an unknown material name is an error, as other invalid settings
-  are. No flag overrides it, so a change on the menu is saved at once.
+- The settings keep each row's material. A missing entry means characters, a
+  row shows characters for a material it does not offer, and an unknown
+  material name is an error, as other invalid settings are. No flag overrides
+  it, so the menu saves a change at once.
 - The drill header and the results title add the material when it is not
   characters: `Listen · Groups`.
 - A material that is locked (see Materials) will show in the cycle, dimmed,

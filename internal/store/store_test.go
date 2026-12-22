@@ -208,6 +208,7 @@ func TestLoadRefusesUnknownCourses(t *testing.T) {
 
 		_, err := db.Load()
 
+		require.ErrorIs(t, err, ErrProgress, row)
 		assert.ErrorContains(t, err, want, row)
 	}
 }
@@ -218,6 +219,7 @@ func TestLoadRefusesUnknownKeyers(t *testing.T) {
 
 	_, err := db.Load()
 
+	require.ErrorIs(t, err, ErrProgress)
 	require.ErrorContains(t, err, "bug")
 }
 
@@ -330,6 +332,35 @@ func TestSetAsideTakesTheLogAlong(t *testing.T) {
 		assert.Equal(t, want, string(data))
 	}
 	require.Error(t, SetAside(path, backup), "no file")
+}
+
+func TestSetAsideThatFailsKeepsTheLog(t *testing.T) {
+	dir := t.TempDir()
+	path, backup := filepath.Join(dir, "morse.db"), filepath.Join(dir, "morse.db.bak")
+	for _, name := range []string{path, path + "-wal"} {
+		require.NoError(t, os.WriteFile(name, []byte(name), 0o600))
+	}
+	require.NoError(t, os.MkdirAll(filepath.Join(backup, "folder"), 0o700))
+
+	require.Error(t, SetAside(path, backup))
+
+	assert.FileExists(t, path)
+	assert.FileExists(t, path+"-wal")
+}
+
+func TestSaveWaitsForAnotherProgram(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "morse.db")
+	db, other := openDB(t, path), openDB(t, path)
+	tx, err := other.db.Begin()
+	require.NoError(t, err)
+	_, err = tx.Exec("DELETE FROM contact")
+	require.NoError(t, err)
+	released := make(chan error, 1)
+	time.AfterFunc(100*time.Millisecond, func() { released <- tx.Commit() })
+
+	require.NoError(t, db.SaveSettings(DefaultSettings()))
+
+	require.NoError(t, <-released)
 }
 
 func TestCheckFindsDamage(t *testing.T) {

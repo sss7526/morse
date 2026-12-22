@@ -123,7 +123,8 @@ func reset(args []string, stdout, stderr io.Writer) int {
 		err = store.SetAside(path, path+".bak")
 	}
 	if err != nil {
-		return failure(stderr, "morse reset", err, 1)
+		openFailure(stderr, "morse reset", path, err)
+		return 1
 	}
 	_, _ = fmt.Fprintf(stdout, "Reset %s.%s\n", what, backup)
 	return 0

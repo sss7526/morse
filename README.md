@@ -138,7 +138,7 @@ the same order, once you have both of these:
 
 - 90% of your last 50 answers right.
 - At least 8 of the last 10 answers to your newest character right. Until
-  then, the drill asks for it at least one time in five.
+  then, the drill asks for it about one time in five, or more.
 
 Before a new character's first prompt, the drill introduces it: Listen plays
 it three times, Read and Flash show its pattern, and Send shows the pattern
@@ -283,10 +283,10 @@ element it is sending and stops, and mode B adds one more element of the
 other kind. The paddles send at your character speed.
 
 **morse learns how you key.** Each keyer learns your rhythm from every answer
-whose dots and dashes match the prompt's: how long your dahs run, and how
-long you pause inside and between characters. A character ends once your
-pause runs past your own spacing, so the drill follows you as your keying
-changes. On the straight key, morse also learns your speed, so you can send
+whose dots and dashes match the prompt's: how long you pause inside and
+between characters. A character ends once your pause runs past your own
+spacing, so the drill follows you as your keying changes. On the straight key,
+morse also learns your speed and how long your dahs run, so you can send
 slower than you copy.
 
 Your rhythm and speed serve every Send material. Resetting all Send progress
@@ -385,18 +385,22 @@ folder:
 
 - **One trainer at a time.** While morse runs, it locks `morse.db`. A second
   morse on the same file, or `morse reset`, refuses until you quit the first.
-  `morse play` works beside it. The system frees the lock when morse exits, even after a crash. If
-  morse cannot take the lock, as on a `.lock` file another user owns, it runs
-  without it and says so.
-- **What morse records.** `morse.db` holds your settings and callsigns,
-  your levels, what the Send drills learned of your keying, and every answer: what morse sent, what you
-  answered, whether it was right and how long it took. It stays on your
-  computer. It is a SQLite database, which other tools can read.
+  `morse play` works beside it. The system frees the lock when morse exits,
+  even after a crash. If morse cannot take the lock, as on a `.lock` file
+  another user owns, it runs without it and says so.
+- **What morse records.** `morse.db` holds your settings and callsigns, your
+  levels, what the Send drills learned of your keying, and every answer: what
+  morse sent, what you answered, whether it was right and, for a right answer
+  to a single character, how long it took. It stays on your computer. It is a
+  SQLite database, which other tools can read.
 - **Copying your data.** Quit morse first, then copy `morse.db`. If morse
   crashed, start and quit it once before you copy, since the newest answers
-  may still be in a second file beside it.
+  may still be in a second file beside it. To put a copy back, quit morse,
+  delete `morse.db-wal` and `morse.db-shm` if they are there, and replace
+  `morse.db`.
 - **Settings morse cannot use.** morse says which one at start and runs on
-  the default settings.
+  the default settings and your saved callsigns. The next setting you change
+  saves them.
 - **Another file.** `-data PATH` uses the file at PATH, with settings and
   progress of its own. A second learner on the same account can have one.
 - **Upgrades.** Until version 1, a new version of morse can refuse the file

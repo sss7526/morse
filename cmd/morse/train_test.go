@@ -89,7 +89,7 @@ func TestTrainStartsOnTheDefaultsWhenItCannotUseTheSettings(t *testing.T) {
 	spoilSettings(t, path)
 	testutil.Swap(t, &runProgram, func(cfg *tui.Config) error {
 		assert.Equal(t, store.DefaultSettings(), cfg.Settings)
-		assert.Contains(t, cfg.Notice, "invalid settings: wpm: ")
+		assert.Contains(t, cfg.Notice, "invalid settings: wpm cannot be fast")
 		assert.Contains(t, cfg.Notice, "; using the defaults")
 		return cfg.Store.SaveSettings(cfg.Saved)
 	})

@@ -86,6 +86,23 @@ func TestEarlyAnswerCounts(t *testing.T) {
 	assert.Equal(t, CharResult{}, NewCharResult(false, 5*time.Second), "a wrong answer has no time")
 }
 
+func TestUnlockNeedsEightOfTheNewestCharactersLastTen(t *testing.T) {
+	for right, want := range map[int]bool{7: false, 8: true} {
+		r := seen(listenCharacters, 2)
+		kochtest.Fill(&r.Standing, koch.Window)
+		m := &CharStats{}
+		for range 20 {
+			m.add(CharResult{Correct: true})
+		}
+		for i := range 10 {
+			m.add(CharResult{Correct: i < right})
+		}
+		r.Stats['M'] = m
+
+		assert.Equal(t, want, r.unlock(), "%d of 10", right)
+	}
+}
+
 func TestCharStatsKeepsTheLatestAnswers(t *testing.T) {
 	var c CharStats
 	c.add(CharResult{})

@@ -20,9 +20,8 @@ const maxLinks = 40
 // until unlock, making path's directory, readable by the user alone, when it
 // is missing. The lock sits on path.lock, apart from the locks SQLite takes on
 // path itself. A link and the file it leads to have different locks, so callers
-// pass Target's path. The system drops the
-// lock when the process exits, so a crash leaves none behind; the empty lock
-// file stays.
+// pass Target's path. The system drops the lock when the process exits, so a
+// crash leaves none behind; the empty lock file stays.
 //
 // A lock already held, by another process or another Lock, fails with
 // ErrLocked. A system or filesystem without locks returns an unlock that
@@ -51,7 +50,13 @@ func Target(path string) string {
 			break
 		}
 		if !filepath.IsAbs(target) {
-			target = filepath.Join(filepath.Dir(path), target)
+			// The system reads .. in target from the folder that holds the
+			// link, which path may reach through a link of its own.
+			dir := filepath.Dir(path)
+			if real, err := filepath.EvalSymlinks(dir); err == nil {
+				dir = real
+			}
+			target = filepath.Join(dir, target)
 		}
 		path = target
 	}

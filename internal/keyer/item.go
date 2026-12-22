@@ -29,9 +29,9 @@ type Keyed struct {
 // with no element is classified: the item's marks divide at the cut that
 // best separates their lengths, when that cut looks more like the rhythm's
 // dah ratio than like one class, and otherwise each mark is a dah when it
-// reaches √dah times dit, for the rhythm's dah. A mark with an element keeps it. A gap ends a
-// character when it reaches the rhythm's charEnd for the element before it,
-// in the item's dits.
+// reaches √dah times dit, for the rhythm's dah. A mark with an element keeps
+// it. A gap ends a character when it reaches the rhythm's charEnd for the
+// element before it, in the item's dits.
 func read(marks []Mark, dit time.Duration, r Rhythm) Keyed {
 	if len(marks) == 0 {
 		return Keyed{Dit: dit}

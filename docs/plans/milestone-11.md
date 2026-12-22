@@ -24,7 +24,7 @@ test sits in the test file of the code it tests.
 
 **D1. Phrases is a material on the Listen and Send rows,** after
 Abbreviations. Its name is `phrases`, its label Phrases, its noun phrase.
-Read and Flash do not offer it. Files and `morse reset` name its courses
+Read and Flash do not offer it. `morse reset` names its courses
 `listen:phrases` and `send:phrases`.
 
 **D2. A phrase is one line of a contact.** The list holds 30 templates of
@@ -191,8 +191,8 @@ At 5020c55, from Go prototypes over the appendix lists. The tests in step
   `.Word()`. It leaves out `KeyedText` on the screen, typed characters read
   through `decode`, and step 11.1.4.
 
-- **M7. Unlocking.** The unlock rule asks
-  for 10 results of the newest character, and 50 words are about 12 phrases. A
+- **M7. Unlocking.** The unlock rule asks for 8 right among the last 10
+  results of the newest character, and 50 words are about 12 phrases. A
   simulated learner at 97% on the newest character and 99% on the others
   unlocked in a median of 52 words at level 26, 153 at level 34 and 106 at
   level 41.
@@ -346,7 +346,7 @@ course of its own.
      digit, the check `CallsignGen.Start` makes. Both call one function.
    - `Draw` follows D3 and D4. It returns the zero `Item` when no template
      can draw. A loaded course never stands below its start level
-     (`Record.fit`), so `drawItem` falls back to the favored character only
+     (`Record.Fit`), so `drawItem` falls back to the favored character only
      when a caller builds such a course.
 2. `Vocabulary.Order` and `PhraseList.Order` share the loop that adds the
    characters after the first lesson. Each passes its own test of what a
@@ -500,8 +500,8 @@ The commit reads "Document phrases in Listen".
    when `k` does not key `words` or `words` holds only one word.
 4. Tests:
    - `rhythm_test.go`: `TestLearnSkipsWordGaps`: for each of `rhythmGens`,
-     a phrase keyed with word gaps moves `Between`'s count by its character
-     gaps alone, and to the same spreads as the same marks with another
+     a phrase keyed with word gaps moves `BetweenDit` and `BetweenDah` by its
+     character gaps alone, to the same spreads as the same marks with another
      length of word gap.
    - `item_test.go`: `TestWordGaps`: the two means of a phrase keyed with
      exact timing, and `ok` false after a wrong character and for one word.

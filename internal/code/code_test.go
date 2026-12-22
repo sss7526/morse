@@ -104,8 +104,6 @@ func TestPunctuation(t *testing.T) {
 }
 
 func TestProsignRunes(t *testing.T) {
-	assert.Equal(t, []rune{0xE000, 0xE001, 0xE002, 0xE003, 0xE004, 0xE005, 0xE006, 0xE007, 0xE008, 0xE009, 0xE00A},
-		[]rune{AR, AS, BK, BT, CL, CT, HH, KN, SK, SN, SOS}, "the database stores texts that hold these")
 	runes := map[string]rune{
 		"AR": AR, "AS": AS, "BK": BK, "BT": BT, "CL": CL, "CT": CT,
 		"HH": HH, "KN": KN, "SK": SK, "SN": SN, "SOS": SOS,

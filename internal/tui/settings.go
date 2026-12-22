@@ -134,18 +134,19 @@ func (s *settingsScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 }
 
 func (s *settingsScreen) resetProgress(row settingRow) {
-	what := s.resetWhat(row)
-	forget := Store.ClearAll
+	forget, forgetSaved := s.cfg.Progress.ClearAll, Store.ClearAll
 	if c, ok := s.resetCourse(row); ok {
-		s.cfg.Progress.Clear(c)
-		forget = func(st Store) error { return st.Clear(c) }
-	} else {
-		s.cfg.Progress.ClearAll()
+		forget = func() { s.cfg.Progress.Clear(c) }
+		forgetSaved = func(st Store) error { return st.Clear(c) }
 	}
+	// The next answer saves its course over the rows the store holds, so a
+	// failed reset has to leave the progress in memory too.
+	if s.notice = s.cfg.keep("progress not reset", forgetSaved); s.notice != "" {
+		return
+	}
+	forget()
+	what := s.resetWhat(row)
 	s.notice = strings.ToUpper(what[:1]) + what[1:] + " reset."
-	if notice := s.cfg.keep("progress", forget); notice != "" {
-		s.notice = notice
-	}
 }
 
 // resetWhat names what the selected reset row clears in its current scope,

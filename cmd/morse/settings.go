@@ -66,8 +66,7 @@ func (f *settingFlags) over(saved store.Settings) (store.Settings, error) {
 }
 
 // savedSettings reads the settings db holds. Settings this build refuses give
-// the defaults and a warning, and the next change on the settings screen
-// replaces them.
+// a warning and the defaults, which the next saved change writes over them.
 func savedSettings(db *store.DB) (saved store.Settings, warning string, err error) {
 	saved, err = db.Settings()
 	if errors.Is(err, store.ErrSettings) {

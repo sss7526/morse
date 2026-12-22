@@ -210,6 +210,24 @@ func TestSettingsRefuseBadValues(t *testing.T) {
 	}
 }
 
+func TestRefusedSettingsKeepTheCallsigns(t *testing.T) {
+	db := newDB(t)
+	saved := DefaultSettings()
+	saved.WPM, saved.Callsign, saved.Contacts = 25, "W1XYZ", []string{"N3DEF", "K2ABC"}
+	require.NoError(t, db.SaveSettings(saved))
+	want := saved
+	want.WPM = DefaultSettings().WPM
+
+	for _, value := range []string{"'fast'", "-1"} {
+		exec(t, db, "UPDATE setting SET value = "+value+" WHERE name = 'wpm'")
+
+		s, err := db.Settings()
+
+		require.ErrorIs(t, err, ErrSettings, value)
+		assert.Equal(t, want, s, value)
+	}
+}
+
 func TestSaveSettingsRefusesWhatValidateRefuses(t *testing.T) {
 	db := newDB(t)
 	s := DefaultSettings()

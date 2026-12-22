@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"database/sql"
 	"os"
 	"path/filepath"
 	"strings"
@@ -62,6 +63,58 @@ func TestResetAllMendsACourseThisBuildLacks(t *testing.T) {
 	require.Equal(t, 0, run([]string{"reset", "-y", "-data", path, "all"}, &bytes.Buffer{}, &bytes.Buffer{}))
 
 	assert.Equal(t, 0, run([]string{"-data", path}, &bytes.Buffer{}, &bytes.Buffer{}))
+}
+
+func TestADamagedDatabaseNamesTheWayOut(t *testing.T) {
+	fakeOutput(t)
+	fakeProgram(t)
+	path := saveCourses(t, map[drill.Course]int{{Kind: drill.Read, Material: drill.Characters}: 2})
+	damage(t, path)
+	for _, args := range [][]string{{"-data", path}, {"reset", "-y", "-data", path, "read"}} {
+		var stderr bytes.Buffer
+		require.Equal(t, 1, run(args, &bytes.Buffer{}, &stderr), args)
+		assert.Contains(t, stderr.String(), " all starts over, settings included, and keeps the file as "+path+".bak.\n", args)
+	}
+
+	var stdout bytes.Buffer
+	require.Equal(t, 0, run([]string{"reset", "-y", "-data", path, "all"}, &stdout, &bytes.Buffer{}))
+
+	assert.Contains(t, stdout.String(), "The settings start over too.")
+	assert.Equal(t, 0, run([]string{"-data", path}, &bytes.Buffer{}, &bytes.Buffer{}))
+}
+
+func TestALockedDatabaseOffersNoReset(t *testing.T) {
+	fakeProgram(t)
+	path := saveCourses(t, map[drill.Course]int{{Kind: drill.Read, Material: drill.Characters}: 2})
+	other, err := sql.Open("sqlite", path)
+	require.NoError(t, err)
+	defer func() { require.NoError(t, other.Close()) }()
+	other.SetMaxOpenConns(1)
+	_, err = other.ExecContext(t.Context(), "PRAGMA locking_mode = EXCLUSIVE; UPDATE course SET level = 3")
+	require.NoError(t, err)
+	var stderr bytes.Buffer
+
+	code := run([]string{"-data", path}, &bytes.Buffer{}, &stderr)
+
+	assert.Equal(t, 1, code)
+	assert.Contains(t, stderr.String(), "database is locked")
+	assert.NotContains(t, stderr.String(), "morse reset", "a reset fails on the same lock")
+}
+
+func TestTheDefaultFileMayBeALink(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", dir)
+	t.Setenv("HOME", dir)
+	path, err := store.DefaultPath()
+	require.NoError(t, err)
+	require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o700))
+	file := filepath.Join(dir, "elsewhere.db")
+	require.NoError(t, os.Symlink(file, path))
+
+	got, err := defaultPath()
+
+	require.NoError(t, err)
+	assert.Equal(t, file, got)
 }
 
 func TestTrainOffersNoResetForAFileItCannotOpen(t *testing.T) {

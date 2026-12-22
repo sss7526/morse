@@ -3,6 +3,7 @@ package main
 import (
 	"database/sql"
 	"errors"
+	"os"
 	"path/filepath"
 	"sync"
 	"testing"
@@ -121,6 +122,22 @@ func loadSettings(t *testing.T, path string) store.Settings {
 	s, err := db.Settings()
 	require.NoError(t, errors.Join(err, db.Close()))
 	return s
+}
+
+// damage blanks the page of the database at path where the course table
+// starts, so that the database opens and then fails.
+func damage(t *testing.T, path string) {
+	t.Helper()
+	db, err := sql.Open("sqlite", path)
+	require.NoError(t, err)
+	var page, size int64
+	err = db.QueryRowContext(t.Context(), "SELECT rootpage, (SELECT page_size FROM pragma_page_size) FROM sqlite_schema WHERE name = 'course'").
+		Scan(&page, &size)
+	require.NoError(t, errors.Join(err, db.Close()))
+	f, err := os.OpenFile(path, os.O_WRONLY, 0o600) // #nosec G304 -- the test's own database.
+	require.NoError(t, err)
+	_, err = f.WriteAt(make([]byte, size), (page-1)*size)
+	require.NoError(t, errors.Join(err, f.Close()))
 }
 
 // spoilSettings gives the database at path a speed no build accepts.

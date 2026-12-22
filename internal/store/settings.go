@@ -194,13 +194,16 @@ func (s *Settings) fields() map[string]any {
 
 // Settings reads the saved settings. A setting with no row takes its default,
 // and a name this build does not know stays unread. For a value this build
-// refuses it returns the defaults with ErrSettings.
+// refuses it returns ErrSettings with the defaults, and with the saved
+// callsigns when those are valid.
 func (db *DB) Settings() (Settings, error) {
 	s := DefaultSettings()
 	fields := s.fields()
+	var refused error
 	err := db.each("SELECT name, value FROM setting", nil, func(rows *sql.Rows) error {
 		var name string
-		if err := rows.Scan(&name, new(any)); err != nil {
+		var value any
+		if err := rows.Scan(&name, &value); err != nil {
 			return err
 		}
 		field, ok := fields[name]
@@ -208,7 +211,7 @@ func (db *DB) Settings() (Settings, error) {
 			return nil
 		}
 		if err := rows.Scan(&name, field); err != nil {
-			return fmt.Errorf("%w: %s: %w", ErrSettings, name, err)
+			refused = fmt.Errorf("%s cannot be %v", name, value)
 		}
 		return nil
 	})
@@ -220,15 +223,21 @@ func (db *DB) Settings() (Settings, error) {
 			return err
 		})
 	}
-	if err == nil {
-		if invalid := s.Validate(); invalid != nil {
-			err = fmt.Errorf("%w: %w", ErrSettings, invalid)
-		}
-	}
 	if err != nil {
 		return DefaultSettings(), db.fail(err)
 	}
-	return s, nil
+	if refused == nil {
+		refused = s.Validate()
+	}
+	if refused == nil {
+		return s, nil
+	}
+	kept := DefaultSettings()
+	kept.Callsign, kept.Contacts = s.Callsign, s.Contacts
+	if kept.Validate() != nil {
+		kept = DefaultSettings()
+	}
+	return kept, db.fail(fmt.Errorf("%w: %w", ErrSettings, refused))
 }
 
 // SaveSettings saves every setting and the contacts, all of them or none. It

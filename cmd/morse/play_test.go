@@ -123,7 +123,7 @@ func TestPlayWarnsOfSettingsItCannotUse(t *testing.T) {
 	cfg, err := parsePlay([]string{"-data", path, "e"}, &stderr)
 
 	require.NoError(t, err)
-	assert.Contains(t, stderr.String(), "morse play: store: "+path+": invalid settings: wpm: ")
+	assert.Contains(t, stderr.String(), "morse play: store: "+path+": invalid settings: wpm cannot be fast")
 	assert.Contains(t, stderr.String(), "; using the defaults\n")
 	assert.Equal(t, timingtest.Timeline(t, "e", store.DefaultSettings().Speed()), cfg.spans)
 }

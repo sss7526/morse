@@ -5,7 +5,6 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"os"
 	"runtime"
 	"strings"
 	"unicode"
@@ -46,19 +45,17 @@ func lock(path string) (unlock func(), warning string, err error) {
 	return unlock, "", err
 }
 
-// openFailure reports a database at path that failed to open or load and, for
-// one this build cannot read, the command that starts over from it. A file
-// the system will not open, as a directory, is past what a reset mends.
+// openFailure reports a database at path that failed and, for one this build
+// cannot read or use, the command that starts over from it. A reset mends no
+// other failure, such as a file another program has locked.
 func openFailure(stderr io.Writer, prefix, path string, err error) {
 	_, _ = fmt.Fprintf(stderr, "%s: %v\n", prefix, err)
-	if _, ok := errors.AsType[*os.PathError](err); ok {
-		return
-	}
-	if errors.Is(err, store.ErrFormat) {
+	switch {
+	case errors.Is(err, store.ErrFormat):
 		_, _ = fmt.Fprintf(stderr, "%s starts over, settings included, and keeps the file as %s.bak.\n", resetAllCommand(path), path)
-		return
+	case errors.Is(err, store.ErrProgress):
+		_, _ = fmt.Fprintf(stderr, "%s starts over and keeps a copy as %s.bak.\n", resetAllCommand(path), path)
 	}
-	_, _ = fmt.Fprintf(stderr, "%s starts over and keeps a copy as %s.bak.\n", resetAllCommand(path), path)
 }
 
 // resetAllCommand returns the command that resets all progress in path.
