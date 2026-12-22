@@ -207,6 +207,33 @@ func TestLearnSkipsOtherElements(t *testing.T) {
 	assert.Empty(t, r)
 }
 
+func TestLearnSkipsWordGaps(t *testing.T) {
+	const phrase = "K1AB DE W1XYZ 73"
+	target := wordPatterns(encode(phrase))
+	for _, g := range rhythmGens {
+		t.Run(g.name, func(t *testing.T) {
+			learned := func(wordGap float64) Rhythm {
+				r := Rhythm{}
+				rng := testutil.Rand(3, 13)
+				for range 10 {
+					r.learn(read(g.keyWords(phrase, wordGap, rng), g.dit, r), target)
+				}
+				return r
+			}
+
+			r := learned(7.0 / 3)
+
+			require.Contains(t, r, BetweenDit)
+			require.Contains(t, r, BetweenDah)
+			assert.Equal(t, r, learned(5), "the length of the word gaps changes nothing")
+			for _, p := range []Part{BetweenDit, BetweenDah} {
+				assert.Greater(t, r[p].Dits, g.between[0]*0.8, p)
+				assert.Less(t, r[p].Dits, g.between[1]*1.2, p)
+			}
+		})
+	}
+}
+
 func TestLearnMovesTheDahRatio(t *testing.T) {
 	marks := []Mark{
 		{Start: testutil.T0, Length: 240 * ms},
@@ -235,33 +262,6 @@ func TestLearnClipsAFarDahRatio(t *testing.T) {
 		require.True(t, r.learn(read(keyedA(60*ms), 60*ms, r), [][]string{{".-"}}))
 	}
 	assert.InEpsilon(t, 3, r[DahLength].Dits, 0.05, "six clean answers bring the dah back")
-}
-
-func TestLearnSkipsWordGaps(t *testing.T) {
-	const phrase = "K1AB DE W1XYZ 73"
-	target := wordPatterns(encode(phrase))
-	for _, g := range rhythmGens {
-		t.Run(g.name, func(t *testing.T) {
-			learned := func(wordGap float64) Rhythm {
-				r := Rhythm{}
-				rng := testutil.Rand(3, 13)
-				for range 10 {
-					r.learn(read(g.keyWords(phrase, wordGap, rng), g.dit, r), target)
-				}
-				return r
-			}
-
-			r := learned(7.0 / 3)
-
-			require.Contains(t, r, BetweenDit)
-			require.Contains(t, r, BetweenDah)
-			assert.Equal(t, r, learned(5), "the length of the word gaps changes nothing")
-			for _, p := range []Part{BetweenDit, BetweenDah} {
-				assert.Greater(t, r[p].Dits, g.between[0]*0.8, p)
-				assert.Less(t, r[p].Dits, g.between[1]*1.2, p)
-			}
-		})
-	}
 }
 
 func TestLearnFollowsAFarDahRatio(t *testing.T) {

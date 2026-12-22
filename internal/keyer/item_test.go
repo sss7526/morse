@@ -120,6 +120,20 @@ func TestReadSplitsWords(t *testing.T) {
 	}
 }
 
+func TestReadItemOfDahsAloneTakesItsDitFromTheRhythm(t *testing.T) {
+	k := read(exact("MOM", 100*ms), 100*ms, Rhythm{})
+	assert.Equal(t, "MOM", spell(k.Patterns()))
+	assert.InDelta(t, float64(100*ms), float64(k.Dit), float64(time.Microsecond))
+}
+
+func TestReadNoMarks(t *testing.T) {
+	k := read(nil, 60*ms, Rhythm{})
+	assert.Empty(t, k.chars)
+	assert.Equal(t, 60*ms, k.Dit)
+	_, ok := k.done(Rhythm{})
+	assert.False(t, ok)
+}
+
 func TestWords(t *testing.T) {
 	marks := exact("KMK", 60*ms)
 	assert.Equal(t, [][]string{patterns("KMK")}, read(marks, 60*ms, Rhythm{}).Words())
@@ -160,20 +174,6 @@ func TestWordGaps(t *testing.T) {
 	assert.False(t, ok, "one word has no word gap")
 	_, _, ok = k.WordGaps(encode("U R 5 N N T U"))
 	assert.False(t, ok, "words of one character have no gap between characters")
-}
-
-func TestReadItemOfDahsAloneTakesItsDitFromTheRhythm(t *testing.T) {
-	k := read(exact("MOM", 100*ms), 100*ms, Rhythm{})
-	assert.Equal(t, "MOM", spell(k.Patterns()))
-	assert.InDelta(t, float64(100*ms), float64(k.Dit), float64(time.Microsecond))
-}
-
-func TestReadNoMarks(t *testing.T) {
-	k := read(nil, 60*ms, Rhythm{})
-	assert.Empty(t, k.chars)
-	assert.Equal(t, 60*ms, k.Dit)
-	_, ok := k.done(Rhythm{})
-	assert.False(t, ok)
 }
 
 func TestDoneWaitsTheLastElementsCharEnd(t *testing.T) {

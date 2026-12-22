@@ -194,15 +194,6 @@ func (k *Keying) hand() *Hand {
 	return h
 }
 
-// wordPatterns returns the patterns of each word's characters.
-func wordPatterns(words []code.Word) [][]string {
-	out := make([][]string, len(words))
-	for i, w := range words {
-		out[i] = w.Patterns()
-	}
-	return out
-}
-
 // Profile holds what keying learns about a learner between sessions, for
 // each keyer they have used.
 type Profile map[Kind]*Hand
@@ -235,4 +226,13 @@ func (p Profile) Validate() error {
 		}
 	}
 	return nil
+}
+
+// wordPatterns returns the patterns of each word's characters.
+func wordPatterns(words []code.Word) [][]string {
+	out := make([][]string, len(words))
+	for i, w := range words {
+		out[i] = w.Patterns()
+	}
+	return out
 }

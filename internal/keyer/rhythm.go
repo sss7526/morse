@@ -78,14 +78,6 @@ func (r Rhythm) part(p Part) Spread {
 	return Spread{Dits: textbook[p], Spread: startSpread}
 }
 
-// learnPart moves part p toward a length whose natural logarithm in dits is
-// log.
-func (r Rhythm) learnPart(p Part, log float64) {
-	s := r.part(p)
-	s.add(log)
-	r[p] = s
-}
-
 // validate rejects a rhythm that learn cannot produce, so damaged progress
 // fails to load.
 func (r Rhythm) validate() error {
@@ -175,6 +167,42 @@ func (r Rhythm) learn(k Keyed, target [][]string) bool {
 	return true
 }
 
+// learnPart moves part p toward a length whose natural logarithm in dits is
+// log.
+func (r Rhythm) learnPart(p Part, log float64) {
+	s := r.part(p)
+	s.add(log)
+	r[p] = s
+}
+
+// Spread is a running estimate of one part of a rhythm.
+type Spread struct {
+	// Dits is the geometric mean of the lengths, in dits.
+	Dits float64
+	// Spread is the standard deviation of their natural logarithm.
+	Spread float64
+}
+
+// add moves s toward the length whose natural logarithm is x, first clipping
+// x to within tail standard deviations of the mean. A gap measured far off,
+// such as two key events that reached the drill together, then moves the part
+// no further than a gap at its edge, while a learner whose gaps keep landing
+// past the edge still moves it there a step at a time.
+func (s *Spread) add(x float64) {
+	mean, edge := s.mean(), tail*s.Spread
+	d := min(max(x-mean, -edge), edge)
+	variance := toward(s.Spread*s.Spread, d*d, learnRate)
+	s.Dits = math.Exp(toward(mean, mean+d, learnRate))
+	s.Spread = max(math.Sqrt(variance), minSpread)
+}
+
+func (s Spread) mean() float64 { return math.Log(s.Dits) }
+
+func (s Spread) logDensity(x float64) float64 {
+	d := (x - s.mean()) / s.Spread
+	return -math.Log(s.Spread) - d*d/2
+}
+
 // gapPlaces returns the place of each gap in target, words of patterns, in
 // order.
 func gapPlaces(target [][]string) []gapPlace {
@@ -210,34 +238,6 @@ func between(e Element) Part {
 		return BetweenDah
 	}
 	return BetweenDit
-}
-
-// Spread is a running estimate of one part of a rhythm.
-type Spread struct {
-	// Dits is the geometric mean of the lengths, in dits.
-	Dits float64
-	// Spread is the standard deviation of their natural logarithm.
-	Spread float64
-}
-
-// add moves s toward the length whose natural logarithm is x, first clipping
-// x to within tail standard deviations of the mean. A gap measured far off,
-// such as two key events that reached the drill together, then moves the part
-// no further than a gap at its edge, while a learner whose gaps keep landing
-// past the edge still moves it there a step at a time.
-func (s *Spread) add(x float64) {
-	mean, edge := s.mean(), tail*s.Spread
-	d := min(max(x-mean, -edge), edge)
-	variance := toward(s.Spread*s.Spread, d*d, learnRate)
-	s.Dits = math.Exp(toward(mean, mean+d, learnRate))
-	s.Spread = max(math.Sqrt(variance), minSpread)
-}
-
-func (s Spread) mean() float64 { return math.Log(s.Dits) }
-
-func (s Spread) logDensity(x float64) float64 {
-	d := (x - s.mean()) / s.Spread
-	return -math.Log(s.Spread) - d*d/2
 }
 
 // follow moves a learned dit learnRate of the way to the dit of an answer
