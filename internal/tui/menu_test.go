@@ -302,6 +302,19 @@ func TestMenuShowsTheSessionLength(t *testing.T) {
 	assert.Contains(t, h.view(), "1000 answers per session", "the -session flag allows more than the settings screen's 500")
 }
 
+func TestMenuShowsTheNoise(t *testing.T) {
+	h := newHarness(t, nil)
+	assert.Contains(t, h.view(), "20 WPM   50 answers per session")
+
+	h.cfg.Settings.Noise = 0.5
+	assert.Contains(t, h.view(), "20 WPM   noise 50%   50 answers per session")
+
+	h.cfg.Settings.WPM, h.cfg.Settings.FWPM = 60, 59
+	h.cfg.Settings.Noise, h.cfg.Settings.Session = 2, 500
+	assert.Contains(t, h.view(), "60 WPM, Farnsworth 59 WPM   noise 200%   500 answers per session")
+	assert.LessOrEqual(t, lipgloss.Width(h.view()), 80)
+}
+
 func TestMenuProgressFollowsTheMaterial(t *testing.T) {
 	progress := seen(10, drill.Listen)
 	storetest.Record(progress, listenGroups).Standing.Level = 3

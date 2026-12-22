@@ -210,7 +210,11 @@ func (m *menu) view() string {
 	if s.Speed().Farnsworth() {
 		speed += fmt.Sprintf(", Farnsworth %g WPM", s.FWPM)
 	}
-	rows = append(rows, dimStyle.Render(fmt.Sprintf("%s   %s per session", speed, count(s.Session, "answer"))))
+	noise := ""
+	if s.Noise > 0 {
+		noise = "noise " + noiseText(s.Noise) + "   "
+	}
+	rows = append(rows, dimStyle.Render(fmt.Sprintf("%s   %s%s per session", speed, noise, count(s.Session, "answer"))))
 	// A warning names a file or an error, and the release notice a version
 	// and a web page, any of which can run wider than the rows above and past
 	// the window's edge.

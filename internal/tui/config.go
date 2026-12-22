@@ -12,7 +12,7 @@ import (
 	"github.com/sss7526/morse/internal/timing"
 )
 
-// toneSample is what the settings screen plays after a tone or volume
+// toneSample is what the settings screen plays after a tone, volume or noise
 // change.
 var toneSample = []timing.Span{{Down: true, Duration: 300 * time.Millisecond}}
 

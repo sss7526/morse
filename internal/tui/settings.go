@@ -7,6 +7,7 @@ import (
 	"math"
 	"slices"
 	"strings"
+	"time"
 
 	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
@@ -21,6 +22,7 @@ var settingRows = []settingRow{
 	{label: "Farnsworth speed", value: farnsworthValue, adjust: stepFWPM},
 	{label: "Tone", value: func(c *Config) string { return fmt.Sprintf("%g Hz", c.Settings.Tone) }, adjust: stepTone},
 	{label: "Volume", value: func(c *Config) string { return fmt.Sprintf("%.0f%%", c.Settings.Volume*100) }, adjust: stepVolume},
+	{label: "Noise", value: func(c *Config) string { return noiseText(c.Settings.Noise) }, adjust: stepNoise},
 	{label: "Answers per session", value: func(c *Config) string { return fmt.Sprint(c.Settings.Session) }, adjust: stepSession},
 	{label: "Pause after correct", value: func(c *Config) string { return fmt.Sprintf("%.1f s", c.Settings.Pause().Seconds()) }, adjust: stepPause},
 	{label: "Keyer", value: keyerValue, adjust: stepKeyer},
@@ -38,7 +40,18 @@ const (
 	pauseStep   = 100 // milliseconds
 	toneStep    = 10
 	volumeSteps = 20 // 5% each
+	noiseSteps  = 4  // 25% each
 )
+
+// After a noise change the settings screen plays the hiss for noiseSample,
+// with a tone in it after noiseLead.
+const (
+	noiseSample = 1500 * time.Millisecond
+	noiseLead   = 500 * time.Millisecond
+)
+
+// noiseOverMsg ends the noise sample that carries the screen's current token.
+type noiseOverMsg struct{ token int }
 
 type settingsScreen struct {
 	cfg      *Config
@@ -46,6 +59,7 @@ type settingsScreen struct {
 	selected int
 	binding  bool // the next key press sets the selected row's binding
 	notice   string
+	token    int // counts the noise samples
 }
 
 func newSettings(m *menu) *settingsScreen {
@@ -55,6 +69,9 @@ func newSettings(m *menu) *settingsScreen {
 func (s *settingsScreen) init() tea.Cmd { return nil }
 
 func (s *settingsScreen) update(msg tea.Msg) (screen, tea.Cmd) {
+	if over, ok := msg.(noiseOverMsg); ok && over.token == s.token {
+		s.setNoise(0)
+	}
 	press, ok := msg.(tea.KeyPressMsg)
 	if !ok || repeats(press, upKey, downKey, settingsKeys.previous, settingsKeys.next) {
 		return s, nil
@@ -81,30 +98,57 @@ func (s *settingsScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 	s.notice = ""
 	switch {
 	case key.Matches(press, settingsKeys.back):
+		s.quiet()
 		return s.menu, nil
 	case key.Matches(press, upKey):
 		s.selected = (s.selected + len(settingRows) - 1) % len(settingRows)
 	case key.Matches(press, downKey):
 		s.selected = (s.selected + 1) % len(settingRows)
 	case key.Matches(press, settingsKeys.previous):
-		s.adjust(row, -1)
+		return s, s.adjust(row, -1)
 	case key.Matches(press, settingsKeys.next):
-		s.adjust(row, 1)
+		return s, s.adjust(row, 1)
 	case key.Matches(press, settingsKeys.choose):
 		switch {
 		case row.bind != nil:
 			s.binding = true
 		case row.open != nil:
+			s.quiet()
 			return row.open(s), nil
 		}
 	}
 	return s, nil
 }
 
-// adjust steps row's setting in direction dir, on a row that steps.
-func (s *settingsScreen) adjust(row settingRow, dir int) {
-	if row.adjust != nil {
-		s.notice, _ = s.cfg.change(func(st *store.Settings) { row.adjust(st, dir) })
+// adjust steps row's setting in direction dir, on a row that steps. A change
+// of noise plays a sample, which the command it returns ends.
+func (s *settingsScreen) adjust(row settingRow, dir int) tea.Cmd {
+	if row.adjust == nil {
+		return nil
+	}
+	before := s.cfg.Settings.Noise
+	s.notice, _ = s.cfg.change(func(st *store.Settings) { row.adjust(st, dir) })
+	level := s.cfg.Settings.Noise
+	if level == before {
+		return nil
+	}
+	s.cfg.sound().Stop()
+	s.setNoise(level)
+	s.cfg.sound().Play(toneSample, noiseLead)
+	s.token++
+	return tick(noiseSample, noiseOverMsg{s.token})
+}
+
+// quiet ends the samples as the screen closes, with any tone still to come.
+func (s *settingsScreen) quiet() {
+	s.cfg.sound().Stop()
+	s.setNoise(0)
+}
+
+// setNoise plays the hiss at level, or ends it at 0.
+func (s *settingsScreen) setNoise(level float64) {
+	if err := s.cfg.sound().SetNoise(level); err != nil {
+		s.notice = err.Error()
 	}
 }
 
@@ -210,6 +254,18 @@ func stepTone(s *store.Settings, dir int) {
 
 func stepVolume(s *store.Settings, dir int) {
 	s.Volume = clamp(math.Round(s.Volume*volumeSteps+float64(dir))/volumeSteps, 0, store.MaxVolume)
+}
+
+// noiseText shows a noise level against the tone's.
+func noiseText(level float64) string {
+	if level == 0 {
+		return "off"
+	}
+	return fmt.Sprintf("%.0f%%", level*100)
+}
+
+func stepNoise(s *store.Settings, dir int) {
+	s.Noise = clamp(math.Round(s.Noise*noiseSteps+float64(dir))/noiseSteps, 0, store.MaxNoise)
 }
 
 func stepSession(s *store.Settings, dir int) {

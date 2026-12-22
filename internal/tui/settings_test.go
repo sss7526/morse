@@ -64,6 +64,69 @@ func TestSettingsToneChangePlaysASample(t *testing.T) {
 	assert.Len(t, h.sound.plays, 1, "other settings play nothing")
 }
 
+func TestSettingsNoiseChangePlaysASample(t *testing.T) {
+	h, saves := openSettings(t, nil)
+	h.selectRow("Noise")
+	h.press("right")
+
+	assert.Contains(t, h.view(), "> Noise                25%")
+	assert.InDelta(t, 0.25, (*saves)[0].Noise, 0)
+	assert.InDelta(t, 0.25, h.sound.noise(), 0)
+	assert.Equal(t, []play{{toneSample, noiseLead}}, h.sound.plays, "the tone comes in under the hiss")
+	first, due, ok := lastTick[noiseOverMsg](h)
+	require.True(t, ok)
+	assert.Equal(t, noiseSample, due.Sub(h.now))
+
+	stops := h.sound.stops
+	h.press("right")
+	assert.Greater(t, h.sound.stops, stops, "the first sample's tone does not delay the second's")
+	h.send(first)
+	assert.InDelta(t, 0.5, h.sound.noise(), 0, "the first sample's end leaves the second playing")
+	second, _, _ := lastTick[noiseOverMsg](h)
+	h.send(second)
+	assert.Zero(t, h.sound.noise())
+
+	h.selectRow("Volume")
+	h.press("right")
+	assert.Zero(t, h.sound.noise(), "a volume change plays the tone alone")
+}
+
+func TestSettingsNoiseAtItsEndPlaysNothing(t *testing.T) {
+	h, _ := openSettings(t, nil)
+	h.selectRow("Noise")
+	h.press("left")
+	assert.Empty(t, h.sound.plays)
+	assert.Empty(t, h.sound.noises)
+}
+
+func TestLeavingTheSettingsStopsTheNoise(t *testing.T) {
+	for name, leave := range map[string]func(h *harness){
+		"for the menu": func(h *harness) { h.press("esc") },
+		"for the callsigns": func(h *harness) {
+			h.selectRow("Callsigns")
+			h.press("enter")
+		},
+		"for the resets": func(h *harness) {
+			h.selectRow("Reset progress")
+			h.press("enter")
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			h, _ := openSettings(t, nil)
+			h.selectRow("Noise")
+			h.press("right")
+			stops := h.sound.stops
+
+			leave(h)
+
+			_, stayed := h.app.current.(*settingsScreen)
+			assert.False(t, stayed)
+			assert.Zero(t, h.sound.noise())
+			assert.Greater(t, h.sound.stops, stops, "the tone still to come is dropped")
+		})
+	}
+}
+
 func TestSettingsKeyerOffersEveryKind(t *testing.T) {
 	h, saves := openSettings(t, nil)
 	h.cfg.releases = false
@@ -163,6 +226,7 @@ func TestSettingsShowsCurrentValues(t *testing.T) {
 		"Farnsworth speed     off",
 		"Tone                 600 Hz",
 		"Volume               40%",
+		"Noise                off",
 		"Answers per session  50",
 		"Pause after correct  0.5 s",
 		"Keyer                straight key",
@@ -182,7 +246,7 @@ func TestSettingsKeepTheirSize(t *testing.T) {
 		t.Helper()
 		width, height := lipgloss.Size(h.view())
 		assert.Equal(t, statusWidth, width, what)
-		assert.Equal(t, 20, height, what)
+		assert.Equal(t, 21, height, what)
 	}
 	for _, r := range settingRows {
 		h.selectRow(r.label)
@@ -261,6 +325,17 @@ func TestSettingsSteps(t *testing.T) {
 		stepVolume(&s, -1)
 	}
 	assert.Zero(t, s.Volume)
+
+	stepNoise(&s, -1)
+	assert.Zero(t, s.Noise)
+	stepNoise(&s, 1)
+	assert.InDelta(t, 0.25, s.Noise, 0)
+	s.Noise = 0.6
+	stepNoise(&s, 1)
+	assert.InDelta(t, 0.75, s.Noise, 0, "a level from the flag moves to a step")
+	s.Noise = 2
+	stepNoise(&s, 1)
+	assert.InDelta(t, 2, s.Noise, 0)
 
 	s.Session = 3
 	stepSession(&s, 1)
