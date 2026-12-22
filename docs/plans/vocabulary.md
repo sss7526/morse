@@ -12,7 +12,7 @@ JSON keys and comments that use a word for something else.
 | course | a mode and a material, which the learner works through by the Koch method | `drill.Course`, unchanged |
 | standing | where a course stands in its order: the order, how many of its characters are unlocked, and the answers since the last unlock | `koch.Standing`, now `koch.Progress` |
 | record | a course's saved state: its standing and the statistics of its characters | `drill.Record`, unchanged |
-| progress | everything saved about the learner's training: a record per course and the Send keying profile | `store.File`, `progress.json`, `-progress`, `morse reset` |
+| progress | the learner's saved training state, for one course or for all: one course's progress is its record, and all progress is the progress file, which adds the Send keying profile | `drill.Record` for one course; `store.File`, `progress.json` and `-progress` for all; `morse reset` clears either |
 
 ## Measured
 
