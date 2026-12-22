@@ -12,14 +12,14 @@ import (
 // materials lists the materials in the order ParseCourse's error names
 // them and Listen and Send offer them.
 var materials = []materialInfo{
-	{Characters, "Characters", "", nil, false},
-	{Groups, "Groups", "", nil, false},
-	{Prosigns, "Prosigns", "", nil, false},
-	{Words, "Words", "word", content.Words, false},
-	{Callsigns, "Callsigns", "callsign", content.Callsigns, true},
-	{MyCalls, "My calls", "callsign", nil, true},
-	{QCodes, "Q-codes", "Q-code", content.QCodes, true},
-	{Abbreviations, "Abbreviations", "abbreviation", content.Abbreviations, true},
+	{material: Characters, label: "Characters"},
+	{material: Groups, label: "Groups"},
+	{material: Prosigns, label: "Prosigns"},
+	{material: Words, label: "Words", noun: "word", source: content.Words},
+	{material: Callsigns, label: "Callsigns", noun: "callsign", source: content.Callsigns, listenWaits: true},
+	{material: MyCalls, label: "My calls", noun: "callsign", listenWaits: true},
+	{material: QCodes, label: "Q-codes", noun: "Q-code", source: content.QCodes, listenWaits: true},
+	{material: Abbreviations, label: "Abbreviations", noun: "abbreviation", source: content.Abbreviations, listenWaits: true},
 }
 
 // itemSource draws the items of a material made of whole items.
