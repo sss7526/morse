@@ -282,20 +282,21 @@ morning, old man, thanks for the call", and stays up until you press Enter.
 - **Your callsign.** Set it on the Callsigns row of the
   [settings](#settings), and the lines you would send carry it, as does a
   station's answer to you, once your Phrases course has reached all its
-  characters. morse makes one up until
-  then, and in a line with no room for a long callsign.
+  characters. morse makes one up until then, and in a line with no room for a
+  long callsign.
 - **Typing in Listen.** Type spaces between words if you like; they do not
   count toward the score. Press Enter to check.
 - **Keying in Send.** Send shows the phrase and what it says, and under them
   the characters morse has read so far, with a space where your pause was long
-  enough to end a word. The gaps do not count toward the score.
+  enough to end a word. Extra spaces can show up until morse has learned your
+  spacing. The gaps do not count toward the score.
 - **Prosigns.** In Listen, type a prosign's letters as a word of their own,
   such as `TU 73 SK`. In Send, key them as one character.
 - **Scoring.** Each word is one answer, so a phrase can finish a session a few
   answers past its length.
 
-The course has 42 characters: the letters, the digits, `/`, `?`, and the
-prosigns AR, SK, KN and BK.
+The course starts with 26 characters and ends with 42: the letters, the
+digits, `/`, `?`, and the prosigns AR, SK, KN and BK.
 
 ## Sending
 
