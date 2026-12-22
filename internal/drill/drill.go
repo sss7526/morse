@@ -61,14 +61,13 @@ type Sent struct {
 
 // Session is one run of prompts in a course.
 type Session struct {
-	kind     Kind
-	material Material
-	record   *Record
-	rng      *rand.Rand
-	length   int
-	results  []Sent // every character sent, in order
-	intros   []rune
-	last     []rune
+	course  Course
+	record  *Record
+	rng     *rand.Rand
+	length  int
+	results []Sent // every character sent, in order
+	intros  []rune
+	last    []rune
 
 	// current is the character awaiting an answer while waiting is set. Its
 	// response time runs from end, which Expect sets.
@@ -105,15 +104,10 @@ type Session struct {
 	met     map[rune]bool
 }
 
-// NewSession starts a session of length answers in course c. A course with
-// no material plays characters. The session first introduces the characters
-// the record has no answers for.
+// NewSession starts a session of length answers in course c. The session first
+// introduces the characters the record has no answers for.
 func NewSession(c Course, record *Record, length int, rng *rand.Rand) *Session {
-	material := c.Material
-	if material == "" {
-		material = Characters
-	}
-	s := &Session{kind: c.Kind, material: material, record: record, rng: rng, length: length, src: material.source()}
+	s := &Session{course: c, record: record, rng: rng, length: length, src: c.Material.source()}
 	for _, r := range record.Standing.Characters() {
 		if _, seen := record.Stats[r]; !seen {
 			s.intros = append(s.intros, r)
@@ -164,7 +158,7 @@ func (s *Session) Next() (Prompt, bool) {
 		return Prompt{}, false
 	case len(s.intros) > 0:
 		return s.intro(), true
-	case s.material.Sequence():
+	case s.course.Material.Sequence():
 		return s.nextItem(), true
 	}
 	s.current, s.end, s.waiting = symbol(s.pick()), time.Time{}, true

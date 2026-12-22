@@ -13,7 +13,7 @@ import (
 func TestPickFavorsWeakCharacters(t *testing.T) {
 	r := seen(listenCharacters, 3)
 	r.Stats['M'] = &CharStats{Results: []CharResult{{}, {}, {}, {}}}
-	s := NewSession(Course{Kind: Listen}, r, 1, testutil.Rand(1, 2))
+	s := NewSession(listenCharacters, r, 1, testutil.Rand(1, 2))
 
 	counts := map[rune]int{}
 	for range 3000 {

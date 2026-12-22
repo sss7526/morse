@@ -24,7 +24,7 @@ func prosignSession(level int) *Session {
 }
 
 func TestIntroducesUnseenCharacters(t *testing.T) {
-	s := NewSession(Course{Kind: Listen}, newRecord(koch.Order), 5, testutil.Rand(1, 2))
+	s := NewSession(listenCharacters, newRecord(koch.Order), 5, testutil.Rand(1, 2))
 
 	k := next(t, s)
 	m := next(t, s)
@@ -34,11 +34,6 @@ func TestIntroducesUnseenCharacters(t *testing.T) {
 	assert.Equal(t, Prompt{Word: code.Word{symbol('M')}, Intro: true}, m)
 	assert.False(t, drilled.Intro)
 	assert.Contains(t, []string{"K", "M"}, drilled.Word[0].Text)
-}
-
-func TestSessionMaterial(t *testing.T) {
-	assert.Equal(t, Characters, NewSession(Course{Kind: Listen}, seen(listenCharacters, 2), 5, testutil.Rand(1, 2)).material)
-	assert.Equal(t, Groups, NewSession(Course{Kind: Listen, Material: Groups}, seen(listenCharacters, 2), 5, testutil.Rand(1, 2)).material)
 }
 
 func TestKnowSkipsIntroductionsTheOtherCourseGave(t *testing.T) {
@@ -90,7 +85,7 @@ func TestKnowSkipsTheIntroductionOfAnUnlockedCharacter(t *testing.T) {
 
 func TestScoreCountsAnswers(t *testing.T) {
 	t.Run("characters", func(t *testing.T) {
-		s := NewSession(Course{Kind: Listen}, seen(listenCharacters, 2), 5, testutil.Rand(1, 2))
+		s := NewSession(listenCharacters, seen(listenCharacters, 2), 5, testutil.Rand(1, 2))
 		p := next(t, s)
 		_, ok := s.Answer(p.Word[0].Text, testutil.T0)
 		require.True(t, ok)
@@ -116,7 +111,7 @@ func TestScoreCountsAnswers(t *testing.T) {
 }
 
 func TestIntroTakesNoAnswer(t *testing.T) {
-	s := NewSession(Course{Kind: Listen}, newRecord(koch.Order), 5, testutil.Rand(1, 2))
+	s := NewSession(listenCharacters, newRecord(koch.Order), 5, testutil.Rand(1, 2))
 	next(t, s)
 
 	_, ok := s.Answer("K", testutil.T0)
@@ -153,7 +148,7 @@ func TestNextGivesAProsignsMeaning(t *testing.T) {
 }
 
 func TestAnswerScoresAndTimes(t *testing.T) {
-	s := NewSession(Course{Kind: Listen}, seen(listenCharacters, 2), 5, testutil.Rand(1, 2))
+	s := NewSession(listenCharacters, seen(listenCharacters, 2), 5, testutil.Rand(1, 2))
 	p := next(t, s)
 	s.Expect(testutil.T0)
 
@@ -167,7 +162,7 @@ func TestAnswerScoresAndTimes(t *testing.T) {
 }
 
 func TestEarlyAnswerHasNegativeResponse(t *testing.T) {
-	s := NewSession(Course{Kind: Listen}, seen(listenCharacters, 2), 5, testutil.Rand(1, 2))
+	s := NewSession(listenCharacters, seen(listenCharacters, 2), 5, testutil.Rand(1, 2))
 	p := next(t, s)
 	s.Expect(testutil.T0.Add(time.Second))
 
@@ -179,7 +174,7 @@ func TestEarlyAnswerHasNegativeResponse(t *testing.T) {
 }
 
 func TestWrongAnswer(t *testing.T) {
-	s := NewSession(Course{Kind: Listen}, seen(listenCharacters, 2), 5, testutil.Rand(1, 2))
+	s := NewSession(listenCharacters, seen(listenCharacters, 2), 5, testutil.Rand(1, 2))
 	p := next(t, s)
 	wrong := "K"
 	if p.Word[0].Text == "K" {
@@ -195,7 +190,7 @@ func TestWrongAnswer(t *testing.T) {
 }
 
 func TestAnswerFoldsCaseAndAcceptsLockedCharacters(t *testing.T) {
-	s := NewSession(Course{Kind: Listen}, seen(listenCharacters, 2), 5, testutil.Rand(1, 2))
+	s := NewSession(listenCharacters, seen(listenCharacters, 2), 5, testutil.Rand(1, 2))
 	p := next(t, s)
 
 	res, ok := s.Answer("q", testutil.T0)
@@ -206,7 +201,7 @@ func TestAnswerFoldsCaseAndAcceptsLockedCharacters(t *testing.T) {
 }
 
 func TestAnswerIgnoresNonAnswers(t *testing.T) {
-	s := NewSession(Course{Kind: Listen}, seen(listenCharacters, 2), 5, testutil.Rand(1, 2))
+	s := NewSession(listenCharacters, seen(listenCharacters, 2), 5, testutil.Rand(1, 2))
 	_, ok := s.Answer("K", testutil.T0)
 	assert.False(t, ok, "before any prompt")
 
@@ -286,7 +281,7 @@ func TestAnswerBT(t *testing.T) {
 }
 
 func TestAnswerPattern(t *testing.T) {
-	s := NewSession(Course{Kind: Send}, seen(listenCharacters, 2), 5, testutil.Rand(1, 2))
+	s := NewSession(sendCharacters, seen(listenCharacters, 2), 5, testutil.Rand(1, 2))
 	_, ok := s.AnswerPattern("-.-", testutil.T0)
 	assert.False(t, ok, "before any prompt")
 
@@ -343,7 +338,7 @@ func TestAnswerPatternProsign(t *testing.T) {
 	assert.False(t, res.Correct)
 	assert.Equal(t, "S", res.Answer.Text, "S's pattern alone reads as S")
 
-	s = NewSession(Course{Kind: Send}, seen(listenCharacters, 41), 5, testutil.Rand(1, 2))
+	s = NewSession(sendCharacters, seen(listenCharacters, 41), 5, testutil.Rand(1, 2))
 	ask(s, symbol('K'))
 	res, ok = s.AnswerPattern(".-.-.", testutil.T0)
 	require.True(t, ok)
@@ -356,7 +351,7 @@ func TestAnswerPatternProsign(t *testing.T) {
 }
 
 func TestSessionEndsAfterLength(t *testing.T) {
-	s := NewSession(Course{Kind: Read}, seen(listenCharacters, 4), 3, testutil.Rand(1, 2))
+	s := NewSession(readCharacters, seen(listenCharacters, 4), 3, testutil.Rand(1, 2))
 	for range 3 {
 		p := next(t, s)
 		_, ok := s.Answer(p.Word[0].Text, testutil.T0)
@@ -372,7 +367,7 @@ func TestSessionEndsAfterLength(t *testing.T) {
 func TestUnlockQueuesIntroduction(t *testing.T) {
 	r := seen(listenCharacters, 2)
 	learn(r, koch.Window-1)
-	s := NewSession(Course{Kind: Listen}, r, 5, testutil.Rand(1, 2))
+	s := NewSession(listenCharacters, r, 5, testutil.Rand(1, 2))
 	p := next(t, s)
 
 	res, ok := s.Answer(p.Word[0].Text, testutil.T0)
@@ -387,7 +382,7 @@ func TestUnlockWaitsForTheNewestCharacter(t *testing.T) {
 	r := seen(listenCharacters, 2)
 	kochtest.Fill(&r.Standing, koch.Window)
 	r.Stats['M'] = &CharStats{Results: slices.Repeat([]CharResult{{Correct: true}}, NewestNeeds-1)}
-	s := NewSession(Course{Kind: Listen}, r, 100, testutil.Rand(1, 2))
+	s := NewSession(listenCharacters, r, 100, testutil.Rand(1, 2))
 
 	ask(s, symbol('K'))
 	res, ok := s.Answer("K", testutil.T0)

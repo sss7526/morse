@@ -57,7 +57,7 @@ func TestMenuNavigation(t *testing.T) {
 	h.press("j")
 	h.press("enter")
 
-	assert.Equal(t, drill.Flash, current[*drillScreen](h).kind)
+	assert.Equal(t, drill.Flash, current[*drillScreen](h).course.Kind)
 }
 
 func TestMenuIgnoresHeldKeysButTheArrows(t *testing.T) {
@@ -182,7 +182,7 @@ func TestMenuStartsListenDrill(t *testing.T) {
 	cmd := h.press("l")
 
 	d := current[*drillScreen](h)
-	assert.Equal(t, drill.Listen, d.kind)
+	assert.Equal(t, drill.Listen, d.course.Kind)
 	assert.Equal(t, phaseReady, d.phase)
 	assert.NotNil(t, cmd)
 	assert.Contains(t, h.view(), "Get ready")
@@ -196,7 +196,7 @@ func TestMenuStartsTheSavedMaterial(t *testing.T) {
 	h.advance()
 
 	d := current[*drillScreen](h)
-	assert.Equal(t, drill.Groups, d.material)
+	assert.Equal(t, drill.Groups, d.course.Material)
 }
 
 func TestMenuShowsCharactersForAMaterialTheRowLacks(t *testing.T) {
@@ -206,7 +206,7 @@ func TestMenuShowsCharactersForAMaterialTheRowLacks(t *testing.T) {
 	h.press("r")
 	h.advance()
 
-	assert.Equal(t, drill.Characters, current[*drillScreen](h).material)
+	assert.Equal(t, drill.Characters, current[*drillScreen](h).course.Material)
 }
 
 func TestMenuEntersAStartedCourseBelowItsLevel(t *testing.T) {
@@ -216,7 +216,7 @@ func TestMenuEntersAStartedCourseBelowItsLevel(t *testing.T) {
 	assert.NotContains(t, h.view(), "locked until")
 	h.press("l")
 
-	assert.Equal(t, drill.Words, current[*drillScreen](h).material)
+	assert.Equal(t, drill.Words, current[*drillScreen](h).course.Material)
 }
 
 func TestMenuOpensWordsAtTheirLevel(t *testing.T) {
@@ -229,7 +229,7 @@ func TestMenuOpensWordsAtTheirLevel(t *testing.T) {
 	h.press("l")
 
 	d := current[*drillScreen](h)
-	assert.Equal(t, drill.Words, d.material)
+	assert.Equal(t, drill.Words, d.course.Material)
 	assert.Equal(t, koch.Standing{Order: "KMURESNAPTLWIJZFOYVGQHBCDX", Level: 8}, d.session.Standing())
 }
 

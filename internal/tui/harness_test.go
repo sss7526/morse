@@ -190,7 +190,7 @@ func (h *harness) start(c drill.Course) *drillScreen {
 	h.press(rowKey(h.t, c.Kind))
 	h.advance()
 	d := current[*drillScreen](h)
-	require.Equal(h.t, c.Material, d.material)
+	require.Equal(h.t, c.Material, d.course.Material)
 	h.sound.keys = nil
 	return d
 }

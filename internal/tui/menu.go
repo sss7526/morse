@@ -149,7 +149,8 @@ func (m *menu) choice(item menuItem) int {
 
 func (m *menu) start(item menuItem) (screen, tea.Cmd) {
 	material := item.materials[m.choice(item)].material
-	if o := m.cfg.Progress.Opens(drill.Course{Kind: item.kind, Material: material}); !o.Open() {
+	course := drill.Course{Kind: item.kind, Material: material}
+	if o := m.cfg.Progress.Opens(course); !o.Open() {
 		m.notice = fmt.Sprintf("%s open when %s characters reach level %d.", material.Label(), item.kind.Label(), o.Level)
 		return m, nil
 	}
@@ -164,7 +165,7 @@ func (m *menu) start(item menuItem) (screen, tea.Cmd) {
 		}
 		return m, nil
 	}
-	d, err := newDrill(m.cfg, item.kind, material)
+	d, err := newDrill(m.cfg, course)
 	if err != nil {
 		m.notice = err.Error()
 		return m, nil

@@ -20,14 +20,13 @@ import (
 const charRows = 14
 
 type results struct {
-	cfg      *Config
-	summary  drill.Summary
-	material drill.Material
-	status   string
+	cfg     *Config
+	summary drill.Summary
+	status  string
 }
 
-func newResults(cfg *Config, summary drill.Summary, material drill.Material, status string) *results {
-	return &results{cfg: cfg, summary: summary, material: material, status: status}
+func newResults(cfg *Config, summary drill.Summary, status string) *results {
+	return &results{cfg: cfg, summary: summary, status: status}
 }
 
 func (r *results) init() tea.Cmd { return nil }
@@ -39,7 +38,7 @@ func (r *results) update(msg tea.Msg) (screen, tea.Cmd) {
 	}
 	switch {
 	case key.Matches(press, resultsKeys.menu):
-		return newMenu(r.cfg, r.summary.Kind), nil
+		return newMenu(r.cfg, r.summary.Course.Kind), nil
 	case key.Matches(press, resultsKeys.quit):
 		return r, tea.Quit
 	}
@@ -49,17 +48,17 @@ func (r *results) update(msg tea.Msg) (screen, tea.Cmd) {
 func (r *results) view() string {
 	s := r.summary
 	rows := []string{
-		titleStyle.Render(title(s.Kind, r.material) + " session"),
+		titleStyle.Render(title(s.Course) + " session"),
 		"",
 		fmt.Sprintf("%s, %d correct (%s)", count(s.Answers, "answer"), s.Correct, percent(s.Correct, s.Answers)),
 	}
 	switch {
-	case r.material.Whole():
-		rows[2] = fmt.Sprintf("%s, %d %s right (%s)", count(s.Answers, r.material.Noun()), s.Correct, answered(s.Kind), percent(s.Correct, s.Answers))
+	case s.Course.Material.Whole():
+		rows[2] = fmt.Sprintf("%s, %d %s right (%s)", count(s.Answers, s.Course.Material.Noun()), s.Correct, answered(s.Course.Kind), percent(s.Correct, s.Answers))
 	case s.Items > 0:
-		rows = append(rows, fmt.Sprintf("%s, %d %s without an error", count(s.Items, "group"), s.FullItems, answered(s.Kind)))
+		rows = append(rows, fmt.Sprintf("%s, %d %s without an error", count(s.Items, "group"), s.FullItems, answered(s.Course.Kind)))
 	case s.Correct > 0:
-		rows = append(rows, fmt.Sprintf("mean response %.2f s %s", s.MeanResponse.Seconds(), responseFrom(s.Kind)))
+		rows = append(rows, fmt.Sprintf("mean response %.2f s %s", s.MeanResponse.Seconds(), responseFrom(s.Course.Kind)))
 	}
 	if len(s.Chars) > 0 {
 		rows = append(rows, "", charColumns(s.Chars))
@@ -68,7 +67,7 @@ func (r *results) view() string {
 	if len(s.Unlocked) > 0 {
 		rows = append(rows, unlockedLine(s.Unlocked))
 	}
-	rows = append(rows, dimStyle.Render(courseLine(r.cfg, drill.Course{Kind: s.Kind, Material: r.material}, s.Standing)))
+	rows = append(rows, dimStyle.Render(courseLine(r.cfg, s.Course, s.Standing)))
 	if r.status != "" {
 		rows = append(rows, badStyle.Render(r.status))
 	}

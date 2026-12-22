@@ -22,6 +22,8 @@ const (
 
 var (
 	listenCharacters = Course{Kind: Listen, Material: Characters}
+	readCharacters   = Course{Kind: Read, Material: Characters}
+	sendCharacters   = Course{Kind: Send, Material: Characters}
 	listenProsigns   = Course{Kind: Listen, Material: Prosigns}
 )
 

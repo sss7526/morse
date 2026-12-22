@@ -47,7 +47,7 @@ func (r ItemResult) Score() (right, sent int) {
 // MaxTyped returns the most characters AnswerItem takes: groupLength for
 // groups, maxWholeTyped for a whole material.
 func (s *Session) MaxTyped() int {
-	if s.material.Whole() {
+	if s.course.Material.Whole() {
 		return maxWholeTyped
 	}
 	return groupLength
@@ -100,7 +100,7 @@ func (s *Session) nextItem() Prompt {
 		s.item, s.pending = symbols(s.pending), ""
 	case s.src != nil:
 		item := s.drawItem(s.src)
-		if s.material == MyCalls {
+		if s.course.Material == MyCalls {
 			if fresh := s.unmet(item); len(fresh) > 0 {
 				s.intros, s.pending = fresh, item
 				return s.intro()
@@ -115,7 +115,7 @@ func (s *Session) nextItem() Prompt {
 			s.item[i] = symbol(r)
 		}
 	}
-	return Prompt{Word: s.item, Meaning: s.material.meaning(s.item.Text())}
+	return Prompt{Word: s.item, Meaning: s.course.Material.meaning(s.item.Text())}
 }
 
 // drawItem draws a whole item from src. When the source spells nothing at
@@ -156,7 +156,7 @@ func (s *Session) answerRunes(answer []rune) ItemResult {
 	sent := s.item.Runes()
 	s.begin(s.item.Text(), string(answer))
 
-	whole := s.material.Whole()
+	whole := s.course.Material.Whole()
 	scored := ItemResult{Pairs: align(sent, answer)}
 	for _, p := range scored.Pairs {
 		if p.Sent == 0 {

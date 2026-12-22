@@ -16,7 +16,7 @@ import (
 func TestNewCourseRecord(t *testing.T) {
 	words := NewCourseRecord(Course{Kind: Listen, Material: Words}, koch.Order)
 	callsigns := NewCourseRecord(Course{Kind: Send, Material: Callsigns}, koch.Order)
-	chars := NewCourseRecord(Course{Kind: Listen}, koch.Order)
+	chars := NewCourseRecord(listenCharacters, koch.Order)
 	calls := NewCourseRecord(Course{Kind: Listen, Material: MyCalls}, koch.Order)
 	prosigns := NewCourseRecord(Course{Kind: Send, Material: Prosigns}, koch.Order)
 	qcodes := NewCourseRecord(Course{Kind: Listen, Material: QCodes}, koch.Order)

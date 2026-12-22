@@ -21,7 +21,7 @@ func indexIn(text string) int {
 }
 
 func TestSummary(t *testing.T) {
-	s := NewSession(Course{Kind: Listen}, seen(listenCharacters, 3), 4, testutil.Rand(1, 2))
+	s := NewSession(listenCharacters, seen(listenCharacters, 3), 4, testutil.Rand(1, 2))
 	answers := []struct {
 		correct  bool
 		response time.Duration
@@ -39,7 +39,7 @@ func TestSummary(t *testing.T) {
 
 	sum := s.Summary()
 
-	assert.Equal(t, Listen, sum.Kind)
+	assert.Equal(t, listenCharacters, sum.Course)
 	assert.Equal(t, 4, sum.Answers)
 	assert.Equal(t, 3, sum.Correct)
 	assert.Equal(t, 301*time.Millisecond, sum.MeanResponse, "the early answer counts one millisecond")
@@ -56,7 +56,7 @@ func TestSummary(t *testing.T) {
 func TestSummaryUnlockedComesFromTheSession(t *testing.T) {
 	r := seen(listenCharacters, 2)
 	learn(r, koch.Window-1)
-	s := NewSession(Course{Kind: Listen}, r, 5, testutil.Rand(1, 2))
+	s := NewSession(listenCharacters, r, 5, testutil.Rand(1, 2))
 	p := next(t, s)
 	_, ok := s.Answer(p.Word[0].Text, testutil.T0)
 	require.True(t, ok)

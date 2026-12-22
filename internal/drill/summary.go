@@ -9,7 +9,7 @@ import (
 
 // Summary describes a finished or stopped session.
 type Summary struct {
-	Kind    Kind
+	Course  Course
 	Answers int
 	Correct int
 	// MeanResponse averages the response times NewCharResult gives right
@@ -34,7 +34,7 @@ type CharSummary struct {
 // Summary totals the session's answers, with characters in course order.
 func (s *Session) Summary() Summary {
 	sum := Summary{
-		Kind:      s.kind,
+		Course:    s.course,
 		Answers:   s.answered,
 		Correct:   s.right,
 		Unlocked:  slices.Clone(s.unlocks),
