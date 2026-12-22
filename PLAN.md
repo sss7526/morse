@@ -499,6 +499,7 @@ check a value without it:
 | mode | Listen, Read, Flash or Send | `drill.Kind` |
 | course | a mode and a material, which the learner works through by the Koch method | `drill.Course` |
 | standing | where a course stands in its order: the order, how many of its characters are unlocked, and the answers since the last unlock | `koch.Standing` |
+| sitting | one run of a course, as the database keeps it: when it began, its speeds and its keyer | `store.Sitting`, the `sitting` table |
 | record | a course's saved state: its standing and the statistics of its characters | `drill.Record` |
 | progress | the learner's saved training state, for one course or for all: one course's progress is its record, and all progress is every course and the Send keying profile | `drill.Record` for one course; `store.Progress`, the course tables of `morse.db` for all; `morse reset` clears either |
 

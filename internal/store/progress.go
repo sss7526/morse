@@ -33,7 +33,7 @@ type Sitting struct {
 	// Keyer is empty outside the Send mode.
 	Keyer keyer.Kind
 
-	// id is the session's row, or 0 before the first save.
+	// id is the sitting's row, or 0 before the first save.
 	id int64
 }
 
@@ -127,7 +127,7 @@ func (db *DB) Save(s *Sitting, a drill.Answered, p keyer.Profile) error {
 		}
 		if id == 0 {
 			var err error
-			if id, err = insertSession(tx, course, s); err != nil {
+			if id, err = insertSitting(tx, course, s); err != nil {
 				return err
 			}
 		}
@@ -302,12 +302,12 @@ func course(mode, material string) (drill.Course, error) {
 	return drill.Course{Kind: kind, Material: m}, drill.CheckOffered(kind, m, func(m drill.Material) string { return string(m) })
 }
 
-func insertSession(tx *sql.Tx, course int64, s *Sitting) (int64, error) {
+func insertSitting(tx *sql.Tx, course int64, s *Sitting) (int64, error) {
 	fwpm := s.Speed.WPM
 	if s.Speed.Farnsworth() {
 		fwpm = s.Speed.FWPM
 	}
-	res, err := tx.Exec("INSERT INTO session (course, started, wpm, fwpm, keyer) VALUES (?, ?, ?, ?, ?)",
+	res, err := tx.Exec("INSERT INTO sitting (course, started, wpm, fwpm, keyer) VALUES (?, ?, ?, ?, ?)",
 		course, s.Started.UTC().Format(time.RFC3339), s.Speed.WPM, fwpm, null(string(s.Keyer)))
 	if err != nil {
 		return 0, err
@@ -315,8 +315,8 @@ func insertSession(tx *sql.Tx, course int64, s *Sitting) (int64, error) {
 	return res.LastInsertId()
 }
 
-func insertItem(tx *sql.Tx, course, session int64, a drill.Answered) error {
-	res, err := tx.Exec("INSERT INTO item (session, sent, answered) VALUES (?, ?, ?)", session, a.Sent, a.Text)
+func insertItem(tx *sql.Tx, course, sitting int64, a drill.Answered) error {
+	res, err := tx.Exec("INSERT INTO item (sitting, sent, answered) VALUES (?, ?, ?)", sitting, a.Sent, a.Text)
 	if err != nil {
 		return err
 	}

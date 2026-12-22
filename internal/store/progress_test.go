@@ -150,7 +150,7 @@ func TestSaveThenLoad(t *testing.T) {
 		require.NoError(t, got.Courses[key].Validate(), key.Name())
 	}
 	assert.Equal(t, p.Keying, got.Keying)
-	assert.Equal(t, 2*len(p.Courses), count(t, db, "session"))
+	assert.Equal(t, 2*len(p.Courses), count(t, db, "sitting"))
 }
 
 func TestLoadFitsLevels(t *testing.T) {
@@ -210,7 +210,7 @@ func TestSaveKeepsTheLevelAfterAnUnlock(t *testing.T) {
 	assert.Equal(t, koch.Window, count(t, db, "answer"))
 }
 
-func TestSaveRecordsTheSession(t *testing.T) {
+func TestSaveRecordsTheSitting(t *testing.T) {
 	db := newDB(t)
 	a := drill.Answered{Level: 2, Next: 2, Sent: "<AR>", Text: "#", Answers: []bool{false}, Results: []drill.Sent{{Char: 0xE000}}}
 	require.NoError(t, db.Save(&Sitting{Course: listenProsigns, Started: testutil.T0, Speed: timing.Speed{WPM: 25, FWPM: 12}}, a, nil))
@@ -222,7 +222,7 @@ func TestSaveRecordsTheSession(t *testing.T) {
 		keyer     sql.NullString
 	}
 	var rows []row
-	require.NoError(t, db.each("SELECT started, wpm, fwpm, keyer FROM session ORDER BY id", nil, func(rs *sql.Rows) error {
+	require.NoError(t, db.each("SELECT started, wpm, fwpm, keyer FROM sitting ORDER BY id", nil, func(rs *sql.Rows) error {
 		var r row
 		err := rs.Scan(&r.started, &r.wpm, &r.fwpm, &r.keyer)
 		rows = append(rows, r)
@@ -254,13 +254,13 @@ func TestSaveIsOneStep(t *testing.T) {
 
 	require.ErrorContains(t, err, "refused")
 	assert.Contains(t, err.Error(), "store: "+db.path+": ")
-	for _, table := range []string{"course", "session", "item", "answer", "result", "keyer", "rhythm"} {
+	for _, table := range []string{"course", "sitting", "item", "answer", "result", "keyer", "rhythm"} {
 		assert.Zero(t, count(t, db, table), table)
 	}
 
 	exec(t, db, "DROP TRIGGER refuse")
 	require.NoError(t, db.Save(sitting, a, p), "the sitting has no row yet, and gets one")
-	assert.Equal(t, 1, count(t, db, "session"))
+	assert.Equal(t, 1, count(t, db, "sitting"))
 }
 
 func TestClear(t *testing.T) {
@@ -285,7 +285,7 @@ func TestClear(t *testing.T) {
 			assert.Equal(t, p.Courses[key].Stats, got.Courses[key].Stats, "%s keeps %s", c.Name(), key.Name())
 		}
 		assert.Equal(t, p.Keying, got.Keying, c.Name())
-		assert.Equal(t, len(left), count(t, db, "session"), "a course takes its answers with it")
+		assert.Equal(t, len(left), count(t, db, "sitting"), "a course takes its answers with it")
 		assert.Equal(t, count(t, db, "item"), count(t, db, "(SELECT DISTINCT item FROM answer)"))
 		assert.Equal(t, count(t, db, "item"), count(t, db, "(SELECT DISTINCT item FROM result)"))
 	}
@@ -301,7 +301,7 @@ func TestClearAllKeepsTheSettings(t *testing.T) {
 	p, err := db.Load()
 	require.NoError(t, err)
 	assert.Equal(t, NewProgress(), p)
-	for _, table := range []string{"session", "item", "answer", "result", "rhythm"} {
+	for _, table := range []string{"sitting", "item", "answer", "result", "rhythm"} {
 		assert.Zero(t, count(t, db, table), table)
 	}
 	assert.Equal(t, 1, count(t, db, "setting"))

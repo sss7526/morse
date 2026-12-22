@@ -10,7 +10,8 @@ CREATE TABLE course (
   UNIQUE (mode, material)
 ) STRICT;
 
-CREATE TABLE session (
+-- One run of a course, from its first answer to its end.
+CREATE TABLE sitting (
   id INTEGER PRIMARY KEY,
   course INTEGER NOT NULL REFERENCES course ON DELETE CASCADE,
   -- RFC 3339, in UTC.
@@ -25,7 +26,7 @@ CREATE TABLE session (
 -- Prosigns read as <AR>, and a keyed pattern no character has as #.
 CREATE TABLE item (
   id INTEGER PRIMARY KEY,
-  session INTEGER NOT NULL REFERENCES session ON DELETE CASCADE,
+  sitting INTEGER NOT NULL REFERENCES sitting ON DELETE CASCADE,
   sent TEXT NOT NULL,
   answered TEXT NOT NULL
 ) STRICT;
@@ -50,8 +51,8 @@ CREATE TABLE result (
   response_ms INTEGER CHECK (response_ms > 0)
 ) STRICT;
 
-CREATE INDEX session_course ON session (course);
-CREATE INDEX item_session ON item (session);
+CREATE INDEX sitting_course ON sitting (course);
+CREATE INDEX item_sitting ON item (sitting);
 CREATE INDEX answer_item ON answer (item);
 CREATE INDEX result_item ON result (item);
 CREATE INDEX answer_window ON answer (course, level, id, correct);
