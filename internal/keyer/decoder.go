@@ -4,8 +4,6 @@ import (
 	"math"
 	"strings"
 	"time"
-
-	"github.com/sss7526/morse/internal/running"
 )
 
 const (
@@ -76,7 +74,7 @@ func (d *decoder) Up(at time.Time) {
 		sample = time.Duration(float64(length) / dah)
 	}
 	sample = min(max(sample, d.dit/2), 2*d.dit)
-	d.dit = running.Toward(d.dit, sample, adaptWeight)
+	d.dit = toward(d.dit, sample, adaptWeight)
 	d.dit = min(max(d.dit, minDit), maxDit)
 }
 

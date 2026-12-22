@@ -6,7 +6,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/sss7526/morse/internal/running"
 	"github.com/sss7526/morse/internal/timing"
 )
 
@@ -196,8 +195,8 @@ type Spread struct {
 func (s *Spread) add(x float64) {
 	mean, edge := s.mean(), tail*s.Spread
 	d := min(max(x-mean, -edge), edge)
-	variance := running.Toward(s.Spread*s.Spread, d*d, learnRate)
-	s.Dits = math.Exp(running.Toward(mean, mean+d, learnRate))
+	variance := toward(s.Spread*s.Spread, d*d, learnRate)
+	s.Dits = math.Exp(toward(mean, mean+d, learnRate))
 	s.Spread = max(math.Sqrt(variance), minSpread)
 }
 
@@ -211,7 +210,19 @@ func (s Spread) logDensity(x float64) float64 {
 // follow moves a learned dit learnRate of the way to the dit of an answer
 // the rhythm learned from.
 func follow(old, measured time.Duration) time.Duration {
-	return running.Toward(old, measured, learnRate)
+	return toward(old, measured, learnRate)
+}
+
+// toward moves current the weight's share of the way to sample. Called once
+// per sample, it keeps an exponential moving average whose newest sample
+// counts for weight.
+//
+// The conversion to T rounds the step before the add. That stops the
+// compiler fusing the multiply and the add into one instruction, as it does
+// on arm64 and not on amd64, so toward returns the same value on every
+// architecture.
+func toward[T ~int64 | ~float64](current, sample T, weight float64) T {
+	return current + T(weight*float64(sample-current))
 }
 
 func positiveFinite(x float64) bool { return x > 0 && !math.IsInf(x, 0) }

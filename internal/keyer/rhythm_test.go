@@ -286,6 +286,16 @@ func TestFollow(t *testing.T) {
 	assert.Equal(t, 100*ms, follow(100*ms, 100*ms))
 }
 
+func TestToward(t *testing.T) {
+	assert.Equal(t, 120*time.Millisecond, toward(100*time.Millisecond, 200*time.Millisecond, 0.2))
+	assert.Equal(t, 80*time.Millisecond, toward(100*time.Millisecond, 0, 0.2))
+	assert.Equal(t, 100*time.Millisecond, toward(100*time.Millisecond, 200*time.Millisecond, 0), "a weight of 0 keeps the value")
+	assert.Equal(t, 200*time.Millisecond, toward(100*time.Millisecond, 200*time.Millisecond, 1), "a weight of 1 takes the sample")
+
+	assert.InDelta(t, 1.25, toward(1.0, 2.0, 0.25), 1e-12)
+	assert.InDelta(t, -0.5, toward(0.0, -2.0, 0.25), 1e-12)
+}
+
 func TestRhythmLearnsEachRhythm(t *testing.T) {
 	for _, g := range rhythmGens {
 		t.Run(g.name, func(t *testing.T) {

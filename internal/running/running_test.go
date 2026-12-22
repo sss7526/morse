@@ -2,20 +2,9 @@ package running
 
 import (
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/assert"
 )
-
-func TestToward(t *testing.T) {
-	assert.Equal(t, 120*time.Millisecond, Toward(100*time.Millisecond, 200*time.Millisecond, 0.2))
-	assert.Equal(t, 80*time.Millisecond, Toward(100*time.Millisecond, 0, 0.2))
-	assert.Equal(t, 100*time.Millisecond, Toward(100*time.Millisecond, 200*time.Millisecond, 0), "a weight of 0 keeps the value")
-	assert.Equal(t, 200*time.Millisecond, Toward(100*time.Millisecond, 200*time.Millisecond, 1), "a weight of 1 takes the sample")
-
-	assert.InDelta(t, 1.25, Toward(1.0, 2.0, 0.25), 1e-12)
-	assert.InDelta(t, -0.5, Toward(0.0, -2.0, 0.25), 1e-12)
-}
 
 func TestCount(t *testing.T) {
 	assert.Zero(t, Count(nil))
