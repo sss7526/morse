@@ -1,6 +1,6 @@
 # Milestone 11: QSO phrases
 
-Status: planned, after `docs/plans/progress-file.md`.
+Status: planned, after `docs/plans/progress-store.md`.
 
 Milestone 11 drills the lines of an ordinary contact: a call, a signal
 report, a name, a location, a sign-off. Phrases become a material on the
@@ -139,9 +139,9 @@ screen reads `52 words, 47 copied right (90%)` over
 **D13. A character the course unlocks gets its introduction** unless the
 skill's character course or Prosigns course has answers for it.
 
-**D14. Both files keep their format versions.** The phrase courses and the
-Phrases material add to the files without changing what a file written
-before them holds (PLAN.md, "Settings and progress").
+**D14. The settings and the database keep their format versions.** A phrase
+course is one more course row, and each word of a phrase one more answer row
+(`docs/plans/progress-store.md`, "The schema").
 
 ## Measured
 
@@ -191,8 +191,8 @@ At 5020c55, from Go prototypes over the appendix lists. The tests in step
   `.Word()`. It leaves out `KeyedText` on the screen, typed characters read
   through `decode`, and step 11.1.4.
 
-- **M7. Unlocking.** The unlock rule of `docs/plans/progress-file.md` asks for
-  10 results of the newest character, and 50 words are about 12 phrases. A
+- **M7. Unlocking.** The unlock rule of `docs/plans/progress-store.md` asks
+  for 10 results of the newest character, and 50 words are about 12 phrases. A
   simulated learner at 97% on the newest character and 99% on the others
   unlocked in a median of 52 words at level 26, 153 at level 34 and 106 at
   level 41.
@@ -345,8 +345,9 @@ course of its own.
    - A callsign slot can draw when the characters spell a prefix and hold a
      digit, the check `CallsignGen.Start` makes. Both call one function.
    - `Draw` follows D3 and D4. It returns the zero `Item` when no template
-     can draw, which only a progress file edited below the start level can
-     cause; `drawItem` then asks the favored character alone.
+     can draw. A loaded course never stands below its start level
+     (`Record.fit`), so `drawItem` falls back to the favored character only
+     when a caller builds such a course.
 2. `Vocabulary.Order` and `PhraseList.Order` share the loop that adds the
    characters after the first lesson. Each passes its own test of what a
    character completes.
@@ -393,8 +394,8 @@ The commit reads "Add the phrases of an ordinary contact".
    that names a prosign of the course's order as that prosign (D7).
 4. `internal/drill/drill.go`: `Know(others ...*Record)` skips the
    introductions any of the records has answers for, and passes over a nil
-   record, which `File.Start` gives for a course never started.
-5. `internal/store/session.go`: `File.Start` starts Phrases through
+   record, which `Progress.Start` gives for a course never started.
+5. `internal/store/session.go`: `Progress.Start` starts Phrases through
    `NewPhraseSession` with the settings' `Callsign`, and passes `Know` the
    mode's Prosigns record beside its characters record.
 6. Tests that use `phrases` as the name of a material the program lacks take
@@ -553,7 +554,7 @@ The commit reads "Document phrases in Send and close milestone 11".
 - Score typed spaces or keyed word gaps.
 - Put Phrases on the Read or Flash row.
 - Draw contacts into `{CALL}`.
-- Add a setting, or change the settings or progress file format version.
+- Add a setting, or change the settings or database format version.
 - Grow the panel.
 - Show a meaning on a Listen prompt.
 - Copy a phrase list from another program or site.

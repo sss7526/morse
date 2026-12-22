@@ -1047,12 +1047,14 @@ uses, and test helpers that serve one package sit beside it in a
 **Goal:** course, standing, record and progress each name one thing in
 the code, and the progress file keys its records by course.
 
-### Progress file and unlock rule
+### Progress database and unlock rule
 
-The progress file stops storing what the code can derive, and a course
-unlocks its next character once the newest one passes on its own results.
-`docs/plans/progress-file.md` holds the plan, which comes before
-milestone 11.
+**Goal:** progress moves to a SQLite database that also keeps every answer,
+and a course unlocks its next character once the newest one passes on its
+own results.
+
+`docs/plans/progress-store.md` holds the plan, which comes before
+milestone 11, so the answers given to phrases are kept from the first one.
 
 ### Milestone 11: QSO phrases
 
@@ -1079,13 +1081,10 @@ measurements behind them, the phrase lists, and each step with its tests.
   the nearest Go project is GPL. Milestones 11.3 and 13 change it, and
   each change would cross two repositories. `code`, `timing` and `audio`
   would go with it as one module.
-- **Milestone 12: Progress and statistics.** Per-character accuracy and
-  response-time history, kept in an embedded database (bbolt, or SQLite
-  through a cgo-free driver such as `modernc.org/sqlite`) or an
-  append-only log beside `progress.json`, chosen when the milestone is
-  planned. The trainer writes the whole progress file after every answer,
-  which rules out keeping the history in it. The milestone also moves
-  saving off the update loop.
+- **Milestone 12: Statistics.** Screens that show per-character accuracy
+  and response time over weeks, from the answers `progress.db` holds. It
+  follows milestone 11, whose phrases count an answer for each word. The
+  answers also test the unlock rule's numbers against real sessions.
 - **A diagnostic log.** `train` and `play` take `-log FILE`, which appends
   `log/slog` text records to FILE (mode 0600). `tui.Config.Log` carries
   the logger; nil discards. The records: the start (version, platform,
