@@ -219,6 +219,11 @@ func TestAnswerItemReadsAWordThatNamesAProsign(t *testing.T) {
 
 	require.True(t, ok)
 	assert.True(t, scored.Full(), "the words course holds no prosign AS")
+
+	setItem(s, "A")
+	scored, ok = s.AnswerItem("AS")
+	require.True(t, ok)
+	assert.Equal(t, []Pair{{Sent: 'A', Typed: 'A'}, {Typed: 'S'}}, scored.Pairs)
 }
 
 func TestWordUnlockIntroducesTheLetter(t *testing.T) {

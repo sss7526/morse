@@ -99,6 +99,8 @@ func TestAnswerPhraseReadsLettersThatSpellAProsign(t *testing.T) {
 		{"NAME CARL CARL", "NAME AR CARL", []bool{true, false, true}, 10},
 		{"QRZ? DE K5AR K", "QRZ? DE K5 AR K", []bool{true, true, true, true}, 11},
 		{"K5AR DE W1XYZ " + string(code.AR), "K5 AR DE W1XYZ AR", []bool{true, true, true, true}, 12},
+		// Both readings make one mistake. Letters would leave an extra S in W1AB.
+		{"QRZ? DE W1AB K", "QRZ? DE W1AB SK", []bool{true, true, true, false}, 10},
 		{"TU 73 " + string(code.SK), "TU 73 AR", []bool{true, true, false}, 4},
 	} {
 		s, _ := phraseSession(42, 50)

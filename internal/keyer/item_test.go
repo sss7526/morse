@@ -133,6 +133,10 @@ func TestWords(t *testing.T) {
 	assert.Equal(t, wordPatterns(encode("UR 5NN TU")), read(marks, 60*ms, Rhythm{}).Words())
 	wide := Rhythm{BetweenDit: {Dits: 7, Spread: 0.2}, BetweenDah: {Dits: 7, Spread: 0.2}}
 	assert.Len(t, read(marks, 60*ms, wide).Words(), 1, "a gap of 7 dits is this learner's gap between characters")
+
+	uneven := Rhythm{BetweenDit: {Dits: 3, Spread: 0.2}, BetweenDah: {Dits: 6, Spread: 0.2}}
+	marks = g.keyWords("UR K TU", 7.0/3, testutil.Rand(0, 0))
+	assert.Equal(t, wordPatterns(encode("UR KTU")), read(marks, 60*ms, uneven).Words(), "7 dits end a word after a dit alone")
 }
 
 func TestWordGaps(t *testing.T) {

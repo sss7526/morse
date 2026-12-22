@@ -492,11 +492,11 @@ func TestPhraseRowsMarkWords(t *testing.T) {
 	words := []code.Word{{k, k}, {k}, {end}}
 
 	sent, typed := phraseRows([]drill.Pair{
-		pair('K', 'K'), pair('K', 0), pair(0, 'E'), pair('K', code.Unreadable), pair(code.AR, 'R'),
+		pair('K', 'K'), pair('K', 0), pair(0, 'E'), pair('K', code.AR), pair(code.AR, 'R'),
 	}, words)
 
-	assert.Equal(t, "KK· K AR", ansi.Strip(sent), "an extra character stays with the word before it")
-	assert.Equal(t, "K·E # R·", ansi.Strip(typed), "a mark fills AR's second column")
+	assert.Equal(t, "KK· K· AR", ansi.Strip(sent), "an extra character stays with the word before it")
+	assert.Equal(t, "K·E AR R·", ansi.Strip(typed), "a mark fills the column beside a narrower label")
 }
 
 func TestPhraseFeedbackFits(t *testing.T) {
