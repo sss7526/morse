@@ -90,7 +90,7 @@ func TestSettingsValidate(t *testing.T) {
 	for _, k := range drill.Kinds {
 		s := DefaultSettings()
 		*s.Materials.For(k) = "poetry"
-		assert.EqualError(t, s.Validate(), `drill: unknown material "poetry", want characters, groups, prosigns, words, callsigns, mycalls, qcodes or abbreviations`, k)
+		assert.EqualError(t, s.Validate(), `drill: unknown material "poetry", want characters, groups, prosigns, words, callsigns, mycalls, qcodes, abbreviations or phrases`, k)
 	}
 }
 

@@ -68,6 +68,23 @@ func TestKnowWithoutAnotherCourseIntroducesEverything(t *testing.T) {
 	assert.False(t, next(t, s).Intro)
 }
 
+func TestKnowSeveralRecords(t *testing.T) {
+	c := listenPhrases
+	s := NewSession(c, NewCourseRecord(c, koch.Order), 50, testutil.Rand(1, 2))
+	first, second := newRecord(koch.Order), newRecord(koch.Prosigns)
+	for _, r := range phraseOrder {
+		if r != 'B' && r != 'Q' {
+			first.Stats[r] = &CharStats{Results: []CharResult{{Correct: true}}}
+		}
+	}
+	second.Stats['B'] = &CharStats{Results: []CharResult{{Correct: true}}}
+
+	s.Know(first, nil, second)
+
+	assert.Equal(t, Prompt{Words: words("Q"), Intro: true}, next(t, s))
+	assert.False(t, next(t, s).Intro)
+}
+
 func TestKnowSkipsTheIntroductionOfAnUnlockedCharacter(t *testing.T) {
 	for name, tc := range map[string]struct {
 		known int

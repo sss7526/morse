@@ -20,6 +20,7 @@ var materials = []materialInfo{
 	{material: MyCalls, label: "My calls", noun: "callsign", answer: "callsign", listenWaits: true},
 	{material: QCodes, label: "Q-codes", noun: "Q-code", answer: "Q-code", source: content.QCodes, listenWaits: true},
 	{material: Abbreviations, label: "Abbreviations", noun: "abbreviation", answer: "abbreviation", source: content.Abbreviations, listenWaits: true},
+	{material: Phrases, label: "Phrases", noun: "phrase", answer: "word", source: content.Phrases, listenWaits: true},
 }
 
 // itemSource draws the items of a material made of whole items.
@@ -72,6 +73,9 @@ const (
 	// Abbreviations presents one abbreviation at a time, from
 	// content.Abbreviations.
 	Abbreviations Material = "abbreviations"
+	// Phrases presents one line of a contact at a time, from
+	// content.Phrases, over the characters and prosigns its phrases use.
+	Phrases Material = "phrases"
 )
 
 // Label returns the material's display name, or m itself for a material the
@@ -143,8 +147,8 @@ func (m Material) info() (materialInfo, bool) {
 }
 
 // order returns the characters of base that m's items use, in base's order;
-// Q-codes and Abbreviations order theirs as content.Vocabulary.Order says.
-// Prosigns returns koch.Prosigns whatever base is. Characters, Groups and
+// a source with an Order method, such as content.Vocabulary, orders its own.
+// Phrases takes the prosigns too, as if koch.Prosigns followed base. Prosigns returns koch.Prosigns whatever base is. Characters, Groups and
 // MyCalls return base: the learner's list sets MyCalls' characters when a
 // session starts (NewCallsSession).
 func (m Material) order(base string) string {
@@ -155,8 +159,11 @@ func (m Material) order(base string) string {
 	if src == nil {
 		return base
 	}
-	if v, ok := src.(content.Vocabulary); ok {
-		return v.Order(base)
+	if m == Phrases {
+		base += koch.Prosigns
+	}
+	if o, ok := src.(interface{ Order(base string) string }); ok {
+		return o.Order(base)
 	}
 	return content.Usable(base, src.Uses)
 }
@@ -184,7 +191,7 @@ func (m Material) source() itemSource {
 func Offers(k Kind) []Material {
 	switch k {
 	case Listen, Send:
-		return allMaterials()
+		return slices.DeleteFunc(allMaterials(), func(m Material) bool { return m == Phrases })
 	case Read:
 		return []Material{Characters}
 	case Flash:

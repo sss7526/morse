@@ -3,6 +3,7 @@ package drill
 import (
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/content"
@@ -15,6 +16,10 @@ const groupLength = 5
 // callsign a learner can enter. Every word in the list is shorter, so a word
 // answer has room for one more character.
 const maxWholeTyped = content.MaxCallsign
+
+// maxPhraseTyped is the longest answer Phrases takes, spaces included. It
+// leaves a phrase of content.PhraseWidth room for eight more characters.
+const maxPhraseTyped = 40
 
 // ItemResult is one scored item.
 type ItemResult struct {
@@ -51,8 +56,12 @@ func (r ItemResult) Score() (right, sent int) {
 }
 
 // MaxTyped returns the most characters AnswerItem takes: groupLength for
-// groups, maxWholeTyped for a whole material.
+// groups, maxPhraseTyped for Phrases, and maxWholeTyped for any other whole
+// material.
 func (s *Session) MaxTyped() int {
+	if s.course.Material == Phrases {
+		return maxPhraseTyped
+	}
 	if s.course.Material.Whole() {
 		return maxWholeTyped
 	}
@@ -64,7 +73,8 @@ func (s *Session) MaxTyped() int {
 // accuracy, right when align sets it against the same character. A group
 // counts each of those results toward the course; a whole item counts each of
 // its words, as wordResults scores them. A typed character reads as decode
-// reads its pattern. Item answers leave response times alone: a character
+// reads its pattern, and a typed word that names a prosign of the course, such
+// as AR, reads as the prosign. The spaces between typed words score nothing. Item answers leave response times alone: a character
 // typed during an item trails its sound by the learner's copy-behind delay.
 // AnswerItem returns false, and changes nothing,
 // when no item awaits an answer, typed holds more than MaxTyped characters,
@@ -73,16 +83,22 @@ func (s *Session) AnswerItem(typed string) (ItemResult, bool) {
 	if s.item == nil {
 		return ItemResult{}, false
 	}
-	var answer []rune
-	for _, r := range typed {
-		sym, ok := code.Character(r)
-		if !ok {
-			return ItemResult{}, false
-		}
-		answer = append(answer, s.decode(sym.Pattern).Rune())
-	}
-	if len(answer) > s.MaxTyped() {
+	if utf8.RuneCountInString(typed) > s.MaxTyped() {
 		return ItemResult{}, false
+	}
+	var answer []rune
+	for w := range strings.FieldsSeq(typed) {
+		if sym, ok := code.Prosign(w); ok && strings.ContainsRune(s.record.Standing.Order, sym.Rune()) {
+			answer = append(answer, sym.Rune())
+			continue
+		}
+		for _, r := range w {
+			sym, ok := code.Character(r)
+			if !ok {
+				return ItemResult{}, false
+			}
+			answer = append(answer, s.decode(sym.Pattern).Rune())
+		}
 	}
 	return s.answerRunes(answer), true
 }

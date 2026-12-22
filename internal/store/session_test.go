@@ -6,8 +6,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
+	"github.com/sss7526/morse/internal/koch"
 	"github.com/sss7526/morse/internal/testutil"
 	"github.com/sss7526/morse/internal/timing"
 )
@@ -126,6 +128,39 @@ func TestStartIntroducesTheCallsignCharactersTheModeHasNotMet(t *testing.T) {
 		require.True(t, ok)
 		assert.Equal(t, intro, prompt.Intro, "Listen characters met %q", met)
 	}
+}
+
+func TestStartPhrasesKnowsTheCharactersAndTheProsigns(t *testing.T) {
+	phrases := drill.Course{Kind: drill.Listen, Material: drill.Phrases}
+	answered := []drill.CharResult{{Correct: true}}
+	p := NewProgress()
+	level := recordOf(p, phrases)
+	level.Standing.Level = 31
+	require.Equal(t, code.AR, level.Standing.Newest())
+
+	s, _, err := p.Start(phrases, DefaultSettings(), testutil.T0, testutil.Rand(1, 2))
+	require.NoError(t, err)
+	prompt, ok := s.Next()
+	require.True(t, ok)
+	assert.True(t, prompt.Intro, "with neither course started, the session introduces its characters")
+
+	chars := recordOf(p, listen)
+	for _, ch := range koch.Order {
+		chars.Stats[ch] = &drill.CharStats{Results: answered}
+	}
+	s, _, err = p.Start(phrases, DefaultSettings(), testutil.T0, testutil.Rand(1, 2))
+	require.NoError(t, err)
+	prompt, ok = s.Next()
+	require.True(t, ok)
+	assert.True(t, prompt.Intro)
+	assert.Equal(t, string(code.AR), prompt.Word().Text(), "only the prosigns course can have met AR")
+
+	recordOf(p, listenProsigns).Stats[code.AR] = &drill.CharStats{Results: answered}
+	s, _, err = p.Start(phrases, DefaultSettings(), testutil.T0, testutil.Rand(1, 2))
+	require.NoError(t, err)
+	prompt, ok = s.Next()
+	require.True(t, ok)
+	assert.False(t, prompt.Intro)
 }
 
 func TestStartRefusesMyCallsWithNoCallsigns(t *testing.T) {

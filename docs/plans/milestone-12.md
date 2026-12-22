@@ -389,7 +389,8 @@ The commit reads "Add the phrases of an ordinary contact".
    - `Phrases Material = "phrases"` joins the table after Abbreviations,
      with the noun `phrase`, the count `word`, the source `content.Phrases`
      and `listenWaits` true.
-   - `Sequence` is true and `Whole` false.
+   - `Sequence` and `Whole` are true: `Whole` marks items made of words, each
+     one answer.
    - `order` asks any source with an `Order` method for its order, in place
      of its check for a `content.Vocabulary`, and passes Phrases the base
      with `koch.Prosigns` after it. `startLevel` and `Opens` then hold for

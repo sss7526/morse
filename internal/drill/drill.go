@@ -82,8 +82,8 @@ type Session struct {
 	// scored describes the last answer.
 	scored Answered
 
-	// known is another record whose characters need no introduction, or nil.
-	known *Record
+	// known holds other records whose characters need no introduction.
+	known []*Record
 
 	// answered counts the answers toward the course, and right those
 	// answered right.
@@ -120,11 +120,12 @@ func NewSession(c Course, record *Record, length int, rng *rand.Rand) *Session {
 	return s
 }
 
-// Know skips the introduction of every character that other has answers
-// for, now and when the course unlocks it: the learner met those characters
-// in another course of the same skill.
-func (s *Session) Know(other *Record) {
-	s.known = other
+// Know skips the introduction of every character that one of others has
+// answers for, now and when the course unlocks it: the learner met those
+// characters in another course of the same skill. A nil record, which a
+// course never started has, knows none.
+func (s *Session) Know(others ...*Record) {
+	s.known = others
 	s.intros = slices.DeleteFunc(s.intros, s.knows)
 }
 
@@ -294,7 +295,7 @@ func (s *Session) count(correct bool) {
 
 // unlock unlocks the course's next character once its answers pass. It
 // returns the character, or zero, and queues its introduction unless the
-// record passed to Know has answers for it.
+// records passed to Know have answers for it.
 func (s *Session) unlock() rune {
 	if !s.record.unlock() {
 		return 0
@@ -309,11 +310,13 @@ func (s *Session) unlock() rune {
 }
 
 func (s *Session) knows(r rune) bool {
-	if s.known == nil {
-		return false
-	}
-	_, ok := s.known.Stats[r]
-	return ok
+	return slices.ContainsFunc(s.known, func(k *Record) bool {
+		if k == nil {
+			return false
+		}
+		_, ok := k.Stats[r]
+		return ok
+	})
 }
 
 // answered returns the text of an answer, or code.Unreadable for a keyed

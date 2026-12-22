@@ -22,6 +22,7 @@ func TestMaterialShape(t *testing.T) {
 		MyCalls:       {sequence: true, whole: true, noun: "callsign", counts: "callsign", label: "My calls"},
 		QCodes:        {sequence: true, whole: true, noun: "Q-code", counts: "Q-code", label: "Q-codes"},
 		Abbreviations: {sequence: true, whole: true, noun: "abbreviation", counts: "abbreviation", label: "Abbreviations"},
+		Phrases:       {sequence: true, whole: true, noun: "phrase", counts: "word", label: "Phrases"},
 	} {
 		assert.Equal(t, want.sequence, m.Sequence(), m)
 		assert.Equal(t, want.whole, m.Whole(), m)
@@ -60,6 +61,7 @@ func TestMaterialOpens(t *testing.T) {
 	assert.Zero(t, MyCalls.Opens(koch.Order))
 	assert.Equal(t, 26, QCodes.Opens(koch.Order), "Q is the 26th character of the base order")
 	assert.Equal(t, 10, Abbreviations.Opens(koch.Order), "T is the tenth")
+	assert.Equal(t, 32, Phrases.Opens(koch.Order), "B is the 32nd")
 }
 
 func TestMaterialOrder(t *testing.T) {
@@ -73,6 +75,7 @@ func TestMaterialOrder(t *testing.T) {
 	assert.Equal(t, koch.Order, MyCalls.order(koch.Order), "a session narrows it to the learner's callsigns")
 	assert.Equal(t, qcodeOrder, QCodes.order(koch.Order))
 	assert.Equal(t, abbreviationOrder, Abbreviations.order(koch.Order))
+	assert.Equal(t, phraseOrder, Phrases.order(koch.Order), "the prosigns follow the base order")
 }
 
 func TestMaterialStartLevel(t *testing.T) {
@@ -84,6 +87,7 @@ func TestMaterialStartLevel(t *testing.T) {
 	assert.Zero(t, MyCalls.startLevel(koch.Order), "outside the Koch progression")
 	assert.Equal(t, 15, QCodes.startLevel(koch.Order), "Q, the 15th character the Q-codes use")
 	assert.Equal(t, 10, Abbreviations.startLevel(koch.Order))
+	assert.Equal(t, 26, Phrases.startLevel(koch.Order))
 }
 
 func TestOffers(t *testing.T) {

@@ -7,6 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/koch"
 	"github.com/sss7526/morse/internal/koch/kochtest"
 )
@@ -16,6 +17,8 @@ const (
 	callsignOrder     = "KMURESNAPTLWIJZFOYVG5/Q92H38B47C1D60X"
 	qcodeOrder        = "KMURSNPTLZOYVGQHBX"
 	abbreviationOrder = "KMURESNAPTWIFOGLYV5H8BCQDX37"
+	phraseOrder       = "KMURESNAPTLWIJFOYVG5Q9H38B7XCD" + string(code.AR) + "?Z" +
+		string(code.SK) + string(code.KN) + string(code.BK) + "/24160"
 )
 
 var (
@@ -23,6 +26,7 @@ var (
 	listenProsigns   = Course{Kind: Listen, Material: Prosigns}
 	listenWords      = Course{Kind: Listen, Material: Words}
 	listenCalls      = Course{Kind: Listen, Material: MyCalls}
+	listenPhrases    = Course{Kind: Listen, Material: Phrases}
 )
 
 // every lists the materials in the material table's order.
