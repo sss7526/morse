@@ -479,7 +479,7 @@ func startItem(t *testing.T, progress func() *store.Progress, c drill.Course, wa
 		h.cfg.Rand = testutil.Rand(seed, 2)
 		d := h.start(c)
 		require.Equal(t, phasePrompt, d.phase)
-		if want == "" || d.prompt.Word.Text() == want {
+		if want == "" || d.prompt.Word().Text() == want {
 			return h, d
 		}
 	}

@@ -293,7 +293,7 @@ func (d *drillScreen) next() (screen, tea.Cmd) {
 		return d.finish()
 	}
 	d.prompt, d.result, d.typed, d.played, d.item = p, nil, nil, false, nil
-	d.spans = timing.Timeline([]code.Word{p.Word}, d.durations)
+	d.spans = timing.Timeline(p.Words, d.durations)
 	if d.keys != nil {
 		d.resetKeys()
 	}
@@ -490,7 +490,7 @@ func (d *drillScreen) panel() string {
 		return "Paused"
 	case phaseIntro:
 		heading := "New character"
-		if d.prompt.Word[0].Prosign() {
+		if d.prompt.Word()[0].Prosign() {
 			heading = "New prosign"
 		}
 		lines := []string{dimStyle.Render(heading), "", d.promptLine(goodStyle)}
@@ -515,7 +515,7 @@ func (d *drillScreen) panel() string {
 	}
 	if d.course.Kind == drill.Send {
 		hint := "key the character shown"
-		if d.prompt.Word[0].Prosign() {
+		if d.prompt.Word()[0].Prosign() {
 			hint = "key it as one character"
 		}
 		return d.promptLine(keyStyle) + "\n\n" + dimStyle.Render(hint)
@@ -544,7 +544,7 @@ func (d *drillScreen) panel() string {
 // promptLine shows the label of the prompt's one character in style, with
 // the prompt's meaning beside it when it has one.
 func (d *drillScreen) promptLine(style lipgloss.Style) string {
-	line := style.Render(d.prompt.Word[0].Label())
+	line := style.Render(d.prompt.Word()[0].Label())
 	if d.prompt.Meaning != "" {
 		line += "  " + dimStyle.Render(d.prompt.Meaning)
 	}

@@ -19,7 +19,7 @@ func nextCall(t *testing.T, s *Session) string {
 	for p.Intro {
 		p = next(t, s)
 	}
-	return p.Word.Text()
+	return p.Word().Text()
 }
 
 // callsSession starts a My calls session over list, with known as the record
@@ -74,11 +74,11 @@ func TestCallsSessionFollowsAnEditedList(t *testing.T) {
 	for range 20 {
 		p := next(t, s)
 		if p.Intro {
-			intros = append(intros, p.Word.Text())
+			intros = append(intros, p.Word().Text())
 			continue
 		}
-		calls[p.Word.Text()] = true
-		_, ok := s.AnswerItem(p.Word.Text())
+		calls[p.Word().Text()] = true
+		_, ok := s.AnswerItem(p.Word().Text())
 		require.True(t, ok)
 	}
 	assert.Equal(t, map[string]bool{"W1XYZ": true, "N3DEF": true}, calls)
@@ -118,17 +118,17 @@ func TestCallsSessionIntroducesBeforeFirstUse(t *testing.T) {
 	var intros []string
 	p := next(t, s)
 	for p.Intro {
-		intros = append(intros, p.Word.Text())
+		intros = append(intros, p.Word().Text())
 		p = next(t, s)
 	}
 
 	assert.Equal(t, []string{"1", "X", "Y", "Z"}, intros)
-	assert.Equal(t, "W1XYZ", p.Word.Text())
+	assert.Equal(t, "W1XYZ", p.Word().Text())
 	_, ok := s.AnswerItem("W1XYZ")
 	require.True(t, ok)
 	p = next(t, s)
 	assert.False(t, p.Intro)
-	assert.Equal(t, "W1XYZ", p.Word.Text())
+	assert.Equal(t, "W1XYZ", p.Word().Text())
 }
 
 func TestCallsSessionIntroducesEachCharacterOnce(t *testing.T) {
@@ -140,11 +140,11 @@ func TestCallsSessionIntroducesEachCharacterOnce(t *testing.T) {
 		for range 40 {
 			p := next(t, s)
 			if p.Intro {
-				intros = append(intros, p.Word.Text())
-				since = append(since, p.Word.Text())
+				intros = append(intros, p.Word().Text())
+				since = append(since, p.Word().Text())
 				continue
 			}
-			call := p.Word.Text()
+			call := p.Word().Text()
 			for _, r := range call {
 				assert.Contains(t, intros, string(r), "%c comes in before %s", r, call)
 			}
@@ -181,7 +181,7 @@ func TestCallsSessionSkipsCharactersAnEarlierSessionAnswered(t *testing.T) {
 	p := next(t, second)
 
 	assert.False(t, p.Intro)
-	assert.Equal(t, "W1XYZ", p.Word.Text())
+	assert.Equal(t, "W1XYZ", p.Word().Text())
 }
 
 func TestCallsSessionIntroducesOnceWithoutAnAnswer(t *testing.T) {
@@ -191,7 +191,7 @@ func TestCallsSessionIntroducesOnceWithoutAnAnswer(t *testing.T) {
 	p := next(t, s)
 
 	assert.False(t, p.Intro, "a character comes in once, answered or not")
-	assert.Equal(t, "W1XYZ", p.Word.Text())
+	assert.Equal(t, "W1XYZ", p.Word().Text())
 }
 
 func TestCallsSessionCountsWholeCallsigns(t *testing.T) {

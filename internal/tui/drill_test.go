@@ -39,10 +39,10 @@ func (h *harness) promptFor(text string) *drillScreen {
 	for range 20 {
 		d := current[*drillScreen](h)
 		require.Equal(h.t, phasePrompt, d.phase)
-		if d.prompt.Word[0].Text == text {
+		if d.prompt.Word()[0].Text == text {
 			return d
 		}
-		h.typeAnswer(d.prompt.Word[0])
+		h.typeAnswer(d.prompt.Word()[0])
 		if d.waitsForEnter() {
 			h.now = h.now.Add(enterGuard)
 			h.press("enter")
@@ -104,7 +104,7 @@ func TestCharactersIgnoreLessThan(t *testing.T) {
 
 	h.press("<")
 	assert.Equal(t, phasePrompt, d.phase, "< has no Morse code")
-	h.press(d.prompt.Word[0].Text)
+	h.press(d.prompt.Word()[0].Text)
 
 	require.Equal(t, phaseFeedback, d.phase, "the next key answers on its own")
 	assert.True(t, d.result.Correct)
@@ -123,7 +123,7 @@ func TestTabReplaysAndIgnoresStaleEnd(t *testing.T) {
 	h.now = h.now.Add(10 * time.Second)
 	h.send(endedMsg{stale})
 	h.now = h.now.Add(-10*time.Second + 100*time.Millisecond)
-	h.press(d.prompt.Word[0].Text)
+	h.press(d.prompt.Word()[0].Text)
 	assert.Negative(t, d.result.Response, "the stale end did not move the expected end")
 }
 
@@ -134,7 +134,7 @@ func TestReadTabKeepsTheResponseClock(t *testing.T) {
 	h.press("tab")
 	h.now = h.now.Add(200 * time.Millisecond)
 
-	h.press(d.prompt.Word[0].Text)
+	h.press(d.prompt.Word()[0].Text)
 
 	require.NotNil(t, d.result)
 	assert.Equal(t, 3200*time.Millisecond, d.result.Response)
@@ -258,7 +258,7 @@ func TestListenCorrectAnswer(t *testing.T) {
 	length := timing.Total(d.spans)
 	h.now = h.now.Add(length + testLatency + 300*time.Millisecond)
 
-	h.press(d.prompt.Word[0].Text)
+	h.press(d.prompt.Word()[0].Text)
 
 	require.NotNil(t, d.result)
 	assert.True(t, d.result.Correct)
@@ -274,7 +274,7 @@ func TestListenAnswerDuringPlaybackScores(t *testing.T) {
 	d := h.start(listenCharacters)
 	h.now = h.now.Add(50 * time.Millisecond)
 
-	h.press(d.prompt.Word[0].Text)
+	h.press(d.prompt.Word()[0].Text)
 
 	require.NotNil(t, d.result)
 	assert.True(t, d.result.Correct)
@@ -286,12 +286,12 @@ func TestListenIntroducesThenDrills(t *testing.T) {
 	h := newHarness(t, nil)
 	d := h.start(listenCharacters)
 	assert.Equal(t, phaseIntro, d.phase)
-	assert.Equal(t, "K", d.prompt.Word[0].Text)
+	assert.Equal(t, "K", d.prompt.Word()[0].Text)
 	assert.Len(t, h.sound.plays, 3)
 	assert.Contains(t, h.view(), "New character")
 
 	h.advance()
-	assert.Equal(t, "M", current[*drillScreen](h).prompt.Word[0].Text)
+	assert.Equal(t, "M", current[*drillScreen](h).prompt.Word()[0].Text)
 
 	h.advance()
 	assert.Equal(t, phasePrompt, current[*drillScreen](h).phase)
@@ -314,7 +314,7 @@ func TestSendIntroOutlastsItsSound(t *testing.T) {
 	h := newHarness(t, nil)
 	h.cfg.Settings.WPM = 4
 	d := h.start(sendCharacters)
-	require.Equal(t, "K", d.prompt.Word[0].Text)
+	require.Equal(t, "K", d.prompt.Word()[0].Text)
 	_, due, ok := lastTick[nextMsg](h)
 	require.True(t, ok)
 	assert.Equal(t, h.now.Add(9*300*ms+testLatency), due, "nine dits at 4 WPM, then the output's latency")
@@ -331,7 +331,7 @@ func TestFlashGroupsIntroduceUnseenCharacters(t *testing.T) {
 
 	d := h.start(flashGroups)
 	assert.Equal(t, phaseIntro, d.phase)
-	assert.Equal(t, "K", d.prompt.Word[0].Text)
+	assert.Equal(t, "K", d.prompt.Word()[0].Text)
 	assert.Contains(t, h.view(), "New character")
 	_, due, ok := lastTick[nextMsg](h)
 	require.True(t, ok)
@@ -359,13 +359,13 @@ func TestFlashKeepsItsOwnCourse(t *testing.T) {
 	d := h.start(flashCharacters)
 	var intros string
 	for d.phase == phaseIntro {
-		intros += d.prompt.Word[0].Text
+		intros += d.prompt.Word()[0].Text
 		h.advance()
 	}
 	assert.Equal(t, "KM", intros, "Read's answers introduce nothing in Flash")
 	require.Equal(t, phasePrompt, d.phase)
 
-	h.press(d.prompt.Word[0].Text)
+	h.press(d.prompt.Word()[0].Text)
 
 	require.Contains(t, progress.Courses, flashCharacters)
 	assert.Equal(t, []bool{true}, progress.Courses[flashCharacters].Standing.Recent)
@@ -387,7 +387,7 @@ func TestLatencyIsMeasuredForEachPrompt(t *testing.T) {
 	queries := h.output.queries
 
 	h.output.latency = 80 * time.Millisecond
-	h.typeAnswer(d.prompt.Word[0])
+	h.typeAnswer(d.prompt.Word()[0])
 	h.advance()
 	assert.Equal(t, queries+1, h.output.queries)
 	assert.Equal(t, h.now.Add(300*time.Millisecond+80*time.Millisecond+soundSlack), ended(),
@@ -395,7 +395,7 @@ func TestLatencyIsMeasuredForEachPrompt(t *testing.T) {
 
 	h.output.latency = 0
 	h.output.latencyErr = errors.New("pulseaudio: timeout")
-	h.typeAnswer(d.prompt.Word[0])
+	h.typeAnswer(d.prompt.Word()[0])
 	h.advance()
 	assert.Equal(t, h.now.Add(300*time.Millisecond+80*time.Millisecond+soundSlack), ended(),
 		"a query that fails keeps the last latency")
@@ -406,7 +406,7 @@ func TestSilentDrillsMeasureNoLatency(t *testing.T) {
 	for _, course := range []drill.Course{readCharacters, flashCharacters} {
 		h := newHarness(t, seen(2, course.Kind))
 		d := h.start(course)
-		h.typeAnswer(d.prompt.Word[0])
+		h.typeAnswer(d.prompt.Word()[0])
 		h.advance()
 		assert.Zero(t, h.output.queries, course.Kind)
 	}
@@ -448,7 +448,7 @@ func TestFlashGroupsReplay(t *testing.T) {
 	assert.Equal(t, phasePrompt, d.phase)
 	assert.False(t, d.lit, "the lamp starts the group dark")
 	assert.Equal(t, []rune("KM"), d.typed, "the typed characters stay")
-	spans := timing.Timeline([]code.Word{d.prompt.Word}, d.durations)
+	spans := timing.Timeline([]code.Word{d.prompt.Word()}, d.durations)
 	assert.Len(t, lampEdges(h, before), len(spans)+1, "the lamp keys the group again")
 	h.send(lampMsg{token, true})
 	assert.False(t, d.lit, "an edge of the first flash is stale")
@@ -459,20 +459,20 @@ func TestFlashGroupsReplay(t *testing.T) {
 func TestFeedbackHolds(t *testing.T) {
 	h := newHarness(t, seen(2, drill.Read))
 	d := h.start(readCharacters)
-	h.typeAnswer(d.prompt.Word[0])
+	h.typeAnswer(d.prompt.Word()[0])
 	_, due, ok := lastTick[nextMsg](h)
 	require.True(t, ok)
 	assert.Equal(t, h.now.Add(h.cfg.Settings.Pause()), due, "a right Read answer holds for the pause")
 
 	h.advance()
-	h.press(h.other(d.prompt.Word[0].Text))
+	h.press(h.other(d.prompt.Word()[0].Text))
 	_, due, ok = lastTick[nextMsg](h)
 	require.True(t, ok)
 	assert.Equal(t, h.now.Add(1500*time.Millisecond), due, "a wrong one holds for the correction")
 
 	h = newHarness(t, seen(2, drill.Send))
 	d = h.start(sendCharacters)
-	h.keyStraight(d.prompt.Word[0].Pattern)
+	h.keyStraight(d.prompt.Word()[0].Pattern)
 	_, due, ok = lastTick[nextMsg](h)
 	require.True(t, ok)
 	assert.Equal(t, h.now.Add(time.Second), due, "a right Send answer holds to show its timing")
@@ -480,7 +480,7 @@ func TestFeedbackHolds(t *testing.T) {
 	h.advance()
 	h.ticks = nil
 	h.sound.pending = 300 * time.Millisecond
-	h.keyStraight(wrongPattern(d.prompt.Word[0].Pattern))
+	h.keyStraight(wrongPattern(d.prompt.Word()[0].Pattern))
 	_, due, ok = lastTick[nextMsg](h)
 	require.True(t, ok)
 	assert.Equal(t, h.now.Add(300*time.Millisecond+testLatency+h.cfg.Settings.Pause()+soundSlack), due,
@@ -489,7 +489,7 @@ func TestFeedbackHolds(t *testing.T) {
 	h = newHarness(t, seen(2, drill.Send))
 	d = h.start(sendCharacters)
 	h.mute()
-	h.keyStraight(wrongPattern(d.prompt.Word[0].Pattern))
+	h.keyStraight(wrongPattern(d.prompt.Word()[0].Pattern))
 	_, due, ok = lastTick[nextMsg](h)
 	require.True(t, ok)
 	assert.Equal(t, h.now.Add(1500*time.Millisecond), due, "without sound a wrong Send answer holds for the correction")
@@ -497,7 +497,7 @@ func TestFeedbackHolds(t *testing.T) {
 	h = newHarness(t, seen(2, drill.Listen))
 	d = h.start(listenCharacters)
 	h.ticks = nil
-	h.typeAnswer(d.prompt.Word[0])
+	h.typeAnswer(d.prompt.Word()[0])
 	_, due, ok = lastTick[nextMsg](h)
 	require.True(t, ok)
 	assert.Equal(t, h.now.Add(testLatency+h.cfg.Settings.Pause()+soundSlack), due,
@@ -507,7 +507,7 @@ func TestFeedbackHolds(t *testing.T) {
 func TestSendCharactersMoveOnWithoutEnter(t *testing.T) {
 	h := newHarness(t, seen(2, drill.Send))
 	d := h.start(sendCharacters)
-	h.keyStraight(d.prompt.Word[0].Pattern)
+	h.keyStraight(d.prompt.Word()[0].Pattern)
 	require.Equal(t, phaseFeedback, d.phase)
 	msg, _, ok := lastTick[nextMsg](h)
 	require.True(t, ok, "the feedback schedules the next character")
@@ -530,9 +530,9 @@ func TestProsignFeedbackWaitsForEnter(t *testing.T) {
 		h.ticks = nil
 
 		if key == drill.Send {
-			h.keyStraight(d.prompt.Word[0].Pattern)
+			h.keyStraight(d.prompt.Word()[0].Pattern)
 		} else {
-			h.typeAnswer(d.prompt.Word[0])
+			h.typeAnswer(d.prompt.Word()[0])
 		}
 
 		require.Equal(t, phaseFeedback, d.phase, key)
@@ -627,7 +627,7 @@ func TestSendWordsEnterEndsTheReplay(t *testing.T) {
 func TestListenWrongAnswerReplaysBoth(t *testing.T) {
 	h := newHarness(t, seen(2, drill.Listen))
 	d := h.start(listenCharacters)
-	wrong := h.other(d.prompt.Word[0].Text)
+	wrong := h.other(d.prompt.Word()[0].Text)
 
 	h.press(wrong)
 
@@ -674,10 +674,10 @@ func TestListenPlaysNoiseThroughTheSession(t *testing.T) {
 
 	h.advance()
 	h.press("tab")
-	h.typeAnswer(d.prompt.Word[0])
+	h.typeAnswer(d.prompt.Word()[0])
 	assert.Equal(t, phaseFeedback, d.phase)
 	h.advance()
-	h.press(h.other(d.prompt.Word.Text()))
+	h.press(h.other(d.prompt.Word().Text()))
 	assert.Equal(t, phaseFeedback, d.phase)
 	h.advance()
 	assert.Equal(t, []float64{0.5}, h.sound.noises, "prompts, replays, gaps and feedback leave it alone")
@@ -697,7 +697,7 @@ func TestListenNoiseEndsWithTheLastAnswer(t *testing.T) {
 	h := newHarness(t, seen(2, drill.Listen))
 	h.cfg.Settings.Noise, h.cfg.Settings.Session = 0.5, 1
 	d := h.start(listenCharacters)
-	h.typeAnswer(d.prompt.Word[0])
+	h.typeAnswer(d.prompt.Word()[0])
 	assert.InDelta(t, 0.5, h.sound.noise(), 0)
 
 	h.advance()
@@ -736,10 +736,10 @@ func TestPausedIntroPlaysAgain(t *testing.T) {
 	h.press("enter")
 
 	assert.Equal(t, phaseIntro, d.phase)
-	assert.Equal(t, "K", d.prompt.Word[0].Text, "the paused character comes in again")
+	assert.Equal(t, "K", d.prompt.Word()[0].Text, "the paused character comes in again")
 	assert.Len(t, h.sound.plays, 6)
 	h.advance()
-	assert.Equal(t, "M", d.prompt.Word[0].Text)
+	assert.Equal(t, "M", d.prompt.Word()[0].Text)
 }
 
 func TestFlashGroupsPauseClearsTheAnswerAndResumeFlashes(t *testing.T) {
@@ -757,7 +757,7 @@ func TestFlashGroupsPauseClearsTheAnswerAndResumeFlashes(t *testing.T) {
 	h.press("enter")
 
 	assert.Equal(t, phasePrompt, d.phase)
-	spans := timing.Timeline([]code.Word{d.prompt.Word}, d.durations)
+	spans := timing.Timeline([]code.Word{d.prompt.Word()}, d.durations)
 	assert.Len(t, lampEdges(h, before), len(spans)+1, "resuming flashes the group again")
 }
 
@@ -775,7 +775,7 @@ func TestStoppedOutputEndsWhatNeedsSound(t *testing.T) {
 			h.send(m)
 		}},
 		"listen, on a key": {listenCharacters, keyer.Straight, nil, func(h *harness) {
-			h.typeAnswer(current[*drillScreen](h).prompt.Word[0])
+			h.typeAnswer(current[*drillScreen](h).prompt.Word()[0])
 		}},
 		"listen, on resuming": {listenCharacters, keyer.Straight, func(h *harness) {
 			h.press("esc")
@@ -821,7 +821,7 @@ func TestStoppedOutputKeepsASaveFailure(t *testing.T) {
 	h := newHarness(t, seen(2, drill.Listen))
 	d := h.start(listenCharacters)
 	h.store.err = errors.New("disk full")
-	h.press(d.prompt.Word[0].Text)
+	h.press(d.prompt.Word()[0].Text)
 	h.output.err = errStreamClosed
 
 	h.press("esc")
@@ -840,13 +840,13 @@ func TestStoppedOutputLeavesSilentDrillsRunning(t *testing.T) {
 		answer func(h *harness, d *drillScreen)
 	}{
 		"read": {readCharacters, func(h *harness, d *drillScreen) {
-			h.typeAnswer(d.prompt.Word[0])
+			h.typeAnswer(d.prompt.Word()[0])
 		}},
 		"flash": {flashCharacters, func(h *harness, d *drillScreen) {
-			h.typeAnswer(d.prompt.Word[0])
+			h.typeAnswer(d.prompt.Word()[0])
 		}},
 		"send, straight key": {sendCharacters, func(h *harness, d *drillScreen) {
-			h.keyStraight(d.prompt.Word[0].Pattern)
+			h.keyStraight(d.prompt.Word()[0].Pattern)
 		}},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -874,10 +874,10 @@ func TestDrillSavesEachAnswerUnderOneSitting(t *testing.T) {
 	h := newHarness(t, seen(2, drill.Listen, drill.Send))
 	started := h.now
 	d := h.start(listenCharacters)
-	h.press(d.prompt.Word[0].Text)
+	h.press(d.prompt.Word()[0].Text)
 	first := h.store.sitting
 	h.advance()
-	h.press(d.prompt.Word[0].Text)
+	h.press(d.prompt.Word()[0].Text)
 
 	assert.Len(t, h.store.answers, 2)
 	assert.Equal(t, d.session.Answered(), h.store.answers[1])
@@ -893,7 +893,7 @@ func TestDrillReportsAFailedProgressSave(t *testing.T) {
 	h.store.err = errors.New("disk full")
 	d := h.start(listenCharacters)
 
-	h.press(d.prompt.Word[0].Text)
+	h.press(d.prompt.Word()[0].Text)
 
 	require.Equal(t, phaseFeedback, d.phase)
 	assert.Contains(t, h.view(), "progress not saved: disk full")
@@ -926,13 +926,13 @@ func TestUnlockShowsAndIntroduces(t *testing.T) {
 	h := newHarness(t, progress)
 	h.start(listenCharacters)
 
-	h.press(current[*drillScreen](h).prompt.Word[0].Text)
+	h.press(current[*drillScreen](h).prompt.Word()[0].Text)
 
 	assert.Equal(t, 'U', current[*drillScreen](h).result.Unlocked)
 	assert.Contains(t, h.view(), "Unlocked U")
 	h.advance()
 	assert.Equal(t, phaseIntro, current[*drillScreen](h).phase)
-	assert.Equal(t, "U", current[*drillScreen](h).prompt.Word[0].Text)
+	assert.Equal(t, "U", current[*drillScreen](h).prompt.Word()[0].Text)
 }
 
 func TestFeedbackNamesAnUnlockedProsign(t *testing.T) {
@@ -941,7 +941,7 @@ func TestFeedbackNamesAnUnlockedProsign(t *testing.T) {
 	h := newHarness(t, progress)
 	d := h.start(listenProsigns)
 
-	h.typeAnswer(d.prompt.Word[0])
+	h.typeAnswer(d.prompt.Word()[0])
 
 	require.Equal(t, code.KN, d.result.Unlocked)
 	assert.Contains(t, h.view(), "Unlocked KN")
@@ -958,7 +958,7 @@ func TestWrongProsignShowsItsName(t *testing.T) {
 	h = newHarness(t, prosigns(drill.Send, 2))
 	d = h.start(sendProsigns)
 	wrong, name := ".-.-.", "AR"
-	if d.prompt.Word[0].Text == ar {
+	if d.prompt.Word()[0].Text == ar {
 		wrong, name = "...-.-", "SK"
 	}
 	h.keyStraight(wrong)
@@ -972,7 +972,7 @@ func TestCorrectFeedbackDrawsThePatternOutsideListen(t *testing.T) {
 		h.press(string(k[:1]))
 		h.advance()
 		d := current[*drillScreen](h)
-		d.phase, d.result = phaseFeedback, &drill.Result{Prompt: d.prompt.Word[0], Answer: d.prompt.Word[0], Correct: true}
+		d.phase, d.result = phaseFeedback, &drill.Result{Prompt: d.prompt.Word()[0], Answer: d.prompt.Word()[0], Correct: true}
 
 		assert.Equal(t, bars, strings.Contains(d.feedbackPanel(), "▄"), k)
 	}
@@ -1068,11 +1068,11 @@ func TestDrillHelpLines(t *testing.T) {
 		}, phasePrompt, "[ dit   ] dah   Enter done   Esc pause"},
 		"feedback": {listen, func(h *harness) {
 			d := h.start(listenCharacters)
-			h.press(d.prompt.Word[0].Text)
+			h.press(d.prompt.Word()[0].Text)
 		}, phaseFeedback, "Esc pause"},
 		"feedback that waits": {seenCourses(24, listenCharacters, listenCallsigns), func(h *harness) {
 			d := h.start(listenCallsigns)
-			h.typeText(d.prompt.Word.Text())
+			h.typeText(d.prompt.Word().Text())
 			h.ended()
 			h.press("enter")
 		}, phaseFeedback, "Enter next   Esc pause"},

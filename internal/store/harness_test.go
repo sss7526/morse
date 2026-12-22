@@ -66,7 +66,7 @@ func play(t *testing.T, db *DB, p *Progress, c drill.Course, n int) {
 		if prompt.Intro {
 			continue
 		}
-		patterns := prompt.Word.Patterns()
+		patterns := prompt.Word().Patterns()
 		if i%5 == 0 {
 			patterns[0] = "......-"
 		}

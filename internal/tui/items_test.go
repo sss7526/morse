@@ -55,9 +55,9 @@ func TestGroupsPlaysAGroupAsOneWord(t *testing.T) {
 	h := newHarness(t, seenCourses(4, listenGroups))
 	d := h.start(listenGroups)
 
-	require.Greater(t, len(d.prompt.Word), 1)
+	require.Greater(t, len(d.prompt.Word()), 1)
 	require.Len(t, h.sound.plays, 1)
-	assert.Equal(t, timing.Timeline([]code.Word{d.prompt.Word}, d.durations), h.sound.plays[0].spans)
+	assert.Equal(t, timing.Timeline([]code.Word{d.prompt.Word()}, d.durations), h.sound.plays[0].spans)
 	assert.Contains(t, h.view(), "Listen · Groups")
 	assert.Contains(t, h.view(), "type the group you hear")
 }
@@ -67,7 +67,7 @@ func TestGroupsSpaceCharactersAtTheFarnsworthGap(t *testing.T) {
 	h := newHarness(t, progress)
 	h.cfg.Settings.WPM, h.cfg.Settings.FWPM = 20, 10
 	d := h.start(listenGroups)
-	require.Greater(t, len(d.prompt.Word), 1)
+	require.Greater(t, len(d.prompt.Word()), 1)
 
 	gaps := 0
 	for _, s := range h.sound.plays[0].spans {
@@ -77,16 +77,16 @@ func TestGroupsSpaceCharactersAtTheFarnsworthGap(t *testing.T) {
 			gaps++
 		}
 	}
-	assert.Equal(t, len(d.prompt.Word)-1, gaps)
+	assert.Equal(t, len(d.prompt.Word())-1, gaps)
 }
 
 func TestWordsPlayAWordAsOneWord(t *testing.T) {
 	h := newHarness(t, seenWords())
 	d := h.start(listenWords)
 
-	assert.Regexp(t, `^[KMURESNA]+$`, d.prompt.Word.Text())
+	assert.Regexp(t, `^[KMURESNA]+$`, d.prompt.Word().Text())
 	require.Len(t, h.sound.plays, 1)
-	assert.Equal(t, timing.Timeline([]code.Word{d.prompt.Word}, d.durations), h.sound.plays[0].spans)
+	assert.Equal(t, timing.Timeline([]code.Word{d.prompt.Word()}, d.durations), h.sound.plays[0].spans)
 	view := h.view()
 	assert.Contains(t, view, "Listen · Words")
 	assert.Contains(t, view, "words   0/50")
@@ -106,7 +106,7 @@ func TestGroupsIgnoreTextOfSeveralCharacters(t *testing.T) {
 func TestGroupsTypeDuringPlaybackAndSubmitAfter(t *testing.T) {
 	h := newHarness(t, seenCourses(2, listenGroups))
 	d := h.start(listenGroups)
-	sent := d.prompt.Word.Text()
+	sent := d.prompt.Word().Text()
 
 	h.typeText(strings.ToLower(sent))
 	assert.Equal(t, sent, string(d.typed), "typing during playback, folded to upper case")
@@ -129,7 +129,7 @@ func TestGroupsTypeDuringPlaybackAndSubmitAfter(t *testing.T) {
 func TestEachGroupWaitsForItsOwnEnd(t *testing.T) {
 	h := newHarness(t, seenCourses(2, listenGroups))
 	d := h.start(listenGroups)
-	h.typeText(d.prompt.Word.Text())
+	h.typeText(d.prompt.Word().Text())
 	h.ended()
 	h.press("enter")
 	h.advance()
@@ -216,7 +216,7 @@ func TestWordsRightCopyCountsOneAnswer(t *testing.T) {
 	progress := seenWords()
 	h := newHarness(t, progress)
 	d := h.start(listenWords)
-	h.typeText(d.prompt.Word.Text())
+	h.typeText(d.prompt.Word().Text())
 	h.ended()
 
 	h.press("enter")
@@ -240,13 +240,13 @@ func TestGroupsEmptyAnswerScoresFiveMisses(t *testing.T) {
 	require.NotNil(t, d.item)
 	right, _ := d.item.Score()
 	assert.Zero(t, right)
-	assert.Len(t, h.cfg.Progress.Courses[listenGroups].Standing.Recent, len(d.prompt.Word))
+	assert.Len(t, h.cfg.Progress.Courses[listenGroups].Standing.Recent, len(d.prompt.Word()))
 }
 
 func TestGroupsMissReplaysTheGroup(t *testing.T) {
 	h := newHarness(t, seenCourses(2, listenGroups))
 	d := h.start(listenGroups)
-	sent := d.prompt.Word.Text()
+	sent := d.prompt.Word().Text()
 
 	h.typeText(sent[:2] + sent[3:])
 	h.ended()
@@ -268,7 +268,7 @@ func TestGroupsMissReplaysTheGroup(t *testing.T) {
 func TestWordsMissReplaysTheWord(t *testing.T) {
 	h := newHarness(t, seenWords())
 	d := h.start(listenWords)
-	sent := d.prompt.Word.Text()
+	sent := d.prompt.Word().Text()
 	h.typeText(sent[:len(sent)-1])
 	h.ended()
 
@@ -286,15 +286,15 @@ func TestFlashGroupsMissHoldsAsLongAsAReplay(t *testing.T) {
 	h := newHarness(t, seenCourses(4, flashCharacters, flashGroups))
 	h.mute()
 	d := h.start(flashGroups)
-	spans := timing.Timeline([]code.Word{d.prompt.Word}, d.durations)
-	require.NotEqual(t, "KKKKK", d.prompt.Word.Text())
+	spans := timing.Timeline([]code.Word{d.prompt.Word()}, d.durations)
+	require.NotEqual(t, "KKKKK", d.prompt.Word().Text())
 	h.typeText("KKKKK")
 	h.ended()
 	h.press("enter")
 
 	require.Equal(t, phaseFeedback, d.phase)
 	require.False(t, d.item.Full())
-	assert.Contains(t, h.view(), "sent  "+strings.Join(strings.Split(d.prompt.Word.Text(), ""), " "))
+	assert.Contains(t, h.view(), "sent  "+strings.Join(strings.Split(d.prompt.Word().Text(), ""), " "))
 	_, due, ok := lastTick[nextMsg](h)
 	require.True(t, ok)
 	assert.Equal(t, h.now.Add(compareGap+timing.Total(spans)+h.cfg.Settings.Pause()), due)
@@ -303,7 +303,7 @@ func TestFlashGroupsMissHoldsAsLongAsAReplay(t *testing.T) {
 func TestFlashGroupsPlayNoSound(t *testing.T) {
 	h := newHarness(t, seenCourses(4, flashCharacters, flashGroups))
 	d := h.start(flashGroups)
-	require.NotEqual(t, "KKKKK", d.prompt.Word.Text())
+	require.NotEqual(t, "KKKKK", d.prompt.Word().Text())
 	h.typeText("KKKKK")
 	h.ended()
 	h.press("enter")
@@ -316,7 +316,7 @@ func TestFlashGroupsPlayNoSound(t *testing.T) {
 func TestListenWordsMoveOnWithoutEnter(t *testing.T) {
 	h := newHarness(t, seenWords())
 	d := h.start(listenWords)
-	h.typeText(d.prompt.Word.Text())
+	h.typeText(d.prompt.Word().Text())
 	h.ended()
 
 	cmd := h.press("enter")
@@ -332,7 +332,7 @@ func TestListenWordsMoveOnWithoutEnter(t *testing.T) {
 func TestListenCallsignsFeedbackWaitsForEnter(t *testing.T) {
 	h := newHarness(t, seenCourses(24, listenCharacters, listenCallsigns))
 	d := h.start(listenCallsigns)
-	h.typeText(d.prompt.Word.Text())
+	h.typeText(d.prompt.Word().Text())
 	h.ended()
 
 	cmd := h.press("enter")
@@ -369,7 +369,7 @@ func TestListenCallsignsMissWaitsForEnter(t *testing.T) {
 
 func TestSendWordsFeedbackWaitsForEnter(t *testing.T) {
 	h, d := startSendWords(t)
-	h.keyItem(d.prompt.Word.Text(), 60*ms)
+	h.keyItem(d.prompt.Word().Text(), 60*ms)
 	cmd := h.endItem()
 	require.Equal(t, phaseFeedback, d.phase)
 	assert.Nil(t, cmd, "the feedback schedules no next word")
@@ -391,7 +391,7 @@ func TestGroupsUnlockShowsAndIntroducesTheCharacter(t *testing.T) {
 	storetest.Learn(progress.Courses[listenGroups], koch.Window-2)
 	h := newHarness(t, progress)
 	d := h.start(listenGroups)
-	h.typeText(d.prompt.Word.Text())
+	h.typeText(d.prompt.Word().Text())
 	h.ended()
 
 	h.press("enter")
@@ -400,7 +400,7 @@ func TestGroupsUnlockShowsAndIntroducesTheCharacter(t *testing.T) {
 	assert.Contains(t, h.view(), "Unlocked U")
 	h.advance()
 	assert.Equal(t, phaseIntro, d.phase)
-	assert.Equal(t, "U", d.prompt.Word[0].Text)
+	assert.Equal(t, "U", d.prompt.Word()[0].Text)
 }
 
 func TestWordsTypingShowsNoLength(t *testing.T) {
@@ -421,7 +421,7 @@ func TestItemPanelsShowThePromptsMeaning(t *testing.T) {
 	h := newHarness(t, seenWords())
 	d := h.start(listenWords)
 	d.prompt.Meaning = meaning
-	h.typeText(d.prompt.Word.Text())
+	h.typeText(d.prompt.Word().Text())
 	h.ended()
 	h.press("enter")
 	require.Equal(t, phaseFeedback, d.phase)
@@ -438,7 +438,7 @@ func TestSendItemWithoutMeaning(t *testing.T) {
 	require.GreaterOrEqual(t, len(panel), 2)
 	assert.Empty(t, panel[1], "a word has no meaning line")
 
-	h.keyItem(d.prompt.Word.Text(), 60*ms)
+	h.keyItem(d.prompt.Word().Text(), 60*ms)
 	h.endItem()
 
 	box := panelBox(t, h.view())
@@ -457,7 +457,7 @@ func TestEachMismatchDiffersWithoutColor(t *testing.T) {
 	} {
 		h := newHarness(t, seenCourses(2, listenGroups))
 		d := h.start(listenGroups)
-		sent := d.prompt.Word.Text()
+		sent := d.prompt.Word().Text()
 		require.NotEqual(t, sent[0], sent[1], "a repeated first character leaves the missed column open")
 		typed, marks := answer(sent, h)
 
@@ -486,10 +486,10 @@ func TestSendWordsUnreadableShowsHash(t *testing.T) {
 
 func TestSendWordsMissShowsThePatterns(t *testing.T) {
 	h, d := startSendWords(t)
-	first := d.prompt.Word[0]
+	first := d.prompt.Word()[0]
 	wrong, ok := code.Character([]rune(h.other(first.Text))[0])
 	require.True(t, ok)
-	h.keyItem(wrong.Text+d.prompt.Word.Text()[1:], 60*ms)
+	h.keyItem(wrong.Text+d.prompt.Word().Text()[1:], 60*ms)
 
 	h.press("enter")
 

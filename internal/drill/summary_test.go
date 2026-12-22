@@ -29,7 +29,7 @@ func TestSummary(t *testing.T) {
 	for _, a := range answers {
 		p := next(t, s)
 		s.Expect(testutil.T0)
-		text := p.Word[0].Text
+		text := p.Word()[0].Text
 		if !a.correct {
 			text = "Q"
 		}
@@ -58,7 +58,7 @@ func TestSummaryUnlockedComesFromTheSession(t *testing.T) {
 	learn(r, koch.Window-1)
 	s := NewSession(listenCharacters, r, 5, testutil.Rand(1, 2))
 	p := next(t, s)
-	_, ok := s.Answer(p.Word[0].Text, testutil.T0)
+	_, ok := s.Answer(p.Word()[0].Text, testutil.T0)
 	require.True(t, ok)
 
 	assert.Equal(t, []rune{'U'}, s.Summary().Unlocked)

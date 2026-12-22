@@ -44,7 +44,7 @@ func TestSendStraightKeyCorrect(t *testing.T) {
 	d := h.start(sendCharacters)
 	assert.Contains(t, h.view(), "key the character shown")
 	assert.Contains(t, h.view(), "Space key")
-	prompt := d.prompt.Word[0]
+	prompt := d.prompt.Word()[0]
 
 	h.now = h.now.Add(400 * ms)
 	h.keyStraight(prompt.Pattern)
@@ -97,7 +97,7 @@ func TestSendStraightKeyWithoutSound(t *testing.T) {
 	h := newHarness(t, seen(2, drill.Send))
 	h.mute()
 	d := h.start(sendCharacters)
-	h.keyStraight(d.prompt.Word[0].Pattern)
+	h.keyStraight(d.prompt.Word()[0].Pattern)
 	assert.True(t, d.result.Correct)
 }
 
@@ -109,7 +109,7 @@ func TestSendStraightKeyResumesTheSavedDit(t *testing.T) {
 	d := h.start(sendCharacters)
 	require.Equal(t, phasePrompt, d.phase)
 
-	h.keyStraightAt(d.prompt.Word[0].Pattern, 120*ms)
+	h.keyStraightAt(d.prompt.Word()[0].Pattern, 120*ms)
 
 	require.Equal(t, phaseFeedback, d.phase)
 	assert.True(t, d.result.Correct, "120 ms dits read as dits from the saved 100 ms, where 20 WPM's 60 ms makes them dahs")
@@ -138,7 +138,7 @@ func TestSendReleaseOutsidePromptStopsSidetone(t *testing.T) {
 
 	h.press("enter")
 	require.Equal(t, phasePrompt, d.phase)
-	h.keyStraight(d.prompt.Word[0].Pattern)
+	h.keyStraight(d.prompt.Word()[0].Pattern)
 	assert.True(t, d.result.Correct, "the pause discarded the half-keyed character")
 }
 
@@ -167,7 +167,7 @@ func TestSendWordsTapPaddleHeldPastTheCheck(t *testing.T) {
 	require.Equal(t, keyer.Tap, d.keys.keying.Kind())
 	require.True(t, h.cfg.releases)
 	var last string
-	for i, sym := range d.prompt.Word {
+	for i, sym := range d.prompt.Word() {
 		if i > 0 {
 			h.now = h.now.Add(2 * d.durations.Dit)
 		}
@@ -207,7 +207,7 @@ func TestSendTapPaddle(t *testing.T) {
 	assert.Contains(t, h.view(), "[ dit   ] dah")
 
 	h.now = h.now.Add(250 * ms)
-	for _, e := range d.prompt.Word[0].Pattern {
+	for _, e := range d.prompt.Word()[0].Pattern {
 		if e == '.' {
 			h.press("[")
 		} else {
@@ -215,7 +215,7 @@ func TestSendTapPaddle(t *testing.T) {
 		}
 	}
 	got := h.runPaddle(d.keys.keying.Paddle())
-	assert.Equal(t, d.prompt.Word[0].Pattern, got)
+	assert.Equal(t, d.prompt.Word()[0].Pattern, got)
 	assert.Equal(t, phasePrompt, d.phase)
 
 	h.now = h.now.Add(119 * ms)
@@ -265,7 +265,7 @@ func TestSendWordsWithAPaddle(t *testing.T) {
 	d := h.start(sendWords)
 	require.NotNil(t, d.keys.keying.Paddle())
 	assert.Contains(t, h.view(), "[ dit   ] dah   Enter done")
-	for i, sym := range d.prompt.Word {
+	for i, sym := range d.prompt.Word() {
 		if i > 0 {
 			h.now = h.now.Add(2 * d.durations.Dit)
 		}
@@ -292,7 +292,7 @@ func TestSendWordsWithATapPaddleAndNoReleases(t *testing.T) {
 	h.useKeyer(keyer.Tap)
 	d := h.start(sendWords)
 	require.False(t, h.cfg.releases)
-	for i, sym := range d.prompt.Word {
+	for i, sym := range d.prompt.Word() {
 		if i > 0 {
 			h.now = h.now.Add(2 * d.durations.Dit)
 		}
@@ -316,7 +316,7 @@ func TestSendWordsWithATapPaddleAndNoReleases(t *testing.T) {
 
 func TestSendWordsRightEndsOnItsOwn(t *testing.T) {
 	h, d := startSendWords(t)
-	word := d.prompt.Word.Text()
+	word := d.prompt.Word().Text()
 	view := h.view()
 	assert.Contains(t, view, "Send · Words")
 	assert.Contains(t, view, "key the word shown")
@@ -324,7 +324,7 @@ func TestSendWordsRightEndsOnItsOwn(t *testing.T) {
 
 	h.keyItem(word, 60*ms)
 	assert.Equal(t, phasePrompt, d.phase, "the item waits for its last character to end")
-	assert.Contains(t, ansi.Strip(d.keyingPanel()), d.prompt.Word.Patterns()[0])
+	assert.Contains(t, ansi.Strip(d.keyingPanel()), d.prompt.Word().Patterns()[0])
 
 	h.endItem()
 
@@ -342,7 +342,7 @@ func TestSendWordsRightEndsOnItsOwn(t *testing.T) {
 
 func TestSendWordsKeyingOnCancelsTheCheck(t *testing.T) {
 	h, d := startSendWords(t)
-	h.keyItem(d.prompt.Word.Text(), 60*ms)
+	h.keyItem(d.prompt.Word().Text(), 60*ms)
 	stale := itemCheckMsg{d.token, d.keys.keying.MarkCount()}
 
 	h.now = h.now.Add(100 * ms)
@@ -358,7 +358,7 @@ func TestSendWordsKeyingOnCancelsTheCheck(t *testing.T) {
 
 func TestSendWordsCheckFromBeforeTheLastMarkWaits(t *testing.T) {
 	h, d := startSendWords(t)
-	h.keyItem(d.prompt.Word.Text(), 60*ms)
+	h.keyItem(d.prompt.Word().Text(), 60*ms)
 	early := itemCheckMsg{d.token, d.keys.keying.MarkCount() - 1}
 
 	h.send(early)
@@ -368,7 +368,7 @@ func TestSendWordsCheckFromBeforeTheLastMarkWaits(t *testing.T) {
 
 func TestSendWordsCheckFromBeforeAPauseWaits(t *testing.T) {
 	h, d := startSendWords(t)
-	word := d.prompt.Word.Text()
+	word := d.prompt.Word().Text()
 	h.keyItem(word, 60*ms)
 	stale, due, ok := lastTick[itemCheckMsg](h)
 	require.True(t, ok)
@@ -414,7 +414,7 @@ func TestSendWordsEnterWithNothingKeyedWaits(t *testing.T) {
 
 func TestSendWordsEnterLeavesOutAHeldMark(t *testing.T) {
 	h, d := startSendWords(t)
-	h.keyItem(d.prompt.Word.Text(), 60*ms)
+	h.keyItem(d.prompt.Word().Text(), 60*ms)
 	h.now = h.now.Add(300 * ms)
 	h.press("space")
 	h.now = h.now.Add(60 * ms)
@@ -443,7 +443,7 @@ func TestSendWordsWithoutSound(t *testing.T) {
 
 func TestSendWordsLearnTheRhythm(t *testing.T) {
 	h, d := startSendWords(t)
-	h.keyItem(d.prompt.Word.Text(), 100*ms)
+	h.keyItem(d.prompt.Word().Text(), 100*ms)
 	h.endItem()
 	require.Equal(t, phaseFeedback, d.phase)
 	require.True(t, d.item.Full())
@@ -467,7 +467,7 @@ func TestSendWordsReadTheLearnedRhythm(t *testing.T) {
 
 	// Gaps of 2.5 dits inside letters would end characters on the textbook
 	// rhythm; this learner's rhythm keeps them inside.
-	word := d.prompt.Word.Text()
+	word := d.prompt.Word().Text()
 	for i, r := range word {
 		sym, _ := code.Character(r)
 		if i > 0 {
@@ -495,12 +495,12 @@ func TestSendGroupsCountEachCharacter(t *testing.T) {
 	h := newHarness(t, seenCourses(2, sendCharacters, sendGroups))
 	d := h.start(sendGroups)
 	assert.Contains(t, h.view(), "key the group shown")
-	h.keyItem(d.prompt.Word.Text(), 60*ms)
+	h.keyItem(d.prompt.Word().Text(), 60*ms)
 	h.endItem()
 
 	require.Equal(t, phaseFeedback, d.phase)
 	assert.True(t, d.item.Full())
-	assert.Len(t, h.cfg.Progress.Courses[sendGroups].Standing.Recent, len(d.prompt.Word))
+	assert.Len(t, h.cfg.Progress.Courses[sendGroups].Standing.Recent, len(d.prompt.Word()))
 	assert.Contains(t, ansi.Strip(d.itemPanel()), "5 of 5 right")
 }
 
@@ -558,7 +558,7 @@ func TestSendCharactersEndAtTheLearnedGap(t *testing.T) {
 func TestSendCharactersLearnTheRhythm(t *testing.T) {
 	h := newHarness(t, seen(2, drill.Send))
 	d := h.start(sendCharacters)
-	pattern := d.prompt.Word[0].Pattern
+	pattern := d.prompt.Word()[0].Pattern
 	h.keyStraight(pattern)
 	require.True(t, d.result.Correct)
 
@@ -567,7 +567,7 @@ func TestSendCharactersLearnTheRhythm(t *testing.T) {
 
 	h = newHarness(t, seen(2, drill.Send))
 	d = h.start(sendCharacters)
-	h.keyStraight(wrongPattern(d.prompt.Word[0].Pattern))
+	h.keyStraight(wrongPattern(d.prompt.Word()[0].Pattern))
 	require.False(t, d.result.Correct)
 	assert.Empty(t, h.cfg.Progress.Profile()[keyer.Straight].Rhythm, "the drill learns against the character asked for")
 }
@@ -576,12 +576,12 @@ func TestSendKeysAProsign(t *testing.T) {
 	h := newHarness(t, prosigns(drill.Send, 2))
 	d := h.start(sendProsigns)
 	require.Equal(t, phasePrompt, d.phase)
-	meaning := d.prompt.Word[0].Label() + "  " + code.Meaning(d.prompt.Word[0].Text)
+	meaning := d.prompt.Word()[0].Label() + "  " + code.Meaning(d.prompt.Word()[0].Text)
 	view := h.view()
 	assert.Contains(t, view, meaning)
 	assert.Contains(t, view, "key it as one character")
 
-	h.keyStraight(d.prompt.Word[0].Pattern)
+	h.keyStraight(d.prompt.Word()[0].Pattern)
 
 	require.Equal(t, phaseFeedback, d.phase)
 	assert.True(t, d.result.Correct)
@@ -590,7 +590,7 @@ func TestSendKeysAProsign(t *testing.T) {
 	h.now = h.now.Add(enterGuard)
 	h.press("enter")
 	require.Equal(t, phasePrompt, d.phase)
-	first := map[string]string{ar: ".-", sk: "..."}[d.prompt.Word[0].Text]
+	first := map[string]string{ar: ".-", sk: "..."}[d.prompt.Word()[0].Text]
 
 	h.keyStraight(first)
 
@@ -609,14 +609,14 @@ func TestSendWordsPauseClearsTheItem(t *testing.T) {
 
 func TestSendWordsEachItemStartsEmpty(t *testing.T) {
 	h, d := startSendWords(t)
-	h.keyItem(d.prompt.Word.Text(), 60*ms)
+	h.keyItem(d.prompt.Word().Text(), 60*ms)
 	h.endItem()
 	require.True(t, d.item.Full())
 
 	h.nextItem()
 	require.Equal(t, phasePrompt, d.phase)
 	assert.Zero(t, d.keys.keying.MarkCount())
-	h.keyItem(d.prompt.Word.Text(), 60*ms)
+	h.keyItem(d.prompt.Word().Text(), 60*ms)
 	h.endItem()
 	require.Equal(t, phaseFeedback, d.phase)
 	assert.True(t, d.item.Full())
@@ -650,7 +650,7 @@ func TestSendWordsEndTheSessionMidItem(t *testing.T) {
 func TestSendStraightKeyWrong(t *testing.T) {
 	h := newHarness(t, seen(2, drill.Send))
 	d := h.start(sendCharacters)
-	wrong := wrongPattern(d.prompt.Word[0].Pattern)
+	wrong := wrongPattern(d.prompt.Word()[0].Pattern)
 	h.keyStraight(wrong)
 
 	require.Equal(t, phaseFeedback, d.phase)

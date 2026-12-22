@@ -28,6 +28,10 @@ func prosignSession(level int) *Session {
 	return NewSession(listenProsigns, seen(listenProsigns, level), 5, testutil.Rand(1, 2))
 }
 
+func TestPromptWordJoinsItsWords(t *testing.T) {
+	assert.Equal(t, words("UR599")[0], Prompt{Words: words("UR 599")}.Word())
+}
+
 func TestIntroducesUnseenCharacters(t *testing.T) {
 	s := NewSession(listenCharacters, newRecord(koch.Order), 5, testutil.Rand(1, 2))
 
@@ -35,10 +39,10 @@ func TestIntroducesUnseenCharacters(t *testing.T) {
 	m := next(t, s)
 	drilled := next(t, s)
 
-	assert.Equal(t, Prompt{Word: code.Word{symbol('K')}, Intro: true}, k)
-	assert.Equal(t, Prompt{Word: code.Word{symbol('M')}, Intro: true}, m)
+	assert.Equal(t, Prompt{Words: []code.Word{{symbol('K')}}, Intro: true}, k)
+	assert.Equal(t, Prompt{Words: []code.Word{{symbol('M')}}, Intro: true}, m)
 	assert.False(t, drilled.Intro)
-	assert.Contains(t, []string{"K", "M"}, drilled.Word[0].Text)
+	assert.Contains(t, []string{"K", "M"}, drilled.Word()[0].Text)
 }
 
 func TestKnowSkipsIntroductionsTheOtherCourseGave(t *testing.T) {
@@ -49,7 +53,7 @@ func TestKnowSkipsIntroductionsTheOtherCourseGave(t *testing.T) {
 
 	s.Know(chars)
 
-	assert.Equal(t, Prompt{Word: code.Word{symbol('R')}, Intro: true}, next(t, s),
+	assert.Equal(t, Prompt{Words: []code.Word{{symbol('R')}}, Intro: true}, next(t, s),
 		"K, M and U have answers in the character course")
 	assert.False(t, next(t, s).Intro)
 }
@@ -77,7 +81,7 @@ func TestKnowSkipsTheIntroductionOfAnUnlockedCharacter(t *testing.T) {
 			learn(record, koch.Window-1)
 			s := NewSession(Course{Kind: Listen, Material: Groups}, record, 50, testutil.Rand(1, 2))
 			s.Know(seen(listenCharacters, tc.known))
-			sent := next(t, s).Word.Text()
+			sent := next(t, s).Word().Text()
 
 			scored, ok := s.AnswerItem(sent)
 
@@ -92,7 +96,7 @@ func TestScoreCountsAnswers(t *testing.T) {
 	t.Run("characters", func(t *testing.T) {
 		s := NewSession(listenCharacters, seen(listenCharacters, 2), 5, testutil.Rand(1, 2))
 		p := next(t, s)
-		_, ok := s.Answer(p.Word[0].Text, testutil.T0)
+		_, ok := s.Answer(p.Word()[0].Text, testutil.T0)
 		require.True(t, ok)
 		next(t, s)
 		_, ok = s.Answer("Q", testutil.T0)
@@ -105,7 +109,7 @@ func TestScoreCountsAnswers(t *testing.T) {
 	})
 	t.Run("groups", func(t *testing.T) {
 		s := NewSession(Course{Kind: Listen, Material: Groups}, seen(listenCharacters, 2), 50, testutil.Rand(1, 2))
-		_, ok := s.AnswerItem(next(t, s).Word.Text())
+		_, ok := s.AnswerItem(next(t, s).Word().Text())
 		require.True(t, ok)
 
 		right, answered := s.Score()
@@ -146,8 +150,8 @@ func TestNextGivesAProsignsMeaning(t *testing.T) {
 	s := prosignSession(2)
 	for range 5 {
 		p := next(t, s)
-		assert.Equal(t, meanings[p.Word.Text()], p.Meaning)
-		_, ok := s.Answer(p.Word.Text(), testutil.T0)
+		assert.Equal(t, meanings[p.Word().Text()], p.Meaning)
+		_, ok := s.Answer(p.Word().Text(), testutil.T0)
 		require.True(t, ok)
 	}
 }
@@ -157,11 +161,11 @@ func TestAnswerScoresAndTimes(t *testing.T) {
 	p := next(t, s)
 	s.Expect(testutil.T0)
 
-	res, ok := s.Answer(p.Word[0].Text, testutil.T0.Add(400*time.Millisecond))
+	res, ok := s.Answer(p.Word()[0].Text, testutil.T0.Add(400*time.Millisecond))
 
 	require.True(t, ok)
 	assert.True(t, res.Correct)
-	assert.Equal(t, p.Word[0], res.Prompt)
+	assert.Equal(t, p.Word()[0], res.Prompt)
 	assert.Equal(t, 400*time.Millisecond, res.Response)
 	assert.Zero(t, res.Unlocked)
 }
@@ -171,7 +175,7 @@ func TestEarlyAnswerHasNegativeResponse(t *testing.T) {
 	p := next(t, s)
 	s.Expect(testutil.T0.Add(time.Second))
 
-	res, ok := s.Answer(p.Word[0].Text, testutil.T0.Add(700*time.Millisecond))
+	res, ok := s.Answer(p.Word()[0].Text, testutil.T0.Add(700*time.Millisecond))
 
 	require.True(t, ok)
 	assert.True(t, res.Correct)
@@ -182,7 +186,7 @@ func TestWrongAnswer(t *testing.T) {
 	s := NewSession(listenCharacters, seen(listenCharacters, 2), 5, testutil.Rand(1, 2))
 	p := next(t, s)
 	wrong := "K"
-	if p.Word[0].Text == "K" {
+	if p.Word()[0].Text == "K" {
 		wrong = "M"
 	}
 
@@ -191,7 +195,7 @@ func TestWrongAnswer(t *testing.T) {
 	require.True(t, ok)
 	assert.False(t, res.Correct)
 	assert.Equal(t, wrong, res.Answer.Text)
-	assert.Equal(t, []CharResult{{Correct: true}, {}}, s.record.Stats[p.Word[0].Rune()].Results)
+	assert.Equal(t, []CharResult{{Correct: true}, {}}, s.record.Stats[p.Word()[0].Rune()].Results)
 }
 
 func TestAnswerFoldsCaseAndAcceptsLockedCharacters(t *testing.T) {
@@ -202,7 +206,7 @@ func TestAnswerFoldsCaseAndAcceptsLockedCharacters(t *testing.T) {
 
 	require.True(t, ok)
 	assert.Equal(t, "Q", res.Answer.Text)
-	assert.False(t, res.Correct, "prompt %s", p.Word[0].Text)
+	assert.False(t, res.Correct, "prompt %s", p.Word()[0].Text)
 }
 
 func TestAnswerIgnoresNonAnswers(t *testing.T) {
@@ -216,9 +220,9 @@ func TestAnswerIgnoresNonAnswers(t *testing.T) {
 		assert.False(t, ok, "text %q", text)
 	}
 
-	_, ok = s.Answer(p.Word[0].Text, testutil.T0)
+	_, ok = s.Answer(p.Word()[0].Text, testutil.T0)
 	require.True(t, ok)
-	_, ok = s.Answer(p.Word[0].Text, testutil.T0)
+	_, ok = s.Answer(p.Word()[0].Text, testutil.T0)
 	assert.False(t, ok, "second answer to one prompt")
 	assert.Len(t, s.results, 1)
 }
@@ -292,13 +296,13 @@ func TestAnswerPattern(t *testing.T) {
 
 	p := next(t, s)
 	s.Expect(testutil.T0)
-	res, ok := s.AnswerPattern(p.Word[0].Pattern, testutil.T0.Add(300*time.Millisecond))
+	res, ok := s.AnswerPattern(p.Word()[0].Pattern, testutil.T0.Add(300*time.Millisecond))
 	require.True(t, ok)
 	assert.True(t, res.Correct)
-	assert.Equal(t, p.Word[0], res.Answer)
+	assert.Equal(t, p.Word()[0], res.Answer)
 	assert.Equal(t, 300*time.Millisecond, res.Response)
 
-	_, ok = s.AnswerPattern(p.Word[0].Pattern, testutil.T0)
+	_, ok = s.AnswerPattern(p.Word()[0].Pattern, testutil.T0)
 	assert.False(t, ok, "second answer to one prompt")
 
 	p = next(t, s)
@@ -307,7 +311,7 @@ func TestAnswerPattern(t *testing.T) {
 	assert.False(t, res.Correct)
 	assert.Empty(t, res.Answer.Text)
 	assert.Equal(t, ".-.-.-.-", res.Answer.Pattern)
-	assert.Equal(t, []CharResult{{Correct: true}, {}}, s.record.Stats[p.Word[0].Rune()].Results)
+	assert.Equal(t, []CharResult{{Correct: true}, {}}, s.record.Stats[p.Word()[0].Rune()].Results)
 
 	next(t, s)
 	res, ok = s.AnswerPattern("-...-", testutil.T0)
@@ -359,7 +363,7 @@ func TestSessionEndsAfterLength(t *testing.T) {
 	s := NewSession(readCharacters, seen(listenCharacters, 4), 3, testutil.Rand(1, 2))
 	for range 3 {
 		p := next(t, s)
-		_, ok := s.Answer(p.Word[0].Text, testutil.T0)
+		_, ok := s.Answer(p.Word()[0].Text, testutil.T0)
 		require.True(t, ok)
 	}
 
@@ -375,11 +379,11 @@ func TestUnlockQueuesIntroduction(t *testing.T) {
 	s := NewSession(listenCharacters, r, 5, testutil.Rand(1, 2))
 	p := next(t, s)
 
-	res, ok := s.Answer(p.Word[0].Text, testutil.T0)
+	res, ok := s.Answer(p.Word()[0].Text, testutil.T0)
 
 	require.True(t, ok)
 	assert.Equal(t, 'U', res.Unlocked)
-	assert.Equal(t, Prompt{Word: code.Word{symbol('U')}, Intro: true}, next(t, s))
+	assert.Equal(t, Prompt{Words: []code.Word{{symbol('U')}}, Intro: true}, next(t, s))
 	assert.Equal(t, 3, s.Standing().Level)
 }
 
@@ -406,11 +410,11 @@ func TestSessionUnlocksAProsign(t *testing.T) {
 	s := NewSession(listenProsigns, r, 5, testutil.Rand(1, 2))
 	p := next(t, s)
 
-	res, ok := s.Answer(p.Word[0].Text, testutil.T0)
+	res, ok := s.Answer(p.Word()[0].Text, testutil.T0)
 
 	require.True(t, ok)
 	assert.Equal(t, code.KN, res.Unlocked)
-	kn := Prompt{Word: code.Word{{Text: string(code.KN), Pattern: "-.--."}}, Intro: true, Meaning: "go ahead, named station only"}
+	kn := Prompt{Words: []code.Word{{{Text: string(code.KN), Pattern: "-.--."}}}, Intro: true, Meaning: "go ahead, named station only"}
 	assert.Equal(t, kn, next(t, s))
 	assert.Equal(t, 3, s.Standing().Level)
 }
@@ -418,16 +422,16 @@ func TestSessionUnlocksAProsign(t *testing.T) {
 func TestAnswersFollowTheMaterial(t *testing.T) {
 	chars := NewSession(listenCharacters, seen(listenCharacters, 2), 5, testutil.Rand(1, 2))
 	p := next(t, chars)
-	_, ok := chars.AnswerItem(p.Word.Text())
+	_, ok := chars.AnswerItem(p.Word().Text())
 	assert.False(t, ok, "a character takes no typed item")
-	_, ok = chars.AnswerKeyed(p.Word.Patterns())
+	_, ok = chars.AnswerKeyed(p.Word().Patterns())
 	assert.False(t, ok, "a character takes no keyed item")
 
 	groups := NewSession(Course{Kind: Listen, Material: Groups}, seen(listenCharacters, 2), 5, testutil.Rand(1, 2))
 	p = next(t, groups)
-	_, ok = groups.Answer(p.Word[0].Text, testutil.T0)
+	_, ok = groups.Answer(p.Word()[0].Text, testutil.T0)
 	assert.False(t, ok, "a group takes no character")
-	_, ok = groups.AnswerPattern(p.Word[0].Pattern, testutil.T0)
+	_, ok = groups.AnswerPattern(p.Word()[0].Pattern, testutil.T0)
 	assert.False(t, ok, "a group takes no keyed character")
 	assert.Empty(t, chars.results)
 	assert.Empty(t, groups.results)

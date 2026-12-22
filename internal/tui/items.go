@@ -94,7 +94,7 @@ func (d *drillScreen) typingPanel() string {
 		return keyStyle.Render(string(d.typed)) + dimStyle.Render("_") + "\n\n" +
 			dimStyle.Render("type the "+noun+" you hear")
 	}
-	cells := make([]string, len(d.prompt.Word))
+	cells := make([]string, len(d.prompt.Word()))
 	for i := range cells {
 		if i < len(d.typed) {
 			cells[i] = keyStyle.Render(string(d.typed[i]))
@@ -112,8 +112,9 @@ func (d *drillScreen) typingPanel() string {
 // when it has one, and the marks keyed so far, a space between the
 // characters they read as.
 func (d *drillScreen) keyingPanel() string {
-	text := make([]string, len(d.prompt.Word))
-	for i, sym := range d.prompt.Word {
+	word := d.prompt.Word()
+	text := make([]string, len(word))
+	for i, sym := range word {
 		text[i] = sym.Text
 	}
 	noun := d.course.Material.Noun()

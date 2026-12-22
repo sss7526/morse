@@ -62,7 +62,7 @@ func TestStartedNeedsAnAnswer(t *testing.T) {
 		prompt, ok = s.Next()
 	}
 	require.True(t, ok)
-	_, answered := s.Answer(prompt.Word[0].Text, testutil.T0)
+	_, answered := s.Answer(prompt.Word()[0].Text, testutil.T0)
 	require.True(t, answered)
 	assert.True(t, p.Started(listen))
 	assert.False(t, p.Started(listenWords), "another course")

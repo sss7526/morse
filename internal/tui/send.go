@@ -181,7 +181,7 @@ func (d *drillScreen) itemCheck(msg itemCheckMsg) (screen, tea.Cmd) {
 		return d, nil
 	}
 	k := ks.keying.Item()
-	if !slices.Equal(code.Spell(k.Patterns()), d.prompt.Word.Runes()) {
+	if !slices.Equal(code.Spell(k.Patterns()), d.prompt.Word().Runes()) {
 		return d, nil
 	}
 	return d.submitKeyed(k)
@@ -203,7 +203,7 @@ func (d *drillScreen) submitKeyed(k keyer.Keyed) (screen, tea.Cmd) {
 	if !ok {
 		return d, nil
 	}
-	ks.keying.LearnItem(k, d.prompt.Word.Patterns())
+	ks.keying.LearnItem(k, d.prompt.Word().Patterns())
 	ks.keyedItem = k
 	ks.resetPaddle()
 	d.cfg.sound().SetKey(false)

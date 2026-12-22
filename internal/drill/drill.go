@@ -19,14 +19,17 @@ import (
 // Characters or Prosigns, an item of any other material, or a new character
 // to introduce.
 type Prompt struct {
-	Word code.Word
-	// Intro marks a new character, alone in Word, to show and play without
+	Words []code.Word
+	// Intro marks a new character, alone in Words, to show and play without
 	// asking for an answer.
 	Intro bool
 	// Meaning holds what the prompt stands for, or "": a prosign's or ='s
 	// meaning for a character, a Q-code's or an abbreviation's for an item.
 	Meaning string
 }
+
+// Word returns every character of the prompt in order, as one word.
+func (p Prompt) Word() code.Word { return slices.Concat(p.Words...) }
 
 // Result is one scored answer to a character asked alone.
 type Result struct {
@@ -91,7 +94,7 @@ type Session struct {
 
 	// item is the item awaiting an answer, or nil, and lastItem the last item
 	// a whole material drew.
-	item      code.Word
+	item      []code.Word
 	lastItem  content.Item
 	items     int
 	fullItems int
@@ -163,7 +166,7 @@ func (s *Session) Next() (Prompt, bool) {
 		return s.nextItem(), true
 	}
 	s.current, s.end, s.waiting = symbol(s.pick()), time.Time{}, true
-	return Prompt{Word: code.Word{s.current}, Meaning: code.Meaning(s.current.Text)}, true
+	return Prompt{Words: []code.Word{{s.current}}, Meaning: code.Meaning(s.current.Text)}, true
 }
 
 // Expect sets when the current prompt finishes presenting. Callers set it
@@ -240,7 +243,7 @@ func (s *Session) decode(pattern string) code.Symbol {
 func (s *Session) intro() Prompt {
 	sym := symbol(s.intros[0])
 	s.intros = s.intros[1:]
-	return Prompt{Word: code.Word{sym}, Intro: true, Meaning: code.Meaning(sym.Text)}
+	return Prompt{Words: []code.Word{{sym}}, Intro: true, Meaning: code.Meaning(sym.Text)}
 }
 
 func (s *Session) score(answer code.Symbol, now time.Time) Result {

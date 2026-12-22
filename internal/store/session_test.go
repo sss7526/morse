@@ -91,7 +91,7 @@ func TestStartIntroducesWhatTheModesCharacterCourseHasNotMet(t *testing.T) {
 		prompt, ok := s.Next()
 		require.True(t, ok)
 		assert.True(t, prompt.Intro, met.Name())
-		assert.Equal(t, first, prompt.Word.Text(), "%s met K, M and U", met.Name())
+		assert.Equal(t, first, prompt.Word().Text(), "%s met K, M and U", met.Name())
 	}
 }
 

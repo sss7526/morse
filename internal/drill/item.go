@@ -1,6 +1,9 @@
 package drill
 
 import (
+	"slices"
+	"strings"
+
 	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/content"
 )
@@ -98,7 +101,7 @@ func (s *Session) nextItem() Prompt {
 	switch {
 	case s.pending != content.Item{}:
 		item, s.pending = s.pending, content.Item{}
-		s.item = symbols(item.Text)
+		s.item = words(item.Text)
 	case s.src != nil:
 		item = s.drawItem(s.src)
 		if s.course.Material == MyCalls {
@@ -107,16 +110,17 @@ func (s *Session) nextItem() Prompt {
 				return s.intro()
 			}
 		}
-		s.item = symbols(item.Text)
+		s.item = words(item.Text)
 	default:
-		s.item = make(code.Word, groupLength)
-		for i := range s.item {
+		group := make(code.Word, groupLength)
+		for i := range group {
 			r := s.pick()
 			s.remember(r)
-			s.item[i] = symbol(r)
+			group[i] = symbol(r)
 		}
+		s.item = []code.Word{group}
 	}
-	return Prompt{Word: s.item, Meaning: item.Meaning}
+	return Prompt{Words: s.item, Meaning: item.Meaning}
 }
 
 // drawItem draws a whole item from src. When the source spells nothing at
@@ -154,8 +158,9 @@ func (s *Session) unmet(item string) []rune {
 }
 
 func (s *Session) answerRunes(answer []rune) ItemResult {
-	sent := s.item.Runes()
-	s.begin(s.item.Text(), string(answer))
+	item := slices.Concat(s.item...)
+	sent := item.Runes()
+	s.begin(item.Text(), string(answer))
 
 	whole := s.course.Material.Whole()
 	scored := ItemResult{Pairs: align(sent, answer)}
@@ -180,10 +185,15 @@ func (s *Session) answerRunes(answer []rune) ItemResult {
 	return scored
 }
 
-func symbols(text string) code.Word {
-	out := make(code.Word, 0, len(text))
-	for _, r := range text {
-		out = append(out, symbol(r))
+// words returns the words of text, which single spaces separate.
+func words(text string) []code.Word {
+	var out []code.Word
+	for w := range strings.FieldsSeq(text) {
+		word := make(code.Word, 0, len(w))
+		for _, r := range w {
+			word = append(word, symbol(r))
+		}
+		out = append(out, word)
 	}
 	return out
 }

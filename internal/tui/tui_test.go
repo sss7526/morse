@@ -135,7 +135,7 @@ func TestSessionRunsToResults(t *testing.T) {
 	d := h.start(readCharacters)
 	for range 3 {
 		assert.Contains(t, h.view(), bars(d.spans, d.durations))
-		h.press(d.prompt.Word[0].Text)
+		h.press(d.prompt.Word()[0].Text)
 		h.advance()
 	}
 
@@ -155,7 +155,7 @@ func TestLevelSurvivesRestart(t *testing.T) {
 	d := h.start(listenCharacters)
 	for d.session.Standing().Level == koch.StartLevel {
 		if d.phase == phasePrompt {
-			h.press(d.prompt.Word[0].Text)
+			h.press(d.prompt.Word()[0].Text)
 		}
 		h.advance()
 	}
@@ -171,7 +171,7 @@ func TestGroupsSessionRunsToResults(t *testing.T) {
 	h := newHarness(t, seenCourses(2, listenGroups))
 	h.cfg.Settings.Session = 10
 	d := h.start(listenGroups)
-	h.typeText(d.prompt.Word.Text())
+	h.typeText(d.prompt.Word().Text())
 	for range 2 {
 		h.ended()
 		h.press("enter")
@@ -191,8 +191,8 @@ func TestFlashGroupsRun(t *testing.T) {
 	h := newHarness(t, seenCourses(4, flashCharacters, flashGroups))
 	h.mute()
 	d := h.start(flashGroups)
-	group := d.prompt.Word.Text()
-	spans := timing.Timeline([]code.Word{d.prompt.Word}, d.durations)
+	group := d.prompt.Word().Text()
+	spans := timing.Timeline([]code.Word{d.prompt.Word()}, d.durations)
 	edges := lampEdges(h, 0)
 	require.Len(t, edges, len(spans)+1, "an edge per span, then the lamp goes dark")
 	lit := 0
@@ -202,7 +202,7 @@ func TestFlashGroupsRun(t *testing.T) {
 		}
 	}
 	elements := 0
-	for _, sym := range d.prompt.Word {
+	for _, sym := range d.prompt.Word() {
 		elements += len(sym.Pattern)
 	}
 	assert.Equal(t, elements, lit, "the lamp lights once per element of the five characters")
@@ -241,12 +241,12 @@ func TestWordsSessionRunsToResults(t *testing.T) {
 	h := newHarness(t, seenWords())
 	h.cfg.Settings.Session = 2
 	d := h.start(listenWords)
-	letters := len(d.prompt.Word)
-	h.typeText(d.prompt.Word.Text())
+	letters := len(d.prompt.Word())
+	h.typeText(d.prompt.Word().Text())
 	h.ended()
 	h.press("enter")
 	h.advance()
-	letters += len(d.prompt.Word)
+	letters += len(d.prompt.Word())
 	h.ended()
 	h.press("enter")
 
@@ -269,10 +269,10 @@ func TestListenCallsignsRun(t *testing.T) {
 	h := newHarness(t, seenCourses(24, listenCharacters, listenCallsigns))
 	d := h.start(listenCallsigns)
 	progress := h.cfg.Progress
-	call := d.prompt.Word.Text()
+	call := d.prompt.Word().Text()
 	assert.Regexp(t, callsignAt24, call)
 	require.Len(t, h.sound.plays, 1)
-	assert.Equal(t, timing.Timeline([]code.Word{d.prompt.Word}, d.durations), h.sound.plays[0].spans, "the callsign plays as one word")
+	assert.Equal(t, timing.Timeline([]code.Word{d.prompt.Word()}, d.durations), h.sound.plays[0].spans, "the callsign plays as one word")
 	view := h.view()
 	assert.Contains(t, view, "Listen · Callsigns")
 	assert.Contains(t, view, "callsigns   0/50")
@@ -296,7 +296,7 @@ func TestListenCallsignsSessionRunsToResults(t *testing.T) {
 	h := newHarness(t, seenCourses(24, listenCharacters, listenCallsigns))
 	h.cfg.Settings.Session = 2
 	d := h.start(listenCallsigns)
-	h.typeText(d.prompt.Word.Text())
+	h.typeText(d.prompt.Word().Text())
 	h.ended()
 	h.press("enter")
 	require.Equal(t, phaseFeedback, d.phase)
@@ -320,7 +320,7 @@ func TestListenCallsignsSessionRunsToResults(t *testing.T) {
 func TestSendCallsignsRun(t *testing.T) {
 	h := newHarness(t, seenCourses(24, sendCharacters, sendCallsigns))
 	d := h.start(sendCallsigns)
-	call := d.prompt.Word.Text()
+	call := d.prompt.Word().Text()
 	assert.Regexp(t, callsignAt24, call)
 	view := h.view()
 	assert.Contains(t, view, "Send · Callsigns")
@@ -344,12 +344,12 @@ func TestListenMyCallsRun(t *testing.T) {
 	d := h.start(listenMyCalls)
 	var intros string
 	for d.phase == phaseIntro {
-		intros += d.prompt.Word[0].Text
+		intros += d.prompt.Word()[0].Text
 		h.advance()
 	}
 	assert.Equal(t, "W1XYZ", intros, "each character comes in before the callsign")
 	require.Equal(t, phasePrompt, d.phase)
-	assert.Equal(t, "W1XYZ", d.prompt.Word.Text())
+	assert.Equal(t, "W1XYZ", d.prompt.Word().Text())
 	view := h.view()
 	assert.Contains(t, view, "Listen · My calls   callsigns   0/50")
 	assert.NotContains(t, view, "level")
@@ -371,7 +371,7 @@ func TestListenVocabularyRun(t *testing.T) {
 	for _, m := range []drill.Material{drill.QCodes, drill.Abbreviations} {
 		c := drill.Course{Kind: drill.Listen, Material: m}
 		h, d := startItem(t, func() *store.Progress { return vocabularyProgress(c) }, c, "")
-		item := d.prompt.Word.Text()
+		item := d.prompt.Word().Text()
 		meaning := d.prompt.Meaning
 		require.NotEmpty(t, meaning, item)
 		assert.NotContains(t, h.view(), meaning, "%s: the Listen prompt keeps the meaning back", item)
@@ -399,7 +399,7 @@ func TestListenVocabularyRun(t *testing.T) {
 func TestSendAbbreviationsRun(t *testing.T) {
 	progress := func() *store.Progress { return vocabularyProgress(sendAbbreviations) }
 	h, d := startItem(t, progress, sendAbbreviations, "")
-	item := d.prompt.Word.Text()
+	item := d.prompt.Word().Text()
 	meaning := d.prompt.Meaning
 	require.NotEmpty(t, meaning, item)
 	panel := strings.Split(ansi.Strip(d.keyingPanel()), "\n")
@@ -423,7 +423,7 @@ func TestSendWordsSessionRunsToResults(t *testing.T) {
 	h := newHarness(t, seenCourses(8, sendCharacters, sendWords))
 	h.cfg.Settings.Session = 2
 	d := h.start(sendWords)
-	h.keyItem(d.prompt.Word.Text(), 60*ms)
+	h.keyItem(d.prompt.Word().Text(), 60*ms)
 	h.endItem()
 	require.Equal(t, phaseFeedback, d.phase)
 	h.nextItem()
