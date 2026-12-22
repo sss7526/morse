@@ -16,9 +16,10 @@ const idleAfter = time.Minute
 type SittingTotal struct {
 	Sitting
 	Answers, Right int
-	// Level is the course's level at the sitting's first answer, and Next its
-	// level at the course's next sitting, or now for its latest.
-	Level, Next int
+	// Level and Last are the course's level at the sitting's first and last
+	// answers, and Next its level at the course's next sitting, or now for its
+	// latest.
+	Level, Last, Next int
 	// Practiced adds the time before each answer, idleAfter at most.
 	Practiced time.Duration
 }
@@ -39,10 +40,10 @@ func (db *DB) Sittings() ([]SittingTotal, error) {
 	var out []SittingTotal
 	// latest holds the index in out of each course's latest sitting so far.
 	latest := map[drill.Course]int{}
-	err := db.each(`SELECT sitting.id, skill, material, course.level, started, wpm, fwpm, noise, keyer, answers, right_answers, first_level, practiced
+	err := db.each(`SELECT sitting.id, skill, material, course.level, started, wpm, fwpm, noise, keyer, answers, right_answers, first_level, last_level, practiced
 		FROM sitting
 		JOIN course ON course.id = sitting.course
-		JOIN (SELECT sitting, count(*) AS answers, sum(correct) AS right_answers, min(level) AS first_level
+		JOIN (SELECT sitting, count(*) AS answers, sum(correct) AS right_answers, min(level) AS first_level, max(level) AS last_level
 			FROM answer JOIN item ON item.id = item GROUP BY sitting) AS scored ON scored.sitting = sitting.id
 		JOIN (SELECT sitting, sum(max(min(gap, ?), 0)) AS practiced
 			FROM (SELECT sitting, elapsed_ms - lag(elapsed_ms, 1, 0) OVER (PARTITION BY sitting ORDER BY id) AS gap FROM item)
@@ -53,7 +54,7 @@ func (db *DB) Sittings() ([]SittingTotal, error) {
 		var k sql.NullString
 		var ms int64
 		if err := rows.Scan(&s.id, &skill, &material, &s.Next, &started, &s.Speed.WPM, &s.Speed.FWPM, &s.Noise, &k,
-			&s.Answers, &s.Right, &s.Level, &ms); err != nil {
+			&s.Answers, &s.Right, &s.Level, &s.Last, &ms); err != nil {
 			return err
 		}
 		var err error

@@ -80,11 +80,11 @@ Listen Characters   Trend   Characters                             by week
     50% │
 week of   19 Oct 26 Oct  2 Nov  9 Nov 16 Nov 23 Nov 30 Nov  7 Dec 14 Dec 21 Dec
 answers      200    250    150    200    250    200      ·    150    200    100
+right        74%    78%    82%    80%    85%    88%      ·    74%    82%    90%
 response   1.4 s  1.2 s  1.1 s  1.1 s  1.0 s  0.9 s      ·  1.2 s  1.0 s  0.8 s
 speed         20     20     20     20     20     20      ·     20     20     20
 noise        off    off    off    off    off    off      ·    50%    50%    50%
 level          5      6      7      8      9     10      ·     10     11     12
-
 Sessions to unlock each of the last 5 characters: 4 3 5 3 4
 
 left/right page   up/down days, weeks, months   Esc courses
@@ -147,9 +147,9 @@ on months past that. Up and down change it.
 50%. A line marks 90%, the score that unlocks a character. A span with no
 answers breaks the line.
 
-**D10. Response is the median of the right answers' times.** A mean moves with
-one long pause. Items time no characters, so their courses leave the row and
-the column out.
+**D10. Response is the median of the right answers' times,** where the results
+screen shows a mean. A mean moves with one long pause. Items time no
+characters, so their courses leave the row and the column out.
 
 **D11. Speed and noise show the value most answers in the span had.**
 Farnsworth speeds show both, as `20/12`. The noise row appears in Listen
@@ -167,7 +167,7 @@ chance (M3).
 **D14. "Answered instead" lists the two most frequent mistaken characters**
 among those last 100 answers, each at least twice. Send says "keyed instead".
 
-**D15. The sessions row counts the sittings that hold an answer at each of
+**D15. The sessions line counts the sittings that hold an answer at each of
 the last five finished levels.** It tests the unlock rule against the
 learner's real sessions.
 
@@ -452,7 +452,7 @@ once.
 2. `docs/demo/progress.tape` records the four pages, and `make demo` picks it
    up. Record the menu again for its help line.
 3. The README gains a Progress section after Sending, with the recording and
-   what each page shows, how practice time is counted (D5), and that a reset
+   what each page shows, how practice time is counted (D5), that response is a median, and that a reset
    deletes the history (D4). The feature list names it.
 4. PLAN.md: the screens and the two columns in its current-state sections,
    `internal/stats` in the layout, milestone 13 done with its open

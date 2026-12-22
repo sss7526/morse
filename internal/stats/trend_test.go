@@ -38,6 +38,15 @@ func TestTrendStartsEachSpan(t *testing.T) {
 	}
 }
 
+func TestTrendUsesLocalDays(t *testing.T) {
+	now := time.Date(2026, 12, 16, 12, 0, 0, 0, berlin(t))
+
+	got := Trend([]store.SittingTotal{sitting(listen, time.Date(2026, 12, 16, 0, 30, 0, 0, berlin(t)))}, nil, Days, 2, now)
+
+	assert.Zero(t, got[0].Answers, "the day it is in UTC")
+	assert.Equal(t, 50, got[1].Answers)
+}
+
 func TestTrendSumsUpEachSpan(t *testing.T) {
 	now := time.Date(2026, 12, 16, 12, 0, 0, 0, berlin(t))
 	old := sitting(listen, now.AddDate(0, 0, -21))
@@ -72,19 +81,19 @@ func TestMostTakesTheLatestAmongEquals(t *testing.T) {
 }
 
 func TestSessionsPerLevel(t *testing.T) {
-	levels := func(pairs ...[2]int) []store.SittingTotal {
+	levels := func(sittings ...[3]int) []store.SittingTotal {
 		var out []store.SittingTotal
-		for _, p := range pairs {
-			out = append(out, store.SittingTotal{Level: p[0], Next: p[1]})
+		for _, p := range sittings {
+			out = append(out, store.SittingTotal{Level: p[0], Last: p[1], Next: p[2]})
 		}
 		return out
 	}
-	sittings := levels([2]int{2, 2}, [2]int{2, 3}, [2]int{3, 5}, [2]int{5, 5}, [2]int{5, 5}, [2]int{5, 6}, [2]int{6, 6})
+	sittings := levels([3]int{2, 2, 2}, [3]int{2, 3, 3}, [3]int{3, 4, 5}, [3]int{5, 5, 5}, [3]int{5, 5, 5}, [3]int{5, 5, 6}, [3]int{6, 6, 6})
 
-	assert.Equal(t, []int{2, 1, 1, 3}, SessionsPerLevel(sittings, 5), "level 6 is unfinished, and one sitting finished 3 and 4")
+	assert.Equal(t, []int{2, 2, 1, 3}, SessionsPerLevel(sittings, 5), "two sittings share level 3, and level 6 is unfinished")
 	assert.Equal(t, []int{1, 3}, SessionsPerLevel(sittings, 2))
-	assert.Empty(t, SessionsPerLevel(levels([2]int{2, 2}), 5))
-	assert.Empty(t, SessionsPerLevel(levels([2]int{0, 0}), 5), "a course without levels")
+	assert.Empty(t, SessionsPerLevel(levels([3]int{2, 2, 2}), 5))
+	assert.Empty(t, SessionsPerLevel(levels([3]int{0, 0, 0}), 5), "a course without levels")
 	assert.Empty(t, SessionsPerLevel(nil, 5))
-	assert.Equal(t, []int{1, 1}, SessionsPerLevel(levels([2]int{2, 3}, [2]int{7, 8}), 5), "levels an order change skipped")
+	assert.Equal(t, []int{1, 1}, SessionsPerLevel(levels([3]int{2, 2, 3}, [3]int{7, 7, 8}), 5), "levels an order change skipped")
 }

@@ -9,6 +9,7 @@ import (
 	"charm.land/lipgloss/v2"
 
 	"github.com/sss7526/morse/internal/drill"
+	"github.com/sss7526/morse/internal/koch"
 	"github.com/sss7526/morse/internal/store"
 )
 
@@ -52,8 +53,9 @@ func (s *courseScreen) init() tea.Cmd {
 func (s *courseScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 	switch msg := msg.(type) {
 	case charAnswersMsg:
-		// The answers of a course left before they arrived reach the next one.
-		if msg.course == s.course {
+		// A course left before its answers arrived leaves them to the next
+		// screen, which may hold another course or have its own already.
+		if msg.course == s.course && s.notice == readingNotice {
 			s.take(msg, s.cfg.Now())
 		}
 	case tea.KeyPressMsg:
@@ -89,7 +91,14 @@ func (s *courseScreen) take(msg charAnswersMsg, now time.Time) {
 		}
 	}
 	s.trend = newTrend(s.course, own, msg.answers, now)
-	s.characters = newCharacterList(s.course.Skill, s.cfg.Progress.Standing(s.course).Order, msg.answers)
+	standing := s.cfg.Progress.Standing(s.course)
+	order := standing.Order
+	if standing.Level == 0 {
+		// The order of My calls holds the characters of the callsigns in use,
+		// and the answers may hold those of earlier ones.
+		order = koch.Order
+	}
+	s.characters = newCharacterList(s.course.Skill, order, msg.answers)
 }
 
 func (s *courseScreen) move(by int) {

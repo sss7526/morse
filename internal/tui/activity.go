@@ -86,7 +86,8 @@ func streakLine(a stats.Activity) string {
 	return fmt.Sprintf("%s in a row, longest %d", count(a.Streak, "day"), a.Longest)
 }
 
-// practiceTime writes d in minutes, and from an hour on in hours and minutes.
+// practiceTime writes d in minutes, from an hour on in hours and minutes, and
+// from 100 hours on in hours.
 func practiceTime(d time.Duration) string {
 	minutes := int(d.Minutes())
 	switch {
@@ -94,6 +95,8 @@ func practiceTime(d time.Duration) string {
 		return "< 1 min"
 	case minutes < 60:
 		return fmt.Sprintf("%d min", minutes)
+	case minutes >= 100*60:
+		return fmt.Sprintf("%d h", minutes/60)
 	}
 	return fmt.Sprintf("%d h %02d m", minutes/60, minutes%60)
 }

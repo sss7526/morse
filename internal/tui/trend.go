@@ -3,6 +3,7 @@ package tui
 import (
 	"fmt"
 	"math"
+	"slices"
 	"strings"
 	"time"
 
@@ -69,6 +70,9 @@ func (t *trend) unit() string { return spans[t.span].unit }
 
 func (t *trend) view() string {
 	span := spans[t.span]
+	if !slices.ContainsFunc(t.points, func(p stats.Point) bool { return p.Answers > 0 }) {
+		return fmt.Sprintf("No answers in the last %d %ss.", trendPoints, span.unit)
+	}
 	var heading strings.Builder
 	fmt.Fprintf(&heading, "%-9s", span.heading)
 	for _, p := range t.points {
@@ -88,23 +92,24 @@ func (t *trend) view() string {
 		lines = append(lines, line.String())
 	}
 	row("answers", func(p stats.Point) string { return fmt.Sprint(p.Answers) })
+	row("right", func(p stats.Point) string { return percent(p.Right, p.Answers) })
 	if t.timed {
 		row("response", func(p stats.Point) string { return responseTime(p.Response) })
 	}
 	row("speed", func(p stats.Point) string {
 		if p.Speed.Farnsworth() {
-			return fmt.Sprintf("%g/%g", p.Speed.WPM, p.Speed.FWPM)
+			return fmt.Sprintf("%.0f/%.0f", p.Speed.WPM, p.Speed.FWPM)
 		}
-		return fmt.Sprintf("%g", p.Speed.WPM)
+		return fmt.Sprintf("%.0f", p.Speed.WPM)
 	})
 	if t.course.Skill == drill.Listen {
 		row("noise", func(p stats.Point) string { return noiseText(p.Noise) })
 	}
-	if t.course.Material != drill.MyCalls {
+	if t.sittings[len(t.sittings)-1].Next > 0 {
 		row("level", func(p stats.Point) string { return fmt.Sprint(p.Level) })
 	}
 	if line := sessionsLine(stats.SessionsPerLevel(t.sittings, finishedLevels)); line != "" {
-		lines = append(lines, "", line)
+		lines = append(lines, line)
 	}
 	return strings.Join(lines, "\n")
 }
@@ -152,12 +157,16 @@ func accuracyChart(points []stats.Point) string {
 // accuracy returns the percentage of p's answers that are right.
 func accuracy(p stats.Point) float64 { return 100 * float64(p.Right) / float64(p.Answers) }
 
-// responseTime writes a median response time, or a dash when none is timed.
+// responseTime writes a median response time, from 100 seconds on in minutes,
+// or a dash when none is timed.
 func responseTime(d time.Duration) string {
 	if d == 0 {
 		return "-"
 	}
-	return fmt.Sprintf("%.1f s", math.Round(d.Seconds()*10)/10)
+	if tenths := math.Round(d.Seconds() * 10); tenths < 1000 {
+		return fmt.Sprintf("%.1f s", tenths/10)
+	}
+	return fmt.Sprintf("%.0f min", d.Minutes())
 }
 
 // sessionsLine names the sittings the last finished levels took, "" for no

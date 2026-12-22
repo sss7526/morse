@@ -23,8 +23,8 @@ func chartLines(points []stats.Point) []string {
 func TestTrendTable(t *testing.T) {
 	now := time.Date(2026, 12, 16, 12, 0, 0, 0, time.UTC)
 	first, second := sitting(listenCharacters, now.AddDate(0, 0, -14)), sitting(listenCharacters, now)
-	first.Speed, first.Next = timing.Speed{WPM: 20, FWPM: 12}, 4
-	second.Speed, second.Noise, second.Level, second.Next = timing.Speed{WPM: 20}, 0.5, 4, 5
+	first.Speed, first.Last, first.Next = timing.Speed{WPM: 20, FWPM: 12}, 3, 4
+	second.Speed, second.Noise, second.Level, second.Last, second.Next = timing.Speed{WPM: 20}, 0.5, 4, 4, 5
 	answers := []store.CharAnswer{{Started: first.Started, Char: "K"}}
 	answers[0].Correct, answers[0].Response = true, 1449*time.Millisecond
 
@@ -34,11 +34,11 @@ func TestTrendTable(t *testing.T) {
 	assert.Equal(t, strings.Join([]string{
 		"week of   12 Oct 19 Oct 26 Oct  2 Nov  9 Nov 16 Nov 23 Nov 30 Nov  7 Dec 14 Dec",
 		"answers        ·      ·      ·      ·      ·      ·      ·     50      ·     50",
+		"right          ·      ·      ·      ·      ·      ·      ·    80%      ·    80%",
 		"response       ·      ·      ·      ·      ·      ·      ·  1.4 s      ·      -",
 		"speed          ·      ·      ·      ·      ·      ·      ·  20/12      ·     20",
 		"noise          ·      ·      ·      ·      ·      ·      ·    off      ·    50%",
 		"level          ·      ·      ·      ·      ·      ·      ·      4      ·      5",
-		"",
 		"Sessions to unlock each of the last 3 characters: 1 1 1",
 	}, "\n"), strings.Join(strings.Split(trimRight(ansi.Strip(tr.view())), "\n")[chartRows:], "\n"))
 }
@@ -46,18 +46,32 @@ func TestTrendTable(t *testing.T) {
 func TestTrendLeavesOutRowsACourseLacks(t *testing.T) {
 	rows := func(c drill.Course) string {
 		s := sitting(c, testutil.T0)
+		if c.Material == drill.MyCalls {
+			s.Level, s.Last, s.Next = 0, 0, 0
+		}
 		tr := newTrend(c, []store.SittingTotal{s}, []store.CharAnswer{{Started: testutil.T0, Char: "K"}}, testutil.T0)
 		return tr.view()
 	}
-	calls := rows(drill.Course{Skill: drill.Listen, Material: drill.MyCalls})
+	calls := rows(listenMyCalls)
 	assert.NotContains(t, calls, "level")
 	assert.NotContains(t, calls, "response", "nothing is timed")
 	assert.Contains(t, calls, "noise")
 
+	for _, skill := range []drill.Skill{drill.Read, drill.Flash, drill.Send} {
+		assert.NotContains(t, rows(drill.Course{Skill: skill, Material: drill.Characters}), "noise")
+	}
 	send := rows(sendCharacters)
 	assert.Contains(t, send, "level")
-	assert.NotContains(t, send, "noise")
 	assert.NotContains(t, send, "Sessions to unlock")
+}
+
+func TestTrendWithoutAnswersInItsSpans(t *testing.T) {
+	old := sitting(listenCharacters, testutil.T0.AddDate(-2, 0, 0))
+	tr := newTrend(listenCharacters, []store.SittingTotal{old}, nil, testutil.T0)
+
+	assert.Equal(t, "No answers in the last 10 months.", tr.view())
+	tr.turn(1)
+	assert.Equal(t, "No answers in the last 10 days.", tr.view())
 }
 
 func TestTrendTurnsItsSpans(t *testing.T) {
@@ -108,6 +122,13 @@ func TestAccuracyChartBreaksAtAGap(t *testing.T) {
 		}
 	}
 	assert.Equal(t, []int{5, 6, 7, 8, 9, 10, 11, 12, 26, 68}, drawn)
+}
+
+func TestResponseTime(t *testing.T) {
+	for d, want := range map[time.Duration]string{0: "-", 640 * time.Millisecond: "0.6 s", 99900 * time.Millisecond: "99.9 s",
+		99960 * time.Millisecond: "2 min", time.Hour: "60 min"} {
+		assert.Equal(t, want, responseTime(d))
+	}
 }
 
 func TestSessionsLine(t *testing.T) {

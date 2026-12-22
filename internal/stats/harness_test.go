@@ -28,5 +28,5 @@ func berlin(t *testing.T) *time.Location {
 // at level 2.
 func sitting(c drill.Course, started time.Time) store.SittingTotal {
 	return store.SittingTotal{Course: c, Started: started.UTC(),
-		Answers: 50, Right: 40, Level: 2, Next: 2, Practiced: 5 * time.Minute}
+		Answers: 50, Right: 40, Level: 2, Last: 2, Next: 2, Practiced: 5 * time.Minute}
 }

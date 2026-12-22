@@ -501,7 +501,7 @@ func straightKeySettings() store.Settings {
 // sitting returns a five-minute sitting of 50 answers in c, 40 of them right,
 // at level 2.
 func sitting(c drill.Course, started time.Time) store.SittingTotal {
-	return store.SittingTotal{Course: c, Started: started, Answers: 50, Right: 40, Level: 2, Next: 2, Practiced: 5 * time.Minute}
+	return store.SittingTotal{Course: c, Started: started, Answers: 50, Right: 40, Level: 2, Last: 2, Next: 2, Practiced: 5 * time.Minute}
 }
 
 // everyCourse returns a sitting in each course the menu offers.

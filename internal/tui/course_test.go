@@ -12,6 +12,7 @@ import (
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/koch"
 	"github.com/sss7526/morse/internal/store"
+	"github.com/sss7526/morse/internal/timing"
 )
 
 func TestCourseTurnsItsPages(t *testing.T) {
@@ -71,6 +72,11 @@ func TestCourseBeforeItsAnswersArrive(t *testing.T) {
 	assert.Contains(t, h.view(), readingNotice, "the answers belong to the course left")
 	h.send(second.init()())
 	assert.NotContains(t, h.view(), readingNotice)
+
+	h.press("down")
+	span := second.trend.span
+	h.send(second.init()())
+	assert.Equal(t, span, second.trend.span, "a second reading changes nothing")
 }
 
 func TestCourseSaysTheAnswersCouldNotBeRead(t *testing.T) {
@@ -86,6 +92,55 @@ func TestCourseSaysTheAnswersCouldNotBeRead(t *testing.T) {
 	assert.Contains(t, h.view(), "The answers could not be read: "+assert.AnError.Error())
 }
 
+func TestCourseListsItsOwnCharacters(t *testing.T) {
+	h := newHarness(t, nil)
+	prosigns := drill.Course{Skill: drill.Listen, Material: drill.Prosigns}
+	h.store.sittings = []store.SittingTotal{sitting(prosigns, h.now), sitting(listenMyCalls, h.now)}
+	answers := []store.CharAnswer{{Started: h.now, Char: "AR"}, {Started: h.now, Char: "K"}, {Started: h.now, Char: "7"}}
+	h.store.chars = map[drill.Course][]store.CharAnswer{prosigns: answers, listenMyCalls: answers}
+	h.cfg.Progress.Courses[listenMyCalls] = &drill.Record{Standing: koch.Standing{Order: "K"}}
+	labels := map[drill.Course][]string{}
+	for row := range h.store.sittings {
+		s := h.openCourse(row)
+		for _, c := range s.characters.characters {
+			labels[s.course] = append(labels[s.course], c.Label)
+		}
+		h.press("esc")
+		h.press("esc")
+	}
+
+	assert.ElementsMatch(t, []string{"K", "7"}, labels[listenMyCalls], "a callsign removed since had the 7")
+	assert.Contains(t, labels[prosigns], "AR")
+	assert.NotContains(t, labels[prosigns], "7")
+}
+
+func TestCourseTakesTheDaysFromTheClock(t *testing.T) {
+	h := newHarness(t, nil)
+	h.store.sittings = []store.SittingTotal{sitting(listenCharacters, h.now)}
+
+	s := h.openCourse(0)
+
+	assert.Equal(t, 50, s.trend.points[trendPoints-1].Answers)
+}
+
+func TestCourseHelpsToScrollALongList(t *testing.T) {
+	h := newHarness(t, nil)
+	h.store.sittings = []store.SittingTotal{sitting(listenCharacters, h.now)}
+	h.store.chars = map[drill.Course][]store.CharAnswer{listenCharacters: {{Started: h.now, Char: "K"}}}
+	h.openCourse(0)
+	h.press("right")
+	assert.Equal(t, "left/right page   Esc courses", h.lastLine())
+	h.press("esc")
+	h.press("esc")
+
+	for _, r := range koch.Order {
+		h.store.chars[listenCharacters] = append(h.store.chars[listenCharacters], store.CharAnswer{Started: h.now, Char: string(r)})
+	}
+	h.openCourse(0)
+	h.press("right")
+	assert.Equal(t, "left/right page   up/down scroll   Esc courses", h.lastLine())
+}
+
 func TestCourseKeepsItsSize(t *testing.T) {
 	h := newHarness(t, nil)
 	var answers []store.CharAnswer
@@ -98,8 +153,13 @@ func TestCourseKeepsItsSize(t *testing.T) {
 	for _, sitting := range everyCourse(h) {
 		h.store.sittings = append(h.store.sittings, sitting)
 		o := newOverview(h.cfg, drill.Listen)
-		sitting.Level, sitting.Next = 2, 9
-		o.sittings = []store.SittingTotal{sitting}
+		sitting.Level, sitting.Last, sitting.Next = 2, 8, 9
+		sitting.Speed, sitting.Noise = timing.Speed{WPM: 59.5, FWPM: 58.5}, store.MaxNoise
+		o.sittings = nil
+		for d := range trendPoints {
+			sitting.Started = h.now.AddDate(0, 0, d-trendPoints+1)
+			o.sittings = append(o.sittings, sitting)
+		}
 		s := newCourseScreen(o, sitting.Course)
 		pages := []string{s.view()}
 		s.take(charAnswersMsg{course: sitting.Course, answers: answers}, h.now)

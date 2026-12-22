@@ -5,7 +5,6 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/stats"
 )
 
@@ -41,7 +40,7 @@ func (l *courseList) view(cfg *Config) string {
 		}
 		s := cfg.Progress.Standing(c.Course)
 		level := "-"
-		if c.Material != drill.MyCalls {
+		if s.Level > 0 {
 			level = fmt.Sprintf("%2d of %d", s.Level, utf8.RuneCountInString(s.Order))
 		}
 		// The cursor takes the first two columns.
@@ -55,11 +54,12 @@ func (l *courseList) view(cfg *Config) string {
 	return strings.Join(rows, "\n")
 }
 
-// scoreBars draws a bar for each score.
+// scoreBars draws a bar for each score. The small addition keeps a score on
+// a bar's lower bound, such as 6 of 7, from falling under it in floating point.
 func scoreBars(scores []float64) string {
 	bars := make([]rune, len(scores))
 	for i, s := range scores {
-		bars[i] = levels[max(int((s-0.5)*2*float64(len(levels)-1)), 0)]
+		bars[i] = levels[max(int((s-0.5)*2*float64(len(levels)-1)+1e-9), 0)]
 	}
 	return string(bars)
 }
@@ -70,6 +70,9 @@ func daysAgo(n int) string {
 		return "today"
 	case 1:
 		return "yesterday"
+	}
+	if n >= 2*365 {
+		return fmt.Sprintf("%d years ago", n/365)
 	}
 	return fmt.Sprintf("%d days ago", n)
 }

@@ -108,16 +108,15 @@ func Trend(sittings []store.SittingTotal, answers []store.CharAnswer, span Span,
 	return points
 }
 
-// SessionsPerLevel counts the sittings each of the last n finished levels of
-// a course took, the newest last. A sitting counts for the level it began at
-// and for each other it finished.
+// SessionsPerLevel counts the sittings that hold an answer at each of the last
+// n finished levels of a course, the newest last.
 func SessionsPerLevel(sittings []store.SittingTotal, n int) []int {
 	if len(sittings) == 0 {
 		return nil
 	}
 	took := map[int]int{}
 	for _, s := range sittings {
-		for level := s.Level; level < max(s.Next, s.Level+1); level++ {
+		for level := s.Level; level <= s.Last; level++ {
 			took[level]++
 		}
 	}

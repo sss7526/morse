@@ -28,8 +28,22 @@ func TestCourseListShowsEachCourse(t *testing.T) {
 		"  course               level     last 12 sessions score       time  last",
 		"  Listen Characters    12 of 41  ▁▁▂▄▇█           " + strings.Repeat(" ", 5-len(percent(right, total))) + percent(right, total) + "  12 h 40 m  today",
 		"> Listen My calls      -         █                    -      1 min  yesterday",
-		"  Send Abbreviations   10 of 28  ▅                    - 100 h 00 m  123 days ago",
+		"  Send Abbreviations   10 of 28  ▅                    -      100 h  123 days ago",
 	}, "\n"), trimRight(ansi.Strip(l.view(h.cfg))))
+}
+
+func TestScoreBarsOnTheirBounds(t *testing.T) {
+	scores := make([]float64, 8)
+	for i := range scores {
+		scores[i] = float64(7+i) / 14
+	}
+	assert.Equal(t, string(levels), scoreBars(scores))
+}
+
+func TestDaysAgo(t *testing.T) {
+	for n, want := range map[int]string{0: "today", 1: "yesterday", 2: "2 days ago", 729: "729 days ago", 730: "2 years ago"} {
+		assert.Equal(t, want, daysAgo(n))
+	}
 }
 
 func TestCourseListScrolls(t *testing.T) {

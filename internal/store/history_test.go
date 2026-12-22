@@ -39,9 +39,9 @@ func TestSittingsTotalsEachSitting(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, []SittingTotal{
-		{Sitting: *first, Answers: 3, Right: 2, Level: 2, Next: 4, Practiced: 9 * time.Second},
-		{Sitting: *other, Answers: 1, Right: 1, Level: 5, Next: 5, Practiced: time.Second},
-		{Sitting: *second, Answers: 2, Right: 2, Level: 4, Next: 5, Practiced: 2 * time.Second},
+		{Sitting: *first, Answers: 3, Right: 2, Level: 2, Last: 3, Next: 4, Practiced: 9 * time.Second},
+		{Sitting: *other, Answers: 1, Right: 1, Level: 5, Last: 5, Next: 5, Practiced: time.Second},
+		{Sitting: *second, Answers: 2, Right: 2, Level: 4, Last: 4, Next: 5, Practiced: 2 * time.Second},
 	}, got)
 }
 
