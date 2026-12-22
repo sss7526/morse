@@ -89,15 +89,11 @@ func (m *menu) init() tea.Cmd { return nil }
 
 func (m *menu) update(msg tea.Msg) (screen, tea.Cmd) {
 	press, ok := msg.(tea.KeyPressMsg)
-	if !ok {
+	if !ok || repeats(press, upKey, downKey, menuKeys.previous, menuKeys.next) {
 		return m, nil
 	}
 	switch {
 	case key.Matches(press, menuKeys.quit):
-		// A held key arrives here from the screen it closed.
-		if press.IsRepeat {
-			return m, nil
-		}
 		return m, tea.Quit
 	case key.Matches(press, upKey):
 		m.selected = (m.selected + len(menuItems) - 1) % len(menuItems)

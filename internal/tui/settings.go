@@ -63,15 +63,14 @@ func (s *settingsScreen) init() tea.Cmd { return nil }
 
 func (s *settingsScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 	press, ok := msg.(tea.KeyPressMsg)
-	if !ok {
+	if !ok || repeats(press, upKey, downKey, settingsKeys.previous, settingsKeys.next) {
 		return s, nil
 	}
 	row := settingRows[s.selected]
 	switch {
+	case (s.binding || s.confirm) && press.IsRepeat:
+		return s, nil
 	case s.binding:
-		if press.IsRepeat {
-			return s, nil
-		}
 		s.binding = false
 		if key.Matches(press, settingsKeys.cancel) {
 			s.notice = ""
@@ -97,10 +96,6 @@ func (s *settingsScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 	s.notice = ""
 	switch {
 	case key.Matches(press, settingsKeys.back):
-		// A held key would carry on through the menu, which quits on it.
-		if press.IsRepeat {
-			return s, nil
-		}
 		return newMenu(s.cfg), nil
 	case key.Matches(press, upKey):
 		s.selected = (s.selected + len(settingRows) - 1) % len(settingRows)

@@ -178,6 +178,21 @@ func TestSettingsResetNeedsConfirmation(t *testing.T) {
 	assert.Contains(t, h.view(), "level 2 of 41")
 }
 
+func TestSettingsIgnoreHeldKeysButTheArrows(t *testing.T) {
+	h, _ := openSettings(t, nil)
+	h.selectRow("Reset all progress")
+	h.press("enter")
+	h.send(held("enter"))
+	h.send(held("up"))
+	assert.Contains(t, h.view(), "Reset all progress? Y resets", "the Enter that asked, held, does not answer")
+	h.press("n")
+
+	h.send(held("up"))
+	assert.Equal(t, "Reset send progress", settingRows[current[*settingsScreen](h).selected].label)
+	h.send(held("esc"))
+	current[*settingsScreen](h)
+}
+
 func TestSettingsResetReportsAFailedSave(t *testing.T) {
 	h, _ := openSettings(t, seen(2, drill.Listen))
 	h.store.err = errors.New("disk full")

@@ -6,6 +6,7 @@ import (
 
 	"charm.land/bubbles/v2/help"
 	"charm.land/bubbles/v2/key"
+	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
 	"github.com/sss7526/morse/internal/keyer"
@@ -131,6 +132,13 @@ func withKeys(names ...string) key.BindingOpt {
 		}
 	}
 	return key.WithKeys(keys...)
+}
+
+// repeats reports whether press repeats a held key that is none of moves. A
+// key held down as a screen closes arrives at the next one, which would act
+// on it.
+func repeats(press tea.KeyPressMsg, moves ...key.Binding) bool {
+	return press.IsRepeat && !key.Matches(press, moves...)
 }
 
 // keyName returns a binding as the screen shows it.

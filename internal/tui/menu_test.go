@@ -60,14 +60,16 @@ func TestMenuNavigation(t *testing.T) {
 	assert.Equal(t, drill.Flash, current[*drillScreen](h).kind)
 }
 
-func TestMenuIgnoresHeldQuitKeys(t *testing.T) {
+func TestMenuIgnoresHeldKeysButTheArrows(t *testing.T) {
 	h := newHarness(t, nil)
 
-	for _, key := range []string{"esc", "q"} {
+	for _, key := range []string{"esc", "q", "enter", "space", "o", "s"} {
 		assert.Nil(t, h.send(held(key)), key)
 	}
+	assert.Zero(t, current[*menu](h).selected)
 
-	current[*menu](h)
+	h.send(held("down"))
+	assert.Equal(t, 1, current[*menu](h).selected)
 }
 
 func TestMenuCyclesAndSavesListenMaterial(t *testing.T) {
