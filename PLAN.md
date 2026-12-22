@@ -4,8 +4,8 @@ A Morse code trainer for amateur radio operators, built on the Koch method.
 Each platform gets one Go binary, built with `CGO_ENABLED=0`, with every asset
 embedded.
 
-Status: milestones 0 through 12 are done. [Milestones](#milestones) says what
-each added, and [After milestone 12](#after-milestone-12) lists what comes
+Status: milestones 0 through 13 are done. [Milestones](#milestones) says what
+each added, and [After milestone 13](#after-milestone-13) lists what comes
 next.
 
 ## Constraints
@@ -349,9 +349,10 @@ which needs no cgo, and loads the courses and the keying into a
 in one transaction, the prompt, what was sent and answered, the answers the
 unlock rule counts, a result for each character, the course's level and the
 learner's keying on the keyer in use. A prompt keeps its time from the start
-of its sitting, and a wrong character the one answered in its place. It saves an answer once: the last 50
-answers and each character's last 10 results are queries. `schema.sql` in
-`internal/store` describes the tables. The write-ahead log
+of its sitting, and a wrong character the one answered in its place. It saves
+an answer once: the last 50 answers, each character's last 10 results and the
+history on the progress pages are queries. `schema.sql` in `internal/store`
+describes the tables. The write-ahead log
 (`journal_mode=WAL`, `synchronous=NORMAL`) keeps a typical save under 1 ms on
 the update loop. A crash of morse loses no saved answer; a power failure can
 lose the newest ones and leaves the file whole. The user alone can read the
@@ -878,12 +879,37 @@ These stay open, and learners' sessions settle them:
   phrases as from Send words.
 - Two to three sessions for a character suit the later levels of the course.
 
-### After milestone 12
+### Milestone 13: Progress statistics ✓
 
-- **Milestone 13: Progress statistics.** Pages that show practice over days,
-  weeks and months, each course's trend, and each character's score, response
-  time and what the learner answers in its place.
-  [docs/plans/milestone-13.md](docs/plans/milestone-13.md) holds the plan.
+P on the menu opens four pages over the saved answers: Activity, Courses, and
+for one course Trend and Characters. `store.Sittings` and `store.CharAnswers`
+query, `internal/stats` computes, and `internal/tui` draws.
+
+- **Practice time** adds the time before each answer, a minute at most, so a
+  morse left open adds one minute.
+- **Days** are the learner's local days, and weeks start on Monday. A sitting
+  counts on the day it starts. A run of days lasts through a day without
+  practice until that day ends.
+- **A trend** covers 10 days, weeks or months. It opens on the shortest of
+  them that reaches back to the course's first answer. Speed and noise are
+  those of the most answers in a span.
+- **Response** is the median of the right answers' times. Items time no
+  characters, so their courses leave it out.
+- **A character's score** covers its last 100 answers, and the weakest comes
+  first by (right + 1) / (answers + 2), so one wrong answer to a new character
+  does not put it above one missed 30 times in 100.
+- **A change** compares the last 100 answers with the 100 before, and shows
+  past 2.5 standard errors. In 40,000 simulated comparisons of an unchanged
+  85%, 1.1% passed.
+- **The chart** draws its lines with `github.com/NimbleMarkets/ntcharts/v2`
+  and its labels itself, since the library's sit up to a row away from the
+  values they name.
+
+Two years of heavy practice, 2,920 sittings and 109,500 answers in one course,
+take about 0.16 s for each query on the development machine.
+
+### After milestone 13
+
 - **A diagnostic log.** `train` and `play` take `-log FILE`, which appends
   `log/slog` text records to FILE (mode 0600). `tui.Config.Log` carries
   the logger; nil discards. The records: the start (version, platform,
@@ -935,8 +961,16 @@ These stay open, and learners' sessions settle them:
   operators, and the engine has no screen code in its way. It would be a
   milestone of its own.
 
+- **More statistics, if learners ask.** The straight key's speed and rhythm
+  over time, which needs new columns since the database keeps the latest
+  rhythm alone; one character's record across a skill's courses; and the
+  figures as a file for a spreadsheet.
+
 ## Open decisions
 
+- **The most time that counts as practice.** One minute covers the gap between
+  answers in ordinary practice, by estimate: the longest phrase plays for 23 s.
+  The share of longer gaps in learners' databases decides whether it stays.
 - **The latency query.** The query before each Listen and Send prompt runs on
   the update loop, so a sound server that answers slowly can hold up the
   screen. A measurement against a loaded server decides whether the query

@@ -15,6 +15,8 @@ joins once you know the ones you have.
   come up more often, and the Send drill learns your speed and rhythm.
 - **Copying through noise.** Listen can play under a receiver's hiss, at the
   level you set.
+- **Progress you can see.** Your practice day by day, each course's accuracy
+  over time, and which characters you mix up.
 - **A single executable.** Builds for Linux, macOS and Windows, with no
   runtime to install.
 
@@ -24,6 +26,7 @@ joins once you know the ones you have.
 - [Getting started](#getting-started)
 - [Materials](#materials)
 - [Sending](#sending)
+- [Progress](#progress)
 - [Settings](#settings)
 - [Your files](#your-files)
 - [Commands](#commands)
@@ -341,6 +344,30 @@ Terminals with the kitty keyboard protocol report it:
 In a terminal that does not, the Send drill uses the tap paddle whichever
 keyer you chose. Run `morse keytest` to see what your terminal reports.
 
+## Progress
+
+![The progress pages: practice by day, the courses, and one course's trend and characters](docs/progress.gif)
+
+Press **P** on the menu. Left and right turn the page, and Enter on a course
+opens it.
+
+| page | what it shows |
+|---|---|
+| Activity | each day of the last 26 weeks, your totals for this week, last week and all time, and how many days in a row you practiced |
+| Courses | each course you started: its level, your last 12 sessions as bars, your score on the menu, time and last practice |
+| Trend | a course's accuracy over 10 days, weeks or months, against the 90% that unlocks a character; up and down switch between them |
+| Characters | a course's characters over their last 100 answers, the weakest first, and what you answered instead |
+
+- **Practice time** is the time from one answer to the next, at most a minute
+  each. A break in the middle of a session adds one minute.
+- **Response** on these pages is your median time, so one long pause does not
+  move it. The summary after a session shows the average. Only single
+  characters and prosigns are timed.
+- **Change** compares your last 100 answers to a character with the 100
+  before. It stays empty until you have both, and while the difference is
+  small enough to be chance.
+- **Resetting a course** deletes its history from these pages too.
+
 ## Settings
 
 ![The settings screen: changing the character speed and the noise](docs/settings.gif)
@@ -381,7 +408,8 @@ refuse them as keyer keys.
 **Resetting progress.** The Reset progress row at the bottom opens a screen
 that resets a skill's courses, or all of them, after you confirm. On the
 Listen, Flash and Send rows, left and right choose every course of the skill
-or a single material.
+or a single material. A reset deletes the answers too, so the
+[progress pages](#progress) lose them.
 
 **Update check.** With Check for updates on, morse asks GitHub for its newest
 release when it starts, and the menu shows a line when a newer one is
@@ -419,8 +447,8 @@ folder:
   another user owns, it runs without it and says so.
 - **What morse records.** `morse.db` holds your settings and callsigns, your
   levels, what the Send drills learned of your keying, and every answer: what
-  morse sent, what you answered, whether it was right and, for a right answer
-  to a single character, how long it took. It stays on your computer. It is a
+  morse sent, what you answered, when, whether it was right and, for a right
+  answer to a single character, how long it took. It stays on your computer. It is a
   SQLite database, which other tools can read.
 - **Copying your data.** Quit morse first, then copy `morse.db`. If morse
   crashed, start and quit it once before you copy, since the newest answers
