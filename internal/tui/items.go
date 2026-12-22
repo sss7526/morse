@@ -126,30 +126,10 @@ func (d *drillScreen) keyingPanel() string {
 		dimStyle.Render("key the "+d.course.Material.Noun()+" shown")
 }
 
-// itemPanel sets the sent item above the answer, column by column. A keyed
-// answer shows # for a pattern no character has.
+// itemPanel sets the sent item above the answer, column by column.
 func (d *drillScreen) itemPanel() string {
 	g := d.item
-	sent := make([]string, len(g.Pairs))
-	typed := make([]string, len(g.Pairs))
-	for i, p := range g.Pairs {
-		sent[i] = dimStyle.Render(gapMark)
-		if p.Sent != 0 {
-			sent[i] = keyStyle.Render(string(p.Sent))
-		}
-		style := wrongStyle
-		if p.Match() {
-			style = goodStyle
-		}
-		switch p.Typed {
-		case 0:
-			typed[i] = style.Render(gapMark)
-		case code.Unreadable:
-			typed[i] = style.Render("#")
-		default:
-			typed[i] = style.Render(string(p.Typed))
-		}
-	}
+	sent, typed := spacedRows(g.Pairs)
 	right, asked := g.Score()
 	verdict := fmt.Sprintf("%d of %d right", right, asked)
 	if d.course.Material.Whole() {
@@ -162,8 +142,8 @@ func (d *drillScreen) itemPanel() string {
 	if d.keyingItem() {
 		row = "keyed "
 	}
-	sentRow := dimStyle.Render("sent  ") + strings.Join(sent, " ")
-	answerRow := dimStyle.Render(row) + strings.Join(typed, " ")
+	sentRow := dimStyle.Render("sent  ") + sent
+	answerRow := dimStyle.Render(row) + typed
 	// A meaning ends the sent row, and the answer row pads to its width, so
 	// the centered rows keep their columns. An answer long enough to push the
 	// row past the panel moves the meaning to the line under the rows.
@@ -189,6 +169,36 @@ func (d *drillScreen) itemPanel() string {
 		lines = append(lines, unlockedLine([]rune{g.Unlocked}))
 	}
 	return strings.Join(lines, "\n")
+}
+
+// spacedRows draws the characters sent and the answer to them, one column
+// for each pair with a space between columns.
+func spacedRows(pairs []drill.Pair) (sent, typed string) {
+	above, below := make([]string, len(pairs)), make([]string, len(pairs))
+	for i, p := range pairs {
+		above[i], below[i] = pairLabels(p)
+	}
+	return strings.Join(above, " "), strings.Join(below, " ")
+}
+
+// pairLabels draws the two sides of p. A side with no character shows
+// gapMark, and a keyed pattern no character has shows #.
+func pairLabels(p drill.Pair) (sent, typed string) {
+	sent = dimStyle.Render(gapMark)
+	if p.Sent != 0 {
+		sent = keyStyle.Render(code.Label(string(p.Sent)))
+	}
+	style := wrongStyle
+	if p.Match() {
+		style = goodStyle
+	}
+	switch p.Typed {
+	case 0:
+		return sent, style.Render(gapMark)
+	case code.Unreadable:
+		return sent, style.Render("#")
+	}
+	return sent, style.Render(code.Label(string(p.Typed)))
 }
 
 // wrongPatterns spells out the first maxWrongLines wrong columns of a keyed
