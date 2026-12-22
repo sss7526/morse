@@ -47,6 +47,7 @@ var (
 	sendWords         = drill.Course{Kind: drill.Send, Material: drill.Words}
 	sendCallsigns     = drill.Course{Kind: drill.Send, Material: drill.Callsigns}
 	sendQCodes        = drill.Course{Kind: drill.Send, Material: drill.QCodes}
+	sendPhrases       = drill.Course{Kind: drill.Send, Material: drill.Phrases}
 	sendAbbreviations = drill.Course{Kind: drill.Send, Material: drill.Abbreviations}
 )
 
@@ -291,17 +292,21 @@ func (h *harness) keyStraightAt(pattern string, dit time.Duration) {
 }
 
 // keyItem keys text on the straight key with exact timing at dit,
-// timing.CharGapDits dits apart from one character to the next, and leaves
-// the clock at the end of the last mark.
+// timing.CharGapDits dits apart from one character to the next and seven
+// across a space, and leaves the clock at the end of the last mark.
 func (h *harness) keyItem(text string, dit time.Duration) {
 	h.t.Helper()
-	for i, r := range text {
+	gap := time.Duration(0)
+	for _, r := range text {
+		if r == ' ' {
+			gap = 7
+			continue
+		}
 		sym, ok := code.Character(r)
 		require.True(h.t, ok, "no pattern for %q", r)
-		if i > 0 {
-			h.now = h.now.Add(timing.CharGapDits * dit)
-		}
+		h.now = h.now.Add(gap * dit)
 		h.keyPattern(sym.Pattern, dit)
+		gap = timing.CharGapDits
 	}
 }
 
@@ -505,6 +510,15 @@ func startPhrase(t *testing.T, c drill.Course, want string) (*harness, *drillScr
 	}
 	require.FailNow(t, "no seed draws "+want)
 	return nil, nil
+}
+
+// phraseRunes returns the text keyItem keys for words.
+func phraseRunes(words []code.Word) string {
+	texts := make([]string, len(words))
+	for i, w := range words {
+		texts[i] = w.Text()
+	}
+	return strings.Join(texts, " ")
 }
 
 func keyMsg(key string) tea.KeyPressMsg {

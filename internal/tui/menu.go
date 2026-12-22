@@ -50,6 +50,7 @@ var about = map[drill.Course]string{
 	{Kind: drill.Send, Material: drill.MyCalls}:         "see your callsigns, key them",
 	{Kind: drill.Send, Material: drill.QCodes}:          "see a Q-code, key it",
 	{Kind: drill.Send, Material: drill.Abbreviations}:   "see an abbreviation, key it",
+	{Kind: drill.Send, Material: drill.Phrases}:         "see a QSO phrase, key it",
 }
 
 // menuItems holds a row per mode, offering the materials drill.Offers

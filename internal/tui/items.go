@@ -116,20 +116,55 @@ func (d *drillScreen) typingPanel() string {
 
 // keyingPanel shows the item to key, spaced out, with its meaning under it
 // when it has one, and the marks keyed so far, a space between the
-// characters they read as.
+// characters they read as. A phrase shows as words, and in place of its marks,
+// which run wider than the panel, the characters they read as.
 func (d *drillScreen) keyingPanel() string {
+	patterns := d.keys.keying.Item().Patterns()
+	if d.course.Material == drill.Phrases {
+		return d.keyingLines(phraseText(d.prompt.Words), tailText(d.session.KeyedText(patterns)))
+	}
 	word := d.prompt.Word()
 	text := make([]string, len(word))
 	for i, sym := range word {
 		text[i] = sym.Text
 	}
-	shown := keyStyle.Render(strings.Join(text, " "))
+	return d.keyingLines(strings.Join(text, " "), strings.Join(patterns, " "))
+}
+
+// keyingLines lays out the panel of an item to key: text, the prompt's
+// meaning, what was keyed, and the hint.
+func (d *drillScreen) keyingLines(text, keyed string) string {
+	shown := keyStyle.Render(text)
 	if d.prompt.Meaning != "" {
 		shown += "\n" + dimStyle.Render(d.prompt.Meaning)
 	}
-	return shown + "\n\n" +
-		dimStyle.Render(strings.Join(d.keys.keying.Item().Patterns(), " ")) + "\n\n" +
+	return shown + "\n\n" + dimStyle.Render(keyed) + "\n\n" +
 		dimStyle.Render("key the "+d.course.Material.Noun()+" shown")
+}
+
+// phraseText returns words by their labels, a space between them.
+func phraseText(words []code.Word) string {
+	texts := make([]string, len(words))
+	for i, w := range words {
+		for _, sym := range w {
+			texts[i] += sym.Label()
+		}
+	}
+	return strings.Join(texts, " ")
+}
+
+// tailText returns the labels of keyed characters, # for an unreadable one.
+// Text wider than the panel keeps its end, behind a mark for the rest.
+func tailText(keyed []rune) string {
+	var b strings.Builder
+	for _, r := range keyed {
+		b.WriteString(typedLabel(r))
+	}
+	text := b.String()
+	if over := lipgloss.Width(text) - panelInner; over > 0 {
+		return ansi.TruncateLeft(text, over+1, "…")
+	}
+	return text
 }
 
 // itemPanel sets the sent item above the answer, column by column.
@@ -165,7 +200,7 @@ func (d *drillScreen) itemPanel() string {
 		lines = append(lines, wrongPatterns(g.Pairs, d.keys.keyedItem.Patterns())...)
 	}
 	if d.keyingItem() && d.keys.keying.Kind() == keyer.Straight {
-		for _, l := range itemTiming(d.keys.keyedItem) {
+		for _, l := range itemTiming(d.keys.keyedItem, d.prompt.Words) {
 			lines = append(lines, dimStyle.Render(l))
 		}
 	}
@@ -233,7 +268,7 @@ func phraseRows(pairs []drill.Pair, sent []code.Word) (above, below string) {
 }
 
 // pairLabels draws the two sides of p. A side with no character shows
-// gapMark, and a keyed pattern no character has shows #.
+// gapMark.
 func pairLabels(p drill.Pair) (sent, typed string) {
 	sent = dimStyle.Render(gapMark)
 	if p.Sent != 0 {
@@ -243,19 +278,26 @@ func pairLabels(p drill.Pair) (sent, typed string) {
 	if p.Match() {
 		style = goodStyle
 	}
-	switch p.Typed {
-	case 0:
+	if p.Typed == 0 {
 		return sent, style.Render(gapMark)
-	case code.Unreadable:
-		return sent, style.Render("#")
 	}
-	return sent, style.Render(code.Label(string(p.Typed)))
+	return sent, style.Render(typedLabel(p.Typed))
+}
+
+// typedLabel returns the label of a character answered, # for a keyed pattern
+// no character has.
+func typedLabel(r rune) string {
+	if r == code.Unreadable {
+		return "#"
+	}
+	return code.Label(string(r))
 }
 
 // wrongPatterns spells out the first maxWrongLines wrong columns of a keyed
 // item: the sent character's pattern beside the pattern keyed in its place,
-// padded to one width so the panel centers them as a block. keyed holds one
-// pattern for each pair with a typed character, in order.
+// padded to one width so the panel centers them as a block. A pattern too long
+// for the panel, as from characters run together, ends in a mark for the rest.
+// keyed holds one pattern for each pair with a typed character, in order.
 func wrongPatterns(pairs []drill.Pair, keyed []string) []string {
 	var sent, read []string
 	next := 0
@@ -274,10 +316,15 @@ func wrongPatterns(pairs []drill.Pair, keyed []string) []string {
 		}
 		sent, read = append(sent, s), append(read, r)
 	}
-	sentWidth, readWidth := widest(sent), widest(read)
+	const keyedLabel = "   keyed "
+	sentWidth := widest(sent)
+	for i := range read {
+		read[i] = ansi.Truncate(read[i], panelInner-sentWidth-len(keyedLabel), "…")
+	}
+	readWidth := widest(read)
 	lines := make([]string, len(sent))
 	for i := range sent {
-		lines[i] = lipgloss.PlaceHorizontal(sentWidth, lipgloss.Left, sent[i]) + "   keyed " +
+		lines[i] = lipgloss.PlaceHorizontal(sentWidth, lipgloss.Left, sent[i]) + keyedLabel +
 			lipgloss.PlaceHorizontal(readWidth, lipgloss.Left, read[i])
 	}
 	return lines
@@ -293,20 +340,32 @@ func widest(texts []string) int {
 
 // itemTiming summarizes a keyed item against its own dit, in the layout of
 // keyedTiming: speedLine, then the mean gap inside and between characters,
-// leaving out what the item lacks.
-func itemTiming(k keyer.Keyed) []string {
+// leaving out what the item lacks. An item that keys sent, words of a phrase,
+// adds the mean gap between words.
+func itemTiming(k keyer.Keyed, sent []code.Word) []string {
 	speed := speedLine(k)
 	var gaps []string
 	if inside, ok := k.Inside(); ok {
-		gaps = append(gaps, fmt.Sprintf("inside %.1f", inside))
+		gaps = append(gaps, "inside "+gapText(inside))
 	}
-	if between, ok := k.Between(); ok {
-		gaps = append(gaps, fmt.Sprintf("between %.1f", between))
+	if between, word, ok := k.WordGaps(sent); ok {
+		gaps = append(gaps, "between "+gapText(between), "words "+gapText(word))
+	} else if between, ok := k.Between(); ok {
+		gaps = append(gaps, "between "+gapText(between))
 	}
 	if len(gaps) == 0 {
 		return []string{speed}
 	}
 	return []string{speed, strings.Join(gaps, "   ") + " dits"}
+}
+
+// gapText writes a gap in dits, to a tenth below ten, so three gaps fit a line
+// of the panel.
+func gapText(dits float64) string {
+	if dits < 9.95 {
+		return fmt.Sprintf("%.1f", dits)
+	}
+	return fmt.Sprintf("%.0f", dits)
 }
 
 // answered names how a skill answers an item: Send keys it, the others copy

@@ -92,7 +92,7 @@ func TestMaterialStartLevel(t *testing.T) {
 
 func TestOffers(t *testing.T) {
 	assert.Equal(t, every, Offers(Listen))
-	assert.Equal(t, every[:len(every)-1], Offers(Send), "all but Phrases")
+	assert.Equal(t, every, Offers(Send))
 	assert.Equal(t, []Material{Characters}, Offers(Read))
 	assert.Equal(t, []Material{Characters, Groups}, Offers(Flash))
 	assert.Nil(t, Offers("sing"))

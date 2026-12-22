@@ -703,6 +703,80 @@ func TestSendWordsMissKeepsThePanelHeight(t *testing.T) {
 	assert.Equal(t, rows, strings.Count(h.view(), "\n"))
 }
 
+func TestSendPhraseShowsTheTextRead(t *testing.T) {
+	h, d := startPhrase(t, sendPhrases, "how do you copy?")
+	view := h.view()
+	assert.Contains(t, view, "HW CPY? AR")
+	assert.Contains(t, view, "how do you copy?")
+	assert.Contains(t, view, "key the phrase shown")
+
+	h.keyItem("HW CPY", 60*ms)
+	h.now = h.now.Add(timing.CharGapDits * 60 * ms)
+	h.keyPattern("......-", 60*ms)
+	assert.Contains(t, h.view(), " HWCPY# ")
+	h.now = h.now.Add(timing.CharGapDits * 60 * ms)
+	h.keyItem(ar, 60*ms)
+	assert.Contains(t, h.view(), " HWCPY#AR ")
+
+	assert.NotContains(t, ansi.Strip(d.keyingPanel()), ".-.-.", "a phrase's marks run wider than the panel")
+}
+
+func TestTailText(t *testing.T) {
+	assert.Equal(t, strings.Repeat("K", panelInner), tailText([]rune(strings.Repeat("K", panelInner))))
+	assert.Equal(t, "…"+strings.Repeat("K", panelInner-3)+"AR", tailText([]rune(strings.Repeat("K", panelInner)+ar)))
+}
+
+func TestSendPhraseTimingShowsWordGaps(t *testing.T) {
+	h, d := startPhrase(t, sendPhrases, "please send slower")
+	h.keyItem(phraseRunes(d.prompt.Words), 60*ms)
+	h.endItem()
+	require.Equal(t, phaseFeedback, d.phase)
+	assert.Contains(t, h.view(), "inside 1.0   between 3.0   words 7.0 dits")
+
+	h, d = startPhrase(t, sendPhrases, "please send slower")
+	h.keyItem("QRS PSI", 60*ms)
+	h.press("enter")
+	require.Equal(t, phaseFeedback, d.phase)
+	assert.NotContains(t, h.view(), "words 7.0", "a missed phrase measures no word gaps")
+	assert.Contains(t, h.view(), "2 words right")
+}
+
+func TestSendPhraseFeedbackFits(t *testing.T) {
+	progress := seenCourses(26, sendCharacters, sendPhrases)
+	storetest.Learn(progress.Courses[sendPhrases], koch.Window-1)
+	h := newHarness(t, progress)
+	d := h.start(sendPhrases)
+	// Every word but the first is right, so the newest character's own
+	// answers still pass.
+	text := phraseRunes(d.prompt.Words)
+	h.keyItem("EE"+text, 60*ms)
+	h.press("enter")
+
+	require.Equal(t, phaseFeedback, d.phase)
+	require.False(t, d.item.Full())
+	require.NotZero(t, d.item.Unlocked)
+	assert.Len(t, strings.Split(d.itemPanel(), "\n"), panelHeight-4, "the panel is full")
+	box := panelBox(t, h.view())
+	assert.Len(t, box, panelHeight)
+	for _, line := range box {
+		assert.Equal(t, panelWidth, lipgloss.Width(line), line)
+	}
+}
+
+func TestWrongPatternsFitThePanel(t *testing.T) {
+	lines := wrongPatterns([]drill.Pair{{Sent: code.AR, Typed: code.Unreadable}}, []string{strings.Repeat(".-", 30)})
+
+	require.Len(t, lines, 1)
+	assert.Equal(t, panelInner, lipgloss.Width(lines[0]))
+	assert.True(t, strings.HasSuffix(lines[0], "…"), lines[0])
+}
+
+func TestGapText(t *testing.T) {
+	assert.Equal(t, "9.9", gapText(9.94))
+	assert.Equal(t, "10", gapText(9.95))
+	assert.Equal(t, "23", gapText(23.4))
+}
+
 func TestWrongPatterns(t *testing.T) {
 	assert.Empty(t, wrongPatterns([]drill.Pair{{Sent: 'M', Typed: 'M'}, {Sent: 'E', Typed: 'E'}}, []string{"--", "."}),
 		"a right item")
@@ -739,7 +813,7 @@ func TestItemTimingLeavesOutWhatTheItemLacks(t *testing.T) {
 		return keyer.Mark{Start: testutil.T0.Add(time.Duration(start) * ms), Length: time.Duration(length) * ms}
 	}
 	read := func(marks ...keyer.Mark) []string {
-		return itemTiming(keyedOf(t, keyer.Rhythm{}, marks...))
+		return itemTiming(keyedOf(t, keyer.Rhythm{}, marks...), nil)
 	}
 
 	assert.Equal(t, []string{"20 WPM"}, read(mark(0, 60)), "E has no dah and no gap")

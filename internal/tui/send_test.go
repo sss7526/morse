@@ -198,6 +198,34 @@ func TestSendWordsTapPaddleHeldPastTheCheck(t *testing.T) {
 	assert.True(t, d.item.Full())
 }
 
+func TestSendPhraseSubmitsOnSilence(t *testing.T) {
+	h, d := startPhrase(t, sendPhrases, "how copy? over to you alone")
+	last := d.prompt.Words[len(d.prompt.Words)-1]
+	require.Equal(t, code.KN, last[0].Rune())
+	h.keyItem(phraseRunes(d.prompt.Words), 60*ms)
+	require.Equal(t, phasePrompt, d.phase)
+
+	h.endItem()
+
+	require.Equal(t, phaseFeedback, d.phase, "the word gaps end no phrase, and the silence after KN does")
+	assert.True(t, d.item.Full())
+	assert.Contains(t, h.view(), "keyed right")
+	assert.Contains(t, h.view(), "words   5/50")
+	assert.Contains(t, h.cfg.Progress.Profile()[keyer.Straight].Rhythm, keyer.BetweenDah)
+}
+
+func TestSendPhraseWithAMistakeWaitsForEnter(t *testing.T) {
+	h, d := startPhrase(t, sendPhrases, "please send slower")
+	h.keyItem("QRS PSI", 60*ms)
+	h.endItem()
+	assert.Equal(t, phasePrompt, d.phase)
+
+	h.press("enter")
+
+	require.Equal(t, phaseFeedback, d.phase)
+	assert.Equal(t, []bool{true, false}, d.item.Words)
+}
+
 func TestSendTapPaddle(t *testing.T) {
 	h := newHarness(t, seen(2, drill.Send))
 	h.cfg.releases = false
