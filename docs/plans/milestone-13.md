@@ -1,6 +1,6 @@
 # Milestone 13: Progress statistics
 
-Status: planned.
+Status: slice 13.1 is done.
 
 Milestone 13 shows learners what their practice adds up to: how often and how
 long they practice, how each course is moving, which characters are weak, and
@@ -309,7 +309,7 @@ answered and what was mistaken".
    // CharAnswers returns every character answered in course c, oldest first.
    func (db *DB) CharAnswers(c drill.Course) ([]CharAnswer, error)
    ```
-2. `Sittings` runs two queries and joins them by sitting: the counts, with
+2. `Sittings` joins two subqueries by sitting: the counts, with
    `min(a.level)` and `course.level`, and the practice time.
 
    ```sql

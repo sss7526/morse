@@ -343,7 +343,8 @@ which needs no cgo, and loads the courses and the keying into a
 `store.Progress` that the drills read and change. After each answer it saves,
 in one transaction, the prompt, what was sent and answered, the answers the
 unlock rule counts, a result for each character, the course's level and the
-learner's keying on the keyer in use. It saves an answer once: the last 50
+learner's keying on the keyer in use. A prompt keeps its time from the start
+of its sitting, and a wrong character the one answered in its place. It saves an answer once: the last 50
 answers and each character's last 10 results are queries. `schema.sql` in
 `internal/store` describes the tables. The write-ahead log
 (`journal_mode=WAL`, `synchronous=NORMAL`) keeps a typical save under 1 ms on
