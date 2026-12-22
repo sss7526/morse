@@ -140,6 +140,25 @@ func TestPhraseDrawWithoutFavor(t *testing.T) {
 	assert.Equal(t, Item{}, Phrases.Draw([]rune("KM"), 'K', testutil.Rand(1, 2)))
 }
 
+func TestPhraseFavorFillsOneSlot(t *testing.T) {
+	rng := testutil.Rand(1, 2)
+	without := func(template string, slot int) int {
+		l := newPhraseList([]entry{{template, "a phrase"}})
+		n := 0
+		for range 200 {
+			words := strings.Fields(l.Draw([]rune(phraseOrder), 'O', rng).Text)
+			if !strings.Contains(words[slot], "O") {
+				n++
+			}
+		}
+		return n
+	}
+
+	assert.Zero(t, without("UR {NAME} {QTH}", 1), "the first slot that can hold O holds it")
+	assert.Positive(t, without("UR {NAME} {QTH}", 2), "the next slot is free")
+	assert.Positive(t, without("OP {NAME}", 1), "the text holds O already")
+}
+
 func TestPhraseOwnCallsign(t *testing.T) {
 	rng := testutil.Rand(1, 2)
 	all := []rune(phraseOrder)
