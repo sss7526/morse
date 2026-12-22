@@ -5,7 +5,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/sss7526/morse/internal/koch"
-	"github.com/sss7526/morse/internal/running"
+	"github.com/sss7526/morse/internal/window"
 )
 
 const (
@@ -90,7 +90,7 @@ func NewCharResult(correct bool, response time.Duration) CharResult {
 
 // add adds an answer and drops the oldest past HistoryLength.
 func (c *CharStats) add(r CharResult) {
-	c.Results = running.Append(c.Results, r, HistoryLength)
+	c.Results = window.Append(c.Results, r, HistoryLength)
 }
 
 // right counts the recent answers that are right, none of them for a nil c.

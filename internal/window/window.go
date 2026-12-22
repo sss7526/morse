@@ -1,6 +1,6 @@
-// Package running keeps a window of the newest values of a stream, such as the
+// Package window keeps a window of the newest values of a stream, such as the
 // answers of a course. Each caller stores its own window.
-package running
+package window
 
 // Count returns how many answers in window are right.
 func Count(window []bool) int {

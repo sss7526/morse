@@ -3,7 +3,7 @@ package koch
 import (
 	"unicode/utf8"
 
-	"github.com/sss7526/morse/internal/running"
+	"github.com/sss7526/morse/internal/window"
 )
 
 const (
@@ -58,12 +58,12 @@ func (s Standing) Complete() bool {
 
 // Accuracy returns the correct and total answers in Recent.
 func (s Standing) Accuracy() (correct, total int) {
-	return running.Count(s.Recent), len(s.Recent)
+	return window.Count(s.Recent), len(s.Recent)
 }
 
 // Add adds an answer to Recent.
 func (s *Standing) Add(correct bool) {
-	s.Recent = running.Append(s.Recent, correct, Window)
+	s.Recent = window.Append(s.Recent, correct, Window)
 }
 
 // Passes reports whether Recent holds a full Window at passPercent or

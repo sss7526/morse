@@ -4,7 +4,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/sss7526/morse/internal/running"
+	"github.com/sss7526/morse/internal/window"
 )
 
 // newestShare is the least share of the draws the newest character takes
@@ -15,7 +15,7 @@ const newestShare = 0.2
 
 // remember notes a character drawn, so pick can refuse a third in a row.
 func (s *Session) remember(r rune) {
-	s.last = running.Append(s.last, r, 2)
+	s.last = window.Append(s.last, r, 2)
 }
 
 // pick draws the next character to play alone or in a group.
