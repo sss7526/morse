@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/stretchr/testify/assert"
@@ -130,6 +131,24 @@ func TestSendReleaseOutsidePromptStopsSidetone(t *testing.T) {
 	require.Equal(t, phasePrompt, d.phase)
 	h.keyStraight(d.prompt.Word[0].Pattern)
 	assert.True(t, d.result.Correct, "the pause discarded the half-keyed character")
+}
+
+func TestSendReleaseFindsItsPressUnderAnotherModifier(t *testing.T) {
+	h := newHarness(t, seen(2, drill.Send))
+	d := h.start(sendCharacters)
+	h.press("space")
+	h.send(tea.KeyReleaseMsg{Code: tea.KeySpace, Mod: tea.ModShift})
+	assert.Equal(t, []bool{true, false}, h.sound.keys, "Shift pressed meanwhile renames the key")
+	assert.Empty(t, d.keys.down)
+
+	h = newHarness(t, seen(2, drill.Send))
+	h.useKeyer(keyer.IambicB)
+	d = h.start(sendCharacters)
+	h.press("[")
+	h.send(tea.KeyReleaseMsg{Code: '[', ShiftedCode: '{', Text: "{", Mod: tea.ModShift})
+	d.keys.keying.Paddle().Next()
+	_, _, ok := d.keys.keying.Paddle().Next()
+	assert.False(t, ok, "the paddle sends one dit and stops")
 }
 
 func TestSendWordsTapPaddleHeldPastTheCheck(t *testing.T) {

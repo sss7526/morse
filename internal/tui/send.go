@@ -37,10 +37,11 @@ type (
 type keyState struct {
 	keying   *keyer.Keying
 	bindings keyerKeys
-	// down holds the bindings currently held, so a repeated press without a
-	// release in between counts once. It stays empty on terminals that send
-	// no releases.
-	down  map[string]bool
+	// down holds each key held, by its code, and the element it keys. A
+	// repeated press without a release in between counts once, and a release
+	// finds its press whatever modifiers have changed since, which change the
+	// key's name. It stays empty on terminals that send no releases.
+	down  map[rune]keyer.Element
 	first time.Time // the current prompt's first key press
 	char  keyer.Char
 	// keyedChar is char as LearnChar read it, for its timing line.
@@ -57,7 +58,7 @@ func newKeyState(s store.Settings, kind keyer.Kind, d timing.Durations, profile 
 	if err != nil {
 		return nil, err
 	}
-	return &keyState{keying: keying, bindings: newKeyerKeys(s, kind), down: map[string]bool{}}, nil
+	return &keyState{keying: keying, bindings: newKeyerKeys(s, kind), down: map[rune]keyer.Element{}}, nil
 }
 
 // resetPaddle drops the elements a paddle still holds once an answer is in.
@@ -67,38 +68,37 @@ func (ks *keyState) resetPaddle() {
 	}
 }
 
-// element returns the paddle element or straight key that msg's key is
-// bound to in the active keyer.
-func (ks *keyState) element(msg fmt.Stringer) (e keyer.Element, straight, ok bool) {
+// element returns the element msg's key sends on the active paddle, or 0 for
+// the straight key. ok is false for a key bound to neither.
+func (ks *keyState) element(msg fmt.Stringer) (e keyer.Element, ok bool) {
 	switch {
 	case key.Matches(msg, ks.bindings.straight):
-		return 0, true, true
+		return 0, true
 	case key.Matches(msg, ks.bindings.dit):
-		return keyer.Dit, false, true
+		return keyer.Dit, true
 	case key.Matches(msg, ks.bindings.dah):
-		return keyer.Dah, false, true
+		return keyer.Dah, true
 	}
-	return 0, false, false
+	return 0, false
 }
 
 func (d *drillScreen) keyDown(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 	ks := d.keys
-	name := msg.String()
-	e, straight, ok := ks.element(msg)
+	e, ok := ks.element(msg)
 	if !ok {
 		return d, nil
 	}
 	if d.cfg.releases {
-		if ks.down[name] {
+		if _, held := ks.down[msg.Code]; held {
 			return d, nil
 		}
-		ks.down[name] = true
+		ks.down[msg.Code] = e
 	}
 	now := d.cfg.Now()
 	if ks.first.IsZero() {
 		ks.first = now
 	}
-	if !straight {
+	if e != 0 {
 		ks.keying.Paddle().Press(e)
 		return d, nil
 	}
@@ -113,12 +113,16 @@ func (d *drillScreen) keyDown(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 // still lets go of the sidetone and the paddle.
 func (d *drillScreen) keyUp(msg tea.KeyReleaseMsg) (screen, tea.Cmd) {
 	ks := d.keys
-	delete(ks.down, msg.String())
-	e, straight, ok := ks.element(msg)
+	e, ok := ks.down[msg.Code]
+	delete(ks.down, msg.Code)
 	if !ok {
-		return d, nil
+		// The first release of all shows that the terminal sends them, so its
+		// press went unrecorded.
+		if e, ok = ks.element(msg); !ok {
+			return d, nil
+		}
 	}
-	if !straight {
+	if e != 0 {
 		ks.keying.Paddle().Release(e)
 		// A check that came while the paddle was held submitted nothing;
 		// the release checks again.
