@@ -17,6 +17,7 @@ import (
 	"github.com/sss7526/morse/internal/testutil"
 	"github.com/sss7526/morse/internal/timing"
 	"github.com/sss7526/morse/internal/timing/timingtest"
+	"github.com/sss7526/morse/internal/tui"
 )
 
 // stoppedStream is an output its sound server has closed: it renders
@@ -50,12 +51,11 @@ func TestParsePlay(t *testing.T) {
 }
 
 func TestParsePlayUsesSavedSettings(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "settings.json")
 	saved := store.DefaultSettings()
 	saved.WPM, saved.Tone, saved.Volume = 15, 700, 0.3
-	require.NoError(t, store.SaveSettings(path, saved))
+	path := saveSettings(t, saved)
 
-	cfg, err := parsePlay([]string{"-settings", path, "-volume", "0.1", "e"}, &bytes.Buffer{})
+	cfg, err := parsePlay([]string{"-data", path, "-volume", "0.1", "e"}, &bytes.Buffer{})
 
 	require.NoError(t, err)
 	assert.Equal(t, timingtest.Timeline(t, "e", timing.Speed{WPM: 15}), cfg.spans)
@@ -85,27 +85,56 @@ func TestParsePlayChecksTheSettingsBeforeTheText(t *testing.T) {
 	require.ErrorIs(t, err, timing.ErrSpeed)
 }
 
-func TestParsePlayWarnsOfAnUnknownSetting(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "settings.json")
-	require.NoError(t, os.WriteFile(path, []byte(`{"version": 1, "wpm": 15, "fwpm ": 10}`), 0o600))
-	var stderr bytes.Buffer
+func TestPlayReadsSettingsBesideATrainer(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "morse.db")
+	fakeOutput(t)
+	testutil.Swap(t, &runProgram, func(cfg *tui.Config) error {
+		saved := cfg.Saved
+		saved.WPM = 15
+		require.NoError(t, cfg.Store.SaveSettings(saved))
 
-	cfg, err := parsePlay([]string{"-settings", path, "e"}, &stderr)
+		play, err := parsePlay([]string{"-data", path, "e"}, &bytes.Buffer{})
 
-	require.NoError(t, err)
-	assert.Equal(t, "morse play: "+path+`: unknown setting "fwpm ", ignored`+"\n", stderr.String())
-	assert.Equal(t, timingtest.Timeline(t, "e", timing.Speed{WPM: 15}), cfg.spans)
+		require.NoError(t, err)
+		assert.Equal(t, timingtest.Timeline(t, "e", timing.Speed{WPM: 15}), play.spans)
+		return nil
+	})
+
+	require.Equal(t, 0, run([]string{"-data", path}, &bytes.Buffer{}, &bytes.Buffer{}))
 }
 
-func TestParsePlayWarnsBeforeASettingsError(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "settings.json")
-	require.NoError(t, os.WriteFile(path, []byte(`{"version": 1, "wmp": 30, "fwpm": 25}`), 0o600))
+func TestPlayWithoutAFileCreatesNone(t *testing.T) {
+	dir := t.TempDir()
+
+	cfg, err := parsePlay([]string{"-data", filepath.Join(dir, "morse", "morse.db"), "e"}, &bytes.Buffer{})
+
+	require.NoError(t, err)
+	assert.Equal(t, timingtest.Timeline(t, "e", store.DefaultSettings().Speed()), cfg.spans)
+	entries, err := os.ReadDir(dir)
+	require.NoError(t, err)
+	assert.Empty(t, entries)
+}
+
+func TestPlayWarnsOfSettingsItCannotUse(t *testing.T) {
+	path := saveSettings(t, store.DefaultSettings())
+	spoilSettings(t, path)
 	var stderr bytes.Buffer
 
-	_, err := parsePlay([]string{"-settings", path, "e"}, &stderr)
+	cfg, err := parsePlay([]string{"-data", path, "e"}, &stderr)
 
-	require.Error(t, err)
-	assert.Equal(t, "morse play: "+path+`: unknown setting "wmp", ignored`+"\n", stderr.String())
+	require.NoError(t, err)
+	assert.Contains(t, stderr.String(), "morse play: store: "+path+": invalid settings: wpm: ")
+	assert.Contains(t, stderr.String(), "; using the defaults\n")
+	assert.Equal(t, timingtest.Timeline(t, "e", store.DefaultSettings().Speed()), cfg.spans)
+}
+
+func TestPlayRefusesAFileThatIsNoDatabase(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "morse.db")
+	require.NoError(t, os.WriteFile(path, []byte("notes"), 0o600))
+
+	_, err := parsePlay([]string{"-data", path, "e"}, &bytes.Buffer{})
+
+	require.ErrorIs(t, err, store.ErrFormat)
 }
 
 func TestPlayRendersWholeTimeline(t *testing.T) {

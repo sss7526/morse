@@ -1,14 +1,8 @@
 package store
 
 import (
-	"bytes"
-	"encoding/json"
 	"fmt"
-	"os"
-	"path/filepath"
-	"regexp"
-	"strconv"
-	"strings"
+	"reflect"
 	"testing"
 	"time"
 
@@ -17,7 +11,6 @@ import (
 
 	"github.com/sss7526/morse/internal/content"
 	"github.com/sss7526/morse/internal/drill"
-	"github.com/sss7526/morse/internal/jsonfile"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/timing"
 )
@@ -140,168 +133,89 @@ func TestBindingErrorText(t *testing.T) {
 	require.EqualError(t, &BindingError{flag: "dah-key", key: "x"}, `-dit-key and -dah-key are both "x"`)
 }
 
-func TestDefaultSettingsPath(t *testing.T) {
-	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	config, err := os.UserConfigDir()
-	require.NoError(t, err)
+func TestSaveThenLoadSettings(t *testing.T) {
+	db := newDB(t)
+	first := DefaultSettings()
+	first.Contacts = []string{"N3DEF", "K2ABC", "W1XYZ"}
+	require.NoError(t, db.SaveSettings(first))
+	want := Settings{
+		WPM: 25.5, FWPM: 15, Tone: 700, Volume: 0.25, Session: 30, PauseMS: 250,
+		Keyer: keyer.IambicB, StraightKey: "x", DitKey: "z", DahKey: "c",
+		Materials: Materials{Listen: drill.Groups, Read: drill.Characters, Flash: drill.Groups, Send: drill.QCodes},
+		Callsign:  "W1XYZ", Contacts: []string{"VE3/N3DEF/P", "K2ABC"},
+	}
 
-	path, err := DefaultSettingsPath()
+	require.NoError(t, db.SaveSettings(want))
+	got, err := db.Settings()
 
 	require.NoError(t, err)
-	assert.Equal(t, filepath.Join(config, "morse", "settings.json"), path)
+	assert.Equal(t, want, got)
 }
 
-func TestLoadSettingsMissingFile(t *testing.T) {
-	s, warnings, err := LoadSettings(filepath.Join(t.TempDir(), "none.json"))
-	require.NoError(t, err)
-	assert.Equal(t, DefaultSettings(), s)
-	assert.Empty(t, warnings)
+func TestSettingsNameEveryField(t *testing.T) {
+	var s Settings
+	named := map[any]bool{}
+	for _, field := range s.fields() {
+		named[field] = true
+	}
+	var walk func(v reflect.Value, name string)
+	walk = func(v reflect.Value, name string) {
+		for i := range v.NumField() {
+			field, name := v.Field(i), name+v.Type().Field(i).Name
+			switch {
+			case name == "Contacts": // The contacts have a table of their own.
+			case field.Kind() == reflect.Struct:
+				walk(field, name+".")
+			default:
+				assert.True(t, named[field.Addr().Interface()], "%s has no name in the database", name)
+			}
+		}
+	}
+	walk(reflect.ValueOf(&s).Elem(), "")
 }
 
-func TestLoadSettingsFillsMissingFields(t *testing.T) {
-	path := writeFile(t, `{"version": 1, "wpm": 25}`)
+func TestSettingsTakeDefaults(t *testing.T) {
+	db := newDB(t)
+	s, err := db.Settings()
+	require.NoError(t, err)
+	assert.Equal(t, DefaultSettings(), s, "a new database")
 
-	s, warnings, err := LoadSettings(path)
+	exec(t, db, "INSERT INTO setting (name, value) VALUES ('wpm', 25), ('color', 'red')")
+	s, err = db.Settings()
 
 	require.NoError(t, err)
-	assert.Empty(t, warnings)
 	want := DefaultSettings()
 	want.WPM = 25
 	assert.Equal(t, want, s)
-	assert.True(t, s.UpdateCheck, "a file from before the update check loads with it on")
+	require.NoError(t, db.SaveSettings(s))
+	assert.Equal(t, 1, count(t, db, "setting WHERE name = 'color'"), "a name another build knows stays")
 }
 
-// FuzzUnknownAgreesWithRead checks jsonfile.Unknown against
-// encoding/json's own refusal of the members Read leaves out of Settings.
-func FuzzUnknownAgreesWithRead(f *testing.F) {
-	for _, seed := range []string{
-		`{"version": 1, "wpm": 25}`,
-		`{"version": 1, "updatecheck": false}`,
-		`{"Update_Check": false, "update-check": true}`,
-		`{"materials": {"Listen": "groups", "lisen": "words"}}`,
-		`{"WPM": 20, "wpm": 25, "contacts": ["K2ABC"], "x": null}`,
-		`{"": 1}`,
-		`{"a.b": {"c": 1}}`,
-		`null`,
+func TestSettingsRefuseBadValues(t *testing.T) {
+	for statement, want := range map[string]string{
+		"INSERT INTO setting VALUES ('wpm', 'fast')":             "wpm",
+		"INSERT INTO setting VALUES ('session', 7.5)":            "session",
+		"INSERT INTO setting VALUES ('volume', 2)":               "volume 2, want 0 to 1",
+		"INSERT INTO setting VALUES ('material.read', 'groups')": "read has no groups course",
+		"INSERT INTO contact VALUES (1, 'k2abc')":                "write it as K2ABC",
 	} {
-		f.Add([]byte(seed))
-	}
-	f.Fuzz(func(t *testing.T, data []byte) {
-		if json.Unmarshal(data, new(Settings)) != nil {
-			return
-		}
-		strict := json.NewDecoder(bytes.NewReader(data))
-		strict.DisallowUnknownFields()
+		db := newDB(t)
+		exec(t, db, statement)
 
-		name, found := jsonfile.Unknown[Settings](data)
-		strictErr := strict.Decode(new(Settings))
+		s, err := db.Settings()
 
-		if !found {
-			require.NoError(t, strictErr)
-			return
-		}
-		require.Error(t, strictErr)
-		quoted, ok := strings.CutPrefix(strictErr.Error(), "json: unknown field ")
-		require.True(t, ok, strictErr.Error())
-		member, err := strconv.Unquote(quoted)
-		require.NoError(t, err)
-		assert.Regexp(t, `(^|\.)`+regexp.QuoteMeta(member)+`$`, name)
-	})
-}
-
-func TestLoadSettingsReadsMaterials(t *testing.T) {
-	path := writeFile(t, `{"version": 1, "materials": {"listen": "groups"}}`)
-
-	s, _, err := LoadSettings(path)
-
-	require.NoError(t, err)
-	assert.Equal(t, Materials{Listen: drill.Groups}, s.Materials, "rows the file leaves out stay empty")
-}
-
-func TestLoadSettingsWarnsOfAnUnknownSetting(t *testing.T) {
-	path := writeFile(t, `{"version": 1, "WPM": 25, "updatecheck": false}`)
-
-	s, warnings, err := LoadSettings(path)
-
-	require.NoError(t, err)
-	assert.Equal(t, []string{path + `: unknown setting "updatecheck", ignored`}, warnings)
-	assert.True(t, s.UpdateCheck, "the unknown setting changes nothing")
-	assert.InDelta(t, 25, s.WPM, 0, "a name differing only by case is known")
-}
-
-func TestLoadSettingsWarnsAlongsideAnError(t *testing.T) {
-	for name, content := range map[string]string{
-		"misspelled version": `{"versoin": 1}`,
-		"invalid speed":      `{"version": 1, "wmp": 30, "fwpm": 25}`,
-	} {
-		path := writeFile(t, content)
-
-		_, warnings, err := LoadSettings(path)
-
-		require.Error(t, err, name)
-		assert.Len(t, warnings, 1, name)
+		require.ErrorIs(t, err, ErrSettings, statement)
+		require.ErrorContains(t, err, want, statement)
+		assert.Equal(t, DefaultSettings(), s, statement)
 	}
 }
 
-func TestLoadSettingsRejectsBadFiles(t *testing.T) {
-	for name, content := range map[string]string{
-		"not json":      `{`,
-		"wrong version": `{"version": 2}`,
-		"no version":    `{"wpm": 20}`,
-		"bad value":     `{"version": 1, "volume": 2}`,
-		"bad material":  `{"version": 1, "materials": {"read": "poetry"}}`,
-		"unoffered":     `{"version": 1, "materials": {"read": "groups"}}`,
-		"bad contact":   `{"version": 1, "contacts": ["k2abc"]}`,
-	} {
-		t.Run(name, func(t *testing.T) {
-			path := writeFile(t, content)
-			_, warnings, err := LoadSettings(path)
-			require.Error(t, err)
-			assert.Empty(t, warnings)
-			assert.Contains(t, err.Error(), path)
-		})
-	}
-}
-
-func TestSettingsRoundTrip(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "nested", "settings.json")
+func TestSaveSettingsRefusesWhatValidateRefuses(t *testing.T) {
+	db := newDB(t)
 	s := DefaultSettings()
-	s.WPM, s.FWPM, s.Tone, s.Keyer, s.DitKey = 25, 15, 700, keyer.IambicB, "z"
-	s.Materials.Listen, s.Materials.Flash = drill.Groups, drill.Characters
-	s.Callsign, s.Contacts = "W1XYZ", []string{"K2ABC", "VE3/N3DEF/P"}
-	s.UpdateCheck = false
+	s.Tone = MaxTone + 1
 
-	require.NoError(t, SaveSettings(path, s))
-	got, warnings, err := LoadSettings(path)
+	require.ErrorContains(t, db.SaveSettings(s), "tone 3001 Hz")
 
-	require.NoError(t, err)
-	assert.Equal(t, s, got)
-	assert.Empty(t, warnings, "a saved file holds no setting the build does not know")
-	entries, err := os.ReadDir(filepath.Dir(path))
-	require.NoError(t, err)
-	assert.Len(t, entries, 1, "no temporary file left behind")
-}
-
-func TestSaveSettingsRefusesWhatLoadSettingsRefuses(t *testing.T) {
-	for name, edit := range map[string]func(*Settings){
-		"another format":  func(s *Settings) { s.Version = settingsVersion + 1 },
-		"no version":      func(s *Settings) { s.Version = 0 },
-		"a tone too high": func(s *Settings) { s.Tone = MaxTone + 1 },
-		"a reserved key":  func(s *Settings) { s.DitKey = "tab" },
-		"one key twice":   func(s *Settings) { s.DahKey = s.DitKey },
-		"a contact twice": func(s *Settings) { s.Contacts = []string{"K2ABC", "K2ABC"} },
-	} {
-		s := DefaultSettings()
-		edit(&s)
-		path := filepath.Join(t.TempDir(), "settings.json")
-
-		saveErr := SaveSettings(path, s)
-
-		require.Error(t, saveErr, name)
-		assert.NoFileExists(t, path, name)
-		require.NoError(t, jsonfile.Write(path, s))
-		_, _, loadErr := LoadSettings(path)
-		require.Error(t, loadErr, name)
-		assert.Equal(t, loadErr.Error(), saveErr.Error(), "%s: SaveSettings refuses with LoadSettings' error", name)
-	}
+	assert.Zero(t, count(t, db, "setting"))
 }

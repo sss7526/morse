@@ -14,11 +14,10 @@ import (
 	"github.com/sss7526/morse/internal/store"
 )
 
-// addProgressFlag registers -progress on fs and returns a function that
-// gives the path of the database it names, or the default one, with links
-// followed.
-func addProgressFlag(fs *flag.FlagSet) func() (string, error) {
-	path := fs.String("progress", "", "progress database (default: morse/morse.db in the user config directory)")
+// addDataFlag registers -data on fs and returns a function that gives the path
+// of the database it names, or the default one, with links followed.
+func addDataFlag(fs *flag.FlagSet) func() (string, error) {
+	path := fs.String("data", "", "database of settings and progress (default: morse/morse.db in the user config directory)")
 	return func() (string, error) {
 		if *path != "" {
 			return store.Target(*path), nil
@@ -55,7 +54,11 @@ func openFailure(stderr io.Writer, prefix, path string, err error) {
 	if _, ok := errors.AsType[*os.PathError](err); ok {
 		return
 	}
-	_, _ = fmt.Fprintf(stderr, "%s starts over and keeps the file as %s.bak.\n", resetAllCommand(path), path)
+	if errors.Is(err, store.ErrFormat) {
+		_, _ = fmt.Fprintf(stderr, "%s starts over, settings included, and keeps the file as %s.bak.\n", resetAllCommand(path), path)
+		return
+	}
+	_, _ = fmt.Fprintf(stderr, "%s starts over and keeps a copy as %s.bak.\n", resetAllCommand(path), path)
 }
 
 // resetAllCommand returns the command that resets all progress in path.
@@ -63,7 +66,7 @@ func resetAllCommand(path string) string {
 	if def, err := defaultPath(); err == nil && def == path {
 		return "morse reset all"
 	}
-	return "morse reset -progress " + commandArg(runtime.GOOS, path) + " all"
+	return "morse reset -data " + commandArg(runtime.GOOS, path) + " all"
 }
 
 // commandArg quotes s as an argument for a shell on goos when the shell

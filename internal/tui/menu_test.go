@@ -72,15 +72,13 @@ func TestMenuIgnoresHeldQuitKeys(t *testing.T) {
 
 func TestMenuCyclesAndSavesListenMaterial(t *testing.T) {
 	h := newHarness(t, nil)
-	var saved []store.Settings
-	h.cfg.SaveSettings = func(s store.Settings) error { saved = append(saved, s); return nil }
 	assert.Contains(t, h.view(), "Listen  ‹ Characters ›     hear a character")
 
 	h.press("right")
 
 	assert.Equal(t, drill.Groups, h.cfg.Settings.Materials.Listen)
-	require.Len(t, saved, 1)
-	assert.Equal(t, drill.Groups, saved[0].Materials.Listen)
+	require.Len(t, h.store.settings, 1)
+	assert.Equal(t, drill.Groups, h.store.settings[0].Materials.Listen)
 	view := h.view()
 	assert.Contains(t, view, "Listen  ‹ Groups ›         hear groups of five characters, type them")
 	assert.Contains(t, view, "Read      Characters       see a character's pattern")
@@ -104,7 +102,7 @@ func TestMenuCyclesAndSavesListenMaterial(t *testing.T) {
 	assert.Equal(t, drill.Characters, h.cfg.Settings.Materials.Listen, "right wraps around")
 	h.press("left")
 	assert.Equal(t, drill.Abbreviations, h.cfg.Settings.Materials.Listen)
-	assert.Len(t, saved, 9)
+	assert.Len(t, h.store.settings, 9)
 }
 
 func TestMenuCyclesFlashMaterial(t *testing.T) {
@@ -140,41 +138,37 @@ func TestMenuOffersProsignsOnSend(t *testing.T) {
 
 func TestMenuRowWithOneMaterialIgnoresLeftAndRight(t *testing.T) {
 	h := newHarness(t, nil)
-	saves := 0
-	h.cfg.SaveSettings = func(store.Settings) error { saves++; return nil }
 	h.press("down")
 
 	h.press("right")
 	h.press("left")
 
 	assert.Equal(t, store.Materials{}, h.cfg.Settings.Materials)
-	assert.Zero(t, saves)
+	assert.Empty(t, h.store.settings)
 	assert.NotContains(t, h.view(), "‹")
 }
 
 func TestMenuCycleKeepsAFlagOverride(t *testing.T) {
 	h := newHarness(t, nil)
-	var saved []store.Settings
-	h.cfg.SaveSettings = func(s store.Settings) error { saved = append(saved, s); return nil }
 	h.cfg.Settings.WPM = 30 // as -wpm 30 sets it for one run
 
 	h.press("right")
 
-	require.Len(t, saved, 1)
-	assert.Equal(t, drill.Groups, saved[0].Materials.Listen)
-	assert.InDelta(t, 20, saved[0].WPM, 0, "the flag's speed stays out of the file")
+	require.Len(t, h.store.settings, 1)
+	assert.Equal(t, drill.Groups, h.store.settings[0].Materials.Listen)
+	assert.InDelta(t, 20, h.store.settings[0].WPM, 0, "the flag's speed goes unsaved")
 	assert.InDelta(t, 30, h.cfg.Settings.WPM, 0, "and stays in effect")
 }
 
 func TestMenuCycleReportsAFailedSave(t *testing.T) {
 	h := newHarness(t, nil)
-	h.cfg.SaveSettings = func(store.Settings) error { return errors.New("disk full") }
+	h.store.err = errors.New("disk full")
 
 	h.press("right")
 
 	assert.Equal(t, drill.Groups, h.cfg.Settings.Materials.Listen, "the choice holds for this run")
 	assert.Contains(t, h.view(), "settings not saved: disk full")
-	h.cfg.SaveSettings = func(store.Settings) error { return nil }
+	h.store.err = nil
 	h.press("right")
 	assert.NotContains(t, h.view(), "settings not saved", "a later save clears the notice")
 }
@@ -394,13 +388,13 @@ func TestTheMenuWrapsAWideNotice(t *testing.T) {
 	h := newHarness(t, nil)
 	width := lipgloss.Width(h.view())
 	h.cfg.Sound, h.cfg.SoundError = nil, errors.New("no device at /run/user/1000/pulse/native "+strings.Repeat("x", 120))
-	h.cfg.Notice = "/home/learner/.config/morse/settings.json: unknown setting " + strings.Repeat("y", 120)
+	h.cfg.Notice = "/home/learner/.config/morse/morse.db.lock: permission denied " + strings.Repeat("y", 120)
 	h.cfg.ReleasePage = "https://example.com/" + strings.Repeat("z", 120)
 	h.app = New(h.cfg)
 	h.send(releaseMsg("v9.0.0"))
 
 	assert.Equal(t, width, lipgloss.Width(h.view()), "the warnings and the release wrap to the menu's width")
-	assert.Contains(t, h.view(), "unknown setting")
+	assert.Contains(t, h.view(), "permission denied")
 	assert.Contains(t, strings.ReplaceAll(h.view(), "\n", ""), strings.Repeat("x", 30), "the audio error wraps too")
 	assert.Contains(t, strings.ReplaceAll(h.view(), "\n", ""), strings.Repeat("z", 30), "the release page wraps too")
 }

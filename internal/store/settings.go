@@ -1,19 +1,16 @@
 package store
 
 import (
+	"database/sql"
+	"errors"
 	"fmt"
 	"time"
 
 	"github.com/sss7526/morse/internal/content"
 	"github.com/sss7526/morse/internal/drill"
-	"github.com/sss7526/morse/internal/jsonfile"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/timing"
 )
-
-// settingsVersion is the settings file format that LoadSettings accepts and
-// SaveSettings writes.
-const settingsVersion = 1
 
 // The bounds the settings screen steps within. Validate holds the tone and
 // the volume within theirs too, but lets a flag set the speeds, the session
@@ -42,34 +39,35 @@ const MaxContacts = 100
 // reservedKeys control the drills, so no binding may use them.
 var reservedKeys = map[string]bool{"esc": true, "tab": true, "enter": true, "ctrl+c": true}
 
+// ErrSettings reports saved settings that hold a value this build refuses.
+var ErrSettings = errors.New("invalid settings")
+
 // Settings are the learner's choices. Bindings are key names as Bubble Tea's
 // tea.Key.String gives them, such as "space" or "[".
 type Settings struct {
-	Version     int        `json:"version"`
-	WPM         float64    `json:"wpm"`
-	FWPM        float64    `json:"fwpm"`
-	Tone        float64    `json:"tone_hz"`
-	Volume      float64    `json:"volume"`
-	Session     int        `json:"session"`
-	PauseMS     int        `json:"pause_ms"`
-	Keyer       keyer.Kind `json:"keyer"`
-	StraightKey string     `json:"straight_key"`
-	DitKey      string     `json:"dit_key"`
-	DahKey      string     `json:"dah_key"`
-	Materials   Materials  `json:"materials"`
+	WPM         float64
+	FWPM        float64
+	Tone        float64
+	Volume      float64
+	Session     int
+	PauseMS     int
+	Keyer       keyer.Kind
+	StraightKey string
+	DitKey      string
+	DahKey      string
+	Materials   Materials
 	// Callsign is the learner's own callsign, or "" for none.
-	Callsign string `json:"callsign,omitempty"`
+	Callsign string
 	// Contacts holds the callsigns of stations the learner works often.
-	Contacts []string `json:"contacts,omitempty"`
+	Contacts []string
 	// UpdateCheck lets the trainer ask GitHub at start whether a newer
 	// release is available.
-	UpdateCheck bool `json:"update_check"`
+	UpdateCheck bool
 }
 
 // DefaultSettings returns the settings a new learner starts with.
 func DefaultSettings() Settings {
 	return Settings{
-		Version:     settingsVersion,
 		WPM:         20,
 		Tone:        600,
 		Volume:      0.4,
@@ -171,26 +169,100 @@ func (s Settings) validateCallsigns() error {
 	return nil
 }
 
-// check refuses settings that are not this build's format: another format
-// version, or settings Validate refuses. LoadSettings reads, and
-// SaveSettings writes, only settings check passes.
-func (s Settings) check(path string) error {
-	if err := checkVersion(path, s.Version, settingsVersion); err != nil {
-		return err
+// fields returns where s holds each setting but the contacts, under the
+// setting's name in the database.
+func (s *Settings) fields() map[string]any {
+	fields := map[string]any{
+		"wpm":          &s.WPM,
+		"fwpm":         &s.FWPM,
+		"tone_hz":      &s.Tone,
+		"volume":       &s.Volume,
+		"session":      &s.Session,
+		"pause_ms":     &s.PauseMS,
+		"keyer":        &s.Keyer,
+		"straight_key": &s.StraightKey,
+		"dit_key":      &s.DitKey,
+		"dah_key":      &s.DahKey,
+		"callsign":     &s.Callsign,
+		"update_check": &s.UpdateCheck,
 	}
+	for _, k := range drill.Kinds {
+		fields["material."+string(k)] = s.Materials.For(k)
+	}
+	return fields
+}
+
+// Settings reads the saved settings. A setting with no row takes its default,
+// and a name this build does not know stays unread. For a value this build
+// refuses it returns the defaults with ErrSettings.
+func (db *DB) Settings() (Settings, error) {
+	s := DefaultSettings()
+	fields := s.fields()
+	err := db.each("SELECT name, value FROM setting", nil, func(rows *sql.Rows) error {
+		var name string
+		if err := rows.Scan(&name, new(any)); err != nil {
+			return err
+		}
+		field, ok := fields[name]
+		if !ok {
+			return nil
+		}
+		if err := rows.Scan(&name, field); err != nil {
+			return fmt.Errorf("%w: %s: %w", ErrSettings, name, err)
+		}
+		return nil
+	})
+	if err == nil {
+		err = db.each("SELECT callsign FROM contact ORDER BY position", nil, func(rows *sql.Rows) error {
+			var call string
+			err := rows.Scan(&call)
+			s.Contacts = append(s.Contacts, call)
+			return err
+		})
+	}
+	if err == nil {
+		if invalid := s.Validate(); invalid != nil {
+			err = fmt.Errorf("%w: %w", ErrSettings, invalid)
+		}
+	}
+	if err != nil {
+		return DefaultSettings(), db.fail(err)
+	}
+	return s, nil
+}
+
+// SaveSettings saves every setting and the contacts, all of them or none. It
+// refuses settings Validate refuses.
+func (db *DB) SaveSettings(s Settings) error {
 	if err := s.Validate(); err != nil {
-		return fmt.Errorf("store: %s: %w", path, err)
+		return db.fail(err)
 	}
-	return nil
+	return db.change(func(tx *sql.Tx) error {
+		for name, field := range s.fields() {
+			if _, err := tx.Exec("INSERT INTO setting (name, value) VALUES (?, ?) ON CONFLICT DO UPDATE SET value = excluded.value",
+				name, field); err != nil {
+				return err
+			}
+		}
+		if _, err := tx.Exec("DELETE FROM contact"); err != nil {
+			return err
+		}
+		for i, call := range s.Contacts {
+			if _, err := tx.Exec("INSERT INTO contact (position, callsign) VALUES (?, ?)", i+1, call); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 }
 
 // Materials holds the material each menu row plays. An empty field means
 // characters.
 type Materials struct {
-	Listen drill.Material `json:"listen,omitempty"`
-	Read   drill.Material `json:"read,omitempty"`
-	Flash  drill.Material `json:"flash,omitempty"`
-	Send   drill.Material `json:"send,omitempty"`
+	Listen drill.Material
+	Read   drill.Material
+	Flash  drill.Material
+	Send   drill.Material
 }
 
 // For returns the field that holds mode k's material, or nil for a mode the
@@ -230,48 +302,6 @@ func (e *BindingError) Error() string {
 		return fmt.Sprintf("-%s %q: the drills use %s", e.flag, e.key, e.key)
 	}
 	return fmt.Sprintf("-dit-key and -dah-key are both %q", e.key)
-}
-
-// DefaultSettingsPath returns morse/settings.json under os.UserConfigDir.
-func DefaultSettingsPath() (string, error) {
-	return configPath("settings.json")
-}
-
-// LoadSettings reads the settings file at path. A missing file loads as the
-// defaults, and so does each setting the file leaves out. The warnings name
-// a setting in the file that this build does not know and ignores, and
-// come with an error from a later check, which a misspelled name can
-// explain.
-func LoadSettings(path string) (s Settings, warnings []string, err error) {
-	s = DefaultSettings()
-	s.Version = 0
-	data, found, err := jsonfile.Read(path, &s)
-	if err != nil {
-		return s, nil, fmt.Errorf("store: %w", err)
-	}
-	if !found {
-		return DefaultSettings(), nil, nil
-	}
-	if name, ok := jsonfile.Unknown[Settings](data); ok {
-		warnings = append(warnings, fmt.Sprintf("%s: unknown setting %q, ignored", path, name))
-	}
-	if err := s.check(path); err != nil {
-		return s, warnings, err
-	}
-	return s, warnings, nil
-}
-
-// SaveSettings writes s to path through jsonfile.Write, so a crash
-// mid-write leaves the previous file intact. It refuses settings
-// LoadSettings would refuse.
-func SaveSettings(path string, s Settings) error {
-	if err := s.check(path); err != nil {
-		return err
-	}
-	if err := jsonfile.Write(path, s); err != nil {
-		return fmt.Errorf("store: %w", err)
-	}
-	return nil
 }
 
 // canonical checks that call is a callsign written as content.ParseCallsign

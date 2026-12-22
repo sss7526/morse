@@ -300,11 +300,11 @@ no sound server.
 
 ## Settings and progress
 
-`internal/store` keeps two files in `morse/` under the user config directory
-that `os.UserConfigDir` returns: `morse.db`, a SQLite database that holds
-progress and every answer, and `settings.json`. Each carries a format
-version. Before v1 no build migrates a file, and a build reads only its own
-format.
+`internal/store` keeps everything morse saves in `morse.db`, a SQLite
+database in `morse/` under the user config directory that `os.UserConfigDir`
+returns: the progress, every answer, the settings and the last update check.
+It carries a format version. Before v1 no build migrates a database, and a
+build reads only its own format. `-data PATH` names another file.
 
 `train` opens `morse.db` for its whole run, through `modernc.org/sqlite`,
 which needs no cgo, and loads the courses and the keying into a
@@ -320,36 +320,35 @@ the newest ones and leaves the file whole. The user alone can read the file.
 
 A file that is no morse database, is damaged or has another format fails to
 open, and the message names `morse reset all`, which renames that file to
-`morse.db.bak` and starts over. From a database it can read, `morse reset
-all` first copies to `morse.db.bak`, answers still in the log included.
+`morse.db.bak` and starts over, settings included. From a database it can read, `morse reset
+all` first copies to `morse.db.bak`, answers still in the log included, and
+keeps the settings.
 
-`train` locks `morse.db` and `settings.json` for its whole run, and
-`morse reset` locks `morse.db`, through `store.Lock`: an advisory lock with
-`github.com/gofrs/flock` on a `.lock` file beside each, with links followed
-first. `train` reads the settings only once it holds them. A second trainer,
-or a reset, exits naming the file. On a system or filesystem without locks
-morse runs without them; when a lock fails for any other reason, it warns and
-runs without it. `train` shows its warnings on the first menu, through
-`tui.Config.Notice`, since the menu covers a line written to the terminal
-before it. `internal/jsonfile` finds, reads and writes `settings.json` and the
-update check's `update.json`; its writes go to a temporary file renamed over
-the old one.
+`train` locks `morse.db` for its whole run, and `morse reset` while it
+clears, through `store.Lock`: an advisory lock with `github.com/gofrs/flock`
+on a `.lock` file beside it, with links followed first. `train` opens the
+database only once it holds the lock. A second trainer, or a reset, exits
+naming the file. On a system or filesystem without locks morse runs without
+them; when a lock fails for any other reason, it warns and runs without it.
+`train` shows its warnings on the first menu, through `tui.Config.Notice`,
+since the menu covers a line written to the terminal before it, and on stderr
+when it stops before the menu. `morse play` takes no lock: it opens the
+database read-only, beside a running trainer too, and creates no file.
 
-`settings.json` holds character and Farnsworth speed, tone frequency and
+The settings are the character and Farnsworth speed, tone frequency and
 volume, answers per session, the pause after a correct answer, the keyer, the
-three key bindings, the learner's callsign and their contacts', and whether
-to check for updates. A missing file means the defaults, and a missing
-field keeps its default. `store.LoadSettings` warns of the first member
-the file holds that no field takes, found by `jsonfile.Unknown`, and
-returns the warning with any error from its later checks. `train` shows
-the warning on the menu, or on stderr when it stops before the menu, and
-`morse play` on stderr. The
-command-line flags of `morse train` and `morse play` override the saved
-settings for one run; `-settings PATH` names another file.
+three key bindings, each menu row's material, the learner's callsign and
+their contacts', and whether to check for updates. The `setting` table holds
+each under a name, and `contact` holds the contacts in order. A name the
+table lacks takes its default, and one the build does not know stays unread.
+When a value fails its check, `store.ErrSettings` comes with the defaults:
+`train` and `morse play` run on them with a warning, and the next save on the
+settings screen writes them. The command-line flags of `morse train` and
+`morse play` override the saved settings for one run.
 
 The settings screen, opened with O from the menu, changes each setting with
 left and right and saves it at once. A change made there applies to the
-current run and to the file; a flag given for the run stays out of the file. A
+current run and to the database; a flag given for the run stays out of it. A
 tone or volume change plays a sample of the new tone. Binding rows take the
 next key pressed, and the program refuses Esc, Tab, Enter, Ctrl+C and a dit
 key equal to the dah key. The Callsigns row opens an editor: a text input
@@ -360,8 +359,8 @@ rules and saves them.
 With the update check on, the trainer asks GitHub's latest-release endpoint
 for morse's newest release at start, from a command off the update loop, and
 the menu names a newer release. `internal/update` compares versions with
-`golang.org/x/mod/semver` and keeps a successful answer in `update.json`
-under the user cache directory for a day; a failure gives no notice and
+`golang.org/x/mod/semver` and keeps a successful answer in the
+database for a day; a failure gives no notice and
 asks again at the next start. `make` links a version into a build only at
 a tag on a clean tree; elsewhere Go's pseudo-version stamp names it, which
 sorts after the tag before it.
@@ -408,8 +407,7 @@ internal/content/           word, Q-code and abbreviation lists; callsign genera
 internal/keyer/             decoder, iambic and tap keyers, Send keying and learning
 internal/audio/             synthesizer
 internal/audio/output/      platform output: pulse on Linux, oto on Windows and macOS
-internal/jsonfile/          finding, reading and writing the JSON files
-internal/store/             the database of progress and answers, the settings file, the lock on them; starts sessions, says when a course opens
+internal/store/             the database of progress, answers, settings and the last update check, and the lock on it; starts sessions, says when a course opens
 internal/store/storetest/   test helpers for code that uses store
 internal/update/            update check against GitHub's latest release
 internal/tui/               terminal frontend
@@ -497,7 +495,7 @@ check a value without it:
 | course | a mode and a material, which the learner works through by the Koch method | `drill.Course` |
 | standing | where a course stands in its order: the order, how many of its characters are unlocked, and the answers since the last unlock | `koch.Standing` |
 | record | a course's saved state: its standing and the statistics of its characters | `drill.Record` |
-| progress | the learner's saved training state, for one course or for all: one course's progress is its record, and all progress is every course and the Send keying profile | `drill.Record` for one course; `store.Progress`, `morse.db` and `-progress` for all; `morse reset` clears either |
+| progress | the learner's saved training state, for one course or for all: one course's progress is its record, and all progress is every course and the Send keying profile | `drill.Record` for one course; `store.Progress`, the course tables of `morse.db` for all; `morse reset` clears either |
 
 ## Local CI
 
@@ -854,11 +852,10 @@ takes one key.
 
 - Materials in this milestone: Characters on every row, and Groups on Listen,
   which plays the group copy drill of milestone 5.
-- `settings.json` keeps each row's material under `materials`. A missing
+- The settings keep each row's material. A missing
   entry means characters, a row shows characters for a material it does not
   offer, and an unknown material name is an error, as other invalid settings
-  are. No flag overrides it, so a change on the menu goes to the file at
-  once.
+  are. No flag overrides it, so a change on the menu is saved at once.
 - The drill header and the results title add the material when it is not
   characters: `Listen · Groups`.
 - A material that is locked (see Materials) will show in the cycle, dimmed,
@@ -866,7 +863,7 @@ takes one key.
   material.
 
 **Deliverables:**
-- Material selector on the menu, saved in `settings.json`
+- Material selector on the menu, saved with the settings
 - Drill screen and results chosen by skill and material
 - README on choosing materials
 
@@ -874,19 +871,19 @@ takes one key.
 - TUI tests show left and right cycling Listen's material and saving it,
   rows with one material ignoring them, L starting Listen with the chosen
   material, and a saved material shown on the next start.
-- Settings tests cover the `materials` field: round trip, missing entries,
+- Settings tests cover the materials: round trip, missing entries,
   and an unknown material rejected.
 - A Listen groups session runs by hand from the menu.
 
 **Result:** the menu has four rows, and Listen offers Characters and Groups.
 
 - `drill.Material` names the materials, and `store.Settings` keeps one per
-  row in `materials`; the settings tests cover the round trip, a file that
-  names one row, and an unknown material.
+  row in `Materials`; the settings tests cover the round trip, a missing
+  entry, and an unknown material.
 - The TUI tests cycle Listen's material both ways with a save each time,
-  leave a one-material row and the settings file alone on left and right,
+  leave a one-material row and the saved settings alone on left and right,
   start Listen with a saved Groups choice, and start Read with characters
-  when the file names a material Read lacks. Breaking the save, the saved
+  when the settings name a material Read lacks. Breaking the save, the saved
   copy, the one-material guard or the start choice in turn fails at least one
   of them.
 - The group copy tests from milestone 5 pass with Groups reached through the
@@ -996,7 +993,7 @@ settings screen, and Listen and Send drill them as the My calls material,
 open from the first day and outside the Koch progression.
 
 - 9.1 The callsign rules, the settings fields and the callsign editor.
-  Done: `settings.json` holds the own callsign and up to 100 contacts,
+  Done: the settings hold the own callsign and up to 100 contacts,
   checked against the callsign rules; a Callsigns row on the settings
   screen opens an editor of two bubbles fields, saved on Esc.
 - 9.2 The My calls material in Listen and Send. Done: Listen and Send
@@ -1065,14 +1062,20 @@ uses, and test helpers that serve one package sit beside it in a
 **Goal:** course, standing, record and progress each name one thing in
 the code.
 
-### One database and the unlock rule
+### One database and the unlock rule ✓
 
 **Goal:** the progress, every answer, the settings and the update check live
 in one SQLite database, and a course unlocks its next character once the
 newest one passes on its own results.
 
-`docs/plans/database.md` holds the plan, which comes before milestone 11, so
-the answers given to phrases are kept from the first one.
+These stay open:
+
+- 8 of the last 10 for the newest character, and one prompt in five asking for
+  it, suit learners as they suit simulated ones: the newest character is known
+  by the time the next arrives, and levels do not stall. The saved answers
+  settle it, along with the 50 answers, the 90% and the 10 results.
+- Whether GORM serves `internal/store` better than SQL through
+  `database/sql`, now that the queries exist to compare.
 
 ### Milestone 11: QSO phrases
 

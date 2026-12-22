@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -19,36 +20,6 @@ import (
 	"github.com/sss7526/morse/internal/testutil"
 	"github.com/sss7526/morse/internal/timing"
 )
-
-// openDB opens a database at path until the test ends.
-func openDB(t *testing.T, path string) *DB {
-	t.Helper()
-	db, err := Open(path)
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = db.Close() })
-	return db
-}
-
-// newDB opens a new database until the test ends.
-func newDB(t *testing.T) *DB {
-	t.Helper()
-	return openDB(t, filepath.Join(t.TempDir(), "morse.db"))
-}
-
-// count returns how many rows table holds.
-func count(t *testing.T, db *DB, table string) int {
-	t.Helper()
-	var n int
-	require.NoError(t, db.db.QueryRowContext(context.Background(), "SELECT count(*) FROM "+table).Scan(&n))
-	return n
-}
-
-// exec runs a statement on db.
-func exec(t *testing.T, db *DB, statement string) {
-	t.Helper()
-	_, err := db.db.ExecContext(context.Background(), statement)
-	require.NoError(t, err)
-}
 
 // requirePrivate checks that the user alone can read the file at path, where
 // the platform has modes.
@@ -294,6 +265,23 @@ func TestClearAllKeepsTheSettings(t *testing.T) {
 	assert.Equal(t, 1, count(t, db, "setting"))
 }
 
+func TestUpdateCheckKeepsTheLastAnswer(t *testing.T) {
+	db := newDB(t)
+	checked, latest, err := db.UpdateCheck()
+	require.NoError(t, err)
+	assert.Zero(t, checked)
+	assert.Empty(t, latest)
+
+	require.NoError(t, db.SaveUpdateCheck(testutil.T0.Add(-time.Hour), "v0.4.0"))
+	require.NoError(t, db.SaveUpdateCheck(testutil.T0, "v0.5.0"))
+	checked, latest, err = db.UpdateCheck()
+
+	require.NoError(t, err)
+	assert.True(t, testutil.T0.Equal(checked))
+	assert.Equal(t, "v0.5.0", latest)
+	assert.Equal(t, 1, count(t, db, "update_check"))
+}
+
 func TestBackup(t *testing.T) {
 	db := newDB(t)
 	p := NewProgress()
@@ -403,6 +391,44 @@ func TestOpenRefuses(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, before, after, "%s stays as it was", name)
 	}
+}
+
+func TestOpenReadOnly(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "morse.db")
+	_, err := OpenReadOnly(path)
+	require.ErrorIs(t, err, fs.ErrNotExist)
+	assert.NoFileExists(t, path)
+	require.NoError(t, os.WriteFile(path, nil, 0o600))
+	_, err = OpenReadOnly(path)
+	require.ErrorIs(t, err, fs.ErrNotExist, "a file a trainer has yet to fill")
+
+	db := openDB(t, path)
+	s := DefaultSettings()
+	s.WPM = 25
+	require.NoError(t, db.SaveSettings(s))
+	reader, err := OpenReadOnly(path)
+	require.NoError(t, err, "beside the open database")
+	got, err := reader.Settings()
+	require.NoError(t, err)
+	assert.Equal(t, s, got)
+	require.Error(t, reader.SaveSettings(s))
+	require.NoError(t, reader.Close())
+	require.NoError(t, db.Close())
+
+	reader, err = OpenReadOnly(path)
+	require.NoError(t, err, "with the database closed")
+	_, err = reader.Settings()
+	require.NoError(t, err)
+	require.NoError(t, reader.Close())
+}
+
+func TestOpenReadOnlyRefusesAnotherFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "morse.db")
+	require.NoError(t, os.WriteFile(path, []byte("notes"), 0o600))
+
+	_, err := OpenReadOnly(path)
+
+	require.ErrorIs(t, err, ErrFormat)
 }
 
 func TestOpenReportsAFileItCannotOpen(t *testing.T) {

@@ -5,8 +5,6 @@ import (
 	"fmt"
 	"io"
 	"math/rand/v2"
-	"os"
-	"path/filepath"
 	"runtime/debug"
 	"strings"
 	"time"
@@ -19,12 +17,9 @@ import (
 	"github.com/sss7526/morse/internal/update"
 )
 
-// latestURL is where the update check asks for the newest release, and
-// updateState names the file that keeps its answer. Tests replace both.
-var (
-	latestURL   = update.LatestURL
-	updateState = update.DefaultStatePath
-)
+// latestURL is where the update check asks for the newest release. Tests
+// replace it.
+var latestURL = update.LatestURL
 
 // runProgram runs the TUI. Tests replace it.
 var runProgram = func(cfg *tui.Config) error {
@@ -33,14 +28,9 @@ var runProgram = func(cfg *tui.Config) error {
 }
 
 type trainConfig struct {
-	flags        *settingFlags
-	settings     store.Settings
-	saved        store.Settings
-	settingsPath string
-	latency      time.Duration
-	progressPath string
-	// notices holds the warnings the menu shows at start.
-	notices []string
+	flags    *settingFlags
+	latency  time.Duration
+	dataPath string
 }
 
 func parseTrain(args []string, stderr io.Writer) (trainConfig, error) {
@@ -53,7 +43,7 @@ func parseTrain(args []string, stderr io.Writer) (trainConfig, error) {
 	}
 	sf := addSettingFlags(fs, true)
 	latency := addLatencyFlag(fs)
-	progressPath := addProgressFlag(fs)
+	dataPath := addDataFlag(fs)
 	if err := parseFlags(fs, args); err != nil {
 		return cfg, err
 	}
@@ -63,26 +53,8 @@ func parseTrain(args []string, stderr io.Writer) (trainConfig, error) {
 	}
 	cfg.flags = sf
 	var err error
-	if cfg.settingsPath, err = sf.path(); err != nil {
-		return cfg, err
-	}
-	if cfg.progressPath, err = progressPath(); err != nil {
-		return cfg, err
-	}
-	if sameFile(cfg.progressPath, cfg.settingsPath) {
-		return cfg, usageError{fmt.Errorf("-progress and -settings both name %s", cfg.progressPath), fs.Usage}
-	}
-	return cfg, nil
-}
-
-// loadSettings reads the settings file and applies the flags. train calls
-// it once it holds the file, so another morse cannot change the file
-// between the read and the lock.
-func (cfg *trainConfig) loadSettings() error {
-	settings, saved, warnings, err := cfg.flags.load(cfg.settingsPath)
-	cfg.settings, cfg.saved = settings, saved
-	cfg.notices = append(cfg.notices, warnings...)
-	return err
+	cfg.dataPath, err = dataPath()
+	return cfg, err
 }
 
 func train(args []string, stderr io.Writer) int {
@@ -90,57 +62,66 @@ func train(args []string, stderr io.Writer) int {
 	if err != nil {
 		return argFailure(stderr, "morse", err)
 	}
+	// notices holds the warnings the menu shows at start, or stderr when the
+	// trainer stops before it.
+	var notices []string
 	menu := false
 	defer func() {
 		if !menu {
-			for _, n := range cfg.notices {
+			for _, n := range notices {
 				_, _ = fmt.Fprintln(stderr, "morse:", n)
 			}
 		}
 	}()
-	for _, path := range []string{cfg.progressPath, cfg.settingsPath} {
-		unlock, warning, err := lock(path)
-		if err != nil {
-			return failure(stderr, "morse", err, 1)
-		}
-		defer unlock()
-		if warning != "" {
-			cfg.notices = append(cfg.notices, warning)
-		}
+	unlock, warning, err := lock(cfg.dataPath)
+	if err != nil {
+		return failure(stderr, "morse", err, 1)
 	}
-	if err := cfg.loadSettings(); err != nil {
+	defer unlock()
+	if warning != "" {
+		notices = append(notices, warning)
+	}
+	db, err := store.Open(cfg.dataPath)
+	if err != nil {
+		openFailure(stderr, "morse", cfg.dataPath, err)
+		return 1
+	}
+	defer func() { _ = db.Close() }()
+	saved, warning, err := savedSettings(db)
+	if err != nil {
+		openFailure(stderr, "morse", cfg.dataPath, err)
+		return 1
+	}
+	if warning != "" {
+		notices = append(notices, warning)
+	}
+	settings, err := cfg.flags.over(saved)
+	if err != nil {
 		return argFailure(stderr, "morse", err)
 	}
-	tone := audio.Tone{Frequency: cfg.settings.Tone, Volume: cfg.settings.Volume, Ramp: audio.DefaultRamp}
+	progress, err := db.Load()
+	if err != nil {
+		openFailure(stderr, "morse", cfg.dataPath, err)
+		return 1
+	}
+	tone := audio.Tone{Frequency: settings.Tone, Volume: settings.Volume, Ramp: audio.DefaultRamp}
 	synth, err := audio.NewSynth(sampleRate, tone)
 	if err != nil {
 		return failure(stderr, "morse", err, 2)
 	}
-	db, err := store.Open(cfg.progressPath)
-	if err != nil {
-		openFailure(stderr, "morse", cfg.progressPath, err)
-		return 1
-	}
-	defer func() { _ = db.Close() }()
-	progress, err := db.Load()
-	if err != nil {
-		openFailure(stderr, "morse", cfg.progressPath, err)
-		return 1
-	}
 
 	c := tui.Config{
-		Settings:     cfg.settings,
-		Saved:        cfg.saved,
-		SaveSettings: func(s store.Settings) error { return store.SaveSettings(cfg.settingsPath, s) },
-		Progress:     progress,
-		Store:        db,
-		Notice:       strings.Join(cfg.notices, "\n"),
+		Settings: settings,
+		Saved:    saved,
+		Progress: progress,
+		Store:    db,
+		Notice:   strings.Join(notices, "\n"),
 	}
 	c.Rand = rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())) // #nosec G404 -- drill order needs no cryptographic randomness.
 	c.Now = time.Now
-	checker := update.Checker{Version: resolveVersion(version, debug.ReadBuildInfo), URL: latestURL, Now: time.Now}
-	if path, err := updateState(); err == nil {
-		checker.StatePath = path
+	checker := update.Checker{
+		Version: resolveVersion(version, debug.ReadBuildInfo), URL: latestURL, Now: time.Now,
+		Load: db.UpdateCheck, Save: db.SaveUpdateCheck,
 	}
 	c.NewerRelease, c.ReleasePage = checker.Newer, update.PageURL
 
@@ -158,17 +139,4 @@ func train(args []string, stderr io.Writer) int {
 		return failure(stderr, "morse", err, 1)
 	}
 	return 0
-}
-
-// sameFile reports whether a and b name one file, by path or, when both
-// exist, by identity.
-func sameFile(a, b string) bool {
-	absA, errA := filepath.Abs(a)
-	absB, errB := filepath.Abs(b)
-	if errA == nil && errB == nil && absA == absB {
-		return true
-	}
-	infoA, errA := os.Stat(a)
-	infoB, errB := os.Stat(b)
-	return errA == nil && errB == nil && os.SameFile(infoA, infoB)
 }

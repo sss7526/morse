@@ -5,11 +5,13 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"io/fs"
 	"strings"
 	"time"
 
 	"github.com/sss7526/morse/internal/audio"
 	"github.com/sss7526/morse/internal/audio/output"
+	"github.com/sss7526/morse/internal/store"
 	"github.com/sss7526/morse/internal/timing"
 )
 
@@ -34,6 +36,7 @@ func parsePlay(args []string, stderr io.Writer) (playConfig, error) {
 		fs.PrintDefaults()
 	}
 	sf := addSettingFlags(fs, false)
+	dataPath := addDataFlag(fs)
 	fs.DurationVar(&cfg.tone.Ramp, "ramp", audio.DefaultRamp, "rise and fall time of each element")
 	latency := addLatencyFlag(fs)
 	fs.DurationVar(&cfg.leadIn, "lead-in", 100*time.Millisecond, "silence before the first element, which gives an output device waking from suspend time to start")
@@ -47,14 +50,18 @@ func parsePlay(args []string, stderr io.Writer) (playConfig, error) {
 	if strings.TrimSpace(text) == "" {
 		return cfg, usageError{errors.New("no text to play"), fs.Usage}
 	}
-	path, err := sf.path()
+	path, err := dataPath()
 	if err != nil {
 		return cfg, err
 	}
-	settings, _, warnings, err := sf.load(path)
-	for _, w := range warnings {
-		_, _ = fmt.Fprintln(stderr, "morse play:", w)
+	saved, warning, err := readSettings(path)
+	if err != nil {
+		return cfg, err
 	}
+	if warning != "" {
+		_, _ = fmt.Fprintln(stderr, "morse play:", warning)
+	}
+	settings, err := sf.over(saved)
 	if err != nil {
 		return cfg, err
 	}
@@ -101,6 +108,21 @@ func play(args []string, stdout, stderr io.Writer) int {
 			timing.Total(cfg.spans).Seconds(), float64(latency)/float64(time.Millisecond))
 	}
 	return 0
+}
+
+// readSettings reads the settings of the database at path, which a trainer may
+// have open, or the defaults when there is none. The warning is
+// savedSettings'.
+func readSettings(path string) (saved store.Settings, warning string, err error) {
+	db, err := store.OpenReadOnly(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return store.DefaultSettings(), "", nil
+	}
+	if err != nil {
+		return saved, "", err
+	}
+	defer func() { _ = db.Close() }()
+	return savedSettings(db)
 }
 
 // played waits for done to close, or returns the error that stopped stream,

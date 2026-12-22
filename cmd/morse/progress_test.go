@@ -26,13 +26,13 @@ func TestAFileThatFailsToOpenNamesTheWayOut(t *testing.T) {
 		fakeOutput(t)
 		path := filepath.Join(t.TempDir(), "my morse.db")
 		require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
-		hint := "morse reset -progress '" + path + "' all starts over and keeps the file as " + path + ".bak.\n"
+		hint := "morse reset -data '" + path + "' all starts over, settings included, and keeps the file as " + path + ".bak.\n"
 		_, openErr := store.Open(path)
 		require.Error(t, openErr)
 
 		for prefix, args := range map[string][]string{
-			"morse":       {"-progress", path},
-			"morse reset": {"reset", "-y", "-progress", path, "send"},
+			"morse":       {"-data", path},
+			"morse reset": {"reset", "-y", "-data", path, "send"},
 		} {
 			var stderr bytes.Buffer
 			code := run(args, &bytes.Buffer{}, &stderr)
@@ -41,12 +41,12 @@ func TestAFileThatFailsToOpenNamesTheWayOut(t *testing.T) {
 		}
 
 		var stdout bytes.Buffer
-		require.Equal(t, 0, run([]string{"reset", "-y", "-progress", path, "all"}, &stdout, &bytes.Buffer{}), name)
-		assert.Equal(t, "Reset all progress. The file stays as "+path+".bak.\n", stdout.String(), name)
+		require.Equal(t, 0, run([]string{"reset", "-y", "-data", path, "all"}, &stdout, &bytes.Buffer{}), name)
+		assert.Equal(t, "Reset all progress. The settings start over too. The file stays as "+path+".bak.\n", stdout.String(), name)
 		kept, err := os.ReadFile(path + ".bak") // #nosec G304 -- the path is the test's own temporary file.
 		require.NoError(t, err)
 		assert.Equal(t, content, string(kept), name)
-		assert.Equal(t, 0, run([]string{"-progress", path}, &bytes.Buffer{}, &bytes.Buffer{}), "%s: the trainer starts over", name)
+		assert.Equal(t, 0, run([]string{"-data", path}, &bytes.Buffer{}, &bytes.Buffer{}), "%s: the trainer starts over", name)
 	}
 }
 
@@ -55,13 +55,13 @@ func TestResetAllMendsACourseThisBuildLacks(t *testing.T) {
 	fakeProgram(t)
 	path := saveCourses(t, map[drill.Course]int{{Kind: drill.Read, Material: drill.Groups}: 2})
 	var stderr bytes.Buffer
-	require.Equal(t, 1, run([]string{"-progress", path}, &bytes.Buffer{}, &stderr))
+	require.Equal(t, 1, run([]string{"-data", path}, &bytes.Buffer{}, &stderr))
 	assert.Contains(t, stderr.String(), "read has no groups course")
-	assert.Contains(t, stderr.String(), " all starts over")
+	assert.Contains(t, stderr.String(), " all starts over and keeps a copy as "+path+".bak.\n")
 
-	require.Equal(t, 0, run([]string{"reset", "-y", "-progress", path, "all"}, &bytes.Buffer{}, &bytes.Buffer{}))
+	require.Equal(t, 0, run([]string{"reset", "-y", "-data", path, "all"}, &bytes.Buffer{}, &bytes.Buffer{}))
 
-	assert.Equal(t, 0, run([]string{"-progress", path}, &bytes.Buffer{}, &bytes.Buffer{}))
+	assert.Equal(t, 0, run([]string{"-data", path}, &bytes.Buffer{}, &bytes.Buffer{}))
 }
 
 func TestTrainOffersNoResetForAFileItCannotOpen(t *testing.T) {
@@ -69,7 +69,7 @@ func TestTrainOffersNoResetForAFileItCannotOpen(t *testing.T) {
 	dir := t.TempDir()
 	var stderr bytes.Buffer
 
-	code := run([]string{"-progress", dir}, &bytes.Buffer{}, &stderr)
+	code := run([]string{"-data", dir}, &bytes.Buffer{}, &stderr)
 
 	assert.Equal(t, 1, code)
 	assert.Contains(t, stderr.String(), "morse: store: ")
@@ -88,7 +88,7 @@ func TestTheWayOutOfTheDefaultFileNeedsNoPath(t *testing.T) {
 
 	assert.Equal(t, 1, run(nil, &bytes.Buffer{}, &stderr))
 
-	assert.Contains(t, stderr.String(), "\nmorse reset all starts over and keeps the file as "+path+".bak.\n")
+	assert.Contains(t, stderr.String(), "\nmorse reset all starts over, settings included, and keeps the file as "+path+".bak.\n")
 }
 
 func TestCommandArg(t *testing.T) {

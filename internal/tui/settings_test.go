@@ -50,7 +50,7 @@ func TestSettingsKeepFlagOverridesOutOfTheFile(t *testing.T) {
 	h.selectRow("Volume")
 	h.press("right")
 	require.Len(t, *saves, 1)
-	assert.InDelta(t, 20, (*saves)[0].WPM, 0, "the flag's speed stays out of the file")
+	assert.InDelta(t, 20, (*saves)[0].WPM, 0, "the flag's speed goes unsaved")
 	assert.InDelta(t, 0.45, (*saves)[0].Volume, 1e-9)
 
 	h.selectRow("Character speed")
@@ -60,7 +60,7 @@ func TestSettingsKeepFlagOverridesOutOfTheFile(t *testing.T) {
 
 func TestSettingsSaveError(t *testing.T) {
 	h, _ := openSettings(t, nil)
-	h.cfg.SaveSettings = func(store.Settings) error { return errors.New("disk full") }
+	h.store.err = errors.New("disk full")
 	h.press("right")
 	assert.Contains(t, h.view(), "settings not saved: disk full")
 	assert.InDelta(t, 21, h.cfg.Settings.WPM, 0, "the change still applies to this run")
@@ -102,7 +102,7 @@ func TestSettingsTogglesTheUpdateCheck(t *testing.T) {
 	assert.Contains(t, h.view(), "> Check for updates    off")
 	require.Len(t, *saves, 1)
 	assert.False(t, (*saves)[0].UpdateCheck)
-	assert.InDelta(t, 20, (*saves)[0].WPM, 0, "the flag's speed stays out of the file")
+	assert.InDelta(t, 20, (*saves)[0].WPM, 0, "the flag's speed goes unsaved")
 
 	h.press("left")
 	assert.True(t, h.cfg.Settings.UpdateCheck)

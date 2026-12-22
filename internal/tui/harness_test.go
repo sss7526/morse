@@ -113,13 +113,14 @@ type scheduled struct {
 	msg tea.Msg
 }
 
-// fakeStore counts the changes it is asked to keep.
+// fakeStore records the changes it is asked to keep.
 type fakeStore struct {
-	answers []drill.Answered
-	sitting *store.Sitting
-	cleared []drill.Course
-	resets  int
-	err     error
+	answers  []drill.Answered
+	sitting  *store.Sitting
+	settings []store.Settings
+	cleared  []drill.Course
+	resets   int
+	err      error
 }
 
 func (f *fakeStore) Save(s *store.Sitting, a drill.Answered, _ keyer.Profile) error {
@@ -135,6 +136,11 @@ func (f *fakeStore) Clear(courses ...drill.Course) error {
 
 func (f *fakeStore) ClearAll() error {
 	f.resets++
+	return f.err
+}
+
+func (f *fakeStore) SaveSettings(s store.Settings) error {
+	f.settings = append(f.settings, s)
 	return f.err
 }
 
@@ -416,14 +422,9 @@ func rowKey(t *testing.T, k drill.Kind) string {
 func openSettings(t *testing.T, progress *store.Progress) (*harness, *[]store.Settings) {
 	t.Helper()
 	h := newHarness(t, progress)
-	var saves []store.Settings
-	h.cfg.SaveSettings = func(s store.Settings) error {
-		saves = append(saves, s)
-		return nil
-	}
 	h.press("o")
 	current[*settingsScreen](h)
-	return h, &saves
+	return h, &h.store.settings
 }
 
 func startSendWords(t *testing.T) (*harness, *drillScreen) {

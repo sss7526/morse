@@ -22,7 +22,7 @@ import (
 )
 
 // listenItems holds two Listen materials whose answer is a typed item, each
-// with a progress file that opens it and an answer to type.
+// with progress that opens it and an answer to type.
 var listenItems = []struct {
 	course   drill.Course
 	progress func() *store.Progress

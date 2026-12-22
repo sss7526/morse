@@ -438,7 +438,7 @@ func (d *drillScreen) finish() (screen, tea.Cmd) {
 
 // save records the last answer.
 func (d *drillScreen) save() {
-	notice := d.cfg.keep(func(s Store) error {
+	notice := d.cfg.keep("progress", func(s Store) error {
 		return s.Save(d.sitting, d.session.Answered(), d.cfg.Progress.Keying)
 	})
 	if notice != "" {

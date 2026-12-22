@@ -50,7 +50,7 @@ func reset(args []string, stdout, stderr io.Writer) int {
 		fs.PrintDefaults()
 	}
 	yes := fs.Bool("y", false, "reset without asking")
-	progressPath := addProgressFlag(fs)
+	dataPath := addDataFlag(fs)
 	if err := parseFlags(fs, args); err != nil {
 		return argFailure(stderr, "morse reset", err)
 	}
@@ -58,7 +58,7 @@ func reset(args []string, stdout, stderr io.Writer) int {
 	if err != nil {
 		return argFailure(stderr, "morse reset", usageError{err, fs.Usage})
 	}
-	path, err := progressPath()
+	path, err := dataPath()
 	if err != nil {
 		return failure(stderr, "morse reset", err, 1)
 	}
@@ -130,10 +130,10 @@ func reset(args []string, stdout, stderr io.Writer) int {
 }
 
 // kept tells where reset all keeps the database at path, and that it replaces
-// the backup an earlier reset left there. A readable database is copied,
-// and any other is renamed.
+// the backup an earlier reset left there. A readable database is copied.
+// Any other is renamed, and the settings in it go too.
 func kept(path string, readable bool) string {
-	verb := "The file stays as"
+	verb := "The settings start over too. The file stays as"
 	if readable {
 		verb = "A copy stays as"
 	}

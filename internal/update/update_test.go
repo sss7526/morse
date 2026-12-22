@@ -1,18 +1,15 @@
 package update
 
 import (
-	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"path/filepath"
 	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 
 	"github.com/sss7526/morse/internal/testutil"
 )
@@ -33,36 +30,22 @@ func release(t *testing.T, status int, body string) (*httptest.Server, *atomic.I
 
 func tagged(tag string) string { return `{"tag_name":"` + tag + `"}` }
 
-func checker(t *testing.T, url, version string) Checker {
-	t.Helper()
-	return Checker{
-		Version:   version,
-		URL:       url,
-		StatePath: filepath.Join(t.TempDir(), "morse", "update.json"),
-		Now:       func() time.Time { return testutil.T0 },
-	}
+// state holds the last check a Checker saved.
+type state struct {
+	checked time.Time
+	latest  string
+	err     error
 }
 
-func writeState(t *testing.T, path string, st state) {
-	t.Helper()
-	data, err := json.Marshal(st)
-	require.NoError(t, err)
-	writeFile(t, path, string(data))
+func (s *state) load() (time.Time, string, error) { return s.checked, s.latest, s.err }
+
+func (s *state) save(checked time.Time, latest string) error {
+	s.checked, s.latest = checked, latest
+	return s.err
 }
 
-func writeFile(t *testing.T, path, content string) {
-	t.Helper()
-	require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o700))
-	require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
-}
-
-func readState(t *testing.T, path string) state {
-	t.Helper()
-	data, err := os.ReadFile(path) // #nosec G304 -- the path is the test's own temporary file.
-	require.NoError(t, err)
-	var st state
-	require.NoError(t, json.Unmarshal(data, &st))
-	return st
+func checker(url, version string, s *state) Checker {
+	return Checker{Version: version, URL: url, Now: func() time.Time { return testutil.T0 }, Load: s.load, Save: s.save}
 }
 
 func TestNewerFindsANewerRelease(t *testing.T) {
@@ -72,27 +55,27 @@ func TestNewerFindsANewerRelease(t *testing.T) {
 		_, _ = w.Write([]byte(tagged("v0.3.0")))
 	}))
 	defer srv.Close()
-	c := checker(t, srv.URL, "v0.2.0")
+	var saved state
 
-	assert.Equal(t, "v0.3.0", c.Newer())
+	assert.Equal(t, "v0.3.0", checker(srv.URL, "v0.2.0", &saved).Newer())
 
 	assert.Equal(t, "application/vnd.github+json", header.Get("Accept"))
 	assert.Equal(t, "2022-11-28", header.Get("X-GitHub-Api-Version"))
 	assert.Equal(t, "morse/v0.2.0", header.Get("User-Agent"))
-	assert.Equal(t, state{Checked: testutil.T0, Latest: "v0.3.0"}, readState(t, c.StatePath))
+	assert.Equal(t, state{checked: testutil.T0, latest: "v0.3.0"}, saved)
 }
 
 func TestNewerIgnoresOlderAndEqual(t *testing.T) {
 	for _, tag := range []string{"v0.2.0", "v0.1.0"} {
 		srv, _ := release(t, http.StatusOK, tagged(tag))
-		assert.Empty(t, checker(t, srv.URL, "v0.2.0").Newer(), tag)
+		assert.Empty(t, checker(srv.URL, "v0.2.0", &state{}).Newer(), tag)
 	}
 }
 
 func TestNewerSkipsADevelBuild(t *testing.T) {
 	srv, requests := release(t, http.StatusOK, tagged("v0.3.0"))
 
-	assert.Empty(t, checker(t, srv.URL, "devel").Newer())
+	assert.Empty(t, checker(srv.URL, "devel", &state{}).Newer())
 	assert.Zero(t, requests.Load())
 }
 
@@ -100,7 +83,7 @@ func TestNewerCountsAPseudoVersion(t *testing.T) {
 	const pseudo = "v0.2.1-0.20261216183410-368dfe7ffc03"
 	for tag, want := range map[string]string{"v0.2.0": "", "v0.2.1": "v0.2.1"} {
 		srv, _ := release(t, http.StatusOK, tagged(tag))
-		assert.Equal(t, want, checker(t, srv.URL, pseudo).Newer(), tag)
+		assert.Equal(t, want, checker(srv.URL, pseudo, &state{}).Newer(), tag)
 	}
 }
 
@@ -113,15 +96,14 @@ func TestNewerUsesAFreshState(t *testing.T) {
 		testutil.T0.Add(-30 * 24 * time.Hour):    true,
 	} {
 		srv, requests := release(t, http.StatusOK, tagged("v0.4.0"))
-		c := checker(t, srv.URL, "v0.2.0")
-		writeState(t, c.StatePath, state{Checked: checked, Latest: "v0.3.0"})
+		saved := state{checked: checked, latest: "v0.3.0"}
 
-		got := c.Newer()
+		got := checker(srv.URL, "v0.2.0", &saved).Newer()
 
 		if asks {
 			assert.Equal(t, int32(1), requests.Load(), checked)
 			assert.Equal(t, "v0.4.0", got, checked)
-			assert.Equal(t, state{Checked: testutil.T0, Latest: "v0.4.0"}, readState(t, c.StatePath), checked)
+			assert.Equal(t, state{checked: testutil.T0, latest: "v0.4.0"}, saved, checked)
 		} else {
 			assert.Zero(t, requests.Load(), checked)
 			assert.Equal(t, "v0.3.0", got, checked)
@@ -159,66 +141,36 @@ func TestNewerFailuresGiveNoNotice(t *testing.T) {
 
 	testutil.Swap(t, &timeout, 50*time.Millisecond)
 	for name, url := range urls {
-		c := checker(t, url, "v0.2.0")
-		assert.Empty(t, c.Newer(), name)
-		assert.NoFileExists(t, c.StatePath, name)
+		var saved state
+		assert.Empty(t, checker(url, "v0.2.0", &saved).Newer(), name)
+		assert.Zero(t, saved, name)
 
-		stale := state{Checked: testutil.T0.Add(-2 * interval), Latest: "v0.2.5"}
-		writeState(t, c.StatePath, stale)
-		assert.Equal(t, "v0.2.5", c.Newer(), "%s: the version on file still shows", name)
-		assert.Equal(t, stale, readState(t, c.StatePath), name)
+		stale := state{checked: testutil.T0.Add(-2 * interval), latest: "v0.2.5"}
+		saved = stale
+		assert.Equal(t, "v0.2.5", checker(url, "v0.2.0", &saved).Newer(), "%s: the saved version still shows", name)
+		assert.Equal(t, stale, saved, name)
 	}
 }
 
-func TestNewerWithoutState(t *testing.T) {
+func TestNewerAsksWhenTheStateFails(t *testing.T) {
 	srv, requests := release(t, http.StatusOK, tagged("v0.3.0"))
-	c := checker(t, srv.URL, "v0.2.0")
-	c.StatePath = ""
-	t.Chdir(t.TempDir())
+	c := checker(srv.URL, "v0.2.0", &state{checked: testutil.T0, latest: "v9.0.0", err: errors.New("disk full")})
 
-	assert.Equal(t, "v0.3.0", c.Newer())
-	assert.Equal(t, "v0.3.0", c.Newer())
-	assert.Equal(t, int32(2), requests.Load())
-	entries, err := os.ReadDir(".")
-	require.NoError(t, err)
-	assert.Empty(t, entries, "no state file and no temporary file")
-}
-
-func TestNewerWritesTheStateIndented(t *testing.T) {
-	srv, _ := release(t, http.StatusOK, tagged("v0.3.0"))
-	c := checker(t, srv.URL, "v0.2.0")
-
-	c.Newer()
-
-	data, err := os.ReadFile(c.StatePath)
-	require.NoError(t, err)
-	assert.Equal(t, "{\n  \"checked\": \""+testutil.T0.Format(time.RFC3339)+"\",\n  \"latest\": \"v0.3.0\"\n}\n", string(data))
-}
-
-func TestNewerIgnoresACorruptState(t *testing.T) {
-	fresh := testutil.T0.Add(-time.Hour).Format(time.RFC3339)
-	for _, content := range []string{"{", `{"checked":"` + fresh + `","latest":5}`} {
-		srv, requests := release(t, http.StatusOK, tagged("v0.3.0"))
-		c := checker(t, srv.URL, "v0.2.0")
-		writeFile(t, c.StatePath, content)
-
-		assert.Equal(t, "v0.3.0", c.Newer(), content)
-		assert.Equal(t, int32(1), requests.Load(), content)
-	}
-}
-
-func TestNewerSecondCallWithinADayAsksNothing(t *testing.T) {
-	srv, requests := release(t, http.StatusOK, tagged("v0.3.0"))
-	c := checker(t, srv.URL, "v0.2.0")
-
-	assert.Equal(t, "v0.3.0", c.Newer())
 	assert.Equal(t, "v0.3.0", c.Newer())
 	assert.Equal(t, int32(1), requests.Load())
 }
 
-func TestDefaultStatePath(t *testing.T) {
-	path, err := DefaultStatePath()
+func TestUpdateCheckLastsADay(t *testing.T) {
+	srv, requests := release(t, http.StatusOK, tagged("v0.3.0"))
+	c := checker(srv.URL, "v0.2.0", &state{})
+	now := testutil.T0
+	c.Now = func() time.Time { return now }
 
-	require.NoError(t, err)
-	assert.Equal(t, filepath.Join("morse", "update.json"), filepath.Join(filepath.Base(filepath.Dir(path)), filepath.Base(path)))
+	assert.Equal(t, "v0.3.0", c.Newer())
+	now = now.Add(interval - time.Second)
+	assert.Equal(t, "v0.3.0", c.Newer())
+	assert.Equal(t, int32(1), requests.Load())
+	now = now.Add(time.Second)
+	assert.Equal(t, "v0.3.0", c.Newer())
+	assert.Equal(t, int32(2), requests.Load())
 }

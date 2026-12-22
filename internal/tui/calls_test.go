@@ -216,7 +216,7 @@ func TestCallsEditorRejects(t *testing.T) {
 
 func TestCallsEditorSaveError(t *testing.T) {
 	h, _ := openCalls(t, store.DefaultSettings())
-	h.cfg.SaveSettings = func(store.Settings) error { return errors.New("disk full") }
+	h.store.err = errors.New("disk full")
 
 	h.typeText("w1xyz")
 	h.press("esc")

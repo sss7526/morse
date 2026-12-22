@@ -11,8 +11,6 @@ import (
 	"time"
 
 	"golang.org/x/mod/semver"
-
-	"github.com/sss7526/morse/internal/jsonfile"
 )
 
 // repository is morse's owner and name on GitHub.
@@ -35,42 +33,40 @@ const maxBody = 1 << 20
 // timeout bounds the whole request. Tests replace it.
 var timeout = 5 * time.Second
 
-// state is what the state file keeps: when the last successful check ran
-// and the latest release it found.
-type state struct {
-	Checked time.Time `json:"checked"`
-	Latest  string    `json:"latest"`
-}
-
 // Checker finds out whether a release newer than Version is available.
 type Checker struct {
 	Version string
 	URL     string
-	// StatePath is the file that keeps the last check's answer. With "",
-	// the checker keeps no state, so every call asks.
-	StatePath string
-	Now       func() time.Time
+	Now     func() time.Time
+	// Load returns when the last successful check ran and the latest release
+	// it found, or a zero time before the first. Save keeps both for the next
+	// Load.
+	Load func() (checked time.Time, latest string, err error)
+	Save func(checked time.Time, latest string) error
 }
 
 // Newer returns the latest release's version when it is newer than
-// c.Version, or "". It asks c.URL only when the state holds no check from
-// the last interval, and records the answer of a successful request. A
-// failed request leaves the state alone and answers from it. A Version that
-// is not semver never asks.
+// c.Version, or "". It asks c.URL only when Load returns no check from the
+// last interval, and saves the answer of a successful request. After a failed
+// request it answers from the last check. A Load or a Save that fails costs a
+// request. A Version that is not semver never asks.
 func (c Checker) Newer() string {
 	if !semver.IsValid(c.Version) {
 		return ""
 	}
-	st := c.load()
+	checked, latest, err := c.Load()
+	if err != nil {
+		checked, latest = time.Time{}, ""
+	}
 	now := c.Now()
-	if age := now.Sub(st.Checked); age < 0 || age >= interval {
-		if latest, err := c.fetch(); err == nil {
-			st = state{Checked: now, Latest: latest}
-			c.save(st)
+	if age := now.Sub(checked); age < 0 || age >= interval {
+		if tag, err := c.fetch(); err == nil {
+			latest = tag
+			_ = c.Save(now, latest)
 		}
 	}
-	if semver.IsValid(st.Latest) && semver.Compare(st.Latest, c.Version) > 0 {
-		return st.Latest
+	if semver.IsValid(latest) && semver.Compare(latest, c.Version) > 0 {
+		return latest
 	}
 	return ""
 }
@@ -107,32 +103,4 @@ func (c Checker) fetch() (string, error) {
 		return "", fmt.Errorf("update: tag %q is not a semantic version", release.TagName)
 	}
 	return release.TagName, nil
-}
-
-// load returns the state on file; a missing or malformed file reads as no
-// check.
-func (c Checker) load() state {
-	var st state
-	if _, _, err := jsonfile.Read(c.StatePath, &st); err != nil {
-		return state{}
-	}
-	return st
-}
-
-// save writes the state. A write that fails costs one more request at the
-// next start.
-func (c Checker) save(st state) {
-	if c.StatePath == "" {
-		return
-	}
-	_ = jsonfile.Write(c.StatePath, st)
-}
-
-// DefaultStatePath returns morse/update.json in the user cache directory.
-func DefaultStatePath() (string, error) {
-	path, err := jsonfile.CachePath("update.json")
-	if err != nil {
-		return "", fmt.Errorf("update: %w", err)
-	}
-	return path, nil
 }

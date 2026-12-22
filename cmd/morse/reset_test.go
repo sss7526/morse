@@ -66,7 +66,7 @@ func TestResetOneModeAfterConfirmation(t *testing.T) {
 	withStdin(t, "y\n")
 	var stdout bytes.Buffer
 
-	code := run([]string{"reset", "-progress", path, "send"}, &stdout, &bytes.Buffer{})
+	code := run([]string{"reset", "-data", path, "send"}, &stdout, &bytes.Buffer{})
 
 	assert.Equal(t, 0, code)
 	assert.Equal(t, "Reset send progress in "+path+"? [y/N] Reset send progress.\n", stdout.String())
@@ -78,7 +78,7 @@ func TestResetDeclined(t *testing.T) {
 		path := savedProgress(t)
 		withStdin(t, answer)
 		var stdout bytes.Buffer
-		code := run([]string{"reset", "-progress", path}, &stdout, &bytes.Buffer{})
+		code := run([]string{"reset", "-data", path}, &stdout, &bytes.Buffer{})
 		assert.Equal(t, 1, code, "answer %q", answer)
 		assert.Contains(t, stdout.String(), "Reset all progress in "+path+"? A copy stays as "+path+".bak. [y/N] Nothing reset.")
 		assert.ElementsMatch(t, without(), courses(t, path), "answer %q", answer)
@@ -91,7 +91,7 @@ func TestResetAllWithoutAsking(t *testing.T) {
 		before := load(t, path)
 		withStdin(t, "")
 		var stdout bytes.Buffer
-		code := run(append([]string{"reset", "-y", "-progress", path}, args...), &stdout, &bytes.Buffer{})
+		code := run(append([]string{"reset", "-y", "-data", path}, args...), &stdout, &bytes.Buffer{})
 		assert.Equal(t, 0, code, "args %q", args)
 		assert.Equal(t, "Reset all progress. A copy stays as "+path+".bak.\n", stdout.String())
 		assert.Equal(t, store.NewProgress(), load(t, path))
@@ -106,7 +106,7 @@ func TestResetAllReplacesAnOlderBackup(t *testing.T) {
 	withStdin(t, "y\n")
 	var stdout bytes.Buffer
 
-	require.Equal(t, 0, run([]string{"reset", "-progress", path}, &stdout, &bytes.Buffer{}))
+	require.Equal(t, 0, run([]string{"reset", "-data", path}, &stdout, &bytes.Buffer{}))
 
 	kept := " A copy stays as " + path + ".bak, in place of the backup there."
 	assert.Equal(t, "Reset all progress in "+path+"?"+kept+" [y/N] Reset all progress."+kept+"\n", stdout.String())
@@ -129,7 +129,7 @@ func TestResetAllBacksUpTheAnswersACrashLeftInTheLog(t *testing.T) {
 		require.NoError(t, os.WriteFile(path+suffix, data, 0o600)) // #nosec G703 -- the test's own directory.
 	}
 
-	require.Equal(t, 0, run([]string{"reset", "-y", "-progress", path}, &bytes.Buffer{}, &bytes.Buffer{}))
+	require.Equal(t, 0, run([]string{"reset", "-y", "-data", path}, &bytes.Buffer{}, &bytes.Buffer{}))
 
 	assert.Equal(t, 6, load(t, path+".bak").Standing(listen).Level)
 	assert.Empty(t, load(t, path).Courses)
@@ -141,20 +141,30 @@ func TestResetFollowsALink(t *testing.T) {
 	require.NoError(t, os.Symlink(path, link))
 	unlock, err := store.Lock(path)
 	require.NoError(t, err)
-	assert.Equal(t, 1, run([]string{"reset", "-y", "-progress", link}, &bytes.Buffer{}, &bytes.Buffer{}), "the link and its file share a lock")
+	assert.Equal(t, 1, run([]string{"reset", "-y", "-data", link}, &bytes.Buffer{}, &bytes.Buffer{}), "the link and its file share a lock")
 	unlock()
 
-	require.Equal(t, 0, run([]string{"reset", "-y", "-progress", link}, &bytes.Buffer{}, &bytes.Buffer{}))
+	require.Equal(t, 0, run([]string{"reset", "-y", "-data", link}, &bytes.Buffer{}, &bytes.Buffer{}))
 
 	assert.Empty(t, load(t, path).Courses)
 	assert.FileExists(t, path+".bak")
 	assert.NoFileExists(t, link+".bak")
 }
 
+func TestResetAllKeepsTheSettings(t *testing.T) {
+	saved := store.DefaultSettings()
+	saved.WPM, saved.Contacts = 25, []string{"K2ABC"}
+	path := saveSettings(t, saved)
+
+	require.Equal(t, 0, run([]string{"reset", "-y", "-data", path}, &bytes.Buffer{}, &bytes.Buffer{}))
+
+	assert.Equal(t, saved, loadSettings(t, path))
+}
+
 func TestResetSeveralModes(t *testing.T) {
 	path := savedProgress(t)
 	var stdout bytes.Buffer
-	code := run([]string{"reset", "-y", "-progress", path, "listen", "read", "flash"}, &stdout, &bytes.Buffer{})
+	code := run([]string{"reset", "-y", "-data", path, "listen", "read", "flash"}, &stdout, &bytes.Buffer{})
 	assert.Equal(t, 0, code)
 	assert.Equal(t, "Reset listen, read and flash progress.\n", stdout.String())
 	assert.Equal(t, []string{"send:characters"}, courses(t, path))
@@ -178,7 +188,7 @@ func TestResetOneMaterial(t *testing.T) {
 	} {
 		path := savedProgress(t)
 		var stdout bytes.Buffer
-		code := run([]string{"reset", "-y", "-progress", path, arg}, &stdout, &bytes.Buffer{})
+		code := run([]string{"reset", "-y", "-data", path, arg}, &stdout, &bytes.Buffer{})
 		assert.Equal(t, 0, code, arg)
 		assert.Equal(t, "Reset "+want.what+" progress.\n", stdout.String(), arg)
 		assert.ElementsMatch(t, want.left, courses(t, path), arg)
@@ -195,7 +205,7 @@ func TestResetKeepsTheKeyingUnlessItClearsAllOfSend(t *testing.T) {
 			{Kind: drill.Send, Material: drill.Characters}: 2, {Kind: drill.Listen, Material: drill.Characters}: 2,
 		})
 
-		require.Equal(t, 0, run([]string{"reset", "-y", "-progress", path, arg}, &bytes.Buffer{}, &bytes.Buffer{}), arg)
+		require.Equal(t, 0, run([]string{"reset", "-y", "-data", path, arg}, &bytes.Buffer{}, &bytes.Buffer{}), arg)
 
 		keying := load(t, path).Keying
 		if kept {
@@ -211,7 +221,7 @@ func TestResetVocabulary(t *testing.T) {
 	path := saveCourses(t, map[drill.Course]int{{Kind: drill.Listen, Material: drill.QCodes}: 2, {Kind: drill.Send, Material: drill.Abbreviations}: 2})
 
 	var stdout bytes.Buffer
-	code := run([]string{"reset", "-y", "-progress", path, "listen:qcodes"}, &stdout, &bytes.Buffer{})
+	code := run([]string{"reset", "-y", "-data", path, "listen:qcodes"}, &stdout, &bytes.Buffer{})
 
 	assert.Equal(t, 0, code)
 	assert.Equal(t, "Reset listen Q-codes progress.\n", stdout.String())
@@ -222,7 +232,7 @@ func TestResetProsigns(t *testing.T) {
 	path := saveCourses(t, map[drill.Course]int{{Kind: drill.Send, Material: drill.Characters}: 2, {Kind: drill.Send, Material: drill.Prosigns}: 2, {Kind: drill.Listen, Material: drill.Prosigns}: 2})
 
 	var stdout bytes.Buffer
-	code := run([]string{"reset", "-y", "-progress", path, "send:prosigns"}, &stdout, &bytes.Buffer{})
+	code := run([]string{"reset", "-y", "-data", path, "send:prosigns"}, &stdout, &bytes.Buffer{})
 
 	assert.Equal(t, 0, code)
 	assert.Equal(t, "Reset send prosigns progress.\n", stdout.String())
@@ -233,7 +243,7 @@ func TestResetNamesEachCourseOfAMixedList(t *testing.T) {
 	path := savedProgress(t)
 	var stdout bytes.Buffer
 
-	code := run([]string{"reset", "-y", "-progress", path, "read", "flash:groups"}, &stdout, &bytes.Buffer{})
+	code := run([]string{"reset", "-y", "-data", path, "read", "flash:groups"}, &stdout, &bytes.Buffer{})
 
 	assert.Equal(t, 0, code)
 	assert.Equal(t, "Reset read progress and flash groups progress.\n", stdout.String())
@@ -242,10 +252,10 @@ func TestResetNamesEachCourseOfAMixedList(t *testing.T) {
 
 func TestResetRefusesADirectory(t *testing.T) {
 	dir := t.TempDir()
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "settings.json"), []byte("{}"), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "notes"), []byte("notes"), 0o600))
 	var stderr bytes.Buffer
 
-	code := run([]string{"reset", "-y", "-progress", dir, "all"}, &bytes.Buffer{}, &stderr)
+	code := run([]string{"reset", "-y", "-data", dir, "all"}, &bytes.Buffer{}, &stderr)
 
 	assert.Equal(t, 1, code)
 	assert.Equal(t, "morse reset: "+dir+" is not a database\n", stderr.String())
@@ -260,7 +270,7 @@ func TestResetWarnsOfALockItCannotTake(t *testing.T) {
 	require.Error(t, lockErr)
 	var stderr bytes.Buffer
 
-	code := run([]string{"reset", "-y", "-progress", path, "send"}, &bytes.Buffer{}, &stderr)
+	code := run([]string{"reset", "-y", "-data", path, "send"}, &bytes.Buffer{}, &stderr)
 
 	assert.Equal(t, 0, code, "the reset runs without the lock")
 	assert.Equal(t, "morse reset: "+lockErr.Error()+"; another morse could change the file too\n", stderr.String())
@@ -273,21 +283,21 @@ func TestResetRefusesAFileAnotherMorseHolds(t *testing.T) {
 	require.NoError(t, err)
 	var stderr bytes.Buffer
 
-	code := run([]string{"reset", "-y", "-progress", path}, &bytes.Buffer{}, &stderr)
+	code := run([]string{"reset", "-y", "-data", path}, &bytes.Buffer{}, &stderr)
 
 	assert.Equal(t, 1, code)
 	assert.Equal(t, "morse reset: "+path+" is open in another morse; quit it first\n", stderr.String())
 	assert.ElementsMatch(t, without(), courses(t, path), "nothing reset")
 
 	unlock()
-	assert.Equal(t, 0, run([]string{"reset", "-y", "-progress", path}, &bytes.Buffer{}, &bytes.Buffer{}))
+	assert.Equal(t, 0, run([]string{"reset", "-y", "-data", path}, &bytes.Buffer{}, &bytes.Buffer{}))
 	assert.Empty(t, courses(t, path), "the reset runs once the other morse quits")
 }
 
 func TestResetWithNoFile(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "none.json")
 	var stdout bytes.Buffer
-	assert.Equal(t, 0, run([]string{"reset", "-progress", path}, &stdout, &bytes.Buffer{}))
+	assert.Equal(t, 0, run([]string{"reset", "-data", path}, &stdout, &bytes.Buffer{}))
 	assert.Equal(t, "No progress saved at "+path+".\n", stdout.String())
 	assert.NoFileExists(t, path)
 }
@@ -323,7 +333,7 @@ func TestResetRefusesACourseTheModeNeverPlays(t *testing.T) {
 		path := savedProgress(t)
 		var stdout, stderr bytes.Buffer
 
-		code := run([]string{"reset", "-y", "-progress", path, "listen", arg}, &stdout, &stderr)
+		code := run([]string{"reset", "-y", "-data", path, "listen", arg}, &stdout, &stderr)
 
 		assert.Equal(t, 2, code, arg)
 		assert.Contains(t, stderr.String(), "morse reset: "+want+"\n", arg)

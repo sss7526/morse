@@ -1,3 +1,6 @@
+// Package store keeps a learner's settings, progress and every answer in a
+// SQLite database, starts drill sessions from that progress, and says when a
+// course opens.
 package store
 
 import (
@@ -58,7 +61,13 @@ type DB struct {
 }
 
 // DefaultPath returns morse/morse.db under os.UserConfigDir.
-func DefaultPath() (string, error) { return configPath("morse.db") }
+func DefaultPath() (string, error) {
+	dir, err := os.UserConfigDir()
+	if err != nil {
+		return "", fmt.Errorf("store: %w", err)
+	}
+	return filepath.Join(dir, "morse", "morse.db"), nil
+}
 
 // Open opens the database at path, making it, readable by the user alone,
 // when it is missing. It returns ErrFormat for a file it cannot read as one
@@ -67,18 +76,35 @@ func Open(path string) (*DB, error) {
 	if err := makePrivate(path); err != nil {
 		return nil, fmt.Errorf("store: %w", err)
 	}
-	name, err := dsn(path)
+	db, err := connect(path, "rw")
 	if err != nil {
+		return nil, err
+	}
+	if err := db.prepare(); err != nil {
+		_ = db.db.Close()
+		return nil, db.fail(err)
+	}
+	return db, nil
+}
+
+// OpenReadOnly opens the database at path to read it, beside a trainer that
+// may have it open. It creates nothing: with no database at path it returns
+// fs.ErrNotExist.
+func OpenReadOnly(path string) (*DB, error) {
+	if err := regular(path); err != nil {
 		return nil, fmt.Errorf("store: %w", err)
 	}
-	conn, err := sql.Open("sqlite", name)
+	db, err := connect(path, "ro")
 	if err != nil {
-		return nil, fmt.Errorf("store: %s: %w", path, err)
+		return nil, err
 	}
-	conn.SetMaxOpenConns(1)
-	db := &DB{path: path, db: conn}
-	if err := db.prepare(); err != nil {
-		_ = conn.Close()
+	empty, err := db.empty()
+	if empty {
+		// A trainer is about to write the tables.
+		err = fs.ErrNotExist
+	}
+	if err != nil {
+		_ = db.db.Close()
 		return nil, db.fail(err)
 	}
 	return db, nil
@@ -167,6 +193,33 @@ func (db *DB) ClearAll() error {
 	})
 }
 
+// UpdateCheck returns the time of the last update check that got an answer and
+// the release it named, or zero values before the first.
+func (db *DB) UpdateCheck() (checked time.Time, latest string, err error) {
+	err = db.each("SELECT checked, latest FROM update_check", nil, func(rows *sql.Rows) error {
+		var at string
+		if err := rows.Scan(&at, &latest); err != nil {
+			return err
+		}
+		var err error
+		checked, err = time.Parse(time.RFC3339, at)
+		return err
+	})
+	if err != nil {
+		return time.Time{}, "", db.fail(err)
+	}
+	return checked, latest, nil
+}
+
+// SaveUpdateCheck saves what UpdateCheck returns.
+func (db *DB) SaveUpdateCheck(checked time.Time, latest string) error {
+	return db.change(func(tx *sql.Tx) error {
+		_, err := tx.Exec("INSERT OR REPLACE INTO update_check (id, checked, latest) VALUES (1, ?, ?)",
+			checked.UTC().Format(time.RFC3339), latest)
+		return err
+	})
+}
+
 // Check reads the whole database and returns ErrFormat when it is damaged.
 func (db *DB) Check() error {
 	var result string
@@ -214,26 +267,39 @@ func (db *DB) Close() error {
 // prepare checks that the file is one of morse's, or creates the tables in
 // an empty one, and turns on the write-ahead log.
 func (db *DB) prepare() error {
-	var id, version, tables int
-	if err := db.db.QueryRow(`SELECT (SELECT application_id FROM pragma_application_id),
-		(SELECT user_version FROM pragma_user_version), (SELECT count(*) FROM sqlite_schema)`).Scan(&id, &version, &tables); err != nil {
+	empty, err := db.empty()
+	if err != nil {
 		return err
 	}
-	switch {
-	case id == 0 && version == 0 && tables == 0:
+	if empty {
 		if err := db.change(func(tx *sql.Tx) error {
 			_, err := tx.Exec(fmt.Sprintf("PRAGMA application_id = %d; PRAGMA user_version = %d; %s", applicationID, format, schema))
 			return err
 		}); err != nil {
 			return err
 		}
-	case id != applicationID:
-		return fmt.Errorf("%w: another program's", ErrFormat)
-	case version != format:
-		return fmt.Errorf("%w: format %d, want %d", ErrFormat, version, format)
 	}
-	_, err := db.db.Exec("PRAGMA journal_mode = WAL")
+	_, err = db.db.Exec("PRAGMA journal_mode = WAL")
 	return err
+}
+
+// empty reports whether the file holds nothing yet, and returns ErrFormat
+// when it holds anything but a database of this format.
+func (db *DB) empty() (bool, error) {
+	var id, version, tables int
+	if err := db.db.QueryRow(`SELECT (SELECT application_id FROM pragma_application_id),
+		(SELECT user_version FROM pragma_user_version), (SELECT count(*) FROM sqlite_schema)`).Scan(&id, &version, &tables); err != nil {
+		return false, err
+	}
+	switch {
+	case id == 0 && version == 0 && tables == 0:
+		return true, nil
+	case id != applicationID:
+		return false, fmt.Errorf("%w: another program's", ErrFormat)
+	case version != format:
+		return false, fmt.Errorf("%w: format %d, want %d", ErrFormat, version, format)
+	}
+	return false, nil
 }
 
 // change runs do in a transaction.
@@ -406,8 +472,8 @@ func makePrivate(path string) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return err
 	}
-	if info, err := os.Stat(path); err == nil && !info.Mode().IsRegular() {
-		return &os.PathError{Op: "open", Path: path, Err: errors.New("not a file")}
+	if err := regular(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
 	}
 	f, err := os.OpenFile(path, os.O_CREATE|os.O_RDWR, 0o600) // #nosec G304 -- the path is the user's own file.
 	if err != nil {
@@ -416,10 +482,38 @@ func makePrivate(path string) error {
 	return f.Close()
 }
 
+// regular returns an error unless path names a file that exists and is no
+// directory or device.
+func regular(path string) error {
+	info, err := os.Stat(path)
+	if err != nil {
+		return err
+	}
+	if !info.Mode().IsRegular() {
+		return &os.PathError{Op: "open", Path: path, Err: errors.New("not a file")}
+	}
+	return nil
+}
+
+// connect returns a DB on the file at path, which SQLite opens in mode, "rw"
+// or "ro", at the first query.
+func connect(path, mode string) (*DB, error) {
+	name, err := dsn(path, mode)
+	if err != nil {
+		return nil, fmt.Errorf("store: %w", err)
+	}
+	conn, err := sql.Open("sqlite", name)
+	if err != nil {
+		return nil, fmt.Errorf("store: %s: %w", path, err)
+	}
+	conn.SetMaxOpenConns(1)
+	return &DB{path: path, db: conn}, nil
+}
+
 // dsn returns the driver's name for the file at path: a URI, so that the path
 // may hold any character. A power failure can lose the newest answers with
 // synchronous at NORMAL, and leaves the database whole.
-func dsn(path string) (string, error) {
+func dsn(path, mode string) (string, error) {
 	abs, err := filepath.Abs(path)
 	if err != nil {
 		return "", err
@@ -429,7 +523,7 @@ func dsn(path string) (string, error) {
 		// A Windows path starts with its drive.
 		abs = "/" + abs
 	}
-	q := url.Values{"_pragma": {"busy_timeout(1000)", "foreign_keys(1)", "synchronous(NORMAL)"}}
+	q := url.Values{"mode": {mode}, "_pragma": {"busy_timeout(1000)", "foreign_keys(1)", "synchronous(NORMAL)"}}
 	return (&url.URL{Scheme: "file", Path: abs, RawQuery: q.Encode()}).String(), nil
 }
 

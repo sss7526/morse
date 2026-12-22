@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"time"
@@ -10,13 +11,12 @@ import (
 	"github.com/sss7526/morse/internal/store"
 )
 
-// settingsUsage heads the flag list of commands that read the settings file.
+// settingsUsage heads the flag list of commands that read the saved settings.
 const settingsUsage = "Flags override the saved settings for this run. The defaults shown are\nthe settings a new learner starts with."
 
 // settingFlags are command-line overrides of the saved settings.
 type settingFlags struct {
-	fs   *flag.FlagSet
-	file string
+	fs *flag.FlagSet
 	// apply holds, under each override's flag name, the function that sets
 	// the flag's value on the effective settings.
 	apply map[string]func(*store.Settings)
@@ -35,7 +35,6 @@ func addSettingFlags(fs *flag.FlagSet, keying bool) *settingFlags {
 		func(s *store.Settings, v float64) { s.Tone = v })
 	override(f, fs.Float64Var, "volume", d.Volume, fmt.Sprintf("peak amplitude from 0 to %d", store.MaxVolume),
 		func(s *store.Settings, v float64) { s.Volume = v })
-	fs.StringVar(&f.file, "settings", "", "settings file (default: morse/settings.json in the user config directory)")
 	if !keying {
 		return f
 	}
@@ -55,31 +54,29 @@ func addSettingFlags(fs *flag.FlagSet, keying bool) *settingFlags {
 	return f
 }
 
-// path returns the settings file -settings names, or the default one.
-func (f *settingFlags) path() (string, error) {
-	if f.file != "" {
-		return f.file, nil
-	}
-	return store.DefaultSettingsPath()
-}
-
-// load reads the settings file at path and applies the flags given on the
-// command line. It returns the settings in effect, the file's own, and
-// LoadSettings' warnings, which come with an error too.
-func (f *settingFlags) load(path string) (effective, saved store.Settings, warnings []string, err error) {
-	if saved, warnings, err = store.LoadSettings(path); err != nil {
-		return effective, saved, warnings, err
-	}
-	effective = saved
+// over returns saved with the flags given on the command line applied.
+func (f *settingFlags) over(saved store.Settings) (store.Settings, error) {
+	effective := saved
 	f.fs.Visit(func(fl *flag.Flag) {
 		if apply, ok := f.apply[fl.Name]; ok {
 			apply(&effective)
 		}
 	})
-	return effective, saved, warnings, effective.Validate()
+	return effective, effective.Validate()
 }
 
-// override defines the flag name with define and keeps set, which load calls
+// savedSettings reads the settings db holds. Settings this build refuses give
+// the defaults and a warning, and the next change on the settings screen
+// replaces them.
+func savedSettings(db *store.DB) (saved store.Settings, warning string, err error) {
+	saved, err = db.Settings()
+	if errors.Is(err, store.ErrSettings) {
+		return saved, err.Error() + "; using the defaults", nil
+	}
+	return saved, "", err
+}
+
+// override defines the flag name with define and keeps set, which over calls
 // with the flag's value when the command line gives it.
 func override[T any](f *settingFlags, define func(p *T, name string, value T, usage string),
 	name string, value T, usage string, set func(*store.Settings, T)) {

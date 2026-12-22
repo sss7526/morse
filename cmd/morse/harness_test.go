@@ -1,6 +1,7 @@
 package main
 
 import (
+	"database/sql"
 	"errors"
 	"path/filepath"
 	"sync"
@@ -100,4 +101,33 @@ func load(t *testing.T, path string) *store.Progress {
 	p, err := db.Load()
 	require.NoError(t, errors.Join(err, db.Close()))
 	return p
+}
+
+// saveSettings writes a database that holds s alone and returns its path.
+func saveSettings(t *testing.T, s store.Settings) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "morse.db")
+	db, err := store.Open(path)
+	require.NoError(t, err)
+	require.NoError(t, errors.Join(db.SaveSettings(s), db.Close()))
+	return path
+}
+
+// loadSettings returns the settings the database at path holds.
+func loadSettings(t *testing.T, path string) store.Settings {
+	t.Helper()
+	db, err := store.Open(path)
+	require.NoError(t, err)
+	s, err := db.Settings()
+	require.NoError(t, errors.Join(err, db.Close()))
+	return s
+}
+
+// spoilSettings gives the database at path a speed no build accepts.
+func spoilSettings(t *testing.T, path string) {
+	t.Helper()
+	db, err := sql.Open("sqlite", path)
+	require.NoError(t, err)
+	_, err = db.ExecContext(t.Context(), "INSERT OR REPLACE INTO setting (name, value) VALUES ('wpm', 'fast')")
+	require.NoError(t, errors.Join(err, db.Close()))
 }

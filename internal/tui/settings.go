@@ -143,7 +143,7 @@ func (s *settingsScreen) resetProgress(row settingRow) {
 		s.cfg.Progress.ClearAll()
 	}
 	s.notice = strings.ToUpper(what[:1]) + what[1:] + " reset."
-	if notice := s.cfg.keep(forget); notice != "" {
+	if notice := s.cfg.keep("progress", forget); notice != "" {
 		s.notice = notice
 	}
 }

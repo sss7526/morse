@@ -1,6 +1,6 @@
 # Milestone 11: QSO phrases
 
-Status: planned, after `docs/plans/database.md`.
+Status: planned.
 
 Milestone 11 drills the lines of an ordinary contact: a call, a signal
 report, a name, a location, a sign-off. Phrases become a material on the
@@ -141,7 +141,7 @@ skill's character course or Prosigns course has answers for it.
 
 **D14. The database keeps its format version.** A phrase
 course is one more course row, and each word of a phrase one more answer row
-(`docs/plans/database.md`, "The schema").
+(`internal/store/schema.sql`).
 
 ## Measured
 
@@ -191,7 +191,7 @@ At 5020c55, from Go prototypes over the appendix lists. The tests in step
   `.Word()`. It leaves out `KeyedText` on the screen, typed characters read
   through `decode`, and step 11.1.4.
 
-- **M7. Unlocking.** The unlock rule of `docs/plans/database.md` asks
+- **M7. Unlocking.** The unlock rule asks
   for 10 results of the newest character, and 50 words are about 12 phrases. A
   simulated learner at 97% on the newest character and 99% on the others
   unlocked in a median of 52 words at level 26, 153 at level 34 and 106 at

@@ -39,7 +39,7 @@ type Output interface {
 	Err() error
 }
 
-// Store keeps progress between runs. *store.DB implements it.
+// Store keeps progress and settings between runs. *store.DB implements it.
 type Store interface {
 	// Save records one answered prompt and the keying learned from it.
 	Save(s *store.Sitting, a drill.Answered, p keyer.Profile) error
@@ -47,6 +47,7 @@ type Store interface {
 	// do.
 	Clear(courses ...drill.Course) error
 	ClearAll() error
+	SaveSettings(s store.Settings) error
 }
 
 // Config holds what the screens share.
@@ -62,16 +63,16 @@ type Config struct {
 	// Settings are in effect for this run: the saved settings with any
 	// command-line flags applied.
 	Settings store.Settings
-	// Saved holds the settings file's contents. Config.change makes each
-	// change to Settings and to Saved, then passes Saved to SaveSettings, so
-	// a flag given for one run stays out of the file.
-	Saved        store.Settings
-	SaveSettings func(store.Settings) error
+	// Saved holds the saved settings. Config.change makes each change to
+	// Settings and to Saved, then saves Saved, so a flag given for one run is
+	// not saved.
+	Saved store.Settings
 	// releases reports whether the terminal sends key release events. The
 	// app sets it when the terminal confirms them or a release arrives.
 	releases bool
 	Progress *store.Progress
-	// Store keeps the changes to Progress, or is nil when nothing does.
+	// Store keeps the changes to Progress and Saved, or is nil when nothing
+	// does.
 	Store Store
 	Rand  *rand.Rand
 	Now   func() time.Time
@@ -152,11 +153,7 @@ func (c *Config) change(edit func(*store.Settings)) (notice string, applied bool
 		return "the saved settings would be invalid: " + err.Error(), false
 	}
 	c.Settings, c.Saved = after, saved
-	if c.SaveSettings != nil {
-		if err := c.SaveSettings(saved); err != nil {
-			notice = "settings not saved: " + err.Error()
-		}
-	}
+	notice = c.keep("settings", func(st Store) error { return st.SaveSettings(saved) })
 	if after.Tone != before.Tone || after.Volume != before.Volume {
 		if err := c.sound().SetTone(after.Tone, after.Volume); err != nil {
 			return err.Error(), true
@@ -167,14 +164,15 @@ func (c *Config) change(edit func(*store.Settings)) (notice string, applied bool
 	return notice, true
 }
 
-// keep has the store make a change to progress, and returns the notice that
-// reports a failure, or "" when it succeeds or nothing keeps progress.
-func (c *Config) keep(change func(Store) error) (notice string) {
+// keep has the store make a change to what, "progress" or "settings". It
+// returns the notice that reports a failure, or "" when the change succeeds or
+// there is no store.
+func (c *Config) keep(what string, change func(Store) error) (notice string) {
 	if c.Store == nil {
 		return ""
 	}
 	if err := change(c.Store); err != nil {
-		return "progress not saved: " + err.Error()
+		return what + " not saved: " + err.Error()
 	}
 	return ""
 }

@@ -14,11 +14,7 @@ func TestEverySettingFlagApplies(t *testing.T) {
 		fs := flag.NewFlagSet("morse", flag.ContinueOnError)
 		f := addSettingFlags(fs, keying)
 		var flags []string
-		fs.VisitAll(func(fl *flag.Flag) {
-			if fl.Name != "settings" {
-				flags = append(flags, fl.Name)
-			}
-		})
+		fs.VisitAll(func(fl *flag.Flag) { flags = append(flags, fl.Name) })
 
 		assert.ElementsMatch(t, flags, slices.Collect(maps.Keys(f.apply)), "keying %t", keying)
 	}

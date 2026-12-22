@@ -87,7 +87,7 @@ func TestCarryCopiesCallsigns(t *testing.T) {
 	require.Len(t, *saves, 1)
 	assert.Equal(t, "W1XYZ", (*saves)[0].Callsign)
 	assert.Equal(t, []string{"K2ABC"}, (*saves)[0].Contacts)
-	assert.InDelta(t, 20, (*saves)[0].WPM, 0, "the flag's speed stays out of the file")
+	assert.InDelta(t, 20, (*saves)[0].WPM, 0, "the flag's speed goes unsaved")
 	assert.Equal(t, "W1XYZ", h.cfg.Settings.Callsign)
 
 	h.cfg.Settings.Contacts[0] = "N3DEF"
@@ -109,20 +109,17 @@ func TestChangeAppliesBeforeAToneError(t *testing.T) {
 func TestCarryCoversEverySetting(t *testing.T) {
 	before := store.DefaultSettings()
 	typ := reflect.TypeFor[store.Settings]()
-	version, _ := typ.FieldByName("Version")
 	var paths [][]int
 	for _, path := range leafFields(typ, nil) {
 		f := typ.FieldByIndex(path)
 		require.True(t, f.IsExported(), "carry cannot reach the unexported %s", f.Name)
-		if !slices.Equal(path, version.Index) {
-			paths = append(paths, path)
-		}
+		paths = append(paths, path)
 	}
-	// file differs from before in every setting, as the file differs from
-	// the settings in effect when a flag overrides each of them.
-	file := before
+	// flagged differs from before in every setting, as the saved settings
+	// differ from those in effect when a flag overrides each of them.
+	flagged := before
 	for _, path := range paths {
-		changeField(t, field(&file, path))
+		changeField(t, field(&flagged, path))
 	}
 	for _, path := range paths {
 		name := typ.FieldByIndex(path).Name
@@ -136,8 +133,8 @@ func TestCarryCoversEverySetting(t *testing.T) {
 			assert.NotEqual(t, field(&after, path).Pointer(), v.Pointer(), "carry clones %s", name)
 		}
 
-		saved = file
-		want := file
+		saved = flagged
+		want := flagged
 		field(&want, path).Set(field(&after, path))
 		carry(&saved, before, after)
 		assert.Equal(t, want, saved, "carry copies nothing but %s", name)
