@@ -100,8 +100,9 @@ func (k drillKeyMap) help() []key.Binding {
 // matches nothing and draws no help.
 type keyerKeys struct{ straight, dit, dah key.Binding }
 
-func newKeyerKeys(s store.Settings, k keyer.Kind) keyerKeys {
-	if k == keyer.Straight {
+// newKeyerKeys returns the keys of s's keyer.
+func newKeyerKeys(s store.Settings) keyerKeys {
+	if s.Keyer == keyer.Straight {
 		return keyerKeys{straight: key.NewBinding(withKeys(s.StraightKey), key.WithHelp(keyName(s.StraightKey), "key"))}
 	}
 	return keyerKeys{

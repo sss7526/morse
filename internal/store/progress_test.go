@@ -53,7 +53,7 @@ func TestStartedNeedsAnAnswer(t *testing.T) {
 	p := NewProgress()
 	assert.False(t, p.Started(listen), "a new course")
 
-	s, err := p.Start(listen, DefaultSettings(), testutil.Rand(1, 2))
+	s, _, err := p.Start(listen, DefaultSettings(), testutil.T0, testutil.Rand(1, 2))
 	require.NoError(t, err)
 	assert.False(t, p.Started(listen), "a session with no answer")
 

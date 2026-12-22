@@ -7,7 +7,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/sss7526/morse/internal/drill"
+	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/testutil"
+	"github.com/sss7526/morse/internal/timing"
 )
 
 var (
@@ -32,7 +34,7 @@ func TestStartMakesEachCourse(t *testing.T) {
 				p := NewProgress()
 				want := p.Standing(c)
 
-				s, err := p.Start(c, shortSessions(), testutil.Rand(1, 2))
+				s, _, err := p.Start(c, shortSessions(), testutil.T0, testutil.Rand(1, 2))
 
 				require.NoError(t, err)
 				assert.Equal(t, want, s.Standing(), "a new course starts where its material starts")
@@ -45,11 +47,21 @@ func TestStartMakesEachCourse(t *testing.T) {
 	}
 }
 
+func TestStartOpensASitting(t *testing.T) {
+	settings := DefaultSettings()
+	settings.WPM, settings.FWPM, settings.Keyer = 25, 12, keyer.IambicB
+	for c, k := range map[drill.Course]keyer.Kind{sendGroups: keyer.IambicB, listenGroups: ""} {
+		_, sitting, err := NewProgress().Start(c, settings, testutil.T0, testutil.Rand(1, 2))
+		require.NoError(t, err)
+		assert.Equal(t, &Sitting{Course: c, Started: testutil.T0, Speed: timing.Speed{WPM: 25, FWPM: 12}, Keyer: k}, sitting, "only Send keys")
+	}
+}
+
 func TestStartResumesARecord(t *testing.T) {
 	p := NewProgress()
 	recordOf(p, listenGroups).Standing.Level = 5
 
-	s, err := p.Start(listenGroups, DefaultSettings(), testutil.Rand(1, 2))
+	s, _, err := p.Start(listenGroups, DefaultSettings(), testutil.T0, testutil.Rand(1, 2))
 
 	require.NoError(t, err)
 	assert.Equal(t, 5, s.Standing().Level)
@@ -68,7 +80,7 @@ func TestStartIntroducesWhatTheModesCharacterCourseHasNotMet(t *testing.T) {
 		}
 		recordOf(p, sendGroups).Standing.Level = 4
 
-		s, err := p.Start(sendGroups, DefaultSettings(), testutil.Rand(1, 2))
+		s, _, err := p.Start(sendGroups, DefaultSettings(), testutil.T0, testutil.Rand(1, 2))
 
 		require.NoError(t, err)
 		prompt, ok := s.Next()
@@ -83,7 +95,7 @@ func TestStartPlaysTheCallsignsOfTheSettings(t *testing.T) {
 	settings := shortSessions()
 	settings.Callsign = "W1XYZ"
 
-	s, err := p.Start(listenMyCalls, settings, testutil.Rand(1, 2))
+	s, _, err := p.Start(listenMyCalls, settings, testutil.T0, testutil.Rand(1, 2))
 
 	require.NoError(t, err)
 	assert.Equal(t, 7, s.Length())
@@ -102,7 +114,7 @@ func TestStartIntroducesTheCallsignCharactersTheModeHasNotMet(t *testing.T) {
 		settings := DefaultSettings()
 		settings.Callsign = "W1XYZ"
 
-		s, err := p.Start(listenMyCalls, settings, testutil.Rand(1, 2))
+		s, _, err := p.Start(listenMyCalls, settings, testutil.T0, testutil.Rand(1, 2))
 
 		require.NoError(t, err)
 		prompt, ok := s.Next()
@@ -114,7 +126,7 @@ func TestStartIntroducesTheCallsignCharactersTheModeHasNotMet(t *testing.T) {
 func TestStartRefusesMyCallsWithNoCallsigns(t *testing.T) {
 	p := NewProgress()
 
-	_, err := p.Start(listenMyCalls, DefaultSettings(), testutil.Rand(1, 2))
+	_, _, err := p.Start(listenMyCalls, DefaultSettings(), testutil.T0, testutil.Rand(1, 2))
 
 	require.ErrorContains(t, err, "the callsigns use 0 characters")
 	assert.Empty(t, p.Courses, "a refused start adds no record")

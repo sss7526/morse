@@ -50,15 +50,15 @@ type keyState struct {
 	keyedItem keyer.Keyed
 }
 
-// newKeyState starts the keying of a Send session on keyer kind, learning
-// into profile. A sequence collects whole items in place of decoding each
+// newKeyState starts the keying of a Send session on s's keyer, learning into
+// profile. A sequence collects whole items in place of decoding each
 // character.
-func newKeyState(s store.Settings, kind keyer.Kind, d timing.Durations, profile keyer.Profile, sequence bool) (*keyState, error) {
-	keying, err := keyer.NewKeying(kind, d, profile, sequence)
+func newKeyState(s store.Settings, d timing.Durations, profile keyer.Profile, sequence bool) (*keyState, error) {
+	keying, err := keyer.NewKeying(s.Keyer, d, profile, sequence)
 	if err != nil {
 		return nil, err
 	}
-	return &keyState{keying: keying, bindings: newKeyerKeys(s, kind), down: map[rune]keyer.Element{}}, nil
+	return &keyState{keying: keying, bindings: newKeyerKeys(s), down: map[rune]keyer.Element{}}, nil
 }
 
 // resetPaddle drops the elements a paddle still holds once an answer is in.

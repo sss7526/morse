@@ -118,6 +118,15 @@ func TestSendStraightKeyResumesTheSavedDit(t *testing.T) {
 	assert.Len(t, h.store.answers, 1, "the answer saved the new estimate")
 }
 
+func TestSendSavesTheKeyerInUse(t *testing.T) {
+	h := newHarness(t, seen(2, drill.Send))
+	h.cfg.releases = false
+	d := h.start(sendCharacters)
+	assert.Equal(t, keyer.Straight, h.cfg.Settings.Keyer)
+	assert.Equal(t, keyer.Tap, d.keys.keying.Kind(), "the terminal sends no releases")
+	assert.Equal(t, keyer.Tap, d.sitting.Keyer)
+}
+
 func TestSendReleaseOutsidePromptStopsSidetone(t *testing.T) {
 	h := newHarness(t, seen(2, drill.Send))
 	d := h.start(sendCharacters)

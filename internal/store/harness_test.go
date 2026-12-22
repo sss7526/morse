@@ -13,7 +13,6 @@ import (
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/testutil"
-	"github.com/sss7526/morse/internal/timing"
 )
 
 var (
@@ -53,12 +52,11 @@ func play(t *testing.T, db *DB, p *Progress, c drill.Course, n int) {
 	t.Helper()
 	settings := DefaultSettings()
 	settings.Session, settings.Callsign = n, "W1XYZ"
-	s, err := p.Start(c, settings, testutil.Rand(1, 2))
+	s, sitting, err := p.Start(c, settings, testutil.T0, testutil.Rand(1, 2))
 	require.NoError(t, err)
-	sitting := &Sitting{Course: c, Started: testutil.T0, Speed: timing.Speed{WPM: 20}}
 	profile := keyer.Profile{}
 	if c.Kind == drill.Send {
-		sitting.Keyer, profile = keyer.Straight, p.Profile()
+		profile = p.Profile()
 	}
 	for i := 0; ; i++ {
 		prompt, ok := s.Next()

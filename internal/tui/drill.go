@@ -111,7 +111,9 @@ func newDrill(cfg *Config, course drill.Course) (*drillScreen, error) {
 	if err != nil {
 		return nil, err
 	}
-	session, err := cfg.Progress.Start(course, cfg.Settings, cfg.Rand)
+	settings := cfg.Settings
+	settings.Keyer = cfg.keyer()
+	session, sitting, err := cfg.Progress.Start(course, settings, cfg.Now(), cfg.Rand)
 	if err != nil {
 		return nil, err
 	}
@@ -120,13 +122,12 @@ func newDrill(cfg *Config, course drill.Course) (*drillScreen, error) {
 		course:    course,
 		durations: durations,
 		session:   session,
-		sitting:   &store.Sitting{Course: course, Started: cfg.Now(), Speed: cfg.Settings.Speed()},
+		sitting:   sitting,
 	}
 	if course.Kind == drill.Send {
-		if d.keys, err = newKeyState(cfg.Settings, cfg.keyer(), durations, cfg.Progress.Profile(), course.Material.Sequence()); err != nil {
+		if d.keys, err = newKeyState(settings, durations, cfg.Progress.Profile(), course.Material.Sequence()); err != nil {
 			return nil, err
 		}
-		d.sitting.Keyer = d.keys.keying.Kind()
 	}
 	return d, nil
 }
