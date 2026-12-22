@@ -96,7 +96,8 @@ Phrases plays the lines of a contact: 30 templates of two to six words, each
 with its meaning, with slots for callsigns, reports, names, places, power,
 antennas and weather. One word is one answer: it is right when each of its
 characters matches and no extra character follows one of them. Typed spaces
-score nothing. The course covers the 42 characters the phrases use, four
+and keyed word gaps score nothing, and the learned rhythm takes nothing from a
+word gap. The course covers the 42 characters the phrases use, four
 prosigns among them. It starts at level 26, the first at which ten templates
 draw, and opens at character level 32; each later level takes the earliest
 character left that lets another template draw. The learner's callsign signs
@@ -1148,7 +1149,7 @@ measurements behind them, the phrase lists, and each step with its tests.
 - 12.2 Phrases in Listen, on a course of their own that opens at character
   level 32, one word to one answer. Built: a hand test is open.
 - 12.3 Phrases in Send, keyed with word gaps that the rhythm does not learn
-  from.
+  from. Built: a hand test is open.
 
 ### After milestone 12
 

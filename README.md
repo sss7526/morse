@@ -193,7 +193,7 @@ for a character you have not met.
 | Abbreviations | Listen, Send | 10 | 47 on-air abbreviations, such as TNX and 73 |
 | Callsigns | Listen, Send | 24 | made-up amateur radio callsigns |
 | Q-codes | Listen, Send | 26 | 20 Q-codes, such as QTH and QRS |
-| Phrases | Listen | 32 | lines of a contact (QSO), such as `UR RST 599 599` |
+| Phrases | Listen, Send | 32 | lines of a contact (QSO), such as `UR RST 599 599` |
 
 In groups, each character counts as one answer, so ten groups make 50 answers.
 Words, callsigns, My calls, Q-codes and abbreviations count a whole item as
@@ -282,10 +282,13 @@ morning, thanks for the call", and stays up until you press Enter.
   [settings](#settings), and the lines you would send carry it once your
   Phrases course has reached all its characters. morse makes one up until
   then, and in a line with no room for a long callsign.
-- **Typing.** Type spaces between words if you like; they do not count toward
-  the score. Press Enter to check.
-- **Prosigns.** Type a prosign's letters as a word of their own, such as
-  `TU 73 SK`.
+- **Typing in Listen.** Type spaces between words if you like; they do not
+  count toward the score. Press Enter to check.
+- **Keying in Send.** Send shows the phrase and what it says, and under them
+  the characters morse has read so far. Leave a longer gap between words. The
+  gaps do not count toward the score.
+- **Prosigns.** In Listen, type a prosign's letters as a word of their own,
+  such as `TU 73 SK`. In Send, key them as one character.
 - **Scoring.** Each word is one answer, so a phrase can finish a session a few
   answers past its length.
 
@@ -322,17 +325,22 @@ After each answer, the drill draws the correct timing above what you keyed.
 On the straight key it also shows your speed, your dah to dit ratio, and each
 gap in dits.
 
-### Sending a group, word or callsign
+### Sending a group, word, callsign or phrase
 
-Groups, Words, Callsigns, My calls, Q-codes and Abbreviations on the Send row
-have you key a whole item in one go, at your own pace. As you key, the
-screen shows your dots and dashes, with a space wherever your spacing ends a
-character, and rereads them all against your timing as each mark arrives.
+Groups, Words, Callsigns, My calls, Q-codes, Abbreviations and Phrases on the
+Send row have you key a whole item in one go, at your own pace. As you key,
+the screen shows your dots and dashes, with a space wherever your spacing ends
+a character, and rereads them all against your timing as each mark arrives.
+For a phrase it shows the characters they read as.
 
 When what you keyed reads as the prompt, the item ends by itself; otherwise
 press Enter to check it. A miss plays the prompt and spells out up to two
 wrong characters beside what you keyed, such as `K -.-   keyed .-.`. A `#`
 marks a pattern that is no character.
+
+On the straight key, the result of a phrase you keyed right shows three gaps in
+dits: inside characters, between characters and between words. Standard timing
+is 1, 3 and 7.
 
 ### Terminal support
 
