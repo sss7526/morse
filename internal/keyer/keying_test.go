@@ -266,8 +266,10 @@ func TestKeyingCountsAndForgetsTheMarksOfAnItem(t *testing.T) {
 	k.Down(testutil.T0.Add(time.Second))
 
 	assert.Equal(t, 3, k.MarkCount(), "a mark still held stays out")
+	_, ok := k.Deadline()
+	assert.False(t, ok, "an item does not end while the key is down")
 	assert.Equal(t, []string{"-.-"}, k.Item().Patterns())
-	_, ok := k.Flush(testutil.T0.Add(time.Hour))
+	_, ok = k.Flush(testutil.T0.Add(time.Hour))
 	assert.False(t, ok, "a sequence flushes no character")
 
 	k.Reset()

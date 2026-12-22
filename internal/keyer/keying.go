@@ -95,10 +95,13 @@ func (k *Keying) Element(e Element, at time.Time) (Char, bool) {
 // if no key goes down. It returns false while the key is down or before the
 // first mark.
 func (k *Keying) Deadline() (time.Time, bool) {
-	if k.reader != nil {
-		return k.Item().done(k.rhythm)
+	if k.reader == nil {
+		return k.decoder.Deadline()
 	}
-	return k.decoder.Deadline()
+	if k.reader.down {
+		return time.Time{}, false
+	}
+	return k.Item().done(k.rhythm)
 }
 
 // Flush returns the character keyed so far once now reaches its deadline.
