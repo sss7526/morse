@@ -108,9 +108,6 @@ func newVocabulary(entries []entry) Vocabulary {
 	return v
 }
 
-// Meaning returns what item stands for, or "" for an item the list lacks.
-func (v Vocabulary) Meaning(item string) string { return v.meanings[item] }
-
 // Uses reports whether some item holds r, so a course over the list covers
 // only the characters its items use.
 func (v Vocabulary) Uses(r rune) bool { return v.chars[r] }
@@ -140,14 +137,14 @@ func (v Vocabulary) Order(base string) string {
 // Draw returns an item spelled only with chars, chosen uniformly among those
 // holding favor. When no item chars spell holds favor, it returns favor
 // alone, so every unlocked character gets asked; Abbreviations has no item
-// for M before O joins, nor for 3 before 7. It returns "" when chars spell
-// no item.
-func (v Vocabulary) Draw(chars []rune, favor rune, rng *rand.Rand) string {
-	item := draw(v.items, chars, favor, rng)
-	if item != "" && !strings.ContainsRune(item, favor) {
-		return string(favor)
+// for M before O joins, nor for 3 before 7. It returns the zero Item when
+// chars spell no item.
+func (v Vocabulary) Draw(chars []rune, favor rune, rng *rand.Rand) Item {
+	text := draw(v.items, chars, favor, rng)
+	if text != "" && !strings.ContainsRune(text, favor) {
+		text = string(favor)
 	}
-	return item
+	return Item{Text: text, Meaning: v.meanings[text]}
 }
 
 // completes reports whether some item holds r and is spelled with chars and

@@ -60,14 +60,6 @@ func TestMaterialOpens(t *testing.T) {
 	assert.Equal(t, 10, Abbreviations.Opens(koch.Order), "T is the tenth")
 }
 
-func TestMaterialMeaning(t *testing.T) {
-	assert.Equal(t, "interference from stations", QCodes.meaning("QRM"))
-	assert.Equal(t, "thanks", Abbreviations.meaning("TNX"))
-	assert.Empty(t, Abbreviations.meaning("QRM"))
-	assert.Empty(t, Words.meaning("THE"))
-	assert.Empty(t, Characters.meaning("K"))
-}
-
 func TestMaterialOrder(t *testing.T) {
 	assert.Equal(t, letterOrder, Words.order(koch.Order))
 	assert.Equal(t, callsignOrder, Callsigns.order(koch.Order))

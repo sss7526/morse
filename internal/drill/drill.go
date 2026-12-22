@@ -11,6 +11,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/sss7526/morse/internal/code"
+	"github.com/sss7526/morse/internal/content"
 	"github.com/sss7526/morse/internal/koch"
 )
 
@@ -88,10 +89,10 @@ type Session struct {
 	// unlocks holds the characters the session unlocked, in order.
 	unlocks []rune
 
-	// item is the item awaiting an answer, or nil, and lastItem the text of
-	// the last item a whole material drew.
+	// item is the item awaiting an answer, or nil, and lastItem the last item
+	// a whole material drew.
 	item      code.Word
-	lastItem  string
+	lastItem  content.Item
 	items     int
 	fullItems int
 
@@ -100,7 +101,7 @@ type Session struct {
 	// pending is the callsign a My calls session plays once the
 	// introductions its characters brought have run, and met holds the
 	// characters the session has introduced.
-	pending string
+	pending content.Item
 	met     map[rune]bool
 }
 

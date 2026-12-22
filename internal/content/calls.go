@@ -45,8 +45,8 @@ func (CallList) Start(order string) int { return utf8.RuneCountInString(order) }
 // Draw returns a callsign on the list spelled only with chars: the own
 // callsign with chance ownShare, and otherwise a contact holding favor, or
 // any contact when none holds it. With only one of the two spelled with
-// chars, it returns that one; with neither, "".
-func (l CallList) Draw(chars []rune, favor rune, rng *rand.Rand) string {
+// chars, it returns that one; with neither, the zero Item.
+func (l CallList) Draw(chars []rune, favor rune, rng *rand.Rand) Item {
 	own := l.Own != "" && spelledWith(l.Own, chars)
 	var contacts, holding []string
 	for _, c := range l.Contacts {
@@ -60,13 +60,13 @@ func (l CallList) Draw(chars []rune, favor rune, rng *rand.Rand) string {
 	}
 	switch {
 	case len(contacts) == 0 && !own:
-		return ""
+		return Item{}
 	case len(contacts) == 0 || own && rng.Float64() < ownShare:
-		return l.Own
+		return Item{Text: l.Own}
 	case len(holding) > 0:
-		return holding[rng.IntN(len(holding))]
+		return Item{Text: holding[rng.IntN(len(holding))]}
 	}
-	return contacts[rng.IntN(len(contacts))]
+	return Item{Text: contacts[rng.IntN(len(contacts))]}
 }
 
 // ParseCallsign returns s with surrounding spaces removed and its letters in

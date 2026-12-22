@@ -56,7 +56,7 @@ func TestWordsStart(t *testing.T) {
 func TestWordsDrawSpellsOnlyWithChars(t *testing.T) {
 	rng := testutil.Rand(1, 2)
 	for range 1000 {
-		w := Words.Draw(level(letterOrder, 8), 'A', rng)
+		w := Words.Draw(level(letterOrder, 8), 'A', rng).Text
 		assert.Regexp(t, `^[KMURESNA]+$`, w)
 	}
 }
@@ -65,14 +65,14 @@ func TestWordsDrawHoldsFavor(t *testing.T) {
 	rng := testutil.Rand(1, 2)
 	seen := map[string]int{}
 	for range 200 {
-		seen[Words.Draw(level(letterOrder, 14), 'J', rng)]++
+		seen[Words.Draw(level(letterOrder, 14), 'J', rng).Text]++
 	}
 
 	assert.ElementsMatch(t, []string{"JUST", "JAIL", "JUMP"}, slices.Collect(maps.Keys(seen)))
 }
 
 func TestWordsDrawFallsBackWithoutFavor(t *testing.T) {
-	w := Words.Draw(level(letterOrder, 8), '.', testutil.Rand(1, 2))
+	w := Words.Draw(level(letterOrder, 8), '.', testutil.Rand(1, 2)).Text
 
 	assert.Regexp(t, `^[KMURESNA]+$`, w)
 }

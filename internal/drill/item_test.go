@@ -341,11 +341,10 @@ func TestVocabularySessionDrawsItsItems(t *testing.T) {
 			require.True(t, ok, m)
 			require.False(t, p.Intro, m)
 			text := p.Word.Text()
-			assert.Equal(t, m.meaning(text), p.Meaning, "%s gives %q the meaning from its list", m, text)
-			if len(p.Word) == 1 && m.meaning(text) == "" {
-				assert.Equal(t, 'M', p.Word[0].Rune(), "%s has no item holding M at its start level, so M comes alone", m)
+			if text == "M" {
+				assert.Empty(t, p.Meaning, "%s has no item holding M at its start level, so M comes alone", m)
 			} else {
-				assert.NotEmpty(t, m.meaning(text), "%s draws %q from its list", m, text)
+				assert.NotEmpty(t, p.Meaning, "%s draws %q with its meaning", m, text)
 			}
 			_, ok = s.AnswerItem(text)
 			require.True(t, ok)

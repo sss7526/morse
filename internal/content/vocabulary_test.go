@@ -30,26 +30,18 @@ func TestVocabularyLists(t *testing.T) {
 			assert.Regexp(t, item, w)
 			assert.False(t, seen[w], "%s repeats", w)
 			seen[w] = true
-			assert.NotEmpty(t, v.Meaning(w), w)
+			assert.NotEmpty(t, v.meanings[w], w)
 			for _, r := range w {
 				assert.Contains(t, koch.Order, string(r), "%s holds %c, outside the course", w, r)
 			}
 			// The feedback's sent row: the label, the item spaced out, three
 			// spaces and the meaning, inside the panel's 42 columns.
-			row := "sent  " + strings.Join(strings.Split(w, ""), " ") + "   " + v.Meaning(w)
+			row := "sent  " + strings.Join(strings.Split(w, ""), " ") + "   " + v.meanings[w]
 			assert.LessOrEqual(t, utf8.RuneCountInString(row), 42, row)
 		}
 	}
 	assert.NotContains(t, Abbreviations.items, "BK", "the character course teaches BK as a prosign")
 	assert.NotContains(t, Abbreviations.items, "CL", "the character course teaches CL as a prosign")
-}
-
-func TestVocabularyMeaning(t *testing.T) {
-	assert.Equal(t, "interference from stations", QCodes.Meaning("QRM"))
-	assert.Equal(t, "best regards", Abbreviations.Meaning("73"))
-	assert.Equal(t, "who is calling me?", QCodes.Meaning("QRZ"))
-	assert.Empty(t, QCodes.Meaning("73"))
-	assert.Empty(t, Abbreviations.Meaning("NOPE"))
 }
 
 func TestVocabularyUses(t *testing.T) {
@@ -76,7 +68,6 @@ func TestVocabularyStart(t *testing.T) {
 	}
 	letters := newVocabulary(entries)
 	assert.Equal(t, 10, letters.Start("ABCDEFGHIJKL"), "level n spells n one-letter items")
-	assert.Equal(t, "a", letters.Meaning("A"))
 }
 
 func TestVocabularyOrder(t *testing.T) {
@@ -103,13 +94,14 @@ func TestVocabularyDraw(t *testing.T) {
 	rng := testutil.Rand(1, 2)
 	var drawn []string
 	for range 200 {
-		w := Abbreviations.Draw(chars, 'T', rng)
+		item := Abbreviations.Draw(chars, 'T', rng)
+		w := item.Text
 		require.NotEmpty(t, w)
 		assert.True(t, spelledWith(w, chars), w)
 		assert.Contains(t, w, "T", "Draw chooses among the items holding the favored character")
-		drawn = append(drawn, w)
+		drawn = append(drawn, w+": "+item.Meaning)
 	}
-	assert.ElementsMatch(t, []string{"ANT", "RPT", "RST", "TU"}, uniq(drawn), "every item holding T comes")
+	assert.ElementsMatch(t, []string{"ANT: antenna", "RPT: repeat, report", "RST: signal report", "TU: thank you"}, uniq(drawn), "every item holding T comes")
 	assert.Empty(t, QCodes.Draw([]rune("KM"), 'M', rng))
-	assert.Equal(t, "M", Abbreviations.Draw(chars, 'M', rng), "no item at level 10 holds M, so it comes alone")
+	assert.Equal(t, Item{Text: "M"}, Abbreviations.Draw(chars, 'M', rng), "no item at level 10 holds M, so it comes alone")
 }

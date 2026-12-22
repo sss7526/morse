@@ -29,9 +29,9 @@ type itemSource interface {
 	// Start returns the first level of order, which holds only runes Uses
 	// accepts, at which the source has enough items to drill.
 	Start(order string) int
-	// Draw returns an item spelled only with chars, or "" when chars spell
-	// no item. Each source's Draw says how it uses favor.
-	Draw(chars []rune, favor rune, rng *rand.Rand) string
+	// Draw returns an item spelled only with chars, or the zero Item when
+	// chars spell none. Each source's Draw says how it uses favor.
+	Draw(chars []rune, favor rune, rng *rand.Rand) content.Item
 }
 
 type materialInfo struct {
@@ -122,15 +122,6 @@ func (m Material) Opens(base string) int {
 	order := []rune(m.order(base))
 	last := order[m.startLevel(base)-1]
 	return slices.Index([]rune(base), last) + 1
-}
-
-// meaning returns what item stands for in a material whose items have
-// meanings, Q-codes and abbreviations, or "".
-func (m Material) meaning(item string) string {
-	if v, ok := m.source().(content.Vocabulary); ok {
-		return v.Meaning(item)
-	}
-	return ""
 }
 
 func (m Material) info() (materialInfo, bool) {

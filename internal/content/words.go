@@ -24,7 +24,7 @@ func (l WordList) Start(order string) int { return start(l.words, order, minWord
 
 // Draw returns a word spelled only with chars, chosen uniformly among those
 // holding favor, or among all it can spell when none holds favor. It returns
-// "" when chars spell no word.
-func (l WordList) Draw(chars []rune, favor rune, rng *rand.Rand) string {
-	return draw(l.words, chars, favor, rng)
+// the zero Item when chars spell no word.
+func (l WordList) Draw(chars []rune, favor rune, rng *rand.Rand) Item {
+	return Item{Text: draw(l.words, chars, favor, rng)}
 }

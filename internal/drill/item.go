@@ -92,21 +92,22 @@ func (s *Session) AnswerKeyed(patterns []string) (ItemResult, bool) {
 }
 
 // nextItem chooses the next item of a Sequence material as Next describes,
-// with its meaning from the material, or the first introduction a My calls
-// callsign brings.
+// or the first introduction a My calls callsign brings.
 func (s *Session) nextItem() Prompt {
+	var item content.Item
 	switch {
-	case s.pending != "":
-		s.item, s.pending = symbols(s.pending), ""
+	case s.pending != content.Item{}:
+		item, s.pending = s.pending, content.Item{}
+		s.item = symbols(item.Text)
 	case s.src != nil:
-		item := s.drawItem(s.src)
+		item = s.drawItem(s.src)
 		if s.course.Material == MyCalls {
-			if fresh := s.unmet(item); len(fresh) > 0 {
+			if fresh := s.unmet(item.Text); len(fresh) > 0 {
 				s.intros, s.pending = fresh, item
 				return s.intro()
 			}
 		}
-		s.item = symbols(item)
+		s.item = symbols(item.Text)
 	default:
 		s.item = make(code.Word, groupLength)
 		for i := range s.item {
@@ -115,23 +116,23 @@ func (s *Session) nextItem() Prompt {
 			s.item[i] = symbol(r)
 		}
 	}
-	return Prompt{Word: s.item, Meaning: s.course.Material.meaning(s.item.Text())}
+	return Prompt{Word: s.item, Meaning: item.Meaning}
 }
 
 // drawItem draws a whole item from src. When the source spells nothing at
 // the course's level, which only a level below the material's start
 // can cause, the item is the favored character alone.
-func (s *Session) drawItem(src itemSource) string {
+func (s *Session) drawItem(src itemSource) content.Item {
 	chars := s.record.Standing.Characters()
-	var item string
+	var item content.Item
 	for range 3 {
 		item = src.Draw(chars, s.pick(), s.rng)
 		if item != s.lastItem {
 			break
 		}
 	}
-	if item == "" {
-		item = string(s.pick())
+	if item.Text == "" {
+		item.Text = string(s.pick())
 	}
 	s.lastItem = item
 	return item

@@ -9,6 +9,14 @@ import (
 	"strings"
 )
 
+// Item is one drawn item of a material.
+type Item struct {
+	// Text holds the item's words, joined by single spaces.
+	Text string
+	// Meaning says what the item stands for, or is "".
+	Meaning string
+}
+
 // Usable returns the characters of base that uses accepts, in base's order.
 func Usable(base string, uses func(rune) bool) string {
 	return strings.Map(func(r rune) rune {

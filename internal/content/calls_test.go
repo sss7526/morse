@@ -31,7 +31,7 @@ func draws(l CallList, chars []rune, favor rune, n int) map[string]int {
 	rng := testutil.Rand(1, 2)
 	got := map[string]int{}
 	for range n {
-		got[l.Draw(chars, favor, rng)]++
+		got[l.Draw(chars, favor, rng).Text]++
 	}
 	return got
 }
