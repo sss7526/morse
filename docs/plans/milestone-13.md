@@ -1,6 +1,6 @@
 # Milestone 13: Progress statistics
 
-Status: slices 13.1 and 13.2 are built. 13.2 awaits its check by hand.
+Status: slices 13.1 and 13.2 are built. 13.3 is under way.
 
 Milestone 13 shows learners what their practice adds up to: how often and how
 long they practice, how each course is moving, which characters are weak, and
@@ -394,53 +394,16 @@ The commit reads "Show practice activity and courses on a progress screen".
 
 ### Step 13.3.1: The arithmetic
 
-```go
-// Span is the length of a trend's points.
-type Span int // Days, Weeks, Months
-
-// Point is a trend's values over one span. Answers is 0 when it holds none.
-type Point struct {
-    From           time.Time
-    Answers, Right int
-    Response       time.Duration // the median, 0 when nothing is timed
-    Speed          timing.Speed
-    Noise          float64
-    Level          int
-}
-
-// Character is one character's recent record in a course.
-type Character struct {
-    Label          string
-    Answers, Right int           // among the last Recent
-    Response       time.Duration // the median, 0 when nothing is timed
-    // Change is the difference in points from the Recent answers before, or 0
-    // when it may be chance.
-    Change   int
-    Mistaken []Mistake // at most two, the most frequent first
-}
-
-type Mistake struct {
-    Label string
-    Count int
-}
-
-// Recent is how many answers a character's score covers.
-const Recent = 100
-
-func Trend(sittings []store.SittingTotal, answers []store.CharAnswer, span Span, n int, now time.Time) []Point
-func DefaultSpan(sittings []store.SittingTotal, n int, now time.Time) Span
-func SessionsPerLevel(sittings []store.SittingTotal, n int) []int
-func Characters(answers []store.CharAnswer) []Character
-```
-
-- `Trend`, `DefaultSpan` and `SessionsPerLevel` sit in `trend.go`,
-  `Characters` in `characters.go`. The first three take one course's
-  sittings.
+- `trend.go`: `Trend` returns a course's last n days, weeks or months as
+  points, `SpanFor` picks the span the page opens on, and `SessionsPerLevel`
+  counts sittings.
+- `characters.go`: `Characters(answers, labels)` returns the record of each
+  character over its last 100 answers. `labels` are the course's characters in
+  course order, so one that left the order stays out.
 - A sitting that unlocks a character counts for the level it began at and for
   each it passed. The level in progress stays out.
 - Ties go to the later value for speed and noise, and to course order for
-  characters. `Characters` receives answers whose order it cannot know, so
-  the screen passes them in course order and the sort is stable.
+  characters.
 - Tests: month lengths, a span with no answers, a Farnsworth speed, the
   median of an even count, a change at 2.4 and at 2.6 standard errors, 199
   answers with no change shown, a new character with one wrong answer, and a
@@ -465,13 +428,13 @@ The commit reads "Compute a course's trend and its characters' records".
    50, and each second row's label follows from it.
 4. Dates read `19 Oct`, and months `Oct`. The page's right corner names the
    span.
-5. The characters page shows 15 rows and scrolls. Its bar has 20 cells.
+5. The characters page shows 17 rows and scrolls. Its bar has 20 cells.
 6. Tests: the text of each page; a value of 50, 70, 90 and 100 on the row its
    label names; a range from 0; a course that times nothing; no noise row
    outside Listen; `keyed instead` in Send; 80 by 24 with 42 characters.
 
-The commits read "Add ntcharts" and "Show a course's trend and its
-characters".
+The commit reads "Show a course's trend and its characters". It adds ntcharts
+too, since `go mod tidy` drops a module nothing imports.
 
 ### Check by hand
 
@@ -479,6 +442,9 @@ characters".
 - Change the noise between two sessions: the trend's row shows it.
 
 ## Slice 13.4: The README
+
+It starts once 13.3 has passed its checks by hand, so each recording is made
+once.
 
 1. `docs/demo/main.go` writes 14 weeks of practice in four courses, with
    progress, two weeks off and a stretch under noise, from a fixed seed. Its

@@ -21,3 +21,11 @@ func TestMonday(t *testing.T) {
 	}
 	assert.Equal(t, want.AddDate(0, 0, -7), monday(want.AddDate(0, 0, -1)))
 }
+
+func TestMedian(t *testing.T) {
+	assert.Zero(t, median(nil))
+	durations := []time.Duration{9, 1, 4}
+	assert.Equal(t, time.Duration(4), median(durations))
+	assert.Equal(t, []time.Duration{9, 1, 4}, durations, "the argument keeps its order")
+	assert.Equal(t, time.Duration(3), median([]time.Duration{90, 2, 4, 1}))
+}

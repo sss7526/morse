@@ -6,7 +6,10 @@
 // location is, so dates differ by whole days across a clock change.
 package stats
 
-import "time"
+import (
+	"slices"
+	"time"
+)
 
 const day = 24 * time.Hour
 
@@ -23,3 +26,14 @@ func monday(date time.Time) time.Time {
 
 // daysBetween returns how many days to is after from, two dates.
 func daysBetween(from, to time.Time) int { return int(to.Sub(from) / day) }
+
+// median returns the middle of durations, the mean of the middle two of an
+// even count, or 0 for none.
+func median(durations []time.Duration) time.Duration {
+	n := len(durations)
+	if n == 0 {
+		return 0
+	}
+	sorted := slices.Sorted(slices.Values(durations))
+	return (sorted[(n-1)/2] + sorted[n/2]) / 2
+}
