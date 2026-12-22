@@ -9,9 +9,9 @@ import (
 	"github.com/sss7526/morse/internal/code"
 )
 
-// PhraseWidth is the widest a filled phrase may be, in columns, with each
+// phraseWidth is the widest a filled phrase may be, in columns, with each
 // prosign at its label width.
-const PhraseWidth = 32
+const phraseWidth = 32
 
 // The slots that take a callsign: the other station's and the learner's own.
 const (
@@ -146,7 +146,7 @@ func (l PhraseList) Order(base string) string {
 // returns the zero Item when chars draw no phrase.
 //
 // The own callsign takes {MY} when chars spell it and the phrase then fits
-// PhraseWidth, and a generated callsign takes it otherwise. A slot named
+// phraseWidth, and a generated callsign takes it otherwise. A slot named
 // twice takes the same filler both times, and a generated callsign differs
 // from every other callsign in the phrase and from the own callsign.
 func (l PhraseList) Draw(chars []rune, favor rune, rng *rand.Rand) Item {
@@ -174,7 +174,7 @@ func (l PhraseList) drawable(chars []rune) []phrase {
 	var out []phrase
 	for _, p := range l.phrases {
 		if signs {
-			if signed := p.signed(l.own); signed.width() <= PhraseWidth {
+			if signed := p.signed(l.own); signed.width() <= phraseWidth {
 				p = signed
 			}
 		}

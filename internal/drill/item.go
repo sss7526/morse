@@ -18,7 +18,7 @@ const groupLength = 5
 const maxWholeTyped = content.MaxCallsign
 
 // maxPhraseTyped is the longest answer Phrases takes, spaces included. It
-// leaves a phrase of content.PhraseWidth room for eight more characters.
+// leaves the widest phrase, 32 columns, room for eight more characters.
 const maxPhraseTyped = 40
 
 // ItemResult is one scored item.

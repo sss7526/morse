@@ -292,14 +292,15 @@ func (h *harness) keyStraightAt(pattern string, dit time.Duration) {
 }
 
 // keyItem keys text on the straight key with exact timing at dit,
-// timing.CharGapDits dits apart from one character to the next and seven
-// across a space, and leaves the clock at the end of the last mark.
+// timing.CharGapDits dits apart from one character to the next and
+// timing.WordGapDits across a space, and leaves the clock at the end of the
+// last mark.
 func (h *harness) keyItem(text string, dit time.Duration) {
 	h.t.Helper()
 	gap := time.Duration(0)
 	for _, r := range text {
 		if r == ' ' {
-			gap = 7
+			gap = timing.WordGapDits
 			continue
 		}
 		sym, ok := code.Character(r)

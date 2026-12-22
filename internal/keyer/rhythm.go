@@ -142,9 +142,9 @@ func (r Rhythm) charEnd(e Element) float64 {
 
 // wordEnd returns the gap, in dits, at which a word ends after a mark of
 // element e: the geometric mean of the learner's gap between characters and a
-// word gap in the standard proportion to it, 7 to 3.
+// word gap in the standard proportion to it.
 func (r Rhythm) wordEnd(e Element) float64 {
-	return r.part(between(e)).Dits * math.Sqrt(7.0/timing.CharGapDits)
+	return r.part(between(e)).Dits * math.Sqrt(float64(timing.WordGapDits)/timing.CharGapDits)
 }
 
 // learn moves r toward k when k's elements match the patterns of target's

@@ -46,7 +46,7 @@ func TestPhraseList(t *testing.T) {
 	assert.Len(t, Phrases.phrases, 30)
 	for _, p := range Phrases.phrases {
 		text := strings.Join(p.words, " ")
-		assert.LessOrEqual(t, p.width(), PhraseWidth, text)
+		assert.LessOrEqual(t, p.width(), phraseWidth, text)
 		assert.GreaterOrEqual(t, len(p.words), 2, text)
 		assert.LessOrEqual(t, len(p.words), 6, text)
 		assert.NotEmpty(t, p.meaning, text)
@@ -125,7 +125,7 @@ func TestPhraseDrawHoldsFavor(t *testing.T) {
 					text := l.Draw(order[:n], favor, rng).Text
 					// Plain checks keep 85,000 draws fast.
 					if !spelledWith(strings.ReplaceAll(text, " ", ""), order[:n]) ||
-						!strings.ContainsRune(text, favor) || phraseColumns(text) > PhraseWidth {
+						!strings.ContainsRune(text, favor) || phraseColumns(text) > phraseWidth {
 						assert.Fail(t, "bad phrase", "level %d, favor %s, own %q: %s", n, code.Label(string(favor)), own, code.Transcribe(text))
 					}
 				}
@@ -176,7 +176,7 @@ func TestPhraseOwnCallsign(t *testing.T) {
 	long := Phrases.With("VE3/W1XYZ/P")
 	for range 20 {
 		assert.Equal(t, "VE3/W1XYZ/P", drawMeaning(t, long, over, all, rng)[3])
-		assert.Regexp(t, callsignFormat, drawMeaning(t, long, calling, all, rng)[3], "11 characters twice pass PhraseWidth")
+		assert.Regexp(t, callsignFormat, drawMeaning(t, long, calling, all, rng)[3], "11 characters twice pass phraseWidth")
 	}
 }
 
