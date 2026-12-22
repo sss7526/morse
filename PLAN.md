@@ -312,7 +312,7 @@ file to `progress.json.bak`. `internal/jsonfile`
 finds, reads and writes them and the update check's `update.json`; its
 writes go to a temporary file renamed over the old one. `train` locks
 `progress.json` and `settings.json` for its whole run, and `morse reset`
-locks `progress.json`, through `jsonfile.Lock`: an advisory lock with
+locks `progress.json`, through `store.Lock`: an advisory lock with
 `github.com/gofrs/flock` on a `.lock` file beside each, since a lock on
 the data file would not survive the rename. `train` reads the settings
 only once it holds them. A second trainer, or a reset, exits naming the
@@ -394,8 +394,8 @@ internal/content/           word, Q-code and abbreviation lists; callsign genera
 internal/keyer/             decoder, iambic and tap keyers, Send keying and learning
 internal/audio/             synthesizer
 internal/audio/output/      platform output: pulse on Linux, oto on Windows and macOS
-internal/jsonfile/          finding, reading, writing and locking the JSON files
-internal/store/             settings and progress files; starts sessions, says when a course opens
+internal/jsonfile/          finding, reading and writing the JSON files
+internal/store/             settings and progress files, the database, the lock on them; starts sessions, says when a course opens
 internal/store/storetest/   test helpers for code that uses store
 internal/update/            update check against GitHub's latest release
 internal/tui/               terminal frontend

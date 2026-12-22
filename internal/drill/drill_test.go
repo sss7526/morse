@@ -434,3 +434,37 @@ func TestAnswersFollowTheMaterial(t *testing.T) {
 	assert.Empty(t, chars.results)
 	assert.Empty(t, groups.results)
 }
+
+func TestAnsweredDescribesTheLastPrompt(t *testing.T) {
+	record := seen(listenCharacters, 3)
+	s := NewSession(listenCharacters, record, 50, testutil.Rand(1, 2))
+	assert.Equal(t, Answered{}, s.Answered())
+
+	ask(s, symbol('K'))
+	s.Expect(testutil.T0)
+	s.Answer("k", testutil.T0.Add(420*time.Millisecond))
+	assert.Equal(t, Answered{
+		Level: 3, Next: 3, Sent: "K", Text: "K", Answers: []bool{true},
+		Results: []Sent{{'K', CharResult{Correct: true, Response: 420 * time.Millisecond}}},
+	}, s.Answered())
+
+	ask(s, symbol('M'))
+	s.AnswerPattern("......-", testutil.T0)
+	assert.Equal(t, Answered{
+		Level: 3, Next: 3, Sent: "M", Text: "#", Answers: []bool{false}, Results: []Sent{{'M', CharResult{}}},
+	}, s.Answered())
+}
+
+func TestAnsweredGivesTheLevelsAroundAnUnlock(t *testing.T) {
+	record := seen(listenCharacters, 3)
+	learn(record, koch.Window-1)
+	s := NewSession(listenCharacters, record, 50, testutil.Rand(1, 2))
+	ask(s, symbol('K'))
+
+	res, ok := s.Answer("K", testutil.T0)
+
+	require.True(t, ok)
+	require.NotZero(t, res.Unlocked)
+	assert.Equal(t, 3, s.Answered().Level)
+	assert.Equal(t, 4, s.Answered().Next)
+}

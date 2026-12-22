@@ -17,12 +17,12 @@ func (o Opening) Open() bool { return o.Now >= o.Level }
 
 // Opens returns when c opens. A course that holds an answer stays open,
 // whatever a reset has made of the character course's level.
-func (f *File) Opens(c drill.Course) Opening {
-	if f.Started(c) {
+func (p *Progress) Opens(c drill.Course) Opening {
+	if p.Started(c) {
 		return Opening{}
 	}
 	return Opening{
 		Level: c.Material.Opens(base),
-		Now:   f.Standing(drill.Course{Kind: c.Kind, Material: drill.Characters}).Level,
+		Now:   p.Standing(drill.Course{Kind: c.Kind, Material: drill.Characters}).Level,
 	}
 }

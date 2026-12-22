@@ -328,3 +328,12 @@ func TestEncodeErrors(t *testing.T) {
 		})
 	}
 }
+
+func TestTranscribe(t *testing.T) {
+	words, err := Encode("CQ<AR>")
+	require.NoError(t, err)
+	assert.Equal(t, "CQ<AR>", Transcribe(words[0].Text()))
+	assert.Equal(t, "K#", Transcribe("K"+string(Unreadable)))
+	_, err = Encode("#")
+	require.Error(t, err, "no character shares the mark")
+}

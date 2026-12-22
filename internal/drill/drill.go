@@ -40,6 +40,26 @@ type Result struct {
 	Unlocked rune
 }
 
+// Answered is one scored prompt and what it added to the course's record.
+type Answered struct {
+	// Level is the course's level when the prompt was drawn, and Next its
+	// level once the answer was scored.
+	Level, Next int
+	// Sent and Text are the prompt and the answer as code.Transcribe writes
+	// them.
+	Sent, Text string
+	// Answers holds what the prompt added to Standing.Recent, oldest first.
+	Answers []bool
+	// Results holds what it added to Record.Stats, in the order sent.
+	Results []Sent
+}
+
+// Sent is one character sent and the result of its answer.
+type Sent struct {
+	Char rune
+	CharResult
+}
+
 // Session is one run of prompts in a course.
 type Session struct {
 	kind     Kind
@@ -56,6 +76,9 @@ type Session struct {
 	current code.Symbol
 	end     time.Time
 	waiting bool
+
+	// scored describes the last answer.
+	scored Answered
 
 	// known is another record whose characters need no introduction, or nil.
 	known *Record
@@ -114,6 +137,10 @@ func (s *Session) Standing() koch.Standing { return s.record.Standing }
 // Score returns the answers toward the course so far, and how many were
 // right.
 func (s *Session) Score() (right, answered int) { return s.right, s.answered }
+
+// Answered returns the last prompt answered, or the zero value before the
+// first answer.
+func (s *Session) Answered() Answered { return s.scored }
 
 // Length returns the number of answers the session asks for.
 func (s *Session) Length() int { return s.length }
@@ -224,13 +251,14 @@ func (s *Session) intro() Prompt {
 
 func (s *Session) score(answer code.Symbol, now time.Time) Result {
 	s.waiting = false
+	s.begin(s.current.Text, answered(answer))
 	res := Result{
 		Prompt:   s.current,
 		Answer:   answer,
 		Correct:  answer.Pattern == s.current.Pattern,
 		Response: now.Sub(s.end),
 	}
-	s.stats(res.Prompt.Rune()).add(NewCharResult(res.Correct, res.Response))
+	s.add(res.Prompt.Rune(), NewCharResult(res.Correct, res.Response))
 	s.count(res.Correct)
 	res.Unlocked = s.unlock()
 	s.results = append(s.results, res)
@@ -238,13 +266,22 @@ func (s *Session) score(answer code.Symbol, now time.Time) Result {
 	return res
 }
 
-func (s *Session) stats(r rune) *CharStats {
+// begin starts the description Answered returns, for a prompt of text sent
+// answered with text typed.
+func (s *Session) begin(sent, typed string) {
+	level := s.record.Standing.Level
+	s.scored = Answered{Level: level, Next: level, Sent: code.Transcribe(sent), Text: code.Transcribe(typed)}
+}
+
+// add records the result of one sent character.
+func (s *Session) add(r rune, result CharResult) {
 	st, ok := s.record.Stats[r]
 	if !ok {
 		st = &CharStats{}
 		s.record.Stats[r] = st
 	}
-	return st
+	st.add(result)
+	s.scored.Results = append(s.scored.Results, Sent{r, result})
 }
 
 // count records one answer toward the course.
@@ -254,6 +291,7 @@ func (s *Session) count(correct bool) {
 		s.right++
 	}
 	s.record.Standing.Add(correct)
+	s.scored.Answers = append(s.scored.Answers, correct)
 }
 
 // unlock unlocks the course's next character once its answers pass. It
@@ -264,6 +302,7 @@ func (s *Session) unlock() rune {
 		return 0
 	}
 	r := s.record.Standing.Newest()
+	s.scored.Next = s.record.Standing.Level
 	s.unlocks = append(s.unlocks, r)
 	if !s.knows(r) {
 		s.intros = append(s.intros, r)
@@ -277,6 +316,15 @@ func (s *Session) knows(r rune) bool {
 	}
 	_, ok := s.known.Stats[r]
 	return ok
+}
+
+// answered returns the text of an answer, or code.Unreadable for a keyed
+// pattern no character has.
+func answered(answer code.Symbol) string {
+	if answer.Text == "" {
+		return string(code.Unreadable)
+	}
+	return answer.Text
 }
 
 func symbol(r rune) code.Symbol {

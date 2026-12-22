@@ -1,8 +1,10 @@
-package jsonfile
+package store
 
 import (
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"syscall"
 
 	"github.com/gofrs/flock"
@@ -11,10 +13,14 @@ import (
 // ErrLocked reports a file another morse holds open.
 var ErrLocked = errors.New("open in another morse")
 
+// maxLinks is how many links Target follows before it takes them for a loop.
+const maxLinks = 40
+
 // Lock takes an advisory lock on path for as long as the process runs or
 // until unlock, making path's directory, readable by the user alone, when it
-// is missing. The lock sits on path.lock, since a lock on the data file
-// would not survive the rename Write saves it with. The system drops the
+// is missing. The lock sits on path.lock, apart from the locks SQLite takes on
+// path itself. A link and the file it leads to have different locks, so callers
+// pass Target's path. The system drops the
 // lock when the process exits, so a crash leaves none behind; the empty lock
 // file stays.
 //
@@ -25,7 +31,7 @@ var ErrLocked = errors.New("open in another morse")
 // warn of and go on.
 func Lock(path string) (unlock func(), err error) {
 	none := func() {}
-	if _, err := makeDir(path); err != nil {
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return none, cannotLock(path, err)
 	}
 	f := flock.New(path + ".lock")
@@ -34,6 +40,22 @@ func Lock(path string) (unlock func(), err error) {
 		return none, lockError(path, err)
 	}
 	return func() { _ = f.Unlock() }, nil
+}
+
+// Target follows the links at path to the file they lead to, which may be
+// missing. It returns path when it is no link.
+func Target(path string) string {
+	for range maxLinks {
+		target, err := os.Readlink(path)
+		if err != nil {
+			break
+		}
+		if !filepath.IsAbs(target) {
+			target = filepath.Join(filepath.Dir(path), target)
+		}
+		path = target
+	}
+	return path
 }
 
 // lockError returns Lock's error for a lock on path that TryLock did not

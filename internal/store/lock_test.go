@@ -1,4 +1,4 @@
-package jsonfile
+package store
 
 import (
 	"fmt"
@@ -13,7 +13,7 @@ import (
 )
 
 func TestLockHoldsAFileForOneHolder(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "morse", "progress.json")
+	path := filepath.Join(t.TempDir(), "morse", "morse.db")
 
 	unlock, err := Lock(path)
 	require.NoError(t, err)
@@ -28,7 +28,7 @@ func TestLockHoldsAFileForOneHolder(t *testing.T) {
 	require.ErrorIs(t, err, ErrLocked)
 	require.EqualError(t, err, path+" is open in another morse")
 
-	other, err := Lock(filepath.Join(filepath.Dir(path), "settings.json"))
+	other, err := Lock(filepath.Join(filepath.Dir(path), "other.db"))
 	require.NoError(t, err, "each file has a lock of its own")
 	other()
 
@@ -42,11 +42,11 @@ func TestLockReportsALockItCannotTake(t *testing.T) {
 	dir := t.TempDir()
 	file := filepath.Join(dir, "file")
 	require.NoError(t, os.WriteFile(file, nil, 0o600))
-	require.NoError(t, os.Mkdir(filepath.Join(dir, "progress.json.lock"), 0o700))
+	require.NoError(t, os.Mkdir(filepath.Join(dir, "morse.db.lock"), 0o700))
 
 	for name, path := range map[string]string{
-		"no directory":                 filepath.Join(file, "progress.json"),
-		"a lock file that cannot open": filepath.Join(dir, "progress.json"),
+		"no directory":                 filepath.Join(file, "morse.db"),
+		"a lock file that cannot open": filepath.Join(dir, "morse.db"),
 	} {
 		unlock, err := Lock(path)
 
@@ -58,19 +58,34 @@ func TestLockReportsALockItCannotTake(t *testing.T) {
 	}
 }
 
+func TestTarget(t *testing.T) {
+	dir := t.TempDir()
+	file := filepath.Join(dir, "data", "morse.db")
+	near, far := filepath.Join(dir, "near.db"), filepath.Join(dir, "far.db")
+	require.NoError(t, os.Symlink(filepath.Join("data", "morse.db"), near))
+	require.NoError(t, os.Symlink(near, far))
+	loop := filepath.Join(dir, "loop.db")
+	require.NoError(t, os.Symlink(loop, loop))
+
+	assert.Equal(t, file, Target(file))
+	assert.Equal(t, file, Target(near), "a relative link, to a file not there yet")
+	assert.Equal(t, file, Target(far), "a link to a link")
+	assert.Equal(t, loop, Target(loop))
+}
+
 func TestLockError(t *testing.T) {
 	for _, err := range []error{
-		&fs.PathError{Op: "flock", Path: "p.json.lock", Err: syscall.ENOTSUP},
+		&fs.PathError{Op: "flock", Path: "morse.db.lock", Err: syscall.ENOTSUP},
 		fmt.Errorf("lock: %w", syscall.ENOLCK),
 		syscall.ENOSYS,
 	} {
-		require.NoError(t, lockError("p.json", err), err.Error())
+		require.NoError(t, lockError("morse.db", err), err.Error())
 	}
 
-	denied := &fs.PathError{Op: "open", Path: "p.json.lock", Err: syscall.EACCES}
-	err := lockError("p.json", denied)
+	denied := &fs.PathError{Op: "open", Path: "morse.db.lock", Err: syscall.EACCES}
+	err := lockError("morse.db", denied)
 	require.ErrorIs(t, err, denied)
-	require.EqualError(t, err, "cannot lock p.json: open p.json.lock: permission denied")
+	require.EqualError(t, err, "cannot lock morse.db: open morse.db.lock: permission denied")
 
-	require.ErrorIs(t, lockError("p.json", nil), ErrLocked, "a lock not taken with no error is held elsewhere")
+	require.ErrorIs(t, lockError("morse.db", nil), ErrLocked, "a lock not taken with no error is held elsewhere")
 }

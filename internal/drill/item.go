@@ -154,6 +154,7 @@ func (s *Session) unmet(item string) []rune {
 
 func (s *Session) answerRunes(answer []rune) ItemResult {
 	sent := s.item.Runes()
+	s.begin(s.item.Text(), string(answer))
 
 	whole := s.material.Whole()
 	scored := ItemResult{Pairs: align(sent, answer)}
@@ -165,7 +166,7 @@ func (s *Session) answerRunes(answer []rune) ItemResult {
 		if p.Typed != 0 {
 			res.Answer = symbol(p.Typed)
 		}
-		s.stats(p.Sent).add(CharResult{Correct: res.Correct})
+		s.add(p.Sent, CharResult{Correct: res.Correct})
 		if !whole {
 			s.count(res.Correct)
 		}

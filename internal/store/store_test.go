@@ -262,18 +262,18 @@ func TestSaveAndLoadRoundTrip(t *testing.T) {
 
 func TestSaveRefusesWhatLoadRefuses(t *testing.T) {
 	for name, f := range map[string]*File{
-		"another format": {Version: version + 1, Courses: map[string]*drill.Record{}},
-		"a key that is no course": {Version: version, Courses: map[string]*drill.Record{
+		"another format": {Version: version + 1, Progress: Progress{Courses: map[string]*drill.Record{}}},
+		"a key that is no course": {Version: version, Progress: Progress{Courses: map[string]*drill.Record{
 			"copy": {Standing: koch.Standing{Order: "KMU", Level: 2}},
-		}},
-		"no record": {Version: version, Courses: map[string]*drill.Record{"listen": nil}},
-		"a course not offered": {Version: version, Courses: map[string]*drill.Record{
+		}}},
+		"no record": {Version: version, Progress: Progress{Courses: map[string]*drill.Record{"listen": nil}}},
+		"a course not offered": {Version: version, Progress: Progress{Courses: map[string]*drill.Record{
 			"read:groups": {Standing: koch.Standing{Order: "KMU", Level: 2}},
-		}},
-		"an invalid record": {Version: version, Courses: map[string]*drill.Record{
+		}}},
+		"an invalid record": {Version: version, Progress: Progress{Courses: map[string]*drill.Record{
 			"listen": {Standing: koch.NewStanding(koch.Order), Stats: map[rune]*drill.CharStats{'K': nil}},
-		}},
-		"an invalid keying": {Version: version, Courses: map[string]*drill.Record{}, Keying: keyer.Profile{keyer.Straight: {Dit: -1}}},
+		}}},
+		"an invalid keying": {Version: version, Progress: Progress{Courses: map[string]*drill.Record{}, Keying: keyer.Profile{keyer.Straight: {Dit: -1}}}},
 	} {
 		path := filepath.Join(t.TempDir(), "p.json")
 

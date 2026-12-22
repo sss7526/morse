@@ -425,3 +425,18 @@ func TestWordSessionBelowItsStartLevelPlaysACharacter(t *testing.T) {
 
 	assert.Regexp(t, `^[KM]$`, next(t, s).Word.Text(), "K and M spell no word")
 }
+
+func TestAnsweredDescribesAnItem(t *testing.T) {
+	right, wrong := CharResult{Correct: true}, CharResult{}
+	results := []Sent{{'M', right}, {'A', right}, {'K', right}, {'E', wrong}}
+
+	word := NewSession(listenWords, seen(listenWords, 8), 50, testutil.Rand(1, 2))
+	setItem(word, "MAKE")
+	word.AnswerItem("MAKS")
+	assert.Equal(t, Answered{Level: 8, Next: 8, Sent: "MAKE", Text: "MAKS", Answers: []bool{false}, Results: results}, word.Answered())
+
+	group := NewSession(Course{Kind: Listen, Material: Groups}, seen(listenCharacters, 8), 50, testutil.Rand(1, 2))
+	setItem(group, "MAKE")
+	group.AnswerItem("MAKS")
+	assert.Equal(t, []bool{true, true, true, false}, group.Answered().Answers, "a group counts each character")
+}

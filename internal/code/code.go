@@ -267,6 +267,22 @@ func Encode(text string) ([]Word, error) {
 	return words, nil
 }
 
+// Transcribe writes text with each prosign as its name in angle brackets, as
+// Encode reads it, and Unreadable as #, which has no Morse code.
+func Transcribe(text string) string {
+	var b strings.Builder
+	for _, r := range text {
+		if r == Unreadable {
+			b.WriteByte('#')
+		} else if p, ok := prosignByChar[r]; ok {
+			b.WriteString("<" + p.name + ">")
+		} else {
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
+}
+
 // prosignOf returns the prosign whose rune is all of text.
 func prosignOf(text string) (prosign, bool) {
 	r, size := utf8.DecodeRuneInString(text)

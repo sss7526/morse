@@ -14,7 +14,6 @@ import (
 
 	"github.com/sss7526/morse/internal/audio/output"
 	"github.com/sss7526/morse/internal/drill"
-	"github.com/sss7526/morse/internal/jsonfile"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/store"
 	"github.com/sss7526/morse/internal/store/storetest"
@@ -245,8 +244,8 @@ func TestTrainHoldsItsFilesWhileItRuns(t *testing.T) {
 	testutil.Swap(t, &runProgram, func(*tui.Config) error {
 		ran = true
 		for _, path := range files {
-			_, err := jsonfile.Lock(path)
-			require.ErrorIs(t, err, jsonfile.ErrLocked, path)
+			_, err := store.Lock(path)
+			require.ErrorIs(t, err, store.ErrLocked, path)
 		}
 		return nil
 	})
@@ -255,7 +254,7 @@ func TestTrainHoldsItsFilesWhileItRuns(t *testing.T) {
 
 	require.True(t, ran)
 	for _, path := range files {
-		unlock, err := jsonfile.Lock(path)
+		unlock, err := store.Lock(path)
 		require.NoError(t, err, "the trainer frees %s when it quits", path)
 		unlock()
 	}
@@ -267,7 +266,7 @@ func TestTrainRefusesFilesAnotherMorseHolds(t *testing.T) {
 	progress, settings := filepath.Join(dir, "p.json"), filepath.Join(dir, "s.json")
 	for _, held := range []string{progress, settings} {
 		got := fakeProgram(t)
-		unlock, err := jsonfile.Lock(held)
+		unlock, err := store.Lock(held)
 		require.NoError(t, err)
 		var stderr bytes.Buffer
 
@@ -278,7 +277,7 @@ func TestTrainRefusesFilesAnotherMorseHolds(t *testing.T) {
 		assert.Equal(t, "morse: "+held+" is open in another morse\n", stderr.String())
 		assert.Nil(t, *got, "the trainer does not start")
 	}
-	unlock, err := jsonfile.Lock(progress)
+	unlock, err := store.Lock(progress)
 	require.NoError(t, err, "a refusal frees the files locked before it")
 	unlock()
 }
@@ -289,7 +288,7 @@ func TestTrainLocksTheSettingsBeforeReadingThem(t *testing.T) {
 	dir := t.TempDir()
 	settings := filepath.Join(dir, "s.json")
 	require.NoError(t, os.WriteFile(settings, []byte("{"), 0o600))
-	unlock, err := jsonfile.Lock(settings)
+	unlock, err := store.Lock(settings)
 	require.NoError(t, err)
 	defer unlock()
 	var stderr bytes.Buffer
@@ -328,7 +327,7 @@ func TestTrainWarnsOfALockItCannotTake(t *testing.T) {
 	dir := t.TempDir()
 	progress := filepath.Join(dir, "p.json")
 	require.NoError(t, os.Mkdir(progress+".lock", 0o700))
-	_, lockErr := jsonfile.Lock(progress)
+	_, lockErr := store.Lock(progress)
 	require.Error(t, lockErr)
 	var stderr bytes.Buffer
 
@@ -346,7 +345,7 @@ func TestTrainPrintsItsWarningsWhenItStopsBeforeTheMenu(t *testing.T) {
 	dir := t.TempDir()
 	progress, settings := filepath.Join(dir, "p.json"), filepath.Join(dir, "s.json")
 	require.NoError(t, os.Mkdir(progress+".lock", 0o700))
-	_, lockErr := jsonfile.Lock(progress)
+	_, lockErr := store.Lock(progress)
 	require.Error(t, lockErr)
 	require.NoError(t, os.WriteFile(settings, []byte(`{"version": 1, "wmp": 30, "fwpm": 25}`), 0o600))
 	_, _, settingsErr := store.LoadSettings(settings)
@@ -368,7 +367,7 @@ func TestTrainShowsItsWarningsOnTheMenu(t *testing.T) {
 	dir := t.TempDir()
 	progress, settings := filepath.Join(dir, "p.json"), filepath.Join(dir, "s.json")
 	require.NoError(t, os.Mkdir(progress+".lock", 0o700))
-	_, lockErr := jsonfile.Lock(progress)
+	_, lockErr := store.Lock(progress)
 	require.Error(t, lockErr)
 	require.NoError(t, os.WriteFile(settings, []byte(`{"version": 1, "updatecheck": false}`), 0o600))
 

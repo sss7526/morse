@@ -1,5 +1,5 @@
-// Package jsonfile finds, reads, writes and locks the JSON files the
-// trainer keeps between runs.
+// Package jsonfile finds, reads and writes the JSON files the trainer keeps
+// between runs.
 package jsonfile
 
 import (
