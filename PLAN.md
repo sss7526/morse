@@ -873,11 +873,10 @@ These stay open, and learners' sessions settle them:
 
 ### After milestone 12
 
-- **Milestone 13: Statistics.** Screens that show per-character accuracy and
-  response time over weeks, from the answers `morse.db` holds. It follows
-  milestone 12, whose phrases count an answer for each word. The noise level
-  saved with each sitting (milestone 11) explains a dip in accuracy. The
-  answers also test the unlock rule's numbers against real sessions.
+- **Milestone 13: Progress statistics.** Pages that show practice over days,
+  weeks and months, each course's trend, and each character's score, response
+  time and what the learner answers in its place.
+  [docs/plans/milestone-13.md](docs/plans/milestone-13.md) holds the plan.
 - **A diagnostic log.** `train` and `play` take `-log FILE`, which appends
   `log/slog` text records to FILE (mode 0600). `tui.Config.Log` carries
   the logger; nil discards. The records: the start (version, platform,
