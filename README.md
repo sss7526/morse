@@ -274,7 +274,8 @@ character you have not met right before the first callsign that uses it.
 
 Phrases plays the lines two stations send each other in a contact, such as
 `GM OM TNX FER CALL`. The result shows what the line says, here "good
-morning, thanks for the call", and stays up until you press Enter.
+morning, old man, thanks for the call", and stays up until you press Enter.
+"Old man" is a friendly name for any operator.
 
 - **What changes.** The names, places, signal reports, power, antennas and
   weather come from lists. morse makes up the callsigns.

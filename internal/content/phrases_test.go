@@ -50,7 +50,7 @@ func TestPhraseList(t *testing.T) {
 		assert.GreaterOrEqual(t, len(p.words), 2, text)
 		assert.LessOrEqual(t, len(p.words), 6, text)
 		assert.NotEmpty(t, p.meaning, text)
-		assert.LessOrEqual(t, utf8.RuneCountInString(p.meaning), 36, p.meaning)
+		assert.LessOrEqual(t, utf8.RuneCountInString(p.meaning), 42, p.meaning)
 		for _, w := range p.words {
 			if name, slot := slotName(w); slot {
 				assert.True(t, callsignSlot(name) || len(fillers[name]) > 0, "%s names no slot", w)

@@ -182,7 +182,7 @@ others at earlier commits. The tests in step 12.2.1 pin M1 and M2.
 
 - **M4. Panel lines.** Send feedback on a straight key takes 9 lines: sent,
   keyed, meaning, verdict, two wrong-character lines, two timing lines and
-  an unlock. The panel holds 9. The longest meaning takes 36 columns.
+  an unlock. The panel holds 9. The longest meaning takes 42 columns.
 - **M5. Word gaps.** Each of the 8 styles of `rhythmGens` keyed 150 sessions
   of 24 phrases, with word gaps 7/3 as long as its gaps between characters.
   Learning the word gaps as gaps between characters raised the learned gap
@@ -366,7 +366,7 @@ course of its own.
    character completes.
 3. Tests in `phrases_test.go`:
    - `TestPhraseList`: 30 templates; every text word spells Morse
-     characters, a prosign or a known slot; each meaning takes at most 36
+     characters, a prosign or a known slot; each meaning takes at most 42
      columns.
    - `TestPhraseWordsSpellNoProsign`: no template word or filler is AR, SK,
      KN or BK.
@@ -612,9 +612,9 @@ The commit reads "Document phrases in Send and close milestone 12".
 | `{CALL} DE {MY} {MY} <AR>` | answering a call |
 | `{MY} DE {CALL} {CALL} <AR>` | a station answering you |
 | `QRZ? DE {MY} K` | who is calling me? |
-| `GM OM TNX FER CALL` | good morning, thanks for the call |
+| `GM OM TNX FER CALL` | good morning, old man, thanks for the call |
 | `GA TNX FER CALL` | good afternoon, thanks for the call |
-| `GE ES TNX FER CALL` | good evening, thanks for the call |
+| `GE ES TNX FER CALL` | good evening and thanks for the call |
 | `UR RST {RST} {RST}` | your signal report |
 | `RST {RST} {RST}` | signal report |
 | `NAME {NAME} {NAME}` | my name |
@@ -623,20 +623,20 @@ The commit reads "Document phrases in Send and close milestone 12".
 | `HW CPY? <AR>` | how do you copy? |
 | `HW? {CALL} DE {MY} <KN>` | how copy? over to you alone |
 | `R R TNX {NAME}` | received, thanks |
-| `FB {NAME} UR {RST}` | fine, your report is |
+| `FB {NAME} UR {RST}` | excellent, your report is |
 | `PWR HR {PWR}` | my power |
 | `ANT {ANT}` | my antenna |
 | `WX {WX}` | my weather |
 | `TNX FER QSO {NAME}` | thanks for the contact |
 | `73 ES GL {NAME}` | best regards and good luck |
-| `TNX QSO 73 <SK>` | thanks, best regards, end of contact |
-| `{CALL} DE {MY} 73 <SK>` | signing off |
-| `CUL 73 <SK>` | see you later, end of contact |
+| `TNX QSO 73 <SK>` | thanks for the contact, best regards, end |
+| `{CALL} DE {MY} 73 <SK>` | best regards, signing off |
+| `CUL 73 <SK>` | see you later, best regards, end |
 | `TU 73 <SK>` | thank you, best regards, end |
-| `PSE QSL VIA BURO` | please confirm by card |
+| `PSE QSL VIA BURO` | please send your card by the bureau |
 | `QRS PSE` | please send slower |
 | `<BK> NAME? <BK>` | break: your name? |
-| `PSE RPT RST` | please repeat the report |
+| `PSE RPT RST` | please repeat the signal report |
 
 ## Appendix B: the fillers
 

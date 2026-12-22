@@ -404,7 +404,7 @@ func TestGroupsUnlockShowsAndIntroducesTheCharacter(t *testing.T) {
 }
 
 func TestListenPhrasePlaysWordGaps(t *testing.T) {
-	h, d := startPhrase(t, listenPhrases, "signing off")
+	h, d := startPhrase(t, listenPhrases, "best regards, signing off")
 
 	require.Len(t, d.prompt.Words, 5)
 	require.Len(t, h.sound.plays, 1)
@@ -475,7 +475,7 @@ func TestPhraseMeaningTakesItsOwnLine(t *testing.T) {
 }
 
 func TestPhraseMissCountsTheWordsRight(t *testing.T) {
-	h, d := startPhrase(t, listenPhrases, "please repeat the report")
+	h, d := startPhrase(t, listenPhrases, "please repeat the signal report")
 	h.typeText("PSE RPT RSN")
 	h.ended()
 	h.press("enter")
@@ -504,7 +504,7 @@ func TestPhraseFeedbackFits(t *testing.T) {
 	d := h.start(listenPhrases)
 	words, err := code.Encode("VE3QRS/P DE W1XYZ/M W1XYZ/M <AR>")
 	require.NoError(t, err)
-	d.prompt = drill.Prompt{Words: words, Meaning: "thanks, best regards, end of contact"}
+	d.prompt = drill.Prompt{Words: words, Meaning: "thanks for the contact, best regards, end"}
 	var pairs []drill.Pair
 	for _, sym := range d.prompt.Word() {
 		pairs = append(pairs, drill.Pair{Sent: sym.Rune(), Typed: 'E'})
