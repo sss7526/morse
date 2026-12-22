@@ -110,17 +110,15 @@ func (d *drillScreen) keyDown(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 }
 
 // keyUp handles a release in any phase, so a key held across a phase change
-// still lets go of the sidetone and the paddle.
+// still lets go of the sidetone and the paddle. A release whose press down
+// lacks changes nothing: only the tap paddle keys without releases, and it
+// ignores them.
 func (d *drillScreen) keyUp(msg tea.KeyReleaseMsg) (screen, tea.Cmd) {
 	ks := d.keys
 	e, ok := ks.down[msg.Code]
 	delete(ks.down, msg.Code)
 	if !ok {
-		// The first release of all shows that the terminal sends them, so its
-		// press went unrecorded.
-		if e, ok = ks.element(msg); !ok {
-			return d, nil
-		}
+		return d, nil
 	}
 	if e != 0 {
 		ks.keying.Paddle().Release(e)

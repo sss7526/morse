@@ -255,7 +255,7 @@ The commit reads "Return each drawn item with its meaning".
 2. `Session.item` becomes `[]code.Word`. `nextItem` splits the drawn text
    at spaces.
 3. `drillScreen.next` passes `p.Words` to `timing.Timeline`. Every other use
-   of `.Word` becomes `.Word()`: 190 lines of tests hold one. In a
+   of `.Word` becomes `.Word()`: 174 lines of tests hold one. In a
    `Prompt` literal, `Word: code.Word{x}` becomes
    `Words: []code.Word{{x}}`.
 

@@ -611,8 +611,8 @@ func (d *drillScreen) waitsForEnter() bool {
 
 // bindings returns the drill's bindings, each enabled in the phases that take
 // it: Tab replays in Listen and Flash, Backspace edits a typed sequence or a
-// prosign's letters, and the keyer's keys key in the prompt. A release goes
-// through keyState.element in any phase, so the keyer keys here serve the
+// prosign's letters, and the keyer's keys key in the prompt. A release finds
+// its press in keyState.down in any phase, so the keyer keys here serve the
 // help line.
 func (d *drillScreen) bindings() drillKeyMap {
 	k := drillKeys

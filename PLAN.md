@@ -181,11 +181,12 @@ phrases (milestone 11).
   for it draws narrower.
 - Reading mode has two presentations: the static pattern (`-.-`), and a timed
   flash that lights a block for each element at the set speed.
-- The send drill ends a character after a silence of three dits, scores the
-  decoded character, and times the response from the prompt to the first key
-  press. Its feedback draws the character's code above what was sent, on one
-  time scale. For a straight key it adds the speed the keyed dits imply, the
-  dah to dit ratio, and each gap in dits. A wrong answer plays the code.
+- The send drill ends a character after the silence the learned rhythm gives,
+  never under three dits, scores the decoded character, and times the
+  response from the prompt to the first key press. Its feedback draws the
+  character's code above what was sent, on one time scale. For a straight key
+  it adds the speed the keyed dits imply, the dah to dit ratio, and each gap
+  in dits. A wrong answer plays the code.
 
 ## Keying input
 
@@ -247,8 +248,8 @@ The straight key sets the synthesizer's live key state. A paddle keyer runs on
 the synthesizer's sample clock: the synthesizer asks it for the next element
 on the sample where the previous element's space ends, so element lengths are
 exact whatever the key event timing. While idle, the keyer is asked once per
-render block. The keyer reports each element it starts to the drill, which
-decodes them with the decoder at the set speed.
+render block. The keyer reports each element it starts to the drill. The
+decoder keeps each element as sent and ends characters at the set speed.
 
 The program uses no global keyboard hook. On Linux a hook reads evdev, which
 requires root or membership in the `input` group. Under `sudo` the process
@@ -691,18 +692,17 @@ under the user config directory.
 **Result:** the menu's S starts the send drill, with its own Koch course.
 
 - `internal/keyer` holds the straight key decoder, the iambic A and B keyer
-  with element memory, and the tap paddle. The decoder classifies marks at two
-  dits and ends characters after a silence its caller sets; for a straight key
-  it moves its dit estimate a quarter of the way toward each mark.
+  with element memory, and the tap paddle. The decoder reads marks as
+  "Keying input" describes, and moves a straight key's dit estimate a quarter
+  of the way toward each mark.
 - A decoder test keys the whole Koch set on a straight key at 15, 20 and
   25 WPM, 100 times at each speed, with random timing from a seeded
   generator: marks 0.85 to 1.2 dits for a dit and 2.7 to 3.5 for a dah,
-  element gaps 0.7 to 1.5 dits, character gaps 2.8 to 4.5 dits, word gaps 6
+  element gaps 0.7 to 1.5 dits, character gaps 4.5 to 6 dits, word gaps 6
   to 9 dits, and a 10 percent speed drift. The decoder reads every run from a
-  20 WPM start with a two-dit character gap. A test keys K and M with
-  100 ms dits, then R with a 135 ms first dit: a decoder started at 20 WPM
-  reads that dit as a dah and the R as G, and one started from the dit
-  estimate K and M left reads R.
+  20 WPM start. A test keys K and M with 100 ms dits, then R with a 135 ms
+  first dit: a decoder started at 20 WPM reads that dit as a dah and the R as
+  G, and one started from the dit estimate K and M left reads R.
 - In a pseudo-terminal that answers the kitty protocol query, the static
   binary decoded 6 of 6 prompts with each of straight key, iambic A, iambic B
   and tap paddle, keyed from timed press and release sequences. In a
