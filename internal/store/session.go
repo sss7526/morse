@@ -22,9 +22,9 @@ func (f *File) Start(c drill.Course, s Settings, rng *rand.Rand) (*drill.Session
 	} else {
 		session = drill.NewSession(c, record, s.Session, rng)
 	}
-	f.Modes[c.Key()] = record
+	f.Courses[c.Key()] = record
 	if c.Material != drill.Characters {
-		session.Know(f.Modes[drill.Course{Kind: c.Kind, Material: drill.Characters}.Key()])
+		session.Know(f.Courses[drill.Course{Kind: c.Kind, Material: drill.Characters}.Key()])
 	}
 	return session, nil
 }

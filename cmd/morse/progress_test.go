@@ -14,8 +14,8 @@ import (
 
 // unloadable holds progress files this build refuses.
 var unloadable = map[string]string{
-	"cut off":                  `{"version": 1, "modes": {"read": {"cour`,
-	"a course no longer there": `{"version": 1, "modes": {"read:groups": {"course": {"order": "KMU", "level": 2}}}}`,
+	"cut off":                  `{"version": 2, "courses": {"read": {"stan`,
+	"a course no longer there": `{"version": 2, "courses": {"read:groups": {"standing": {"order": "KMU", "level": 2}}}}`,
 }
 
 func TestAFileThatFailsToLoadNamesTheWayOut(t *testing.T) {

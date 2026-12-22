@@ -155,13 +155,13 @@ func TestSettingsResetNeedsConfirmation(t *testing.T) {
 	assert.Contains(t, h.view(), "Reset send progress? Y resets, any other key cancels.")
 	h.press("n")
 	assert.Contains(t, h.view(), "Reset canceled.")
-	assert.Contains(t, progress.Modes, "send")
+	assert.Contains(t, progress.Courses, "send")
 	assert.Zero(t, h.saves)
 
 	h.press("enter")
 	h.press("y")
-	assert.NotContains(t, progress.Modes, "send")
-	assert.Contains(t, progress.Modes, "listen")
+	assert.NotContains(t, progress.Courses, "send")
+	assert.Contains(t, progress.Courses, "listen")
 	assert.Equal(t, 1, h.saves)
 	assert.Contains(t, h.view(), "Send progress reset.")
 
@@ -169,7 +169,7 @@ func TestSettingsResetNeedsConfirmation(t *testing.T) {
 	h.selectRow("Reset all progress")
 	h.press("enter")
 	h.press("y")
-	assert.Empty(t, progress.Modes)
+	assert.Empty(t, progress.Courses)
 	assert.Nil(t, progress.Keying)
 	assert.Contains(t, h.view(), "All progress reset.")
 
@@ -214,7 +214,7 @@ func TestSettingsResetOneListenMaterial(t *testing.T) {
 	assert.Contains(t, h.view(), "Reset listen groups progress? Y resets")
 	h.press("y")
 
-	assert.ElementsMatch(t, []string{"listen", "read"}, slices.Collect(maps.Keys(progress.Modes)))
+	assert.ElementsMatch(t, []string{"listen", "read"}, slices.Collect(maps.Keys(progress.Courses)))
 	assert.Contains(t, h.view(), "Listen groups progress reset.")
 	assert.Equal(t, 1, h.saves)
 
@@ -235,7 +235,7 @@ func TestSettingsResetOneListenMaterial(t *testing.T) {
 	h.press("right")
 	h.press("enter")
 	h.press("y")
-	assert.Equal(t, []string{"read"}, slices.Collect(maps.Keys(progress.Modes)))
+	assert.Equal(t, []string{"read"}, slices.Collect(maps.Keys(progress.Courses)))
 	assert.Contains(t, h.view(), "Listen characters progress reset.")
 }
 
@@ -248,7 +248,7 @@ func TestSettingsResetNamesQCodes(t *testing.T) {
 	assert.Contains(t, h.view(), "Reset listen Q-codes progress? Y resets")
 	h.press("y")
 	assert.Contains(t, h.view(), "Listen Q-codes progress reset.")
-	assert.Equal(t, []string{"listen"}, slices.Collect(maps.Keys(progress.Modes)))
+	assert.Equal(t, []string{"listen"}, slices.Collect(maps.Keys(progress.Courses)))
 }
 
 func TestSettingsResetListenWords(t *testing.T) {
@@ -261,7 +261,7 @@ func TestSettingsResetListenWords(t *testing.T) {
 	assert.Contains(t, h.view(), "Reset listen words progress? Y resets")
 	h.press("y")
 
-	assert.ElementsMatch(t, []string{"listen", "listen:groups"}, slices.Collect(maps.Keys(progress.Modes)))
+	assert.ElementsMatch(t, []string{"listen", "listen:groups"}, slices.Collect(maps.Keys(progress.Courses)))
 	assert.Contains(t, h.view(), "Listen words progress reset.")
 }
 
@@ -274,7 +274,7 @@ func TestSettingsResetFlashGroups(t *testing.T) {
 	h.press("enter")
 	assert.Contains(t, h.view(), "Reset flash groups progress? Y resets")
 	h.press("y")
-	assert.Equal(t, []string{"flash"}, slices.Collect(maps.Keys(progress.Modes)))
+	assert.Equal(t, []string{"flash"}, slices.Collect(maps.Keys(progress.Courses)))
 	assert.Contains(t, h.view(), "Flash groups progress reset.")
 }
 
@@ -286,12 +286,12 @@ func TestSettingsResetFlashScopes(t *testing.T) {
 	assert.Contains(t, h.view(), "Reset flash progress  ‹ Characters ›")
 	h.press("enter")
 	h.press("y")
-	assert.Equal(t, []string{"flash:groups"}, slices.Collect(maps.Keys(progress.Modes)), "the characters scope keeps the groups")
+	assert.Equal(t, []string{"flash:groups"}, slices.Collect(maps.Keys(progress.Courses)), "the characters scope keeps the groups")
 
 	h.press("left")
 	h.press("enter")
 	h.press("y")
-	assert.Empty(t, progress.Modes, "All clears the groups too")
+	assert.Empty(t, progress.Courses, "All clears the groups too")
 }
 
 func TestSettingsResetReadKeepsFlash(t *testing.T) {
@@ -304,7 +304,7 @@ func TestSettingsResetReadKeepsFlash(t *testing.T) {
 	assert.Contains(t, h.view(), "Reset read progress? Y resets")
 	h.press("y")
 
-	assert.ElementsMatch(t, []string{"flash", "flash:groups"}, slices.Collect(maps.Keys(progress.Modes)))
+	assert.ElementsMatch(t, []string{"flash", "flash:groups"}, slices.Collect(maps.Keys(progress.Courses)))
 	assert.Contains(t, h.view(), "Read progress reset.")
 }
 
@@ -318,7 +318,7 @@ func TestSettingsResetSendProsigns(t *testing.T) {
 	assert.Contains(t, h.view(), "Reset send prosigns progress? Y resets")
 	h.press("y")
 
-	assert.Equal(t, []string{"send"}, slices.Collect(maps.Keys(progress.Modes)))
+	assert.Equal(t, []string{"send"}, slices.Collect(maps.Keys(progress.Courses)))
 	assert.Contains(t, h.view(), "Send prosigns progress reset.")
 }
 
@@ -333,7 +333,7 @@ func TestSettingsResetOfOneSendCourseKeepsTheKeying(t *testing.T) {
 	assert.Contains(t, h.view(), "Reset send characters progress? Y resets")
 	h.press("y")
 
-	assert.Equal(t, []string{"send:words"}, slices.Collect(maps.Keys(progress.Modes)))
+	assert.Equal(t, []string{"send:words"}, slices.Collect(maps.Keys(progress.Courses)))
 	assert.Same(t, profile, progress.Keying, "the keying belongs to the learner")
 	assert.Equal(t, 100*ms, progress.Keying.StraightDit)
 }
@@ -347,7 +347,7 @@ func TestSettingsResetOfAllSendForgetsTheKeying(t *testing.T) {
 	assert.Contains(t, h.view(), "Reset send progress? Y resets")
 	h.press("y")
 
-	assert.Equal(t, []string{"listen"}, slices.Collect(maps.Keys(progress.Modes)))
+	assert.Equal(t, []string{"listen"}, slices.Collect(maps.Keys(progress.Courses)))
 	assert.Nil(t, progress.Keying)
 	assert.Equal(t, 1, h.saves)
 }
@@ -378,7 +378,7 @@ func TestSettingsResetRowScopeStartsAtAll(t *testing.T) {
 
 	h.press("enter")
 	h.press("y")
-	assert.Empty(t, progress.Modes)
+	assert.Empty(t, progress.Courses)
 	assert.Contains(t, h.view(), "Flash progress reset.")
 }
 

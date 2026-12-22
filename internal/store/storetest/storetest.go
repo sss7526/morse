@@ -9,10 +9,10 @@ import (
 // Record returns c's record in f, adding the record a new course starts
 // with when f has none.
 func Record(f *store.File, c drill.Course) *drill.Record {
-	r, ok := f.Modes[c.Key()]
+	r, ok := f.Courses[c.Key()]
 	if !ok {
 		r = &drill.Record{Standing: f.Standing(c), Stats: map[string]*drill.CharStats{}}
-		f.Modes[c.Key()] = r
+		f.Courses[c.Key()] = r
 	}
 	return r
 }

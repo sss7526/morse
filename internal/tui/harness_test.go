@@ -359,7 +359,7 @@ func prosigns(kind drill.Kind, level int, unseen ...rune) *store.File {
 	c := drill.Course{Kind: kind, Material: drill.Prosigns}
 	f := seenCourses(level, c)
 	for _, ch := range unseen {
-		delete(f.Modes[c.Key()].Stats, string(ch))
+		delete(f.Courses[c.Key()].Stats, string(ch))
 	}
 	return f
 }

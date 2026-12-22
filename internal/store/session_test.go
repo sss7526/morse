@@ -37,9 +37,9 @@ func TestStartMakesEachCourseFromTheFile(t *testing.T) {
 				require.NoError(t, err)
 				assert.Equal(t, want, s.Standing(), "a new course starts where its material starts")
 				assert.Equal(t, 7, s.Length())
-				require.Contains(t, f.Modes, c.Key())
-				f.Modes[c.Key()].Standing.Level++
-				assert.Equal(t, f.Modes[c.Key()].Standing, s.Standing(), "the session counts its answers into the file's record")
+				require.Contains(t, f.Courses, c.Key())
+				f.Courses[c.Key()].Standing.Level++
+				assert.Equal(t, f.Courses[c.Key()].Standing, s.Standing(), "the session counts its answers into the file's record")
 			})
 		}
 	}
@@ -89,7 +89,7 @@ func TestStartPlaysTheCallsignsOfTheSettings(t *testing.T) {
 	assert.Equal(t, 7, s.Length())
 	assert.ElementsMatch(t, []rune("W1XYZ"), []rune(s.Standing().Order))
 	assert.Equal(t, 5, s.Standing().Level, "every character of the list unlocked")
-	assert.Contains(t, f.Modes, listenMyCalls.Key())
+	assert.Contains(t, f.Courses, listenMyCalls.Key())
 }
 
 func TestStartIntroducesTheCallsignCharactersTheModeHasNotMet(t *testing.T) {
@@ -117,5 +117,5 @@ func TestStartRefusesMyCallsWithNoCallsigns(t *testing.T) {
 	_, err := f.Start(listenMyCalls, DefaultSettings(), testutil.Rand(1, 2))
 
 	require.ErrorContains(t, err, "the callsigns use 0 characters")
-	assert.Empty(t, f.Modes, "a refused start adds no record")
+	assert.Empty(t, f.Courses, "a refused start adds no record")
 }

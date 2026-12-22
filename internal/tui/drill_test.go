@@ -363,10 +363,10 @@ func TestFlashKeepsItsOwnCourse(t *testing.T) {
 
 	h.press(d.prompt.Word[0].Text)
 
-	require.Contains(t, progress.Modes, "flash")
-	assert.Equal(t, []bool{true}, progress.Modes["flash"].Standing.Recent)
-	assert.Equal(t, 2, progress.Modes["flash"].Standing.Level, "Flash starts at K and M")
-	assert.Empty(t, progress.Modes["read"].Standing.Recent, "the answer leaves Read's course alone")
+	require.Contains(t, progress.Courses, "flash")
+	assert.Equal(t, []bool{true}, progress.Courses["flash"].Standing.Recent)
+	assert.Equal(t, 2, progress.Courses["flash"].Standing.Level, "Flash starts at K and M")
+	assert.Empty(t, progress.Courses["read"].Standing.Recent, "the answer leaves Read's course alone")
 }
 
 func TestLatencyIsMeasuredForEachPrompt(t *testing.T) {
@@ -839,7 +839,7 @@ func TestProsignIntroShowsTheMeaning(t *testing.T) {
 
 func TestUnlockShowsAndIntroduces(t *testing.T) {
 	progress := seen(2, drill.Listen)
-	kochtest.Fill(&progress.Modes["listen"].Standing, koch.Window-1)
+	kochtest.Fill(&progress.Courses["listen"].Standing, koch.Window-1)
 	h := newHarness(t, progress)
 	h.start(listenCharacters)
 
@@ -854,7 +854,7 @@ func TestUnlockShowsAndIntroduces(t *testing.T) {
 
 func TestFeedbackNamesAnUnlockedProsign(t *testing.T) {
 	progress := prosigns(drill.Listen, 2)
-	kochtest.Fill(&progress.Modes["listen:prosigns"].Standing, koch.Window-1)
+	kochtest.Fill(&progress.Courses["listen:prosigns"].Standing, koch.Window-1)
 	h := newHarness(t, progress)
 	d := h.start(listenProsigns)
 

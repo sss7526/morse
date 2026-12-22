@@ -234,7 +234,7 @@ func TestMenuLocksWordsWithoutACharacterCourse(t *testing.T) {
 	h.press("l")
 
 	assert.Contains(t, h.view(), "locked until characters reach level 8 (now 2)")
-	assert.Empty(t, h.cfg.Progress.Modes)
+	assert.Empty(t, h.cfg.Progress.Courses)
 }
 
 func TestMenuLocksMaterialsBelowTheirLevel(t *testing.T) {
@@ -260,7 +260,7 @@ func TestMenuLocksMaterialsBelowTheirLevel(t *testing.T) {
 
 			current[*menu](h, "the menu stays open")
 			assert.Contains(t, h.view(), tc.notice)
-			assert.NotContains(t, h.cfg.Progress.Modes, tc.course.Key(), "a locked course starts no record")
+			assert.NotContains(t, h.cfg.Progress.Courses, tc.course.Key(), "a locked course starts no record")
 		})
 	}
 }
@@ -276,7 +276,7 @@ func TestMenuMyCallsWithoutCallsigns(t *testing.T) {
 
 	current[*menu](h)
 	assert.Contains(t, h.view(), "Add your callsign or a contact in settings first: press O.")
-	assert.NotContains(t, h.cfg.Progress.Modes, listenMyCalls.Key(), "an empty list starts no record")
+	assert.NotContains(t, h.cfg.Progress.Courses, listenMyCalls.Key(), "an empty list starts no record")
 }
 
 func TestListenNeedsSound(t *testing.T) {
@@ -307,7 +307,7 @@ func TestMenuDoesNotCreateACourse(t *testing.T) {
 	h.press("right")
 	_ = h.app.View()
 
-	assert.Empty(t, h.cfg.Progress.Modes)
+	assert.Empty(t, h.cfg.Progress.Courses)
 }
 
 func TestMenuShowsTheSessionLength(t *testing.T) {
@@ -332,8 +332,8 @@ func TestMenuProgressFollowsTheMaterial(t *testing.T) {
 
 func TestFlashRowShowsItsOwnCourses(t *testing.T) {
 	progress := seenCourses(5, readCharacters)
-	progress.Modes["flash"] = seenCourses(3, flashCharacters).Modes["flash"]
-	progress.Modes["flash:groups"] = seenCourses(4, flashGroups).Modes["flash:groups"]
+	progress.Courses["flash"] = seenCourses(3, flashCharacters).Courses["flash"]
+	progress.Courses["flash:groups"] = seenCourses(4, flashGroups).Courses["flash:groups"]
 	h := newHarness(t, progress)
 
 	assert.Equal(t, "level 5 of 41  K M U R E", rowProgress(t, h, "R  Read"))
@@ -358,7 +358,7 @@ func TestMenuMyCallsProgress(t *testing.T) {
 
 func TestMenuFitsACompleteCourse(t *testing.T) {
 	progress := seen(41, drill.Listen)
-	kochtest.Fill(&progress.Modes["listen"].Standing, koch.Window)
+	kochtest.Fill(&progress.Courses["listen"].Standing, koch.Window)
 	h := newHarness(t, progress)
 
 	for line := range strings.SplitSeq(h.view(), "\n") {

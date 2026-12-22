@@ -42,7 +42,7 @@ func TestStandingAddsNoRecord(t *testing.T) {
 
 	assert.Equal(t, koch.NewStanding(koch.Order), f.Standing(listen))
 	assert.Equal(t, koch.Standing{Order: "KMURESNAPTLWIJZFOYVGQHBCDX", Level: 8}, f.Standing(listenWords))
-	assert.Empty(t, f.Modes)
+	assert.Empty(t, f.Courses)
 
 	recordOf(f, listenWords).Standing.Level = 9
 	assert.Equal(t, 9, f.Standing(listenWords).Level)
@@ -79,17 +79,17 @@ func TestClearAModeClearsEveryCourseInIt(t *testing.T) {
 
 	f.Clear(drill.Course{Kind: drill.Listen})
 
-	assert.ElementsMatch(t, []string{"read", "send"}, slices.Collect(maps.Keys(f.Modes)))
+	assert.ElementsMatch(t, []string{"read", "send"}, slices.Collect(maps.Keys(f.Courses)))
 }
 
 func TestClearACourseClearsItAlone(t *testing.T) {
 	f := everyCourse()
 
 	f.Clear(listenGroups)
-	assert.ElementsMatch(t, []string{"listen", "read", "send"}, slices.Collect(maps.Keys(f.Modes)))
+	assert.ElementsMatch(t, []string{"listen", "read", "send"}, slices.Collect(maps.Keys(f.Courses)))
 
 	f.Clear(listen)
-	assert.ElementsMatch(t, []string{"read", "send"}, slices.Collect(maps.Keys(f.Modes)))
+	assert.ElementsMatch(t, []string{"read", "send"}, slices.Collect(maps.Keys(f.Courses)))
 }
 
 func TestClearKeepsTheKeyingUnlessItClearsAllOfSend(t *testing.T) {
@@ -119,8 +119,8 @@ func TestClearAll(t *testing.T) {
 
 	f.ClearAll()
 
-	assert.Empty(t, f.Modes)
-	assert.NotNil(t, f.Modes, "a cleared file still takes new records")
+	assert.Empty(t, f.Courses)
+	assert.NotNil(t, f.Courses, "a cleared file still takes new records")
 	assert.Nil(t, f.Keying)
 }
 
@@ -140,18 +140,18 @@ func TestLoadMissingFile(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, version, f.Version)
-	assert.Empty(t, f.Modes)
+	assert.Empty(t, f.Courses)
 }
 
 func TestLoadReadsAFileWithoutMaterials(t *testing.T) {
-	content := `{"version": 1, "modes": {"listen": {"course": {"order": "KMU", "level": 3}}, "send": {"course": {"order": "KMU", "level": 2}}}}`
+	content := `{"version": 2, "courses": {"listen": {"standing": {"order": "KMU", "level": 3}}, "send": {"standing": {"order": "KMU", "level": 2}}}}`
 	path := writeFile(t, content)
 
 	f, err := Load(path)
 
 	require.NoError(t, err)
 	assert.Equal(t, 3, recordOf(f, listen).Standing.Level)
-	assert.NotContains(t, f.Modes, listenGroups.Key())
+	assert.NotContains(t, f.Courses, listenGroups.Key())
 }
 
 func TestLoadRefusesACourseItsModeDoesNotOffer(t *testing.T) {
@@ -159,7 +159,7 @@ func TestLoadRefusesACourseItsModeDoesNotOffer(t *testing.T) {
 		"read:groups": "drill: read has no groups course; want characters",
 		"flash:words": "drill: flash has no words course; want characters or groups",
 	} {
-		path := writeFile(t, `{"version": 1, "modes": {"`+key+`": {"course": {"order": "KMU", "level": 2}}}}`)
+		path := writeFile(t, `{"version": 2, "courses": {"`+key+`": {"standing": {"order": "KMU", "level": 2}}}}`)
 
 		_, err := Load(path)
 
@@ -169,8 +169,8 @@ func TestLoadRefusesACourseItsModeDoesNotOffer(t *testing.T) {
 
 func TestLoadNamesTheFilesOwnKey(t *testing.T) {
 	for content, want := range map[string]string{
-		`{"version": 1, "modes": {"flash:groups": null}}`:                                     `mode "flash:groups" has no record`,
-		`{"version": 1, "modes": {"flash:groups": {"course": {"order": "KMU", "level": 9}}}}`: `mode "flash:groups": koch: invalid standing`,
+		`{"version": 2, "courses": {"flash:groups": null}}`:                                       `course "flash:groups" has no record`,
+		`{"version": 2, "courses": {"flash:groups": {"standing": {"order": "KMU", "level": 9}}}}`: `course "flash:groups": koch: invalid standing`,
 	} {
 		path := writeFile(t, content)
 
@@ -180,10 +180,11 @@ func TestLoadNamesTheFilesOwnKey(t *testing.T) {
 	}
 }
 
-func TestLoadRejectsANewerOrMissingFormat(t *testing.T) {
+func TestLoadRejectsAnotherOrMissingFormat(t *testing.T) {
 	for content, want := range map[string]string{
-		`{"version": 2, "modes": {}}`: "format version 2, want 1",
-		`{"modes": {}}`:               "no version field",
+		`{"version": 3, "courses": {}}`: "format version 3, want 2",
+		`{"version": 1, "modes": {}}`:   "format version 1, want 2",
+		`{"courses": {}}`:               "no version field",
 	} {
 		path := writeFile(t, content)
 
@@ -196,16 +197,16 @@ func TestLoadRejectsANewerOrMissingFormat(t *testing.T) {
 func TestLoadRejectsBadFiles(t *testing.T) {
 	for name, content := range map[string]string{
 		"not json":    `{`,
-		"null record": `{"version": 1, "modes": {"listen": null}}`,
-		"bad level":   `{"version": 1, "modes": {"listen": {"course": {"order": "KMU", "level": 9}}}}`,
-		"bad order":   `{"version": 1, "modes": {"listen": {"course": {"order": "K#", "level": 2}}}}`,
-		"bad rhythm":  `{"version": 1, "modes": {}, "keying": {"rhythms": {"straight": {"dah": 0}}}}`,
-		"zero dah variance": `{"version": 1, "modes": {}, "keying": {"rhythms": {"straight": {"dah": 3, "dah_var": 0,
+		"null record": `{"version": 2, "courses": {"listen": null}}`,
+		"bad level":   `{"version": 2, "courses": {"listen": {"standing": {"order": "KMU", "level": 9}}}}`,
+		"bad order":   `{"version": 2, "courses": {"listen": {"standing": {"order": "K#", "level": 2}}}}`,
+		"bad rhythm":  `{"version": 2, "courses": {}, "keying": {"rhythms": {"straight": {"dah": 0}}}}`,
+		"zero dah variance": `{"version": 2, "courses": {}, "keying": {"rhythms": {"straight": {"dah": 3, "dah_var": 0,
 			"inside": [{"mean": 0, "var": 0.05}, {"mean": 0, "var": 0.05}], "between": [{"mean": 1.1, "var": 0.09}, {"mean": 1.1, "var": 0.09}]}}}}`,
-		"negative dit":     `{"version": 1, "modes": {}, "keying": {"straight_dit": -1}}`,
-		"unknown mode":     `{"version": 1, "modes": {"copy": {"course": {"order": "KMU", "level": 2}}}}`,
-		"unknown material": `{"version": 1, "modes": {"listen:poetry": {"course": {"order": "KMU", "level": 2}}}}`,
-		"characters key":   `{"version": 1, "modes": {"listen:characters": {"course": {"order": "KMU", "level": 2}}}}`,
+		"negative dit":     `{"version": 2, "courses": {}, "keying": {"straight_dit": -1}}`,
+		"unknown mode":     `{"version": 2, "courses": {"copy": {"standing": {"order": "KMU", "level": 2}}}}`,
+		"unknown material": `{"version": 2, "courses": {"listen:poetry": {"standing": {"order": "KMU", "level": 2}}}}`,
+		"characters key":   `{"version": 2, "courses": {"listen:characters": {"standing": {"order": "KMU", "level": 2}}}}`,
 	} {
 		t.Run(name, func(t *testing.T) {
 			path := writeFile(t, content)
@@ -218,7 +219,7 @@ func TestLoadRejectsBadFiles(t *testing.T) {
 }
 
 func TestLoadRefusesARhythmWithoutDahVar(t *testing.T) {
-	path := writeFile(t, `{"version": 1, "modes": {}, "keying": {"rhythms": {"straight": {"dah": 3,
+	path := writeFile(t, `{"version": 2, "courses": {}, "keying": {"rhythms": {"straight": {"dah": 3,
 		"inside": [{"mean": 0, "var": 0.05}, {"mean": 0, "var": 0.05}], "between": [{"mean": 1.1, "var": 0.09}, {"mean": 1.1, "var": 0.09}]}}}}`)
 
 	_, err := Load(path)
@@ -227,28 +228,13 @@ func TestLoadRefusesARhythmWithoutDahVar(t *testing.T) {
 	require.ErrorContains(t, err, "rhythm dah variance 0")
 }
 
-func TestLoadLeavesOutKeyingOnACourseRecord(t *testing.T) {
-	path := writeFile(t, `{"version": 1, "modes": {"send": {"course": {"order": "KMU", "level": 2},
-		"straight_dit": 98000000, "rhythms": {"straight": {"dah": 0}}}}}`)
-
-	f, err := Load(path)
-
-	require.NoError(t, err, "the course record has no keying fields to check")
-	assert.Nil(t, f.Keying, "the Send drills start over from the set speed and the textbook rhythm")
-	require.NoError(t, Save(path, f))
-	data, err := os.ReadFile(path) // #nosec G304 -- the path is the test's own temporary file.
-	require.NoError(t, err)
-	assert.NotContains(t, string(data), "straight_dit", "the next save drops the old fields")
-	assert.NotContains(t, string(data), "keying")
-}
-
 func TestLoadFillsMissingMaps(t *testing.T) {
-	path := writeFile(t, `{"version": 1, "modes": {"read": {"course": {"order": "KMU", "level": 2}}}}`)
+	path := writeFile(t, `{"version": 2, "courses": {"read": {"standing": {"order": "KMU", "level": 2}}}}`)
 
 	f, err := Load(path)
 
 	require.NoError(t, err)
-	assert.NotNil(t, f.Modes["read"].Stats)
+	assert.NotNil(t, f.Courses["read"].Stats)
 }
 
 func TestSaveAndLoadRoundTrip(t *testing.T) {
@@ -275,11 +261,11 @@ func TestSaveAndLoadRoundTrip(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, f, loaded)
-	assert.Same(t, loaded.Modes["listen"], recordOf(loaded, listen))
-	assert.Equal(t, 3, loaded.Modes["listen:groups"].Standing.Level)
-	assert.Equal(t, 8, loaded.Modes["listen:words"].Standing.Level)
-	assert.Equal(t, koch.Prosigns, loaded.Modes["listen:prosigns"].Standing.Order)
-	assert.Contains(t, loaded.Modes["listen:prosigns"].Stats, sign)
+	assert.Same(t, loaded.Courses["listen"], recordOf(loaded, listen))
+	assert.Equal(t, 3, loaded.Courses["listen:groups"].Standing.Level)
+	assert.Equal(t, 8, loaded.Courses["listen:words"].Standing.Level)
+	assert.Equal(t, koch.Prosigns, loaded.Courses["listen:prosigns"].Standing.Order)
+	assert.Contains(t, loaded.Courses["listen:prosigns"].Stats, sign)
 	entries, err := os.ReadDir(filepath.Dir(path))
 	require.NoError(t, err)
 	assert.Len(t, entries, 1, "no temporary files left behind")
@@ -287,18 +273,18 @@ func TestSaveAndLoadRoundTrip(t *testing.T) {
 
 func TestSaveRefusesWhatLoadRefuses(t *testing.T) {
 	for name, f := range map[string]*File{
-		"another format": {Version: version + 1, Modes: map[string]*drill.Record{}},
-		"a key that is no course": {Version: version, Modes: map[string]*drill.Record{
+		"another format": {Version: version + 1, Courses: map[string]*drill.Record{}},
+		"a key that is no course": {Version: version, Courses: map[string]*drill.Record{
 			"copy": {Standing: koch.Standing{Order: "KMU", Level: 2}},
 		}},
-		"no record": {Version: version, Modes: map[string]*drill.Record{"listen": nil}},
-		"a course not offered": {Version: version, Modes: map[string]*drill.Record{
+		"no record": {Version: version, Courses: map[string]*drill.Record{"listen": nil}},
+		"a course not offered": {Version: version, Courses: map[string]*drill.Record{
 			"read:groups": {Standing: koch.Standing{Order: "KMU", Level: 2}},
 		}},
-		"an invalid record": {Version: version, Modes: map[string]*drill.Record{
+		"an invalid record": {Version: version, Courses: map[string]*drill.Record{
 			"listen": {Standing: koch.Standing{Order: "KMU", Level: 9}},
 		}},
-		"an invalid keying": {Version: version, Modes: map[string]*drill.Record{}, Keying: &keyer.Profile{StraightDit: -1}},
+		"an invalid keying": {Version: version, Courses: map[string]*drill.Record{}, Keying: &keyer.Profile{StraightDit: -1}},
 	} {
 		path := filepath.Join(t.TempDir(), "p.json")
 

@@ -140,7 +140,7 @@ func TestBareMorseRunsTrainer(t *testing.T) {
 	assert.NotNil(t, (*got).Sound)
 	assert.Equal(t, output.Options{SampleRate: sampleRate, Latency: defaultLatency, AppName: "morse"}, f.opts)
 	assert.Same(t, f, (*got).Output)
-	assert.Empty(t, (*got).Progress.Modes)
+	assert.Empty(t, (*got).Progress.Courses)
 }
 
 func TestTrainChecksForUpdates(t *testing.T) {
@@ -217,12 +217,12 @@ func TestTrainLoadsAndSavesProgress(t *testing.T) {
 	code := run([]string{"train", "-progress", path}, &bytes.Buffer{}, &bytes.Buffer{})
 
 	require.Equal(t, 0, code)
-	assert.Equal(t, 3, (*got).Progress.Modes["read"].Standing.Level)
-	(*got).Progress.Modes["read"].Standing.Level = 2
+	assert.Equal(t, 3, (*got).Progress.Courses["read"].Standing.Level)
+	(*got).Progress.Courses["read"].Standing.Level = 2
 	require.NoError(t, (*got).Save((*got).Progress))
 	reloaded, err := store.Load(path)
 	require.NoError(t, err)
-	assert.Equal(t, 2, reloaded.Modes["read"].Standing.Level)
+	assert.Equal(t, 2, reloaded.Courses["read"].Standing.Level)
 }
 
 func TestTrainRejectsBadProgress(t *testing.T) {

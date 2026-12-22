@@ -128,7 +128,7 @@ answers for it. `Session.Know` takes several records.
 screen reads `52 words, 47 copied right (90%)` over
 `13 phrases, 9 copied without an error`.
 
-**D13. The progress file stays at format 1.** The phrase courses and the
+**D13. The progress file keeps its format version.** The phrase courses and the
 Phrases material add to the files without changing what a file written
 before them holds, so under the format rule PLAN.md's Settings and
 progress section gives, the format keeps its version.

@@ -18,7 +18,7 @@ const responseWeight = 0.3
 
 // Record is one mode's saved state.
 type Record struct {
-	Standing koch.Standing `json:"course"`
+	Standing koch.Standing `json:"standing"`
 	// Stats is keyed by character.
 	Stats map[string]*CharStats `json:"stats"`
 }

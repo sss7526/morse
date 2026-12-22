@@ -43,11 +43,11 @@ func withStdin(t *testing.T, input string) {
 	testutil.Swap(t, &stdin, io.Reader(strings.NewReader(input)))
 }
 
-func modes(t *testing.T, path string) []string {
+func courses(t *testing.T, path string) []string {
 	t.Helper()
 	f, err := store.Load(path)
 	require.NoError(t, err)
-	return slices.Collect(maps.Keys(f.Modes))
+	return slices.Collect(maps.Keys(f.Courses))
 }
 
 // without returns the courses of savedProgress but those named.
@@ -65,7 +65,7 @@ func TestResetOneModeAfterConfirmation(t *testing.T) {
 
 	assert.Equal(t, 0, code)
 	assert.Equal(t, "Reset send progress in "+path+"? [y/N] Reset send progress.\n", stdout.String())
-	assert.ElementsMatch(t, without("send"), modes(t, path))
+	assert.ElementsMatch(t, without("send"), courses(t, path))
 }
 
 func TestResetDeclined(t *testing.T) {
@@ -76,7 +76,7 @@ func TestResetDeclined(t *testing.T) {
 		code := run([]string{"reset", "-progress", path}, &stdout, &bytes.Buffer{})
 		assert.Equal(t, 1, code, "answer %q", answer)
 		assert.Contains(t, stdout.String(), "Reset all progress in "+path+"? The file stays as "+path+".bak. [y/N] Nothing reset.")
-		assert.ElementsMatch(t, without(), modes(t, path), "answer %q", answer)
+		assert.ElementsMatch(t, without(), courses(t, path), "answer %q", answer)
 	}
 }
 
@@ -118,7 +118,7 @@ func TestResetSeveralModes(t *testing.T) {
 	code := run([]string{"reset", "-y", "-progress", path, "listen", "read", "flash"}, &stdout, &bytes.Buffer{})
 	assert.Equal(t, 0, code)
 	assert.Equal(t, "Reset listen, read and flash progress.\n", stdout.String())
-	assert.Equal(t, []string{"send"}, modes(t, path))
+	assert.Equal(t, []string{"send"}, courses(t, path))
 }
 
 func TestResetOneMaterial(t *testing.T) {
@@ -142,7 +142,7 @@ func TestResetOneMaterial(t *testing.T) {
 		code := run([]string{"reset", "-y", "-progress", path, arg}, &stdout, &bytes.Buffer{})
 		assert.Equal(t, 0, code, arg)
 		assert.Equal(t, "Reset "+want.what+" progress.\n", stdout.String(), arg)
-		assert.ElementsMatch(t, want.left, modes(t, path), arg)
+		assert.ElementsMatch(t, want.left, courses(t, path), arg)
 	}
 }
 
@@ -182,7 +182,7 @@ func TestResetVocabulary(t *testing.T) {
 
 	assert.Equal(t, 0, code)
 	assert.Equal(t, "Reset listen Q-codes progress.\n", stdout.String())
-	assert.Equal(t, []string{"send:abbreviations"}, modes(t, path))
+	assert.Equal(t, []string{"send:abbreviations"}, courses(t, path))
 }
 
 func TestResetProsigns(t *testing.T) {
@@ -197,7 +197,7 @@ func TestResetProsigns(t *testing.T) {
 
 	assert.Equal(t, 0, code)
 	assert.Equal(t, "Reset send prosigns progress.\n", stdout.String())
-	assert.ElementsMatch(t, []string{"send", "listen:prosigns"}, modes(t, path))
+	assert.ElementsMatch(t, []string{"send", "listen:prosigns"}, courses(t, path))
 }
 
 func TestResetNamesEachCourseOfAMixedList(t *testing.T) {
@@ -208,7 +208,7 @@ func TestResetNamesEachCourseOfAMixedList(t *testing.T) {
 
 	assert.Equal(t, 0, code)
 	assert.Equal(t, "Reset read progress and flash groups progress.\n", stdout.String())
-	assert.ElementsMatch(t, without("read", "flash:groups"), modes(t, path))
+	assert.ElementsMatch(t, without("read", "flash:groups"), courses(t, path))
 }
 
 func TestResetRefusesADirectory(t *testing.T) {
@@ -235,7 +235,7 @@ func TestResetWarnsOfALockItCannotTake(t *testing.T) {
 
 	assert.Equal(t, 0, code, "the reset runs without the lock")
 	assert.Equal(t, "morse reset: "+lockErr.Error()+"; another morse could change the file too\n", stderr.String())
-	assert.ElementsMatch(t, without("send"), modes(t, path))
+	assert.ElementsMatch(t, without("send"), courses(t, path))
 }
 
 func TestResetRefusesAFileAnotherMorseHolds(t *testing.T) {
@@ -248,11 +248,11 @@ func TestResetRefusesAFileAnotherMorseHolds(t *testing.T) {
 
 	assert.Equal(t, 1, code)
 	assert.Equal(t, "morse reset: "+path+" is open in another morse; quit it first\n", stderr.String())
-	assert.ElementsMatch(t, without(), modes(t, path), "nothing reset")
+	assert.ElementsMatch(t, without(), courses(t, path), "nothing reset")
 
 	unlock()
 	assert.Equal(t, 0, run([]string{"reset", "-y", "-progress", path}, &bytes.Buffer{}, &bytes.Buffer{}))
-	assert.Empty(t, modes(t, path), "the reset runs once the other morse quits")
+	assert.Empty(t, courses(t, path), "the reset runs once the other morse quits")
 }
 
 func TestResetWithNoFile(t *testing.T) {
@@ -300,7 +300,7 @@ func TestResetRefusesACourseTheModeNeverPlays(t *testing.T) {
 		assert.Contains(t, stderr.String(), "morse reset: "+want+"\n", arg)
 		assert.Contains(t, stderr.String(), "usage: morse reset", arg)
 		assert.Empty(t, stdout.String(), arg)
-		assert.ElementsMatch(t, without(), modes(t, path), "%s: nothing reset, not even listen", arg)
+		assert.ElementsMatch(t, without(), courses(t, path), "%s: nothing reset, not even listen", arg)
 	}
 }
 

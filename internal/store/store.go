@@ -13,7 +13,7 @@ import (
 )
 
 // version is the progress file format that Load accepts and Save writes.
-const version = 1
+const version = 2
 
 // base is the order the courses take their characters from, all but
 // Prosigns, whose material has an order of its own.
@@ -22,8 +22,8 @@ const base = koch.Order
 // File is the whole progress file.
 type File struct {
 	Version int `json:"version"`
-	// Modes is keyed by drill.Course.Key.
-	Modes map[string]*drill.Record `json:"modes"`
+	// Courses is keyed by drill.Course.Key.
+	Courses map[string]*drill.Record `json:"courses"`
 	// Keying is what the Send drills learned of the learner's keying, for
 	// every Send material, or nil until a Send drill starts.
 	Keying *keyer.Profile `json:"keying,omitempty"`
@@ -31,7 +31,7 @@ type File struct {
 
 // NewFile returns empty progress, as Load gives for a missing file.
 func NewFile() *File {
-	return &File{Version: version, Modes: map[string]*drill.Record{}}
+	return &File{Version: version, Courses: map[string]*drill.Record{}}
 }
 
 // Profile returns the keying profile, starting an empty one when the file
@@ -56,23 +56,23 @@ func (f *File) Started(c drill.Course) bool { return len(f.record(c).Stats) > 0 
 // too; clearing one Send course keeps it.
 func (f *File) Clear(c drill.Course) {
 	if c.Material != "" {
-		delete(f.Modes, c.Key())
+		delete(f.Courses, c.Key())
 		return
 	}
 	if c.Kind == drill.Send {
 		f.Keying = nil
 	}
-	for key := range f.Modes {
+	for key := range f.Courses {
 		// Load accepts only keys that parse.
 		if k, _ := drill.ParseCourse(key); k.Kind == c.Kind {
-			delete(f.Modes, key)
+			delete(f.Courses, key)
 		}
 	}
 }
 
 // ClearAll deletes all progress, the keying profile included.
 func (f *File) ClearAll() {
-	clear(f.Modes)
+	clear(f.Courses)
 	f.Keying = nil
 }
 
@@ -80,7 +80,7 @@ func (f *File) ClearAll() {
 // drill.NewCourseRecord gives the order c's material takes from base and the
 // level its course starts at.
 func (f *File) record(c drill.Course) *drill.Record {
-	if r, ok := f.Modes[c.Key()]; ok {
+	if r, ok := f.Courses[c.Key()]; ok {
 		return r
 	}
 	return drill.NewCourseRecord(c, base)
@@ -95,7 +95,7 @@ func (f *File) check(path string) error {
 	if err := checkVersion(path, f.Version, version); err != nil {
 		return err
 	}
-	for key, r := range f.Modes {
+	for key, r := range f.Courses {
 		c, err := drill.ParseCourse(key)
 		if err != nil {
 			return fmt.Errorf("store: %s: %w", path, err)
@@ -104,10 +104,10 @@ func (f *File) check(path string) error {
 			return fmt.Errorf("store: %s: %w", path, err)
 		}
 		if r == nil {
-			return fmt.Errorf("store: %s: mode %q has no record", path, key)
+			return fmt.Errorf("store: %s: course %q has no record", path, key)
 		}
 		if err := r.Validate(); err != nil {
-			return fmt.Errorf("store: %s: mode %q: %w", path, key, err)
+			return fmt.Errorf("store: %s: course %q: %w", path, key, err)
 		}
 	}
 	if f.Keying != nil {
@@ -133,10 +133,10 @@ func Load(path string) (*File, error) {
 	if !found {
 		return NewFile(), nil
 	}
-	if f.Modes == nil {
-		f.Modes = map[string]*drill.Record{}
+	if f.Courses == nil {
+		f.Courses = map[string]*drill.Record{}
 	}
-	for _, r := range f.Modes {
+	for _, r := range f.Courses {
 		if r != nil && r.Stats == nil {
 			r.Stats = map[string]*drill.CharStats{}
 		}
