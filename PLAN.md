@@ -1056,18 +1056,20 @@ reports, names and places, each shown with what it says.
 `docs/plans/milestone-11.md` holds the slice plan: its decisions, the
 measurements behind them, the phrase lists, and each step with its tests.
 
-- 11.1 Phrases in Listen, on a course of their own that opens at
-  character level 32, one word to one answer.
-- 11.2 Phrases in Send, keyed with word gaps that the rhythm does not
-  learn from.
+- 11.1 Items made of words: the engine holds, scores and counts items of
+  several words, with no change on screen.
+- 11.2 Phrases in Listen, on a course of their own that opens at character
+  level 32, one word to one answer.
+- 11.3 Phrases in Send, keyed with word gaps that the rhythm does not learn
+  from.
 
 ### After milestone 11
 
 - **`keyer` as a module of its own.** Every package stays in `internal/`
-  until milestone 11.2 has changed `keyer`; then the question comes back.
+  until milestone 11.3 has changed `keyer`; then the question comes back.
   `keyer` has the strongest case for a module of its own, since no Go
   library offers iambic keying or an adaptive straight key decoder, and
-  the nearest Go project is GPL. Milestones 11.2 and 13 change it, and
+  the nearest Go project is GPL. Milestones 11.3 and 13 change it, and
   each change would cross two repositories. `code`, `timing` and `audio`
   would go with it as one module.
 - **Milestone 12: Progress and statistics.** Per-character accuracy and

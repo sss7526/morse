@@ -8,19 +8,19 @@ Listen and Send rows. Each phrase comes from a template with slots that a
 draw fills, the learner's own callsign among them, and each shows what it
 says in a contact.
 
-The milestone runs as two slices, each ending in a run by hand before the
-next starts:
-
-| slice | adds | needs |
+| slice | adds | ends with |
 |---|---|---|
-| 11.1 | phrases in Listen | nothing |
-| 11.2 | phrases in Send | 11.1 |
+| 11.1 | items made of words, with no change on screen | `make ci` |
+| 11.2 | phrases in Listen | a run by hand |
+| 11.3 | phrases in Send | a run by hand |
 
-Each step below is one commit on `main` that builds and passes `make ci`.
-Read the code again before building a step: refactors that land before
-this milestone can move what a step names.
+Each step below is one commit on `main`. Before each commit run `make fmt`,
+then `make ci`. A new file follows PLAN.md's "Inside a package", and a new
+test sits in the test file of the code it tests.
 
 ## Decisions
+
+### The material
 
 **D1. Phrases is a material on the Listen and Send rows,** after
 Abbreviations. Its name is `phrases`, its label Phrases, its noun phrase.
@@ -28,451 +28,530 @@ Read and Flash do not offer it. Files and `morse reset` name its courses
 `listen:phrases` and `send:phrases`.
 
 **D2. A phrase is one line of a contact.** The list holds 30 templates of
-two to six words (appendix A), each with a gloss: what the line says in a
-contact, such as "your signal report". A template word is either text,
-which may hold a prosign written as `<AR>`, or a slot in braces. Four
-prosigns appear where a contact uses them: AR and KN end a line, SK ends
-the contact, and BK breaks in. Every filled phrase fits `PhraseWidth`, 32
-columns, with prosigns at their label width (M2).
+two to six words (appendix A), each with its meaning, such as "your signal
+report". A template word is either text, which may be a prosign written as
+`<AR>`, or a slot in braces. Four prosigns appear where a contact uses
+them: AR and KN end a line, SK ends the contact, and BK breaks in. Every
+filled phrase fits `PhraseWidth`, 32 columns, with prosigns at their label
+width (M2).
 
 **D3. Slots.**
 
-- `{CALL}` is the other station's callsign: a draw of `content.Callsigns`
-  over the unlocked characters. It draws no contacts: a contact on the
-  air brings callsigns the learner has never copied, and My calls drills
-  the contacts.
+- `{CALL}` is the other station's callsign, always generated. It draws no
+  contacts: a contact on the air brings callsigns the learner has never
+  copied, and My calls drills the contacts.
 - `{MY}` is the learner's own callsign when they have set one, the course
-  has unlocked all its characters, and the filled phrase fits
-  `PhraseWidth`. Otherwise it is a generated callsign. The 6 templates
-  that hold `{MY}` draw as often as the other 24: My calls already draws
-  the own callsign in 4 answers of 10 when the learner has contacts, and
-  in every answer when they have none.
+  has unlocked all its characters, and the template fits `PhraseWidth` with
+  it and an 8-column `{CALL}` (M2). Otherwise it is a generated callsign.
 - `{RST}`, `{NAME}`, `{QTH}`, `{PWR}`, `{ANT}` and `{WX}` draw from the
   lists in appendix B, among the fillers spelled with unlocked characters.
 - A slot named twice in a template takes the same filler both times, as a
   call repeats on the air.
 - `{CALL}` and `{MY}` always differ.
 
-**D4. Phrases keep a Koch course of their own.** The course runs over the
-42 characters the phrases use: `koch.Order` without `.`, `,` and `=`, plus
-AR, SK, KN and BK. Its order follows the rule of `content.Vocabulary.Order`
-over the base `koch.Order + koch.Prosigns`: base order up to the start
-level, then at each level the earliest character left that lets another
-template draw. The course starts at the first level where `minItems` (10)
-templates can draw: level 29. It opens on the menu once the skill's
-character course reaches level 32, where B joins (M1), nine levels
-before that course ends.
+**D4. A draw chooses uniformly among the templates that can hold the
+favored character,** in their text or in a slot. Own callsigns take their
+`{MY}` slots before the choice, so a slot the own callsign fills holds only
+that callsign's characters. When the text lacks the favored character, the
+first slot that can hold it takes a filler that does.
 
-**D5. One word is one answer.** A phrase counts as many answers as it has
-words, so a session of 50 answers runs about 13 phrases (M4). The session
-ends after the phrase that brings its count to the session length, so it
-can run up to five words over. Scoring removes the spaces from the sent
-phrase and the answer and aligns the two with `align`. A sent word is
-right when each of its characters matches and no extra character belongs
-to it. An extra character belongs to the word before it, or to the first
-word when it comes first. Each sent character's result adds to its
-statistics, as for every item. Scored whole, a phrase of 11.3 characters
-(M4) would need about 99% per character to reach 90% of phrases.
+**D5. Phrases keep a Koch course of their own** over the 42 characters the
+phrases use, taken from the base `koch.Order + koch.Prosigns`.
 
-**D6. A character reads as the course's character with its pattern,** as
-`Session.decode` reads a keyed pattern, and as a prosign answer reads:
-right when its pattern matches the prompt's. A typed `+` reads as AR, and a
-keyed `-.--.` reads as KN. A typed word that spells AR, SK, KN or BK reads
-as that prosign. No template word or filler spells a prosign name, and a
-callsign always holds a digit.
+- The first lesson is the shortest stretch of the base that lets `minItems`
+  (10) templates draw, less the characters none of those templates can
+  hold: `Z`, `/` and `2` (M1). They join later, so the drill can ask every
+  unlocked character at every level.
+- Each later level takes the earliest character left that lets another
+  template draw, or the earliest left when none does.
+- The course starts at level 26. It opens on the menu once the skill's
+  character course reaches level 32, where B, the last character of the
+  first lesson, joins.
 
-**D7. Listen plays the phrase and takes it typed.**
+### Scoring
 
-- The phrase plays with word gaps: `timing.Timeline` over its words, at the
-  Farnsworth spacing the settings give.
-- Typing: Space types a space, except first or after another space. Enter
-  submits once the phrase has played, Backspace deletes, and Tab replays.
-  The answer holds at most `maxPhraseTyped` (40) runes, spaces included.
-- The prompt hides the gloss. The feedback shows it, waits for Enter, and
+**D6. One word is one answer.** A phrase counts as many answers as it has
+words. The session ends after the phrase that brings its count to the
+session length, so it can run up to five words over.
+
+- Scoring aligns the characters sent with the characters answered, without
+  spaces. A word is right when each of its characters matches and no extra
+  character follows one of them. Extra characters before the first word
+  count against it.
+- Words, callsigns, Q-codes and abbreviations score by the same rule, as
+  items of one word. Groups still count each character.
+- Each sent character's result adds to its statistics, as for every item.
+
+**D7. An answer reads through the course.** A typed character or a keyed
+pattern reads as the course's character with that pattern, as
+`Session.decode` reads one now, so `+` and `.-.-.` read as AR in the
+phrases course. A typed word that spells a prosign of the course reads as
+that prosign. No template word or filler spells a prosign name. A prosign's
+letters typed against another word read as letters.
+
+### Listen
+
+**D8. Listen plays the phrase and takes it typed.**
+
+- The phrase plays with word gaps, at the Farnsworth spacing the settings
+  give.
+- Space types a space, except first or after another space. Enter submits
+  once the phrase has played, Backspace deletes, and Tab replays. The
+  answer holds at most `maxPhraseTyped` (40) characters, spaces included.
+- The prompt hides the meaning. The feedback shows it, waits for Enter, and
   plays a missed phrase again.
 
-**D8. Send shows the phrase and its gloss, and takes it keyed.**
+### Send
+
+**D9. Send shows the phrase and its meaning, and takes it keyed.**
 
 - The learner keys the phrase with word gaps, and each prosign as one
   character, as in Send Prosigns.
-- The panel shows the characters read so far, without spaces, as the last
-  36 columns.
+- The panel shows the characters read so far, in place of the dots and
+  dashes other items show, since a phrase's patterns run wider than the
+  panel.
 - The phrase submits on silence once it reads as the phrase shown, and
-  otherwise on Enter, as Send items do now. The feedback waits for Enter
-  and plays a missed phrase.
+  otherwise on Enter, as Send items do.
 
-**D9. Word gaps go unscored, and the rhythm does not learn from them.**
+**D10. Word gaps go unscored, and the rhythm does not learn from them.**
+Learned as gaps between characters, they shift the learned spacing of every
+generated keying style (M5). Send feedback on a straight key shows the mean
+word gap when the keyed characters match the phrase:
+`inside 1.1   between 3.2   words 7.0 dits`.
 
-- Learning from a keyed phrase skips each gap at a word boundary, so a
-  7-dit word gap never pulls the between-character class toward 7.
-- Send feedback on a straight key shows the mean word gap beside the
-  inside and between means when the keyed characters match the phrase:
-  `inside 1.1   between 3.2   words 7.0 dits`.
+### Screens
 
-**D10. The panel stays 48 by 13.**
+**D11. The panel stays 48 by 13.**
 
-- The phrase shows as words with single spaces, one column per character
-  at its label width.
+- The phrase shows as words with single spaces, one column per character at
+  its label width.
 - Feedback sets the sent phrase above the answer, one column per aligned
   pair at the wider of its two labels, with a space column where a sent
   word starts.
 - Rows wider than the panel's 42 columns drop their `sent`, `typed` and
-  `keyed` labels. Rows still too wide end at column 41 with `…`.
-- The gloss takes the line under the rows (M5).
-
-**D11. Introductions.** A character the phrase course unlocks gets its
-introduction unless the skill's character course or Prosigns course has
-answers for it. `Session.Know` takes several records.
+  `keyed` labels. Rows still too wide end in `…` at column 42.
+- The meaning takes the line under the rows (M4).
 
 **D12. Counts name words.** The drill's header counts `words`. The results
 screen reads `52 words, 47 copied right (90%)` over
 `13 phrases, 9 copied without an error`.
 
-**D13. The progress file keeps its format version.** The phrase courses and the
-Phrases material add to the files without changing what a file written
-before them holds, so under the format rule PLAN.md's Settings and
-progress section gives, the format keeps its version.
+**D13. A character the course unlocks gets its introduction** unless the
+skill's character course or Prosigns course has answers for it.
 
-**D14. A phrase's gloss travels with its prompt.** `drill.Prompt.Meaning`
-carries a phrase's gloss as it carries a vocabulary item's meaning, and
-the screens read it there.
+**D14. Both files keep their format versions.** The phrase courses and the
+Phrases material add to the files without changing what a file written
+before them holds (PLAN.md, "Settings and progress").
 
 ## Measured
 
-The figures come from a script that reimplements `Vocabulary.Order`,
-`start` and the callsign check of `CallsignGen.Start` over the appendix
-lists. The tests in step 11.1.1 pin the Go figures; where they differ, the
-Go figure stands, and the plan takes it.
+At 5020c55, from Go prototypes over the appendix lists. The tests in step
+11.2.1 pin M1 and M2.
 
 - **M1. The course.**
-  - Characters used: 42.
-  - Order: `K M U R E S N A P T L W I J Z F O Y V G 5 / Q 9 2 H 3 8 B 7 X C D
-    ? AR SK KN BK 4 1 6 0`.
-  - Start level: 29, where 11 templates draw. The first lesson ends at B,
-    the 32nd character of `koch.Order`, so the course opens at character
-    level 32.
-  - Templates that draw at each level from 29 to 38: 11, 12, 15, 18, 20,
-    21, 24, 28, 29, 30. Every template draws from level 38. 4, 1, 6 and 0
-    come last: only fillers and callsigns hold them.
-  - The templates with `{MY}` all hold `DE`, so the own callsign first
-    appears at level 33, when D joins.
-- **M2. Widths.**
-  - A generated callsign takes at most 8 columns: a two-letter prefix, a
-    digit, three letters and `/P`.
-  - The widest template, `{CALL} DE {MY} {MY} <AR>`, takes 32 columns with
-    8-column callsigns.
-  - The longest gloss takes 36 columns.
-  - An own callsign takes up to `MaxCallsign` (16) columns. Beside an
-    8-column `{CALL}`, the templates take an own callsign of at most 8
-    (`{CALL} DE {MY} {MY} <AR>` and `{MY} DE {CALL} {CALL} <AR>`), 10
-    (`CQ CQ DE {MY} {MY} K`), 13, 14 and 22 characters. A longer one gives
-    way to a generated callsign in that draw (D3).
-- **M3. Play time,** over 2,000 draws with 4- to 8-character callsigns:
-  138 dits on average and 355 at most. That is 8.3 s on average and 21.3 s
-  at most at 20 WPM, and 13.8 s and 35.5 s at 12 WPM.
-- **M4. Size.** A template holds two to six words, 3.8 on average, and a
-  filled phrase averages 11.3 characters. 50 answers take about 13
-  phrases.
-- **M5. Panel lines.** Send feedback on a straight key takes 9 lines: sent,
-  keyed, gloss, verdict, two wrong-character lines, two timing lines and
-  an unlock. The panel holds 9.
+  - Order: `K M U R E S N A P T L W I J F O Y V G 5 Q 9 H 3 8 B 7 X C D AR ?
+    Z SK KN BK / 2 4 1 6 0`.
+  - Templates that draw at each level from 26 to 36: 11, 12, 15, 18, 20,
+    22, 23, 24, 28, 29, 30. All 30 draw from there on.
+  - Callsigns first appear at level 30, when D joins, since every template
+    that holds one holds `DE`.
+- **M2. Widths.** The widest template, `{CALL} DE {MY} {MY} <AR>`, takes 32
+  columns with 8-column callsigns, the widest a draw makes. With an
+  8-column `{CALL}`, an own callsign fits up to these lengths:
+
+  | template | longest own callsign |
+  |---|---|
+  | `{CALL} DE {MY} {MY} <AR>`, `{MY} DE {CALL} {CALL} <AR>` | 8 |
+  | `CQ CQ DE {MY} {MY} K` | 10 |
+  | `HW? {CALL} DE {MY} <KN>` | 13 |
+  | `{CALL} DE {MY} 73 <SK>` | 14 |
+  | `QRZ? DE {MY} K` | 16, the longest allowed |
+
+  In 86,700 draws over every level and favored character, with no own
+  callsign, one of 5 characters and one of 16, each phrase held the favored
+  character, used only unlocked ones and took at most 32 columns.
+- **M3. Size and play time.**
+
+  | course level | words in a phrase | phrases in 50 answers | average play time at 20 WPM | longest |
+  |---|---|---|---|---|
+  | 26 | 3.2 | 15 | 7 s | 10 s |
+  | 42 | 4.3 | 12 | 10 s | 22 s |
+
+- **M4. Panel lines.** Send feedback on a straight key takes 9 lines: sent,
+  keyed, meaning, verdict, two wrong-character lines, two timing lines and
+  an unlock. The panel holds 9. The longest meaning takes 36 columns.
+- **M5. Word gaps.** Over 24 generated phrases in each of the 8 styles of
+  `rhythmGens`, learning word gaps as gaps between characters raised the
+  learned gap between characters after a dit by 15% to 18%, and lowered the
+  gap that ends a character after a dit by 11% to 33%. Misread phrases went
+  from 3 of 192 to 7.
+- **M6. The engine takes the change.** A prototype of steps 11.1.1 and
+  11.1.2, with `wordResults` scoring every material but Groups, passes the
+  existing tests of `tui`, `store` and `cmd/morse` with `.Word` written
+  `.Word()`. It leaves out `KeyedText` on the screen, typed characters read
+  through `decode`, and step 11.1.4.
 
 ## Predictions
 
-- **P1.** A learner can reach 90% of words over 50 at each level. A
-  callsign word of 8 characters is the hardest word. Sessions by learners
-  settle it.
-- **P2.** A session of Send phrases moves the learned between-character
-  gap no further than a session of Send words at the same speed.
-  `TestLearnSkipsWordGaps` (step 11.2.1) checks it on generated keying; a
-  learner's sessions settle it.
+- **P1.** A learner can reach 90% of words over 50 at each level. Sessions
+  by learners settle it.
+- **P2.** A learner's between-character gap settles at the same length from
+  Send phrases as from Send words. `TestLearnSkipsWordGaps` (step 11.3.1)
+  checks it on generated keying; a learner's sessions settle it.
 
-## Slice 11.1: Phrases in Listen
+## Slice 11.1: Items made of words
+
+**Goal:** the engine holds, scores and counts items of several words. No
+drill plays, scores or looks any different.
+
+### Step 11.1.1: Sources return an item with its meaning
+
+1. `internal/content/content.go` gains the type every source's `Draw`
+   returns:
+
+   ```go
+   // Item is one drawn item of a material.
+   type Item struct {
+       // Text holds the item's words, joined by single spaces.
+       Text string
+       // Meaning says what the item stands for, or is "".
+       Meaning string
+   }
+   ```
+2. `WordList`, `CallsignGen`, `CallList` and `Vocabulary` return an `Item`
+   from `Draw`, and `Vocabulary` fills in `Meaning`. `CallsignGen` keeps its
+   generator in an unexported `callsign(chars, favor, rng) string`, which
+   step 11.2.1 calls for its slots.
+3. In `internal/drill`, `itemSource.Draw` returns a `content.Item`.
+   `drawItem`, `Session.lastItem` and `Session.pending` hold one, and the
+   prompt takes its meaning from it.
+4. Delete `Material.meaning`, `Vocabulary.Meaning` and their tests. The
+   list checks in `vocabulary_test.go` read `meanings`, and
+   `TestVocabularySessionDrawsItsItems` checks that each item of two or more
+   characters carries a meaning.
+5. Tests: the existing draw tests compare `Text`, and `TestVocabularyDraw`
+   also checks `Meaning`, `""` for a favored character alone included.
+
+The commit reads "Return each drawn item with its meaning".
+
+### Step 11.1.2: Prompts hold words
+
+1. `drill.Prompt`'s `Word` field becomes `Words []code.Word`, and a method
+   gives the characters without the word boundaries:
+
+   ```go
+   // Word returns every character of the prompt in order, as one word.
+   func (p Prompt) Word() code.Word { return slices.Concat(p.Words...) }
+   ```
+2. `Session.item` becomes `[]code.Word`. `nextItem` splits the drawn text
+   at spaces.
+3. `drillScreen.next` passes `p.Words` to `timing.Timeline`. Every other use
+   of `.Word` becomes `.Word()`: 174 lines of tests hold one. In a
+   `Prompt` literal, `Word: code.Word{x}` becomes
+   `Words: []code.Word{{x}}`.
+
+The commit reads "Hold a prompt as words".
+
+### Step 11.1.3: Score every item by words
+
+1. `internal/drill/item.go`:
+   - `wordResults(pairs []Pair, sent []code.Word) []bool` applies D6.
+   - `ItemResult` gains `Words []bool`, one per sent word, nil for Groups.
+   - `answerRunes` counts each character for Groups and each of `Words` for
+     every other material, in place of its branch on `Whole`.
+   - `Session.KeyedText(patterns []string) []rune` reads each pattern
+     through `decode`, or as `code.Unreadable`. `AnswerKeyed` and
+     `drillScreen.itemCheck` use it.
+   - `AnswerItem` reads each typed character through `decode` too.
+2. Delete `code.Spell` and its test, which leaves `keyer`'s test harness as
+   its last caller. The harness's `spell` reads each pattern with
+   `code.Decode`.
+3. Tests in `item_test.go`:
+   - `TestWordResults` over `UR RST 599 599`:
+
+     | answer | words right |
+     |---|---|
+     | `URRST599599` | all four |
+     | `URXRST599559` | second and third |
+     | `RST599599` | third and fourth |
+     | `XURRST599599` | second, third and fourth |
+   - `TestKeyedText`: `-.--.` reads as KN in a course that holds KN and as
+     `(` in the words course, and a pattern no character has reads as
+     `code.Unreadable`.
+
+The commit reads "Score every item by its words".
+
+### Step 11.1.4: Materials name what they count
+
+1. The material table gains what one answer is: `answer` for Characters,
+   Groups and Prosigns, and the noun for the others. `Material.Counts()`
+   returns it. Groups' noun becomes `group`.
+2. `internal/tui`:
+   - The drill header counts the plural of `Counts()`.
+   - `typingPanel` tests `Whole()` where it tests for a noun, and
+     `keyingPanel` drops its fallback to `group`.
+   - The results screen reads `N words, N copied right` when `Counts()` is
+     not `answer`, and adds the line that counts items, named by `Noun()`,
+     when an item holds more than one answer.
+3. `TestMaterialShape` checks `Counts` and the new noun. The screens' tests
+   pass unchanged.
+
+The commit reads "Name what each material counts in its table".
+
+### Done when
+
+`make ci` passes at each commit, and no expected screen text or score in a
+test changed.
+
+## Slice 11.2: Phrases in Listen
 
 **Goal:** Listen offers Phrases, locked below character level 32, on a
 course of its own.
 
-### Step 11.1.1: The phrase list
+### Step 11.2.1: The phrase list
 
-Add the list and its draw to `internal/content`.
-
-1. `internal/content/phrases.go` holds both appendices as Go literals, as
-   `vocabulary.go` holds the Q-codes and abbreviations: appendix A as a
-   list of templates, each with its gloss, and appendix B as a map from
-   each slot name to its fillers.
-2. `internal/content/phrases.go` also declares:
+1. `internal/content/phrases.go` holds appendix A as a list of templates
+   with their meanings, and appendix B as a map from each slot name to its
+   fillers. It declares:
 
    ```go
    // PhraseWidth is the widest a filled phrase may be, in columns, with
    // each prosign at its label width.
    const PhraseWidth = 32
 
-   // Phrase is one drawn line of a contact.
-   type Phrase struct {
-       Text  string // words joined by single spaces, prosigns as their runes
-       Gloss string
-   }
+   // Phrases holds the lines of an ordinary contact.
+   var Phrases = newPhraseList(/* appendix A */)
 
-   // PhraseList holds the templates of a contact's lines and the fillers
-   // of their slots.
-   type PhraseList struct { /* templates, fillers, chars */ }
-
-   var Phrases = newPhraseList(
-       []template{{"CQ CQ DE {MY} {MY} K", "calling any station"} /* appendix A */},
-       map[string][]string{"RST": {"599", "579" /* appendix B */}},
-   )
-
-   func (p PhraseList) Uses(r rune) bool
-   func (p PhraseList) Start(order string) int
-   func (p PhraseList) Order(base string) string
-   func (p PhraseList) Draw(chars []rune, favor rune, own string, rng *rand.Rand) Phrase
+   func (l PhraseList) With(own string) PhraseList
+   func (l PhraseList) Uses(r rune) bool
+   func (l PhraseList) Start(order string) int
+   func (l PhraseList) Order(base string) string
+   func (l PhraseList) Draw(chars []rune, favor rune, rng *rand.Rand) Item
    ```
 
-   - `content` imports `internal/code` for prosign runes and label widths;
-     `code` imports nothing of this module.
-   - A template draws over `chars` when its text uses only `chars` and
-     every slot has a filler spelled with them. A callsign slot needs a
-     prefix and a digit, as `CallsignGen.Start` checks.
-   - `Draw` (D3):
-     1. Choose uniformly among the drawable templates whose text holds
-        `favor`. With none, choose among those with a slot that can hold
-        `favor`. With none of those, choose among all drawable templates.
-     2. When the text lacks `favor`, the first slot that can hold it takes
-        a filler holding it: a callsign through `CallsignGen.Draw` with
-        `favor`, or a list filler that holds it. `{MY}` filled with the own
-        callsign holds `favor` only when that callsign does.
-     3. Every other slot draws uniformly.
-     4. Draw again, up to three times, while the phrase exceeds
-        `PhraseWidth`. Then fill `{MY}` with a generated callsign.
-     5. With no drawable template, which only a progress file edited below
-        the start level can cause, return `favor` alone with no gloss.
-3. Tests in `internal/content/phrases_test.go`:
-   - `TestPhraseList`: 30 templates; every text word spells only
-     Morse characters, a `<NAME>` prosign, or a known slot; each gloss
-     takes at most 36 columns.
-   - `TestPhraseWordsSpellNoProsign`: no template word or filler equals
-     AR, SK, KN or BK.
-   - `TestPhrasesUse`: the 42 characters of M1.
-   - `TestPhrasesOrder` and `TestPhrasesStart`: they pin the order and the
-     start level.
-   - `TestPhraseDrawHoldsFavor`: at each level from the start to the end,
-     for each unlocked favor and 50 seeds, the phrase uses only unlocked
-     characters and holds `favor`.
-   - `TestPhraseDrawFits`: 10,000 draws at the last level, with an own
-     callsign of 16 characters, stay within `PhraseWidth`.
+   - `newPhraseList` parses each template once, a prosign's name into its
+     rune. `content` imports `internal/code` for the runes and the label
+     widths; `code` imports nothing of this module.
+   - `With` returns the list with the learner's callsign for `{MY}`.
+   - A callsign slot can draw when the characters spell a prefix and hold a
+     digit, the check `CallsignGen.Start` makes. Both call one function.
+   - `Draw` follows D3 and D4. It returns the zero `Item` when no template
+     can draw, which only a progress file edited below the start level can
+     cause; `drawItem` then asks the favored character alone.
+2. `Vocabulary.Order` and `PhraseList.Order` share the loop that adds the
+   characters after the first lesson. Each passes its own test of what a
+   character completes.
+3. Tests in `phrases_test.go`:
+   - `TestPhraseList`: 30 templates; every text word spells Morse
+     characters, a prosign or a known slot; each meaning takes at most 36
+     columns.
+   - `TestPhraseWordsSpellNoProsign`: no template word or filler is AR, SK,
+     KN or BK.
+   - `TestPhrasesOrder` and `TestPhrasesStart` pin M1's order and level 26,
+     and check that some template holds each unlocked character at every
+     level.
+   - `TestPhraseDrawHoldsFavor`: at each level, for each unlocked character
+     and 50 draws, with and without an own callsign, the phrase uses only
+     unlocked characters, holds the favored one and fits `PhraseWidth`.
    - `TestPhraseOwnCallsign`:
-     - The own callsign fills `{MY}` when unlocked and fitting, and holds
-       `favor` only when it spells it.
-     - A generated callsign stands in when the own callsign holds a locked
-       character.
-     - `{MY}` differs from `{CALL}`.
-     - A repeated slot repeats its filler.
-     - An own callsign of 11 characters always fills
-       `HW? {CALL} DE {MY} <KN>` and never `CQ CQ DE {MY} {MY} K`.
+     - The own callsign fills `{MY}` once unlocked, and a generated one
+       stands in while it holds a locked character.
+     - An own callsign of 11 characters fills `HW? {CALL} DE {MY} <KN>` and
+       never `CQ CQ DE {MY} {MY} K`.
+     - `{MY}` differs from `{CALL}`, and a repeated slot repeats its filler.
 
-### Step 11.1.2: The material and the session
+The commit reads "Add the phrases of an ordinary contact".
+
+### Step 11.2.2: The material and its session
 
 1. `internal/drill/material.go`:
-   - `Phrases Material = "phrases"`, listed after Abbreviations, with
-     `listenWaits` true.
-   - `ParseMaterial` lists nine materials.
-   - `Offers` gives Listen the nine. Send keeps the eight until step
-     11.2.2.
-   - `Label` gives "Phrases" and `Noun` gives "phrase".
-   - `Sequence` is true. `Whole` stays false: one phrase is not one answer.
-   - `order(base)` returns `content.Phrases.Order(base + koch.Prosigns)`.
-   - `startLevel` returns `content.Phrases.Start` over that order.
-   - `Opens` returns the position in `base` of the first lesson's last
-     character, as it does for the whole materials.
-2. `internal/drill/item.go`:
-   - `Prompt`, in `internal/drill/drill.go`, gains `Words []code.Word`:
-     a phrase's words for Phrases, and `Word` alone for every other
-     prompt. `Word` keeps every character of a phrase in order, with no
-     word boundary.
-   - `ItemResult` gains `Words []bool`, one per sent word, for Phrases.
-   - `maxPhraseTyped = 40`. `Session.MaxTyped` returns it for Phrases.
-   - `NewPhraseSession(kind Kind, own string, record *Record, length int,
-     rng *rand.Rand) *Session` starts the Phrases course of `kind`, as
-     `NewCallsSession` starts the My calls course, and keeps `own` for
-     `Draw`. `nextItem` draws a phrase, up to three times while it equals
-     the phrase before it, as `drawItem` does. It sets `Words` by
-     `code.Encode` of the phrase's text and `Meaning` to its gloss (D14).
-   - `AnswerItem` for Phrases:
-     - It splits `typed` at spaces. A word that spells a prosign name
-       becomes the prosign (D6).
-     - Each character becomes the course's character with its pattern,
-       through `decode`.
-     - It refuses text longer than `maxPhraseTyped`, and a character with
-       no pattern.
-   - `Session.KeyedText(patterns []string) []rune` reads each pattern
-     through `decode`, or as `code.Unreadable`. It replaces `code.Spell`
-     in `drill` and on the send screen. For every course but Phrases it
-     gives the same runes, since no other sequence course holds a
-     prosign.
-   - `answerRunes` scores Phrases by words (D5): one `count` per sent word,
-     `Words` filled, and each character's statistics added.
-3. `internal/drill/drill.go`: `Know(others ...*Record)` skips the
-   introductions that any of the records has answers for.
-4. Tests:
-   - `TestPhrasesMaterial`: label, noun, `Sequence` and not `Whole`; the
-     order, start level 29 and `Opens` 32 of M1; `ParseMaterial("phrases")`
-     works, and the error for an unknown name lists nine materials.
-   - `TestPhraseSessionDraws`: `Words` and `Meaning` match the drawn text.
-   - `TestAnswerPhraseScoresWords`:
-     - an exact copy;
-     - one wrong character, which costs one word;
-     - a missed word;
-     - an extra character, which counts against the word before it;
-     - `CQCQ…` typed without spaces, which scores right;
-     - `AR` typed as letters, and `+`, each reading as AR.
-   - `TestAnswerPhraseCountsEachWord`: `Score` grows by the phrase's word
-     count. A phrase that completes the window unlocks the next character.
-     A session of 50 at 48 answers takes one more phrase and then reports
-     `done`.
-   - `TestAnswerKeyedPhrase`: `-.--.` reads as KN in the phrase course and
-     as `(` in the words course.
-   - `TestKnowSeveralRecords`.
-   - `TestPhraseMaxTyped`: 40 runes pass, and 41 are refused.
+   - `Phrases Material = "phrases"` joins the table after Abbreviations,
+     with the noun `phrase`, the count `word`, the source `content.Phrases`
+     and `listenWaits` true.
+   - `Sequence` is true and `Whole` false.
+   - `order` asks any source with an `Order` method for its order, in place
+     of its check for a `content.Vocabulary`, and passes Phrases the base
+     with `koch.Prosigns` after it. `startLevel` and `Opens` then hold for
+     Phrases as written.
+   - `Offers` leaves Phrases out of both rows until their screens exist, in
+     steps 11.2.3 and 11.3.2.
+2. `internal/drill/phrases.go`, beside `calls.go`:
+   `NewPhraseSession(kind Kind, own string, record *Record, length int, rng
+   *rand.Rand) *Session` starts the Phrases course with
+   `content.Phrases.With(own)` as its source.
+3. `internal/drill/item.go`: `maxPhraseTyped` is 40, and `MaxTyped` returns
+   it for Phrases. `AnswerItem` splits typed text at spaces and reads a word
+   that names a prosign of the course's order as that prosign (D7).
+4. `internal/drill/drill.go`: `Know(others ...*Record)` skips the
+   introductions any of the records has answers for, and passes over a nil
+   record, which `File.Start` gives for a course never started.
+5. `internal/store/session.go`: `File.Start` starts Phrases through
+   `NewPhraseSession` with the settings' `Callsign`, and passes `Know` the
+   mode's Prosigns record beside its characters record.
+6. Tests that use `phrases` as the name of a material the program lacks take
+   `poems`: `TestParseMaterial` and `TestSettingsValidate`. The lists of
+   names in error texts gain `phrases`.
+7. New tests:
+   - `material_test.go`: the shape, order, start level 26 and `Opens` 32 of
+     Phrases.
+   - `phrases_test.go`:
+     - `TestPhraseSessionDraws`: each prompt holds two to six words and a
+       meaning.
+     - `TestAnswerPhraseCountsWords`: `Score` grows by the word count; a
+       phrase that completes the window unlocks the next character; a
+       session at 48 of 50 takes one more phrase and then ends.
+     - `TestAnswerPhraseReadsProsigns`: `AR` typed as a word, `+` typed,
+       and `.-.-.` keyed each read as AR.
+     - `TestPhraseMaxTyped`: 40 characters pass and 41 are refused.
+   - `drill_test.go`: `TestKnowSeveralRecords`, a nil record among them.
+   - `session_test.go` in `store`: a phrase session knows the characters
+     both courses have met, and starts with neither course in the file.
 
-### Step 11.1.3: Listen phrases on screen
+The commit reads "Add the phrases course and its session".
 
-1. `internal/tui/menu.go`: `about` gains
-   `{drill.Listen, drill.Phrases}: "hear a QSO phrase, type it"`. The
-   Listen row, the settings reset scopes and `morse reset listen:phrases`
-   follow from `drill.Offers`.
-2. `internal/store/session.go`, `File.Start`:
-   - Phrases starts `drill.NewPhraseSession` with the settings'
-     `Callsign`.
-   - It calls `Know` with the skill's characters record and its Prosigns
-     record.
-   - A test starts Listen phrases and checks both records reach `Know`.
+### Step 11.2.3: Listen phrases on screen
+
+1. `Offers` gives Phrases to Listen, and `about` in `menu.go` gains `hear a
+   QSO phrase, type it`. The settings' reset scopes and `morse reset
+   listen:phrases` follow from `Offers`.
+2. `internal/tui/drill.go`, `bindings`: for Phrases, `submit` takes Enter
+   alone, so Space reaches `itemKey`.
 3. `internal/tui/items.go`:
-   - `next`, in `internal/tui/drill.go`, builds `d.spans` from `p.Words`.
-   - `itemKey` for Phrases:
-     - Space types a space, except first or after another space.
-     - Enter submits once the phrase has played.
-     - Typing stops at the session's `MaxTyped`.
-   - `typingPanel` for Phrases shows the typed text, spaces kept, with the
-     cursor, over `type the phrase you hear`.
-   - `itemPanel` lays Phrases out as D10 says. Its verdict reads
-     `copied right`, or `3 of 4 words right`.
-4. `waitsForEnter` holds for Listen Phrases through `ListenWaits`. The
-   header counts `words` (D12).
-5. `internal/tui/results.go`: Phrases reads as D12 says.
-6. Tests, each in the test file of the code it tests:
-   - `menu_test.go`: `TestMenuLocksPhrasesBelowTheirLevel` (31 locked,
-     32 open).
+   - `itemKey` types a space for Phrases as D8 says.
+   - `typingPanel` shows the typed text with its spaces and the cursor over
+     `type the phrase you hear`.
+   - `itemPanel` takes its two rows from a function per layout: the spaced
+     columns it draws now, and D11's rows for Phrases. Phrases show each
+     character by its label, since a prosign's rune does not print. Their
+     verdict reads `copied right`, or `3 of 4 words right`.
+4. Tests:
+   - `menu_test.go`: `TestMenuLocksPhrasesBelowTheirLevel`: locked at
+     character level 31, open at 32.
    - `items_test.go`:
-     - `TestListenPhrasePlaysWords`: the spans hold word gaps.
-     - `TestPhraseTypingTakesSpaces`: Space types a space and no leading
-       or double space; Enter before the end does nothing.
-     - `TestPhraseFeedbackShowsGloss` and
-       `TestPhraseFeedbackWaitsForEnter`.
-     - `TestPhraseFeedbackFits`: a phrase of `PhraseWidth`, answered with
-       8 extra characters, renders 48 columns wide and 13 lines high.
-     - `TestPhraseRowsMarkWords`: a space column at each word start in
-       both rows.
-   - `results_test.go`:
-     - `TestResultsCountPhrases`.
-     - `TestResultsFitPhrases`: 42 characters with prosign labels fit 80
-       columns and 24 lines.
+     - `TestListenPhrasePlaysWordGaps`.
+     - `TestPhraseTypingTakesSpaces`: no leading or double space; Space
+       never submits; Enter before the end does nothing.
+     - `TestPhraseFeedbackShowsMeaning`: hidden on the prompt, shown on the
+       feedback, which waits for Enter.
+     - `TestPhraseRowsMarkWords`: a space column at each word start in both
+       rows, AR two columns wide.
+     - `TestPhraseFeedbackFits`: a phrase of `PhraseWidth` answered with 8
+       extra characters keeps the panel 48 by 13.
+   - `results_test.go`: `TestResultsCountPhrases`, and
+     `TestResultsFitPhrases`: 42 characters with prosign labels fit 80 by
+     24.
    - `settings_test.go`: `TestSettingsResetListenPhrases`.
 
-### Step 11.1.4: Documentation
+The commit reads "Offer phrases in Listen".
+
+### Step 11.2.4: Documentation
 
 - `README.md`:
-  - a Phrases section: the slots, the glosses, a word as one answer,
-    typing spaces, and prosigns typed as letters;
-  - the drills table and the menu paragraph;
-  - the course paragraph, with Phrases opening at level 32;
-  - the reset rows and commands, which list phrases.
-- `PLAN.md`: the milestone 11 section.
+
+  | section | change |
+  |---|---|
+  | Materials | a Phrases row, open at level 32; a phrase counts each word as one answer |
+  | Phrases, a new section after My calls | the slots, the meanings, typing spaces, and a prosign typed as a word of its own |
+  | During a drill | Space types a space in a phrase |
+  | Settings | the callsign serves My calls and Phrases; Farnsworth spacing lengthens word gaps too |
+- `PLAN.md`: a Phrases paragraph under Materials, Space in the Interaction
+  model, `content`'s line under Layout, slice 11.2's result under the
+  milestone, and the Status line, which stops at milestone 9.
+
+The commit reads "Document phrases in Listen".
 
 ### Done when
 
-`make ci` passes. By hand: Listen offers Phrases at character level 32.
-The learner's own callsign turns up in phrases. A phrase typed with or
-without spaces scores by words. The gloss shows on the feedback. The
-feedback waits for Enter.
+`make ci` passes. By hand:
 
-## Slice 11.2: Phrases in Send
+- Listen offers Phrases at character level 32 and shows the lock below it.
+- The learner's own callsign turns up in phrases.
+- A phrase scores by words. Leaving out its spaces changes no result,
+  except that a prosign's letters need to stand as a word.
+- The feedback shows the meaning and waits for Enter.
+
+## Slice 11.3: Phrases in Send
 
 **Goal:** Send offers Phrases, keyed with word gaps, on the same rules.
 
-### Step 11.2.1: Word gaps in the rhythm
+### Step 11.3.1: Word gaps in the rhythm
 
-1. `internal/keyer/rhythm.go`: `learn(k Keyed, target []string)` reads an
-   empty string in `target` as a word boundary. The gap across it trains
-   neither class. The join that compares patterns skips the empty
-   strings. `read` splits characters as it does now.
-2. `internal/keyer/item.go`:
-   `func (k Keyed) Spacing(target []string) (inside, between, word float64, ok bool)`
-   returns the geometric mean of each class of gap, labeled from
-   `target`. `ok` is false when the keyed patterns do not equal
-   `target`'s; a mean the item lacks is 0.
-3. Tests:
-   - `TestLearnSkipsWordGaps`:
-     - Key three words with 7-dit word gaps through the generator in
-       `harness_test.go`, and learn them as a phrase.
-     - Between's count grows by the character gaps alone, and its mean
-       stays within 0.1 dits of the same words learned one by one.
-   - `TestSpacing`: the three means from a keyed phrase, and `ok` false
-     after a wrong character.
+1. `internal/keyer/rhythm.go`: `learn` takes its target as words, each a
+   list of patterns. One function labels each gap of a target: inside a
+   character, between characters, or between words. A gap between words
+   trains neither class.
+2. `Keying.LearnItem(keyed Keyed, words []code.Word)` takes the prompt's
+   words. `LearnChar` passes its pattern as a target of one word.
+3. `internal/keyer/item.go`:
+   `func (k Keyed) WordGaps(words []code.Word) (between, word float64, ok bool)`
+   returns the geometric mean of the gaps between characters and between
+   words, in the item's dits, labeled as `learn` labels them. `ok` is false
+   when `k` does not key `words` or `words` holds only one word.
+4. Tests:
+   - `rhythm_test.go`: `TestLearnSkipsWordGaps`: for each of `rhythmGens`,
+     a phrase keyed with word gaps moves `Between`'s count by its character
+     gaps alone, and to the same spreads as the same marks with another
+     length of word gap.
+   - `item_test.go`: `TestWordGaps`: the two means of a phrase keyed with
+     exact timing, and `ok` false after a wrong character and for one word.
 
-### Step 11.2.2: Send phrases on screen
+The commit reads "Keep word gaps out of the learned rhythm".
 
-1. `Offers` gives Send Phrases, and `about` gains
-   `{drill.Send, drill.Phrases}: "see a QSO phrase, key it"`.
-2. `keyingPanel` for Phrases (D8) shows four parts:
-   - the phrase;
-   - the gloss;
-   - the text read so far, from `d.session.KeyedText`, `#` for an
-     unreadable pattern, cut to its last 36 columns behind `…`;
-   - `key the phrase shown`.
-3. `itemCheck` compares `d.session.KeyedText(k.Patterns())` with the sent
-   runes. `submitKeyed` passes the sent words' `Patterns` to
-   `Keying.LearnItem`, with an empty string between words.
-4. `itemTiming` for Phrases takes `Spacing` and, when `ok`, prints the
-   three means of D9. Otherwise it prints the inside and between means as
-   for any item.
-5. Tests, each in the test file of the code it tests:
-   - `send_test.go`: `TestSendPhraseSubmitsOnSilence`: keyed with word
-     gaps; KN keyed as one character.
+### Step 11.3.2: Send phrases on screen
+
+1. `Offers` gives Phrases to Send, so `Offers` returns every material for
+   both rows, and `about` gains `see a QSO phrase, key it`.
+2. `submitKeyed` passes `d.prompt.Words` to `LearnItem`.
+3. `keyingPanel` for Phrases shows the phrase by its labels, its meaning,
+   the text read so far, and `key the phrase shown`. The text read comes
+   from `Session.KeyedText`, with `#` for an unreadable pattern, cut to its
+   last 41 columns behind `…`.
+4. `itemTiming` shows the three means of D10 when `WordGaps` gives them.
+   Otherwise it shows the inside and between means, as for any item.
+5. Tests:
+   - `send_test.go`: `TestSendPhraseSubmitsOnSilence`, keyed with word gaps
+     and KN as one character.
    - `items_test.go`:
-     - `TestSendPhraseShowsReadText`.
+     - `TestSendPhraseShowsTheTextRead`.
+     - `TestSendPhraseTimingShowsWordGaps`.
      - `TestSendPhraseFeedbackFits`: 9 lines with two wrong characters and
-       an unlock, at 48 by 13.
-     - `TestSendPhraseTimingShowsWords`.
+       an unlock, in a panel of 48 by 13.
    - `settings_test.go`: `TestSettingsResetSendPhrases`.
 
-### Step 11.2.3: Documentation
+The commit reads "Offer phrases in Send".
 
-- `README.md`: the Phrases section covers Send, word gaps and their
-  timing line.
-- `PLAN.md`: the milestone 11 section.
+### Step 11.3.3: Documentation
+
+- `README.md`: Phrases covers Send and the word gaps in the timing line,
+  and "Sending a group, word or callsign" names phrases.
+- `PLAN.md`: slice 11.3's result, P1 and P2 as open claims, and the
+  milestone marked done. Delete this file.
+
+The commit reads "Document phrases in Send and close milestone 11".
 
 ### Done when
 
-`make ci` passes. By hand on a straight key in kitty: a phrase keyed with
-word gaps submits on silence. A wrong character waits for Enter. The timing
-line names the word gaps. A KN keyed as one character scores right.
+`make ci` passes. By hand on a straight key in kitty:
+
+- A phrase keyed with word gaps submits on silence.
+- A phrase with a wrong character waits for Enter.
+- The timing line names the word gaps.
+- KN keyed as one character scores right.
 
 ## Do not
 
 - Score typed spaces or keyed word gaps.
-- Teach the rhythm from a gap at a word boundary.
 - Put Phrases on the Read or Flash row.
 - Draw contacts into `{CALL}`.
-- Add a setting.
-- Change the settings or progress file format version.
+- Add a setting, or change the settings or progress file format version.
 - Grow the panel.
-- Show a gloss on a Listen prompt.
+- Show a meaning on a Listen prompt.
 - Copy a phrase list from another program or site.
 - Use a known station's callsign in tests or documentation.
 
 ## Appendix A: the templates
 
-| template | gloss |
+| template | meaning |
 |---|---|
 | `CQ CQ DE {MY} {MY} K` | calling any station |
 | `CQ CQ DE {CALL} {CALL} K` | a station calling any station |
