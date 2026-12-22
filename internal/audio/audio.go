@@ -1,5 +1,6 @@
 // Package audio renders Morse tone: a sine keyed by scheduled timelines, by
 // live key state and by a keyer, with a raised-cosine ramp on every key edge.
+// It can mix a receiver's hiss under the tone.
 package audio
 
 import (
@@ -19,8 +20,15 @@ const DefaultRamp = 5 * time.Millisecond
 // maxRamp bounds the ramp, whose gain a Synth holds for every sample.
 const maxRamp = time.Second
 
-// errTone reports a sample rate or Tone that NewSynth rejects, or a
-// frequency or volume that SetTone rejects.
+const (
+	// maxNoise bounds the noise level.
+	maxNoise = 2
+	// noiseGlide is how long the noise takes from off to maxNoise.
+	noiseGlide = 250 * time.Millisecond
+)
+
+// errTone reports a sample rate or Tone that NewSynth rejects, a frequency or
+// volume that SetTone rejects, or a level that SetNoise rejects.
 var errTone = errors.New("audio: invalid tone")
 
 // Tone sets how the synthesizer sounds.
@@ -68,6 +76,10 @@ type Synth struct {
 	live    bool
 	waiters []waiter
 
+	noise       *noise
+	noiseLevel  float64 // the hiss's RMS level over the held tone's, now
+	noiseTarget float64 // the level it glides to
+
 	keyer   Keyer
 	keyMark int64 // sample where the keyer's current mark ends
 	keyFree int64 // sample where the space after it ends
@@ -99,19 +111,37 @@ func NewSynth(sampleRate int, tone Tone) (*Synth, error) {
 		step:   2 * math.Pi * tone.Frequency / rate,
 		volume: tone.Volume,
 		gain:   gain,
+		noise:  newNoise(rate, tone.Frequency),
 	}, nil
 }
 
 // SetTone changes the frequency and volume from the next sample on. The
-// phase carries over, so the waveform stays continuous.
+// phase carries over, so the waveform stays continuous, and the hiss moves
+// with the tone.
 func (s *Synth) SetTone(frequency, volume float64) error {
 	if err := checkTone(s.rate, frequency, volume); err != nil {
 		return err
 	}
+	stage, scale := tune(s.rate, frequency)
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.step = 2 * math.Pi * frequency / s.rate
 	s.volume = volume
+	s.noise.retune(stage, scale)
+	return nil
+}
+
+// SetNoise mixes a hiss under the tone at level, the hiss's RMS level over
+// that of the held tone, from 0 for none to 2. The change glides, and Stop
+// leaves the hiss playing. The volume bounds the mix, so the tone gets
+// quieter as the level rises.
+func (s *Synth) SetNoise(level float64) error {
+	if !(level >= 0 && level <= maxNoise) {
+		return fmt.Errorf("%w: noise %v, want 0 to %d", errTone, level, maxNoise)
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.noiseTarget = level
 	return nil
 }
 
@@ -236,13 +266,25 @@ func (s *Synth) next() float32 {
 	case !down && s.level > 0:
 		s.level--
 	}
-	v := float32(s.volume * s.gain[s.level] * math.Sin(s.phase))
+	v := s.addNoise(s.volume * s.gain[s.level] * math.Sin(s.phase))
 	s.phase += s.step
 	if s.phase >= 2*math.Pi {
 		s.phase -= 2 * math.Pi
 	}
 	s.pos++
-	return v
+	return float32(v)
+}
+
+// addNoise glides the noise level one sample and returns tone with the hiss
+// mixed in, scaled so that the two together never pass the volume.
+func (s *Synth) addNoise(tone float64) float64 {
+	step := maxNoise / (noiseGlide.Seconds() * s.rate)
+	s.noiseLevel += max(-step, min(step, s.noiseTarget-s.noiseLevel))
+	if s.noiseLevel == 0 {
+		return tone
+	}
+	rms := s.noiseLevel / math.Sqrt2 // a sine of peak 1 has an RMS level of 1/√2
+	return (tone + s.volume*rms*s.noise.next()) / (1 + noisePeak*rms)
 }
 
 func checkTone(rate, frequency, volume float64) error {

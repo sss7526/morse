@@ -134,6 +134,95 @@ func TestSetTone(t *testing.T) {
 	assert.InDelta(t, 0.2, s.volume, 0, "a rejected tone changes nothing")
 }
 
+func TestSetToneMovesTheHiss(t *testing.T) {
+	s := newSynth(t, testTone)
+	require.NoError(t, s.SetNoise(1))
+	render(s, rate)
+	before := s.noise.stages
+
+	require.NoError(t, s.SetTone(1000, 0.4))
+
+	want := newNoise(rate, 1000)
+	for i, stage := range s.noise.stages {
+		assert.Equal(t, want.stages[i].coefficients, stage.coefficients)
+		assert.InDelta(t, before[i].y1, stage.y1, 0, "the filter runs on from where it was")
+	}
+	assert.InDelta(t, want.scale, s.noise.scale, 0)
+}
+
+func TestSetNoiseRefusesALevelOutOfRange(t *testing.T) {
+	s := newSynth(t, testTone)
+	require.NoError(t, s.SetNoise(2))
+	for _, level := range []float64{-0.1, 2.1, math.NaN()} {
+		require.ErrorIs(t, s.SetNoise(level), errTone, "%v", level)
+	}
+	assert.InDelta(t, 2, s.noiseTarget, 0, "a rejected level changes nothing")
+}
+
+func TestNoiseLevel(t *testing.T) {
+	// At a level r the held tone's peak is volume/(1+3r/√2), and the hiss's
+	// RMS level r times that peak over √2.
+	for level, want := range map[float64]float64{0.5: 0.0686, 1: 0.0906, 2: 0.1079} {
+		s := newSynth(t, testTone)
+		require.NoError(t, s.SetNoise(level))
+		render(s, rate)
+		assert.InEpsilon(t, want, rms(render(s, 20*rate)), 0.03, "level %v at volume 0.4", level)
+	}
+}
+
+func TestNoiseStaysWithinTheVolume(t *testing.T) {
+	for _, volume := range []float32{0.4, 1} {
+		s := newSynth(t, Tone{Frequency: 600, Volume: float64(volume), Ramp: DefaultRamp})
+		require.NoError(t, s.SetNoise(2))
+		s.SetKey(true)
+		out := render(s, 20*rate)
+		assert.LessOrEqual(t, slices.Max(out), volume+1e-6)
+		assert.GreaterOrEqual(t, slices.Min(out), -volume-1e-6)
+		assert.Greater(t, slices.Max(out), 0.9*volume, "the mix uses the volume it has")
+	}
+}
+
+func TestNoiseGlides(t *testing.T) {
+	s := newSynth(t, testTone)
+	require.NoError(t, s.SetNoise(2))
+	render(s, rate/8)
+	assert.InDelta(t, 1, s.noiseLevel, 1e-3, "halfway after 125 ms")
+	render(s, rate/8)
+	assert.InDelta(t, 2, s.noiseLevel, 1e-3)
+
+	require.NoError(t, s.SetNoise(0))
+	render(s, rate/8)
+	assert.InDelta(t, 1, s.noiseLevel, 1e-3)
+	render(s, rate/8+1)
+	assert.Zero(t, s.noiseLevel)
+	assert.Zero(t, slices.Max(render(s, rate)), "silent again")
+}
+
+func TestStopLeavesTheNoise(t *testing.T) {
+	s := newSynth(t, testTone)
+	require.NoError(t, s.SetNoise(1))
+	render(s, rate)
+
+	s.Stop()
+
+	assert.InEpsilon(t, 0.0906, rms(render(s, 20*rate)), 0.03)
+}
+
+func TestAFadedHissLeavesTheToneAsItWas(t *testing.T) {
+	plain, faded := newSynth(t, testTone), newSynth(t, testTone)
+	require.NoError(t, faded.SetNoise(2))
+	render(faded, rate)
+	require.NoError(t, faded.SetNoise(0))
+	render(faded, rate)
+	render(plain, 2*rate)
+	spans := timingtest.Timeline(t, "K", timing.Speed{WPM: 20})
+
+	plain.Play(spans, 0)
+	faded.Play(spans, 0)
+
+	assert.Equal(t, render(plain, rate), render(faded, rate))
+}
+
 func TestPlaySchedulesMarksOnSamples(t *testing.T) {
 	s := newSynth(t, testTone)
 

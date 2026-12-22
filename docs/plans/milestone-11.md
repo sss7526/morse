@@ -1,6 +1,6 @@
 # Milestone 11: Listening through noise
 
-Status: planned.
+Status: slice 11.1 is built.
 
 Listen gains an optional receiver hiss that plays under its prompts, at a
 level the learner sets.
@@ -160,7 +160,9 @@ on, so no drill sounds different.
    }
 
    func newNoise(rate, frequency float64) *noise
+   func (n *noise) retune(stage coefficients, scale float64)
    func (n *noise) next() float64
+   func tune(rate, frequency float64) (coefficients, float64)
    ```
 
    - `bandpass` is one second-order stage with a peak gain of 1. Each stage
@@ -173,10 +175,10 @@ on, so no drill sounds different.
      same hiss each time.
 2. `internal/audio/audio.go`:
    - `Synth` gains `noise`, the level it glides to and the level it is at.
-   - `SetNoise(level float64) error` refuses a level outside 0 to `MaxNoise`
+   - `SetNoise(level float64) error` refuses a level outside 0 to `maxNoise`
      (2), with `errTone`'s wording for the volume.
    - `next` moves the level toward its target by at most
-     `MaxNoise / (0.25 s × rate)` a sample. With level `r` above 0 and
+     `maxNoise / (0.25 s × rate)` a sample. With level `r` above 0 and
      `n = r / sqrt(2)`, the sample is
      `volume × (tone + n × hiss) / (1 + noisePeak × n)`. At 0 it is the
      sample `next` gives today, and the noise generator does not run.
@@ -199,7 +201,7 @@ on, so no drill sounds different.
      - `TestNoiseGlides`: the level is halfway to 200% after 125 ms, there
        after 250 ms, and back at 0 as long after `SetNoise(0)`.
      - `TestStopLeavesTheNoise`.
-     - `TestNoNoiseChangesNoSample`: a timeline renders the same samples
+     - `TestAFadedHissLeavesTheToneAsItWas`: a timeline renders the same samples
        before any `SetNoise` and after the hiss has faded out, given the same
        phase.
      - `TestSetNoiseRefusesALevelOutOfRange`: -0.1, 2.1 and NaN.
