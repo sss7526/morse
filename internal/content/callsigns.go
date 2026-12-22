@@ -5,6 +5,10 @@ import (
 	"slices"
 )
 
+// longestGenerated is the length of the longest callsign the generator
+// makes: a two-letter prefix, a digit, three letters, and /P or /M.
+const longestGenerated = 8
+
 // Callsigns is the generator.
 var Callsigns CallsignGen
 
@@ -50,15 +54,27 @@ func (CallsignGen) Uses(r rune) bool { return isLetter(r) || isDigit(r) || r == 
 // Start returns the first level n at which order[:n] holds a digit and
 // spells a prefix, or len(order) when no level does. order holds only runes
 // Uses accepts.
-func (CallsignGen) Start(order string) int {
-	return firstLevel(order, func(chars []rune) bool {
-		return len(spelled(prefixes, chars)) > 0 && slices.ContainsFunc(chars, isDigit)
-	})
-}
+func (g CallsignGen) Start(order string) int { return firstLevel(order, g.draws) }
 
 // Draw returns a callsign as callsign makes it.
 func (g CallsignGen) Draw(chars []rune, favor rune, rng *rand.Rand) Item {
 	return Item{Text: g.callsign(chars, favor, rng)}
+}
+
+// draws reports whether chars hold a digit and spell a prefix, so callsign
+// has one to return.
+func (CallsignGen) draws(chars []rune) bool {
+	return slices.ContainsFunc(chars, isDigit) &&
+		slices.ContainsFunc(prefixes, func(p string) bool { return spelledWith(p, chars) })
+}
+
+// holds reports whether callsign can put r, one of chars, in a callsign: a /
+// needs P or M after it.
+func (g CallsignGen) holds(chars []rune, r rune) bool {
+	if r == '/' && !slices.Contains(chars, 'P') && !slices.Contains(chars, 'M') {
+		return false
+	}
+	return g.Uses(r) && slices.Contains(chars, r)
 }
 
 // callsign returns a callsign spelled only with chars, holding favor when

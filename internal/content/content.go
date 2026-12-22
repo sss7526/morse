@@ -1,6 +1,6 @@
 // Package content holds the items the word-like materials play: a word
-// list, a callsign generator, the learner's own callsigns, and lists of
-// Q-codes and abbreviations.
+// list, a callsign generator, the learner's own callsigns, lists of Q-codes
+// and abbreviations, and the phrases of a contact.
 package content
 
 import (
@@ -44,7 +44,21 @@ func firstLevel(order string, ready func(chars []rune) bool) int {
 	return len(runes)
 }
 
-// draw serves Draw for WordList and Vocabulary.
+// extend serves Order for Vocabulary and PhraseList. It adds the characters
+// of rest to order one at a time: the earliest for which completes reports
+// that it opens an item to the characters before it, or the earliest left
+// when none does.
+func extend(order, rest []rune, completes func(chars []rune, r rune) bool) string {
+	rest = slices.Clone(rest)
+	for len(rest) > 0 {
+		i := max(0, slices.IndexFunc(rest, func(r rune) bool { return completes(order, r) }))
+		order = append(order, rest[i])
+		rest = slices.Delete(rest, i, i+1)
+	}
+	return string(order)
+}
+
+// draw serves Draw for WordList and Vocabulary, and fills a phrase's slots.
 func draw(items []string, chars []rune, favor rune, rng *rand.Rand) string {
 	pool := spelled(items, chars)
 	if len(pool) == 0 {

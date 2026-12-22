@@ -6,8 +6,8 @@ import (
 	"strings"
 )
 
-// minItems is the fewest items a level must spell for a Q-code or
-// abbreviation course to start there.
+// minItems is the fewest items a level must spell for a Q-code, abbreviation
+// or phrases course to start there.
 const minItems = 10
 
 var (
@@ -125,13 +125,7 @@ func (v Vocabulary) Start(order string) int { return start(v.items, order, minIt
 func (v Vocabulary) Order(base string) string {
 	used := []rune(Usable(base, v.Uses))
 	n := v.Start(string(used))
-	order, rest := slices.Clone(used[:n]), slices.Clone(used[n:])
-	for len(rest) > 0 {
-		i := max(0, slices.IndexFunc(rest, func(r rune) bool { return v.completes(order, r) }))
-		order = append(order, rest[i])
-		rest = slices.Delete(rest, i, i+1)
-	}
-	return string(order)
+	return extend(slices.Clone(used[:n]), used[n:], v.completes)
 }
 
 // Draw returns an item spelled only with chars, chosen uniformly among those
