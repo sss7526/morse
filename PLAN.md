@@ -1091,36 +1091,16 @@ These stay open:
 **Goal:** Listen can play its prompts under the steady hiss of a receiver, at
 a level the learner sets, so they practice copying through noise.
 
-- **Sound.** The synthesizer gains one more source: random noise filtered to
-  a band around the tone, as a receiver's CW filter passes it. Unfiltered
-  white noise spreads over frequencies such a filter removes. The noise is
-  generated as it plays, with no new library or audio file.
-- **Setting.** A Noise row on the settings screen, off by default, sets the
-  noise level relative to the tone, so a volume change leaves the difficulty
-  alone. The database saves it with the other settings, and a `-noise` flag
-  overrides it for one run.
-- **Session.** Noise plays in Listen alone, through the whole session, gaps
-  and feedback included, since a hiss that started with each prompt would
-  give its timing away. It fades in and out, and stops for a pause and at
-  the end of the session.
-- **Loudness.** The mix of tone and noise stays within full scale at every
-  volume and noise level.
-- **Progress.** Answers under noise count toward the course as any others do.
-  Each sitting saves its noise level, which changes the database format.
-- **Settings screen.** The screen already fills 24 lines, so the new row
-  needs one freed, for example by joining the four resets by skill into one
-  row.
+`docs/plans/milestone-11.md` holds the slice plan: its decisions, the
+measurements behind them, and each step with its tests.
 
-The slice plan settles the levels, the filter's width and the layout of the
-reset rows, from measurements of the synthesizer and trials by ear.
-
-**Done when:**
-- Synthesizer tests cover the noise's level relative to the tone, its band,
-  its fades, and a mix that never passes full scale.
-- TUI tests show noise in Listen alone, through the gaps, and none during a
-  pause or after the session.
-- The settings screen fits 24 lines.
-- A Listen session with noise runs by hand at each level.
+- 11.1 The hiss in the synthesizer: random noise filtered to a band around
+  the tone, mixed so that the volume bounds the peak.
+- 11.2 The resets on a screen of their own, since the settings screen fills
+  its 24 lines and the Noise row needs one.
+- 11.3 The setting, the `-noise` flag, and the hiss through each Listen
+  session. Each sitting saves its noise level, which changes the database
+  format.
 
 Later additions, if learners want them: fading of the signal, static crashes,
 and other stations' Morse at nearby pitches.
