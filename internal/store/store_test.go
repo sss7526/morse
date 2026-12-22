@@ -7,7 +7,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"runtime"
 	"testing"
 	"time"
 
@@ -77,11 +76,7 @@ func TestOpenKeepsTheFilePrivate(t *testing.T) {
 
 	requirePrivate(t, path)
 	requirePrivate(t, path+"-wal")
-	info, err := os.Stat(filepath.Dir(path))
-	require.NoError(t, err)
-	if runtime.GOOS != "windows" {
-		assert.Equal(t, os.FileMode(0o700), info.Mode().Perm())
-	}
+	requirePrivate(t, filepath.Dir(path))
 }
 
 func TestOpenAfterACrashKeepsTheAnswers(t *testing.T) {

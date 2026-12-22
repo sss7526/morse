@@ -17,12 +17,8 @@ func TestLockHoldsAFileForOneHolder(t *testing.T) {
 
 	unlock, err := Lock(path)
 	require.NoError(t, err)
-	info, err := os.Stat(filepath.Dir(path))
-	require.NoError(t, err)
-	assert.Equal(t, os.FileMode(0o700), info.Mode().Perm(), "the directory is the user's alone")
-	info, err = os.Stat(path + ".lock")
-	require.NoError(t, err)
-	assert.Equal(t, os.FileMode(0o600), info.Mode().Perm())
+	requirePrivate(t, filepath.Dir(path))
+	requirePrivate(t, path+".lock")
 
 	_, err = Lock(path)
 	require.ErrorIs(t, err, ErrLocked)

@@ -104,13 +104,17 @@ func exec(t *testing.T, db *DB, statement string) {
 	require.NoError(t, err)
 }
 
-// requirePrivate checks that the user alone can read the file at path, where
-// the platform has modes.
+// requirePrivate checks that the user alone can use the file or directory at
+// path, where the platform has modes.
 func requirePrivate(t *testing.T, path string) {
 	t.Helper()
 	info, err := os.Stat(path)
 	require.NoError(t, err)
+	want := os.FileMode(0o600)
+	if info.IsDir() {
+		want = 0o700
+	}
 	if runtime.GOOS != "windows" {
-		require.Equal(t, os.FileMode(0o600), info.Mode().Perm(), path)
+		require.Equal(t, want, info.Mode().Perm(), path)
 	}
 }
