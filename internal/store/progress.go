@@ -4,7 +4,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"maps"
 	"math"
 	"slices"
 	"time"
@@ -77,14 +76,13 @@ func (p *Progress) Held(c drill.Course) (right int, held bool) { return p.record
 // when c has no material. Clearing all of Send clears the keying profile
 // too; clearing one Send course keeps it.
 func (p *Progress) Clear(c drill.Course) {
-	if c.Material != "" {
+	courses, keying := cleared(c)
+	for _, c := range courses {
 		delete(p.Courses, c)
-		return
 	}
-	if c.Kind == drill.Send {
+	if keying {
 		p.Keying = nil
 	}
-	maps.DeleteFunc(p.Courses, func(k drill.Course, _ *drill.Record) bool { return k.Kind == c.Kind })
 }
 
 // ClearAll deletes all progress, the keying profile included.
@@ -148,21 +146,18 @@ func (db *DB) Save(s *Sitting, a drill.Answered, p keyer.Profile) error {
 	return nil
 }
 
-// Clear deletes what Progress.Clear deletes for each of courses, all of them
+// Clear deletes what Progress.Clear deletes for each of targets, all of them
 // or none.
-func (db *DB) Clear(courses ...drill.Course) error {
+func (db *DB) Clear(targets ...drill.Course) error {
 	return db.change(func(tx *sql.Tx) error {
-		for _, c := range courses {
-			if c.Material != "" {
+		for _, target := range targets {
+			courses, keying := cleared(target)
+			for _, c := range courses {
 				if _, err := tx.Exec("DELETE FROM course WHERE mode = ? AND material = ?", string(c.Kind), string(c.Material)); err != nil {
 					return err
 				}
-				continue
 			}
-			if _, err := tx.Exec("DELETE FROM course WHERE mode = ?", string(c.Kind)); err != nil {
-				return err
-			}
-			if c.Kind == drill.Send {
+			if keying {
 				if _, err := tx.Exec("DELETE FROM keyer"); err != nil {
 					return err
 				}
@@ -280,6 +275,18 @@ func (db *DB) loadKeying(p *Progress) error {
 		return err
 	}
 	return p.Keying.Validate()
+}
+
+// cleared returns the courses that a reset of c clears, every course of its
+// mode when c has no material, and whether it clears the keying too.
+func cleared(c drill.Course) (courses []drill.Course, keying bool) {
+	if c.Material != "" {
+		return []drill.Course{c}, false
+	}
+	for _, m := range drill.Offers(c.Kind) {
+		courses = append(courses, drill.Course{Kind: c.Kind, Material: m})
+	}
+	return courses, c.Kind == drill.Send
 }
 
 // course returns the course a row names, or an error when no mode plays it.
