@@ -30,7 +30,9 @@ CREATE TABLE item (
   id INTEGER PRIMARY KEY,
   sitting INTEGER NOT NULL REFERENCES sitting ON DELETE CASCADE,
   sent TEXT NOT NULL,
-  answered TEXT NOT NULL
+  answered TEXT NOT NULL,
+  -- From the sitting's start to the answer.
+  elapsed_ms INTEGER NOT NULL CHECK (elapsed_ms >= 0)
 ) STRICT;
 
 -- What the unlock rule counts: one row for a word, five for a group of five.
@@ -49,6 +51,9 @@ CREATE TABLE result (
   course INTEGER NOT NULL,
   character TEXT NOT NULL,
   correct INTEGER NOT NULL CHECK (correct IN (0, 1)),
+  -- The character answered in its place, named the same way, or # for an
+  -- answer that is no character. NULL when it was right or missed.
+  mistaken TEXT,
   -- NULL for a wrong answer, and in courses that time no characters.
   response_ms INTEGER CHECK (response_ms > 0)
 ) STRICT;

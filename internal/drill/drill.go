@@ -62,6 +62,10 @@ type Answered struct {
 type Sent struct {
 	Char rune
 	CharResult
+	// Mistaken is the character answered in Char's place: 0 for a right
+	// answer and for a missed character, and code.Unreadable for an answer
+	// that is no character.
+	Mistaken rune
 }
 
 // Session is one run of prompts in a course.
@@ -257,7 +261,14 @@ func (s *Session) score(answer code.Symbol, now time.Time) Result {
 		Correct:  answer.Pattern == s.current.Pattern,
 		Response: now.Sub(s.end),
 	}
-	s.add(res.Prompt.Rune(), NewCharResult(res.Correct, res.Response))
+	sent := Sent{Char: res.Prompt.Rune(), CharResult: NewCharResult(res.Correct, res.Response)}
+	if !res.Correct {
+		sent.Mistaken = code.Unreadable
+		if utf8.RuneCountInString(answer.Text) == 1 {
+			sent.Mistaken = answer.Rune()
+		}
+	}
+	s.add(sent)
 	s.count(res.Correct)
 	res.Unlocked = s.unlock()
 	s.remember(res.Prompt.Rune())
@@ -272,14 +283,13 @@ func (s *Session) begin(sent, typed string) {
 }
 
 // add records the result of one sent character.
-func (s *Session) add(r rune, result CharResult) {
-	st, ok := s.record.Stats[r]
+func (s *Session) add(sent Sent) {
+	st, ok := s.record.Stats[sent.Char]
 	if !ok {
 		st = &CharStats{}
-		s.record.Stats[r] = st
+		s.record.Stats[sent.Char] = st
 	}
-	st.add(result)
-	sent := Sent{r, result}
+	st.add(sent.CharResult)
 	s.results = append(s.results, sent)
 	s.scored.Results = append(s.scored.Results, sent)
 }

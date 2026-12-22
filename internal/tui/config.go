@@ -44,8 +44,8 @@ type Output interface {
 
 // Store keeps progress and settings between runs. *store.DB implements it.
 type Store interface {
-	// Save records one answered prompt and the keying learned from it.
-	Save(s *store.Sitting, a drill.Answered, p keyer.Profile) error
+	// Save records one prompt answered at at and the keying learned from it.
+	Save(s *store.Sitting, a drill.Answered, p keyer.Profile, at time.Time) error
 	// Clear and ClearAll delete what the Progress methods of the same name
 	// do.
 	Clear(courses ...drill.Course) error

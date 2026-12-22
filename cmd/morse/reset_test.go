@@ -120,7 +120,7 @@ func TestResetAllBacksUpTheAnswersACrashLeftInTheLog(t *testing.T) {
 	defer func() { _ = db.Close() }()
 	listen := drill.Course{Skill: drill.Listen, Material: drill.Characters}
 	a := drill.Answered{Level: 5, Next: 6, Answers: []bool{true}}
-	require.NoError(t, db.Save(&store.Sitting{Course: listen}, a, nil))
+	require.NoError(t, db.Save(&store.Sitting{Course: listen}, a, nil, time.Time{}))
 	// What a killed trainer leaves: the database and its log.
 	path := filepath.Join(t.TempDir(), "morse.db")
 	for _, suffix := range []string{"", "-wal"} {

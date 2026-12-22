@@ -71,3 +71,12 @@ func columns(pairs []Pair) string {
 	}
 	return strings.Join(cols, " ")
 }
+
+// mistaken lists what stood in for each character sent.
+func mistaken(a Answered) []rune {
+	var out []rune
+	for _, r := range a.Results {
+		out = append(out, r.Mistaken)
+	}
+	return out
+}

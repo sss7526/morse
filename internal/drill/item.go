@@ -230,7 +230,11 @@ func (s *Session) answerRunes(answer []rune) ItemResult {
 		if p.Sent == 0 {
 			continue
 		}
-		s.add(p.Sent, CharResult{Correct: p.Match()})
+		sent := Sent{Char: p.Sent, Correct: p.Match()}
+		if !p.Match() {
+			sent.Mistaken = p.Typed
+		}
+		s.add(sent)
 		if !whole {
 			s.count(p.Match())
 		}

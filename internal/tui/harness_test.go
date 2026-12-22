@@ -132,14 +132,15 @@ type scheduled struct {
 type fakeStore struct {
 	answers  []drill.Answered
 	sitting  *store.Sitting
+	at       time.Time
 	settings []store.Settings
 	cleared  []drill.Course
 	resets   int
 	err      error
 }
 
-func (f *fakeStore) Save(s *store.Sitting, a drill.Answered, _ keyer.Profile) error {
-	f.sitting = s
+func (f *fakeStore) Save(s *store.Sitting, a drill.Answered, _ keyer.Profile, at time.Time) error {
+	f.sitting, f.at = s, at
 	f.answers = append(f.answers, a)
 	return f.err
 }

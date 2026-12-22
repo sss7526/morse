@@ -881,6 +881,7 @@ func TestDrillSavesEachAnswerUnderOneSitting(t *testing.T) {
 
 	assert.Len(t, h.store.answers, 2)
 	assert.Equal(t, d.session.Answered(), h.store.answers[1])
+	assert.Equal(t, h.now, h.store.at)
 	assert.Same(t, first, h.store.sitting)
 	assert.Equal(t, &store.Sitting{Course: listenCharacters, Started: started, Speed: h.cfg.Settings.Speed()}, first)
 	h.press("esc")

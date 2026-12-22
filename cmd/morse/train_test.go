@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -218,7 +219,7 @@ func TestTrainLoadsAndSavesProgress(t *testing.T) {
 	path := saveCourses(t, map[drill.Course]int{read: 3})
 	testutil.Swap(t, &runProgram, func(cfg *tui.Config) error {
 		assert.Equal(t, 3, cfg.Progress.Standing(read).Level)
-		return cfg.Store.Save(&store.Sitting{Course: read}, drill.Answered{Level: 3, Next: 4}, nil)
+		return cfg.Store.Save(&store.Sitting{Course: read}, drill.Answered{Level: 3, Next: 4}, nil, time.Time{})
 	})
 
 	code := run([]string{"train", "-data", path}, &bytes.Buffer{}, &bytes.Buffer{})

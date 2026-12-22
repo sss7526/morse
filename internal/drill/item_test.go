@@ -466,8 +466,7 @@ func TestWordSessionBelowItsStartLevelPlaysACharacter(t *testing.T) {
 }
 
 func TestAnsweredDescribesAnItem(t *testing.T) {
-	right, wrong := CharResult{Correct: true}, CharResult{}
-	results := []Sent{{'M', right}, {'A', right}, {'K', right}, {'E', wrong}}
+	results := []Sent{{Char: 'M', Correct: true}, {Char: 'A', Correct: true}, {Char: 'K', Correct: true}, {Char: 'E', Mistaken: 'S'}}
 
 	word := NewSession(listenWords, seen(listenWords, 8), 50, testutil.Rand(1, 2))
 	setItem(word, "MAKE")
@@ -478,6 +477,29 @@ func TestAnsweredDescribesAnItem(t *testing.T) {
 	setItem(group, "MAKE")
 	group.AnswerItem("MAKS")
 	assert.Equal(t, []bool{true, true, true, false}, group.Answered().Answers, "a group counts each character")
+}
+
+func TestAnsweredNamesWhatStandsInForAnItemsCharacters(t *testing.T) {
+	for typed, want := range map[string][]rune{
+		"KMRSU":  {0, 0, 0, 0, 0},
+		"KMRXU":  {0, 0, 0, 'X', 0},
+		"KMSU":   {0, 0, 0, 0, 0},
+		"KXMRSU": nil, // Longer than a group.
+	} {
+		s := NewSession(Course{Skill: Listen, Material: Groups}, seen(listenCharacters, 8), 50, testutil.Rand(1, 2))
+		setItem(s, "KMRSU")
+		s.AnswerItem(typed)
+		assert.Equal(t, want, mistaken(s.Answered()), typed)
+	}
+
+	s := NewSession(listenWords, seen(listenWords, 8), 50, testutil.Rand(1, 2))
+	setItem(s, "MAKE")
+	s.AnswerItem("XMAKE")
+	assert.Equal(t, []rune{0, 0, 0, 0}, mistaken(s.Answered()), "an extra character stands in for none")
+
+	setItem(s, "MAKE")
+	s.AnswerKeyed([]string{"--", ".-", "......-", "."})
+	assert.Equal(t, []rune{0, 0, code.Unreadable, 0}, mistaken(s.Answered()))
 }
 
 func TestPairWords(t *testing.T) {

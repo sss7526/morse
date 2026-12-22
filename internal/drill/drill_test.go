@@ -464,14 +464,28 @@ func TestAnsweredDescribesTheLastPrompt(t *testing.T) {
 	s.Answer("k", testutil.T0.Add(420*time.Millisecond))
 	assert.Equal(t, Answered{
 		Level: 3, Next: 3, Sent: "K", Text: "K", Answers: []bool{true},
-		Results: []Sent{{'K', CharResult{Correct: true, Response: 420 * time.Millisecond}}},
+		Results: []Sent{{Char: 'K', Correct: true, Response: 420 * time.Millisecond}},
 	}, s.Answered())
 
 	ask(s, symbol('M'))
 	s.AnswerPattern("......-", testutil.T0)
 	assert.Equal(t, Answered{
-		Level: 3, Next: 3, Sent: "M", Text: "#", Answers: []bool{false}, Results: []Sent{{'M', CharResult{}}},
+		Level: 3, Next: 3, Sent: "M", Text: "#", Answers: []bool{false}, Results: []Sent{{Char: 'M', Mistaken: code.Unreadable}},
 	}, s.Answered())
+}
+
+func TestAnsweredNamesTheMistakenCharacter(t *testing.T) {
+	ar := code.Symbol{Text: string(code.AR), Pattern: ".-.-."}
+	for letters, want := range map[string]rune{"AR": 0, "+": 0, "SK": code.SK, "A": 'A', "AX": code.Unreadable} {
+		s := prosignSession(2)
+		ask(s, ar)
+		if letters == "+" {
+			s.Answer(letters, testutil.T0)
+		} else {
+			s.AnswerName(letters, testutil.T0)
+		}
+		assert.Equal(t, []rune{want}, mistaken(s.Answered()), letters)
+	}
 }
 
 func TestAnsweredGivesTheLevelsAroundAnUnlock(t *testing.T) {

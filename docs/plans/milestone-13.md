@@ -120,9 +120,8 @@ and `#` for a keyed pattern no character has or letters that spell none. In an
 item, the alignment that scores it also says which character stood in for
 which. Extra characters belong to no sent one and stay out.
 
-**D3. The format becomes 6,** one step for each column. An older file needs
-`morse reset all`. No other table changes: every number on the pages is
-computed from the answers.
+**D3. The format becomes 5.** No other table changes: every number on the
+pages is computed from the answers.
 
 **D4. A reset deletes its courses' history too,** since the answers go with
 the course. Days practiced and streaks count what is left. The README says so.
@@ -260,8 +259,6 @@ the store returns them. No screen changes.
      character. A right answer given as `+` for AR has none.
    - `store`: the column holds each case, read back with SQL.
 
-The commit reads "Save what each wrong character was mistaken for".
-
 ### Step 13.1.2: The time of each answer
 
 1. `schema.sql`, table `item`, after `answered`:
@@ -277,7 +274,8 @@ The commit reads "Save what each wrong character was mistaken for".
 3. Tests: the elapsed time of a second answer, and 0 for a time before the
    start.
 
-`format` becomes 6. The commit reads "Save when each prompt was answered".
+Steps 13.1.1 and 13.1.2 are one commit. It reads "Save when each prompt was
+answered and what was mistaken".
 
 ### Step 13.1.3: The queries
 

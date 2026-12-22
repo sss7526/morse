@@ -91,7 +91,7 @@ func play(db *store.DB, progress *store.Progress, c drill.Course, level int, set
 		if _, ok := session.Answer(answer, now.Add(600*time.Millisecond)); !ok {
 			return fmt.Errorf("the session refused %q", answer)
 		}
-		if err := db.Save(sitting, session.Answered(), progress.Keying); err != nil {
+		if err := db.Save(sitting, session.Answered(), progress.Keying, now); err != nil {
 			return err
 		}
 	}

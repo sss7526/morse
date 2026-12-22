@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/koch"
@@ -196,10 +197,10 @@ func TestSaveKeepsTheLevelAfterAnUnlock(t *testing.T) {
 	sitting := &Sitting{Course: listen, Started: testutil.T0, Speed: timing.Speed{WPM: 20}}
 	right := drill.Answered{Level: 2, Next: 2, Sent: "K", Text: "K", Answers: []bool{true}}
 	for range koch.Window - 1 {
-		require.NoError(t, db.Save(sitting, right, nil))
+		require.NoError(t, db.Save(sitting, right, nil, testutil.T0))
 	}
 	right.Next = 3
-	require.NoError(t, db.Save(sitting, right, nil))
+	require.NoError(t, db.Save(sitting, right, nil, testutil.T0))
 
 	p, err := db.Load()
 
@@ -212,8 +213,8 @@ func TestSaveKeepsTheLevelAfterAnUnlock(t *testing.T) {
 func TestSaveRecordsTheSitting(t *testing.T) {
 	db := newDB(t)
 	a := drill.Answered{Level: 2, Next: 2, Sent: "<AR>", Text: "#", Answers: []bool{false}, Results: []drill.Sent{{Char: 0xE000}}}
-	require.NoError(t, db.Save(&Sitting{Course: listenProsigns, Started: testutil.T0, Speed: timing.Speed{WPM: 25, FWPM: 12}, Noise: 0.5}, a, nil))
-	require.NoError(t, db.Save(&Sitting{Course: send, Started: testutil.T0, Speed: timing.Speed{WPM: 20}, Keyer: keyer.IambicB}, a, nil))
+	require.NoError(t, db.Save(&Sitting{Course: listenProsigns, Started: testutil.T0, Speed: timing.Speed{WPM: 25, FWPM: 12}, Noise: 0.5}, a, nil, testutil.T0))
+	require.NoError(t, db.Save(&Sitting{Course: send, Started: testutil.T0, Speed: timing.Speed{WPM: 20}, Keyer: keyer.IambicB}, a, nil, testutil.T0))
 
 	type row struct {
 		started          string
@@ -242,6 +243,45 @@ func TestSaveRecordsTheSitting(t *testing.T) {
 	assert.False(t, ms.Valid, "a wrong answer has no time")
 }
 
+func TestSaveRecordsTheMistakenCharacter(t *testing.T) {
+	db := newDB(t)
+	a := drill.Answered{Level: 2, Next: 2, Sent: "KMURE", Text: "K<AR>#E", Answers: []bool{true, false, false, false, true}, Results: []drill.Sent{
+		{Char: 'K', Correct: true},
+		{Char: 'M', Mistaken: code.AR},
+		{Char: 'U', Mistaken: code.Unreadable},
+		{Char: 'R'},
+		{Char: 'E', Correct: true},
+	}}
+	require.NoError(t, db.Save(&Sitting{Course: listenGroups, Started: testutil.T0, Speed: timing.Speed{WPM: 20}}, a, nil, testutil.T0))
+
+	var got []sql.NullString
+	require.NoError(t, db.each("SELECT mistaken FROM result ORDER BY id", nil, func(rs *sql.Rows) error {
+		var m sql.NullString
+		err := rs.Scan(&m)
+		got = append(got, m)
+		return err
+	}))
+	assert.Equal(t, []sql.NullString{{}, {String: "AR", Valid: true}, {String: "#", Valid: true}, {}, {}}, got)
+}
+
+func TestSaveRecordsWhenThePromptWasAnswered(t *testing.T) {
+	db := newDB(t)
+	s := &Sitting{Course: listen, Started: testutil.T0, Speed: timing.Speed{WPM: 20}}
+	a := drill.Answered{Level: 2, Next: 2, Sent: "K", Text: "K", Answers: []bool{true}}
+	for _, at := range []time.Duration{2500 * time.Millisecond, time.Hour, -time.Hour} {
+		require.NoError(t, db.Save(s, a, nil, testutil.T0.Add(at)))
+	}
+
+	var got []int
+	require.NoError(t, db.each("SELECT elapsed_ms FROM item ORDER BY id", nil, func(rs *sql.Rows) error {
+		var ms int
+		err := rs.Scan(&ms)
+		got = append(got, ms)
+		return err
+	}))
+	assert.Equal(t, []int{2500, 3600000, 0}, got, "a time before the start counts as the start")
+}
+
 func TestSaveIsOneStep(t *testing.T) {
 	db := newDB(t)
 	exec(t, db, "CREATE TRIGGER refuse BEFORE INSERT ON rhythm BEGIN SELECT RAISE(ABORT, 'refused'); END")
@@ -249,7 +289,7 @@ func TestSaveIsOneStep(t *testing.T) {
 	a := drill.Answered{Level: 2, Next: 2, Sent: "K", Text: "K", Answers: []bool{true}, Results: []drill.Sent{{Char: 'K'}}}
 	p := keyer.Profile{keyer.Straight: {Rhythm: keyer.Rhythm{keyer.InsideDit: {Dits: 1, Spread: 0.3}}}}
 
-	err := db.Save(sitting, a, p)
+	err := db.Save(sitting, a, p, testutil.T0)
 
 	require.ErrorContains(t, err, "refused")
 	assert.Contains(t, err.Error(), "store: "+db.path+": ")
@@ -258,7 +298,7 @@ func TestSaveIsOneStep(t *testing.T) {
 	}
 
 	exec(t, db, "DROP TRIGGER refuse")
-	require.NoError(t, db.Save(sitting, a, p), "the sitting has no row yet, and gets one")
+	require.NoError(t, db.Save(sitting, a, p, testutil.T0), "the sitting has no row yet, and gets one")
 	assert.Equal(t, 1, count(t, db, "sitting"))
 }
 

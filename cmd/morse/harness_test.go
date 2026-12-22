@@ -88,7 +88,7 @@ func saveCourses(t *testing.T, levels map[drill.Course]int) string {
 			s.Keyer = keyer.Straight
 		}
 		require.NoError(t, db.Save(s, drill.Answered{Level: level, Next: level, Answers: []bool{true}},
-			keyer.Profile{keyer.Straight: {Dit: 100 * time.Millisecond}}))
+			keyer.Profile{keyer.Straight: {Dit: 100 * time.Millisecond}}, time.Time{}))
 	}
 	require.NoError(t, db.Close())
 	return path

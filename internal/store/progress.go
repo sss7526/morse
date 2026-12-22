@@ -116,9 +116,9 @@ func (db *DB) Load() (*Progress, error) {
 	return p, nil
 }
 
-// Save records one answered prompt of s, the course's level after it, and
-// p's keying on s's keyer, all of them or none.
-func (db *DB) Save(s *Sitting, a drill.Answered, p keyer.Profile) error {
+// Save records one prompt of s answered at at, the course's level after it,
+// and p's keying on s's keyer, all of them or none.
+func (db *DB) Save(s *Sitting, a drill.Answered, p keyer.Profile, at time.Time) error {
 	id := s.id
 	err := db.change(func(tx *sql.Tx) error {
 		var course int64
@@ -133,7 +133,7 @@ func (db *DB) Save(s *Sitting, a drill.Answered, p keyer.Profile) error {
 				return err
 			}
 		}
-		if err := insertItem(tx, course, id, a); err != nil {
+		if err := insertItem(tx, course, id, a, at.Sub(s.Started)); err != nil {
 			return err
 		}
 		if h := p[s.Keyer]; h != nil {
@@ -304,8 +304,10 @@ func insertSitting(tx *sql.Tx, course int64, s *Sitting) (int64, error) {
 	return res.LastInsertId()
 }
 
-func insertItem(tx *sql.Tx, course, sitting int64, a drill.Answered) error {
-	res, err := tx.Exec("INSERT INTO item (sitting, sent, answered) VALUES (?, ?, ?)", sitting, a.Sent, a.Text)
+func insertItem(tx *sql.Tx, course, sitting int64, a drill.Answered, elapsed time.Duration) error {
+	// A clock set back during the sitting can put the answer before its start.
+	res, err := tx.Exec("INSERT INTO item (sitting, sent, answered, elapsed_ms) VALUES (?, ?, ?, ?)",
+		sitting, a.Sent, a.Text, max(elapsed.Milliseconds(), 0))
 	if err != nil {
 		return err
 	}
@@ -320,8 +322,8 @@ func insertItem(tx *sql.Tx, course, sitting int64, a drill.Answered) error {
 		}
 	}
 	for _, r := range a.Results {
-		if _, err := tx.Exec("INSERT INTO result (item, course, character, correct, response_ms) VALUES (?, ?, ?, ?, ?)",
-			item, course, code.Label(string(r.Char)), r.Correct, null(r.Response.Milliseconds())); err != nil {
+		if _, err := tx.Exec("INSERT INTO result (item, course, character, correct, mistaken, response_ms) VALUES (?, ?, ?, ?, ?, ?)",
+			item, course, code.Label(string(r.Char)), r.Correct, null(mistaken(r.Mistaken)), null(r.Response.Milliseconds())); err != nil {
 			return err
 		}
 	}
@@ -341,6 +343,17 @@ func saveHand(tx *sql.Tx, k keyer.Kind, h *keyer.Hand) error {
 		}
 	}
 	return nil
+}
+
+// mistaken names r as the mistaken column holds it, "" for none.
+func mistaken(r rune) string {
+	switch r {
+	case 0:
+		return ""
+	case code.Unreadable:
+		return "#"
+	}
+	return code.Label(string(r))
 }
 
 // null stores the zero value as NULL.

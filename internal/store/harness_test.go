@@ -83,7 +83,7 @@ func play(t *testing.T, db *DB, p *Progress, c drill.Course, n int) {
 				Rhythm: keyer.Rhythm{keyer.DahLength: {Dits: 3.1, Spread: 0.3 / float64(i+1)}},
 			}
 		}
-		require.NoError(t, db.Save(sitting, s.Answered(), profile))
+		require.NoError(t, db.Save(sitting, s.Answered(), profile, testutil.T0))
 	}
 }
 
