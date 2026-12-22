@@ -200,7 +200,7 @@ func (db *DB) loadCourses(p *Progress) (map[drill.Course]int64, error) {
 		if err := rows.Scan(&id, &mode, &material, &level); err != nil {
 			return err
 		}
-		c, err := course(mode, material)
+		c, err := drill.ParseCourse(mode, material)
 		if err != nil {
 			return err
 		}
@@ -287,19 +287,6 @@ func cleared(c drill.Course) (courses []drill.Course, keying bool) {
 		courses = append(courses, drill.Course{Kind: c.Kind, Material: m})
 	}
 	return courses, c.Kind == drill.Send
-}
-
-// course returns the course a row names, or an error when no mode plays it.
-func course(mode, material string) (drill.Course, error) {
-	kind, err := drill.ParseKind(mode)
-	if err != nil {
-		return drill.Course{}, err
-	}
-	m, err := drill.ParseMaterial(material)
-	if err != nil {
-		return drill.Course{}, err
-	}
-	return drill.Course{Kind: kind, Material: m}, drill.CheckOffered(kind, m, func(m drill.Material) string { return string(m) })
 }
 
 func insertSitting(tx *sql.Tx, course int64, s *Sitting) (int64, error) {

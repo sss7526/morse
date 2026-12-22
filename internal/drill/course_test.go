@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestCourseName(t *testing.T) {
@@ -12,4 +13,23 @@ func TestCourseName(t *testing.T) {
 	assert.Equal(t, "flash groups", Course{Kind: Flash, Material: Groups}.Name())
 	assert.Equal(t, "send Q-codes", Course{Kind: Send, Material: QCodes}.Name())
 	assert.Equal(t, "send my calls", Course{Kind: Send, Material: MyCalls}.Name())
+}
+
+func TestParseCourse(t *testing.T) {
+	for _, m := range every {
+		c, err := ParseCourse("listen", string(m))
+		require.NoError(t, err, m)
+		assert.Equal(t, Course{Kind: Listen, Material: m}, c)
+	}
+
+	for want, name := range map[string][2]string{
+		`drill: unknown mode "lisen", want listen, read, flash or send`:                                                           {"lisen", "words"},
+		`drill: unknown material "poetry", want characters, groups, prosigns, words, callsigns, mycalls, qcodes or abbreviations`: {"listen", "poetry"},
+		`drill: unknown material "", want characters, groups, prosigns, words, callsigns, mycalls, qcodes or abbreviations`:       {"listen", ""},
+		"drill: read has no groups course; want characters":                                                                       {"read", "groups"},
+		"drill: flash has no words course; want characters or groups":                                                             {"flash", "words"},
+	} {
+		_, err := ParseCourse(name[0], name[1])
+		assert.EqualError(t, err, want)
+	}
 }

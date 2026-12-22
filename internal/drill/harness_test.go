@@ -27,6 +27,9 @@ var (
 	listenProsigns   = Course{Kind: Listen, Material: Prosigns}
 )
 
+// every lists the materials in the material table's order.
+var every = []Material{Characters, Groups, Prosigns, Words, Callsigns, MyCalls, QCodes, Abbreviations}
+
 var listenCalls = Course{Kind: Listen, Material: MyCalls}
 
 // seen returns c's record at level, with an answer for each character

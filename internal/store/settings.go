@@ -78,6 +78,9 @@ func DefaultSettings() Settings {
 		StraightKey: "space",
 		DitKey:      "[",
 		DahKey:      "]",
+		Materials: Materials{
+			Listen: drill.Characters, Read: drill.Characters, Flash: drill.Characters, Send: drill.Characters,
+		},
 		UpdateCheck: true,
 	}
 }
@@ -128,14 +131,7 @@ func (s Settings) Validate() error {
 		return &BindingError{flag: "dah-key", key: s.DahKey}
 	}
 	for _, k := range drill.Kinds {
-		m := *s.Materials.For(k)
-		if m == "" {
-			continue
-		}
-		if _, err := drill.ParseMaterial(string(m)); err != nil {
-			return err
-		}
-		if err := drill.CheckOffered(k, m, func(o drill.Material) string { return string(o) }); err != nil {
+		if _, err := drill.ParseCourse(string(k), string(*s.Materials.For(k))); err != nil {
 			return err
 		}
 	}
@@ -266,8 +262,7 @@ func (db *DB) SaveSettings(s Settings) error {
 	})
 }
 
-// Materials holds the material each menu row plays. An empty field means
-// characters.
+// Materials holds the material each menu row plays.
 type Materials struct {
 	Listen drill.Material
 	Read   drill.Material

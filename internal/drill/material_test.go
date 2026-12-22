@@ -4,22 +4,9 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 
 	"github.com/sss7526/morse/internal/koch"
 )
-
-// every lists the materials in the material table's order.
-var every = []Material{Characters, Groups, Prosigns, Words, Callsigns, MyCalls, QCodes, Abbreviations}
-
-func TestMaterialTableNamesEachMaterialOnce(t *testing.T) {
-	assert.Equal(t, every, allMaterials())
-	for _, want := range every {
-		m, err := ParseMaterial(string(want))
-		require.NoError(t, err, want)
-		assert.Equal(t, want, m)
-	}
-}
 
 func TestMaterialShape(t *testing.T) {
 	for m, want := range map[Material]struct {
@@ -111,24 +98,4 @@ func TestOffers(t *testing.T) {
 	assert.Equal(t, []Material{Characters}, Offers(Read))
 	assert.Equal(t, []Material{Characters, Groups}, Offers(Flash))
 	assert.Nil(t, Offers("sing"))
-}
-
-func TestCheckOffered(t *testing.T) {
-	plain := func(m Material) string { return string(m) }
-	require.NoError(t, CheckOffered(Flash, Groups, plain))
-	require.EqualError(t, CheckOffered(Read, Groups, plain), "drill: read has no groups course; want characters")
-	require.EqualError(t, CheckOffered(Flash, Words, func(m Material) string { return "flash:" + string(m) }),
-		"drill: flash has no words course; want flash:characters or flash:groups")
-}
-
-func TestParseMaterial(t *testing.T) {
-	for _, name := range []string{"characters", "groups", "prosigns", "words", "callsigns", "mycalls", "qcodes", "abbreviations"} {
-		m, err := ParseMaterial(name)
-		require.NoError(t, err, name)
-		assert.Equal(t, Material(name), m)
-	}
-
-	_, err := ParseMaterial("phrases")
-
-	assert.EqualError(t, err, `drill: unknown material "phrases", want characters, groups, prosigns, words, callsigns, mycalls, qcodes or abbreviations`)
 }

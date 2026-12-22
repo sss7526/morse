@@ -111,13 +111,15 @@ func TestMenuCyclesFlashMaterial(t *testing.T) {
 	h := newHarness(t, nil)
 	h.press("down")
 	h.press("right")
-	assert.Equal(t, drill.Material(""), h.cfg.Settings.Materials.Read, "Read offers only characters")
+	assert.Equal(t, drill.Characters, h.cfg.Settings.Materials.Read, "Read offers only characters")
 	h.press("down")
 
 	h.press("right")
 
 	assert.Equal(t, drill.Groups, h.cfg.Settings.Materials.Flash)
-	assert.Equal(t, store.Materials{Flash: drill.Groups}, h.cfg.Saved.Materials, "the saved settings change the Flash row alone")
+	want := store.DefaultSettings().Materials
+	want.Flash = drill.Groups
+	assert.Equal(t, want, h.cfg.Saved.Materials, "the saved settings change the Flash row alone")
 	view := h.view()
 	assert.Contains(t, view, "Flash   ‹ Groups ›         watch a lamp key five characters, type them")
 	h.press("right")
@@ -145,7 +147,7 @@ func TestMenuRowWithOneMaterialIgnoresLeftAndRight(t *testing.T) {
 	h.press("right")
 	h.press("left")
 
-	assert.Equal(t, store.Materials{}, h.cfg.Settings.Materials)
+	assert.Equal(t, store.DefaultSettings().Materials, h.cfg.Settings.Materials)
 	assert.Empty(t, h.store.settings)
 	assert.NotContains(t, h.view(), "‹")
 }

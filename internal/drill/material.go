@@ -1,17 +1,15 @@
 package drill
 
 import (
-	"fmt"
 	"math/rand/v2"
 	"slices"
 	"strings"
 
 	"github.com/sss7526/morse/internal/content"
-	"github.com/sss7526/morse/internal/enum"
 	"github.com/sss7526/morse/internal/koch"
 )
 
-// materials lists the materials in the order ParseMaterial's error names
+// materials lists the materials in the order ParseCourse's error names
 // them and Listen and Send offer them.
 var materials = []materialInfo{
 	{Characters, "Characters", "", nil, false},
@@ -192,30 +190,6 @@ func Offers(k Kind) []Material {
 		return []Material{Characters, Groups}
 	}
 	return nil
-}
-
-// CheckOffered returns an error when mode k does not offer m. The error
-// names each material k offers as name writes it, so a caller can name
-// them as its input spells them.
-func CheckOffered(k Kind, m Material, name func(Material) string) error {
-	offers := Offers(k)
-	if slices.Contains(offers, m) {
-		return nil
-	}
-	names := make([]string, len(offers))
-	for i, o := range offers {
-		names[i] = name(o)
-	}
-	return fmt.Errorf("drill: %s has no %s course; want %s", k, m, enum.Series(names, "or"))
-}
-
-// ParseMaterial returns the material named name.
-func ParseMaterial(name string) (Material, error) {
-	m, err := enum.Parse("material", name, allMaterials())
-	if err != nil {
-		return "", fmt.Errorf("drill: %w", err)
-	}
-	return m, nil
 }
 
 func allMaterials() []Material {

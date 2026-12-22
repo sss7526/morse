@@ -190,14 +190,9 @@ func resetTargets(args []string) ([]drill.Course, string, error) {
 		}
 		t := drill.Course{Kind: k}
 		if found {
-			m, err := drill.ParseMaterial(material)
-			if err != nil {
+			if t, err = drill.ParseCourse(mode, material); err != nil {
 				return nil, "", err
 			}
-			if err := drill.CheckOffered(k, m, func(o drill.Material) string { return mode + ":" + string(o) }); err != nil {
-				return nil, "", err
-			}
-			t.Material = m
 			oneMaterial = true
 		}
 		if slices.Contains(targets, t) {
