@@ -114,8 +114,9 @@ letters typed against another word read as letters.
   otherwise on Enter, as Send items do.
 
 **D10. Word gaps go unscored, and the rhythm does not learn from them.**
-Learned as gaps between characters, they shift the learned spacing of every
-generated keying style (M5). Send feedback on a straight key shows the mean
+Learned as gaps between characters, they stretch the learned gap and make a
+character end sooner, and phrases keyed with steady timing then misread now
+and then (M5). Send feedback on a straight key shows the mean
 word gap when the keyed characters match the phrase:
 `inside 1.1   between 3.2   words 7.0 dits`.
 
@@ -145,8 +146,8 @@ course is one more course row, and each word of a phrase one more answer row
 
 ## Measured
 
-At 5020c55, from Go prototypes over the appendix lists. The tests in step
-12.2.1 pin M1 and M2.
+From Go prototypes over the appendix lists: M1, M3 and M5 at 5a5586c, the
+others at earlier commits. The tests in step 12.2.1 pin M1 and M2.
 
 - **M1. The course.**
   - Order: `K M U R E S N A P T L W I J F O Y V G 5 Q 9 H 3 8 B 7 X C D AR ?
@@ -175,22 +176,29 @@ At 5020c55, from Go prototypes over the appendix lists. The tests in step
   | course level | words in a phrase | phrases in 50 answers | average play time at 20 WPM | longest |
   |---|---|---|---|---|
   | 26 | 3.2 | 15 | 7 s | 10 s |
-  | 42 | 4.3 | 12 | 10 s | 22 s |
+  | 42 | 4.3 | 12 | 10 s | 23 s |
 
 - **M4. Panel lines.** Send feedback on a straight key takes 9 lines: sent,
   keyed, meaning, verdict, two wrong-character lines, two timing lines and
   an unlock. The panel holds 9. The longest meaning takes 36 columns.
-- **M5. Word gaps.** Over 24 generated phrases in each of the 8 styles of
-  `rhythmGens`, learning word gaps as gaps between characters raised the
-  learned gap between characters after a dit by 15% to 18%, and lowered the
-  gap that ends a character after a dit by 11% to 33%. Misread phrases went
-  from 3 of 192 to 7.
+- **M5. Word gaps.** Each of the 8 styles of `rhythmGens` keyed 150 sessions
+  of 24 phrases, with word gaps 7/3 as long as its gaps between characters.
+  Learning the word gaps as gaps between characters raised the learned gap
+  between characters by 25% and lowered the gap that ends a character by 8%
+  to 33%.
+
+  | styles | phrases | misread, word gaps left out | misread, word gaps learned |
+  |---|---|---|---|
+  | steady: textbook 20 and 30, farnsworth, short dahs | 14,400 | 0 | 41 |
+  | loose: beginner 10 and 6, long inside, sloppy | 14,400 | 525 | 459 |
+
+  Leaving them out keeps steady keying read without an error. It costs the
+  loose styles 0.5% more misread phrases.
 - **M6. The engine takes the change.** A prototype of steps 12.1.1 and
   12.1.2, with `wordResults` scoring every material but Groups, passes the
   existing tests of `tui`, `store` and `cmd/morse` with `.Word` written
   `.Word()`. It leaves out `KeyedText` on the screen, typed characters read
   through `decode`, and step 12.1.4.
-
 - **M7. Unlocking.** The unlock rule asks for 8 right among the last 10
   results of the newest character, and 50 words are about 12 phrases. A
   simulated learner at 97% on the newest character and 99% on the others
@@ -204,7 +212,6 @@ At 5020c55, from Go prototypes over the appendix lists. The tests in step
 - **P2.** A learner's between-character gap settles at the same length from
   Send phrases as from Send words. `TestLearnSkipsWordGaps` (step 12.3.1)
   checks it on generated keying; a learner's sessions settle it.
-
 - **P3.** Two to three sessions for a character suit the later levels of the
   phrases course (M7). Learners' sessions settle it.
 
@@ -255,7 +262,7 @@ The commit reads "Return each drawn item with its meaning".
 2. `Session.item` becomes `[]code.Word`. `nextItem` splits the drawn text
    at spaces.
 3. `drillScreen.next` passes `p.Words` to `timing.Timeline`. Every other use
-   of `.Word` becomes `.Word()`: 174 lines of tests hold one. In a
+   of `.Word` becomes `.Word()`: 178 lines of tests hold one. In a
    `Prompt` literal, `Word: code.Word{x}` becomes
    `Words: []code.Word{{x}}`.
 
@@ -295,9 +302,9 @@ The commit reads "Score every item by its words".
 
 ### Step 12.1.4: Materials name what they count
 
-1. `materialInfo` gains the field `answer`, what one answer is: `answer` for Characters,
-   Groups and Prosigns, and the noun for the others. `Material.Counts()`
-   returns it. Groups' noun becomes `group`.
+1. `materialInfo` gains the field `answer`, what one answer is: `answer` for
+   Characters, Groups and Prosigns, and the noun for the others.
+   `Material.Counts()` returns it. Groups' noun becomes `group`.
 2. `internal/tui`:
    - The drill header counts the plural of `Counts()`.
    - `typingPanel` tests `Whole()` where it tests for a noun, and
@@ -305,8 +312,9 @@ The commit reads "Score every item by its words".
    - The results screen reads `N words, N copied right` when `Counts()` is
      not `answer`, and adds the line that counts items, named by `Noun()`,
      when an item holds more than one answer.
-3. `TestMaterialShape` checks `Counts` and the new noun. The screens' tests
-   pass unchanged.
+3. `TestMaterialShape` checks `Counts` and the new noun, and
+   `TestPluralsMatchEveryNoun` takes in `Counts`. The screens' tests pass
+   unchanged.
 
 The commit reads "Name what each material counts in its table".
 
@@ -402,9 +410,12 @@ The commit reads "Add the phrases of an ordinary contact".
    `NewPhraseSession` with the settings' `Callsign`, and passes `Know` the
    mode's Prosigns record beside its characters record. The sitting it
    returns needs no change.
-6. The lists of materials in the error texts of `TestParseCourse` and
-   `TestSettingsValidate` gain `phrases`, and so does `every` in `drill`'s
-   `harness_test.go`.
+6. Existing tests:
+   - The lists of materials in the error texts of `TestParseCourse` and
+     `TestSettingsValidate` gain `phrases`.
+   - `TestMaterialShape` gains Phrases. `every` in `drill`'s
+     `harness_test.go` stays as it is until step 12.2.3, since `TestOffers`
+     compares it with what Listen and Send offer.
 7. New tests:
    - `material_test.go`: the shape, order, start level 26 and `Opens` 32 of
      Phrases.
@@ -421,7 +432,6 @@ The commit reads "Add the phrases of an ordinary contact".
    - `drill_test.go`: `TestKnowSeveralRecords`, a nil record among them.
    - `session_test.go` in `store`: a phrase session knows the characters
      both courses have met, and starts with neither course in the file.
-   - `opening_test.go` in `store`: Phrases opens at character level 32.
 
 The commit reads "Add the phrases course and its session".
 
@@ -433,7 +443,7 @@ Two commits. The first moves the columns `itemPanel` draws into
 rows in a function of their own". The second makes the rest of the step.
 
 1. `Offers` gives Phrases to Listen, and `about` in `menu.go` gains `hear a
-   QSO phrase, type it`. The settings' reset scopes and `morse reset
+   QSO phrase, type it`. The reset screen's scopes and `morse reset
    listen:phrases` follow from `Offers`.
 2. `internal/tui/drill.go`, `bindings`: for Phrases, `submit` takes Enter
    alone, so Space reaches `itemKey`.
@@ -442,9 +452,9 @@ rows in a function of their own". The second makes the rest of the step.
    - `typingPanel` shows the typed text with its spaces and the cursor over
      `type the phrase you hear`.
    - `phraseRows` draws D11's rows, and `itemPanel` takes its two rows from
-     it for Phrases and from `spacedRows` for every other material. Phrases show each
-     character by its label, since a prosign's rune does not print. Their
-     verdict reads `copied right`, or `3 of 4 words right`.
+     it for Phrases and from `spacedRows` for every other material. Phrases
+     show each character by its label, since a prosign's rune does not print.
+     Their verdict reads `copied right`, or `3 of 4 words right`.
 4. Tests:
    - `menu_test.go`: `TestMenuLocksMaterialsBelowTheirLevel` gains Listen
      phrases at character level 31.
@@ -463,8 +473,16 @@ rows in a function of their own". The second makes the rest of the step.
      `TestResultsFitPhrases`: 42 characters with prosign labels fit 80 by
      24.
 
-`TestResetScopesFollowTheMenu` and `TestResetTakesEveryCourseTheMenuPlays`
-cover the resets, since both read `Offers`.
+These tests list what Listen offers, and gain Phrases:
+
+| package | tests |
+|---|---|
+| `drill` | `every`; `TestOffers`, where Send offers all but Phrases; `TestListenWaits` |
+| `store` | `TestOpensFollowsTheModesCharacterCourse`: level 32 |
+| `tui` | `TestMenuCyclesAndSavesListenMaterial`, `TestResetOneListenMaterial` |
+
+The tests that loop over `Offers` cover Phrases with no change: the reset
+scopes, `morse reset`, the start of a session, and a save and load.
 
 The commit reads "Offer phrases in Listen".
 
@@ -476,8 +494,11 @@ The commit reads "Offer phrases in Listen".
   |---|---|
   | Materials | a Phrases row, open at level 32; a phrase counts each word as one answer |
   | Phrases, a new section after My calls | the slots, the meanings, typing spaces, and a prosign typed as a word of its own |
+  | On-air material, at the top | QSO phrases |
   | During a drill | Space types a space in a phrase |
+  | Commands | `phrases` among the materials `morse reset` takes |
   | Settings | the callsign serves My calls and Phrases; Farnsworth spacing lengthens word gaps too |
+- `internal/content/content.go`: the package comment names the phrases.
 - `PLAN.md`: a Phrases paragraph under Materials, Space in the Interaction
   model, `content`'s line under Layout, and slice 12.2's result under the
   milestone.
@@ -529,7 +550,8 @@ The commit reads "Keep word gaps out of the learned rhythm".
 ### Step 12.3.2: Send phrases on screen
 
 1. `Offers` gives Phrases to Send, so `Offers` returns every material for
-   both rows, and `about` gains `see a QSO phrase, key it`.
+   both rows, as `TestOffers` then expects, and `about` gains `see a QSO
+   phrase, key it`.
 2. `submitKeyed` passes `d.prompt.Words` to `LearnItem`.
 3. `keyingPanel` for Phrases shows the phrase by its labels, its meaning,
    the text read so far, and `key the phrase shown`. The text read comes
