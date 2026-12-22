@@ -181,6 +181,36 @@ func TestWordAnswerWithAnExtraLetterIsWrong(t *testing.T) {
 	assert.Equal(t, []bool{false}, record.Standing.Recent)
 }
 
+func TestAnswerItemCountsEachWord(t *testing.T) {
+	record := seen(listenWords, 8)
+	s := NewSession(listenWords, record, 50, testutil.Rand(1, 2))
+	setItem(s, "MAKE NAME SEA")
+
+	scored, ok := s.AnswerItem("MAKENAMSEA")
+
+	require.True(t, ok)
+	assert.False(t, scored.Full())
+	assert.Equal(t, []bool{true, false, true}, scored.Words)
+	assert.Equal(t, []bool{true, false, true}, record.Standing.Recent)
+	assert.Equal(t, []bool{true, false, true}, s.Answered().Answers)
+	assert.Equal(t, "MAKE NAME SEA", s.Answered().Sent)
+	sum := s.Summary()
+	assert.Equal(t, 3, sum.Answers)
+	assert.Equal(t, 2, sum.Correct)
+	assert.Equal(t, 1, sum.Items)
+	assert.Zero(t, sum.FullItems)
+}
+
+func TestAnswerItemReadsThroughTheCourse(t *testing.T) {
+	s := NewSession(listenProsigns, seen(listenProsigns, 3), 50, testutil.Rand(1, 2))
+	s.item = []code.Word{{symbol(code.AR)}}
+
+	scored, ok := s.AnswerItem("+")
+
+	require.True(t, ok)
+	assert.Equal(t, []Pair{{Sent: code.AR, Typed: code.AR}}, scored.Pairs)
+}
+
 func TestWordUnlockIntroducesTheLetter(t *testing.T) {
 	for name, tc := range map[string]struct {
 		known int
@@ -287,6 +317,14 @@ func TestAnswerKeyedGroupCountsEachCharacter(t *testing.T) {
 	right, _ := scored.Score()
 	assert.Equal(t, 4, right)
 	assert.Len(t, record.Standing.Recent, groupLength, "each character is one answer")
+}
+
+func TestKeyedText(t *testing.T) {
+	prosigns := NewSession(Course{Kind: Send, Material: Prosigns}, seen(listenProsigns, 3), 50, testutil.Rand(1, 2))
+	assert.Equal(t, []rune{code.KN, code.Unreadable}, prosigns.KeyedText([]string{"-.--.", "......-"}))
+
+	inWords := NewSession(sendWords, seen(listenWords, 8), 50, testutil.Rand(1, 2))
+	assert.Equal(t, []rune{'(', 'K'}, inWords.KeyedText([]string{"-.--.", "-.-"}), "the words course holds no KN")
 }
 
 func TestNextGroupDrawsFromTheUnlockedSet(t *testing.T) {
@@ -425,6 +463,20 @@ func TestAnsweredDescribesAnItem(t *testing.T) {
 	setItem(group, "MAKE")
 	group.AnswerItem("MAKS")
 	assert.Equal(t, []bool{true, true, true, false}, group.Answered().Answers, "a group counts each character")
+}
+
+func TestWordResults(t *testing.T) {
+	sent := words("UR RST 599 599")
+	for typed, want := range map[string][]bool{
+		"URRST599599":  {true, true, true, true},
+		"URXRST599559": {false, true, true, false},
+		"RST599599":    {false, false, true, true},
+		"XURRST599599": {false, true, true, true},
+		"":             {false, false, false, false},
+	} {
+		pairs := align([]rune("URRST599599"), []rune(typed))
+		assert.Equal(t, want, wordResults(pairs, sent), typed)
+	}
 }
 
 func TestWords(t *testing.T) {

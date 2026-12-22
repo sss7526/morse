@@ -2,6 +2,7 @@ package keyer
 
 import (
 	"math/rand/v2"
+	"strings"
 	"testing"
 	"time"
 
@@ -187,4 +188,14 @@ func patterns(text string) []string {
 
 // spell returns the text patterns key, with code.Unreadable for a pattern
 // that keys no character.
-func spell(patterns []string) string { return string(code.Spell(patterns)) }
+func spell(patterns []string) string {
+	var b strings.Builder
+	for _, p := range patterns {
+		if sym, ok := code.Decode(p); ok {
+			b.WriteString(sym.Text)
+		} else {
+			b.WriteRune(code.Unreadable)
+		}
+	}
+	return b.String()
+}

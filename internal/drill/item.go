@@ -20,6 +20,9 @@ const maxWholeTyped = content.MaxCallsign
 type ItemResult struct {
 	// Pairs aligns the typed answer with the item, in order.
 	Pairs []Pair
+	// Words reports whether each word sent was copied right, in order. It is
+	// nil for a group, whose characters count one by one.
+	Words []bool
 	// Unlocked holds the character the item unlocked, or zero.
 	Unlocked rune
 }
@@ -59,10 +62,11 @@ func (s *Session) MaxTyped() int {
 // AnswerItem scores typed as the answer to the current item. It aligns typed
 // with the item and adds one result per sent character to that character's
 // accuracy, right when align sets it against the same character. A group
-// counts each of those results toward the course; a whole item counts as one
-// answer, right only when every pair matches. Item answers leave response
-// times alone: a character typed during an item trails its sound by the
-// learner's copy-behind delay. AnswerItem returns false, and changes nothing,
+// counts each of those results toward the course; a whole item counts each of
+// its words, as wordResults scores them. A typed character reads as decode
+// reads its pattern. Item answers leave response times alone: a character
+// typed during an item trails its sound by the learner's copy-behind delay.
+// AnswerItem returns false, and changes nothing,
 // when no item awaits an answer, typed holds more than MaxTyped characters,
 // or a typed character has no Morse pattern.
 func (s *Session) AnswerItem(typed string) (ItemResult, bool) {
@@ -75,7 +79,7 @@ func (s *Session) AnswerItem(typed string) (ItemResult, bool) {
 		if !ok {
 			return ItemResult{}, false
 		}
-		answer = append(answer, sym.Rune())
+		answer = append(answer, s.decode(sym.Pattern).Rune())
 	}
 	if len(answer) > s.MaxTyped() {
 		return ItemResult{}, false
@@ -91,7 +95,20 @@ func (s *Session) AnswerKeyed(patterns []string) (ItemResult, bool) {
 	if s.item == nil {
 		return ItemResult{}, false
 	}
-	return s.answerRunes(code.Spell(patterns)), true
+	return s.answerRunes(s.KeyedText(patterns)), true
+}
+
+// KeyedText returns the character each keyed pattern reads as in the course,
+// as decode reads it, or code.Unreadable for a pattern no character has.
+func (s *Session) KeyedText(patterns []string) []rune {
+	out := make([]rune, len(patterns))
+	for i, p := range patterns {
+		out[i] = code.Unreadable
+		if sym := s.decode(p); sym.Text != "" {
+			out[i] = sym.Rune()
+		}
+	}
+	return out
 }
 
 // nextItem chooses the next item of a Sequence material as Next describes,
@@ -158,12 +175,14 @@ func (s *Session) unmet(item string) []rune {
 }
 
 func (s *Session) answerRunes(answer []rune) ItemResult {
-	item := slices.Concat(s.item...)
-	sent := item.Runes()
-	s.begin(item.Text(), string(answer))
+	texts := make([]string, len(s.item))
+	for i, w := range s.item {
+		texts[i] = w.Text()
+	}
+	s.begin(strings.Join(texts, " "), string(answer))
 
 	whole := s.course.Material.Whole()
-	scored := ItemResult{Pairs: align(sent, answer)}
+	scored := ItemResult{Pairs: align(slices.Concat(s.item...).Runes(), answer)}
 	for _, p := range scored.Pairs {
 		if p.Sent == 0 {
 			continue
@@ -174,7 +193,10 @@ func (s *Session) answerRunes(answer []rune) ItemResult {
 		}
 	}
 	if whole {
-		s.count(scored.Full())
+		scored.Words = wordResults(scored.Pairs, s.item)
+		for _, right := range scored.Words {
+			s.count(right)
+		}
 	}
 	scored.Unlocked = s.unlock()
 	s.items++
@@ -183,6 +205,30 @@ func (s *Session) answerRunes(answer []rune) ItemResult {
 	}
 	s.item = nil
 	return scored
+}
+
+// wordResults reports whether pairs copy each word of sent right: every
+// character matches and no extra character follows one of them. Extra
+// characters before the first word count against it.
+func wordResults(pairs []Pair, sent []code.Word) []bool {
+	right := make([]bool, len(sent))
+	for i := range right {
+		right[i] = true
+	}
+	word, left := 0, len(sent[0])
+	for _, p := range pairs {
+		if p.Sent != 0 {
+			if left == 0 {
+				word++
+				left = len(sent[word])
+			}
+			left--
+		}
+		if !p.Match() {
+			right[word] = false
+		}
+	}
+	return right
 }
 
 // words returns the words of text, which single spaces separate.

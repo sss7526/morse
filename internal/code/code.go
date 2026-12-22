@@ -155,18 +155,6 @@ func Decode(pattern string) (Symbol, bool) {
 	return Symbol{Text: e.text, Pattern: e.pattern}, true
 }
 
-// Spell returns the character each pattern stands for, or Unreadable.
-func Spell(patterns []string) []rune {
-	out := make([]rune, len(patterns))
-	for i, p := range patterns {
-		out[i] = Unreadable
-		if sym, ok := Decode(p); ok {
-			out[i] = sym.Rune()
-		}
-	}
-	return out
-}
-
 // Character returns the symbol for r, a character or a prosign's rune.
 // Lowercase letters fold to uppercase.
 func Character(r rune) (Symbol, bool) {

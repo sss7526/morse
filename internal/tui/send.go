@@ -9,7 +9,6 @@ import (
 	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/store"
 	"github.com/sss7526/morse/internal/timing"
@@ -181,7 +180,7 @@ func (d *drillScreen) itemCheck(msg itemCheckMsg) (screen, tea.Cmd) {
 		return d, nil
 	}
 	k := ks.keying.Item()
-	if !slices.Equal(code.Spell(k.Patterns()), d.prompt.Word().Runes()) {
+	if !slices.Equal(d.session.KeyedText(k.Patterns()), d.prompt.Word().Runes()) {
 		return d, nil
 	}
 	return d.submitKeyed(k)

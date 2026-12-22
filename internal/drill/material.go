@@ -100,8 +100,8 @@ func (m Material) Name() string {
 // Sequence reports whether m plays several characters at a time.
 func (m Material) Sequence() bool { return m == Groups || m.Whole() }
 
-// Whole reports whether one item is one answer, right only when copied
-// exactly.
+// Whole reports whether m's items are made of words, each one answer, right
+// only when copied exactly.
 func (m Material) Whole() bool { return m == MyCalls || m.source() != nil }
 
 // Noun names one item of a whole material, such as "word". It returns "" for

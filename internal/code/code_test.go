@@ -213,12 +213,6 @@ func TestDecodeInvertsCharacters(t *testing.T) {
 	assert.Empty(t, sk)
 }
 
-func TestSpell(t *testing.T) {
-	assert.Equal(t, []rune{'M', 'A', Unreadable, '/'}, Spell([]string{"--", ".-", "........", "-..-."}))
-	assert.Equal(t, []rune{'+'}, Spell([]string{".-.-."}), "the pattern AR shares with + spells +")
-	assert.Empty(t, Spell(nil))
-}
-
 func TestCharacterFoldsCase(t *testing.T) {
 	sym, ok := Character('k')
 	require.True(t, ok)
