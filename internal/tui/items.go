@@ -117,18 +117,23 @@ func (d *drillScreen) typingPanel() string {
 // keyingPanel shows the item to key, spaced out, with its meaning under it
 // when it has one, and the marks keyed so far, a space between the
 // characters they read as. A phrase shows as words, and in place of its marks,
-// which run wider than the panel, the characters they read as.
+// which run wider than the panel, the characters they read as, with a space
+// where the learner's pause ended a word.
 func (d *drillScreen) keyingPanel() string {
-	patterns := d.keys.keying.Item().Patterns()
+	item := d.keys.keying.Item()
 	if d.course.Material == drill.Phrases {
-		return d.keyingLines(phraseText(d.prompt.Words), tailText(d.session.KeyedText(patterns)))
+		var words []string
+		for _, w := range item.Words() {
+			words = append(words, keyedLabels(d.session.KeyedText(w)))
+		}
+		return d.keyingLines(phraseText(d.prompt.Words), tailText(strings.Join(words, " ")))
 	}
 	word := d.prompt.Word()
 	text := make([]string, len(word))
 	for i, sym := range word {
 		text[i] = sym.Text
 	}
-	return d.keyingLines(strings.Join(text, " "), strings.Join(patterns, " "))
+	return d.keyingLines(strings.Join(text, " "), strings.Join(item.Patterns(), " "))
 }
 
 // keyingLines lays out the panel of an item to key: text, the prompt's
@@ -153,14 +158,18 @@ func phraseText(words []code.Word) string {
 	return strings.Join(texts, " ")
 }
 
-// tailText returns the labels of keyed characters, # for an unreadable one.
-// Text wider than the panel keeps its end, behind a mark for the rest.
-func tailText(keyed []rune) string {
+// keyedLabels returns the labels of keyed characters, # for an unreadable one.
+func keyedLabels(keyed []rune) string {
 	var b strings.Builder
 	for _, r := range keyed {
 		b.WriteString(typedLabel(r))
 	}
-	text := b.String()
+	return b.String()
+}
+
+// tailText returns text, or its end behind a mark for the rest when it is wider
+// than the panel.
+func tailText(text string) string {
 	if over := lipgloss.Width(text) - panelInner; over > 0 {
 		return ansi.TruncateLeft(text, over+1, "…")
 	}

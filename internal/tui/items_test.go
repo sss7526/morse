@@ -723,17 +723,40 @@ func TestSendPhraseShowsTheTextRead(t *testing.T) {
 	h.keyItem("HW CPY", 60*ms)
 	h.now = h.now.Add(timing.CharGapDits * 60 * ms)
 	h.keyPattern("......-", 60*ms)
-	assert.Contains(t, h.view(), " HWCPY# ")
+	assert.Contains(t, h.view(), " HW CPY# ")
 	h.now = h.now.Add(timing.CharGapDits * 60 * ms)
 	h.keyItem(ar, 60*ms)
-	assert.Contains(t, h.view(), " HWCPY#AR ")
+	assert.Contains(t, h.view(), " HW CPY#AR ")
 
 	assert.NotContains(t, ansi.Strip(d.keyingPanel()), ".-.-.", "a phrase's marks run wider than the panel")
 }
 
+func TestSendPhraseShowsWordsKeyedOnTheTapPaddle(t *testing.T) {
+	h := newHarness(t, seenCourses(42, sendPhrases))
+	h.useKeyer(keyer.Tap)
+	d := h.start(sendPhrases)
+	require.Equal(t, keyer.Tap, d.keys.keying.Kind())
+	// runPaddle leaves the clock a dit after the last mark.
+	gap := time.Duration(0)
+	for _, w := range d.prompt.Words {
+		for _, pattern := range w.Patterns() {
+			h.now = h.now.Add(gap * 60 * ms)
+			for _, e := range pattern {
+				h.press(map[rune]string{'.': "[", '-': "]"}[e])
+			}
+			h.runPaddle(d.keys.keying.Paddle())
+			gap = 2
+		}
+		gap = 6
+	}
+
+	text := phraseText(d.prompt.Words)
+	assert.Equal(t, 2, strings.Count(h.view(), text), "the phrase and the text read, both in words:\n%s", h.view())
+}
+
 func TestTailText(t *testing.T) {
-	assert.Equal(t, strings.Repeat("K", panelInner), tailText([]rune(strings.Repeat("K", panelInner))))
-	assert.Equal(t, "…"+strings.Repeat("K", panelInner-3)+"AR", tailText([]rune(strings.Repeat("K", panelInner)+ar)))
+	assert.Equal(t, strings.Repeat("K", panelInner), tailText(strings.Repeat("K", panelInner)))
+	assert.Equal(t, "…"+strings.Repeat("K", panelInner-3)+"AR", tailText(strings.Repeat("K", panelInner)+"AR"))
 }
 
 func TestSendPhraseTimingShowsWordGaps(t *testing.T) {

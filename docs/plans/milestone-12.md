@@ -108,7 +108,8 @@ spells a prosign name.
 
 - The learner keys the phrase with word gaps, and each prosign as one
   character, as in Send Prosigns.
-- The panel shows the characters read so far, in place of the dots and
+- The panel shows the characters read so far, a space where a pause reaches
+  1.5 times the learned gap between characters, in place of the dots and
   dashes other items show, since a phrase's patterns run wider than the
   panel.
 - The phrase submits on silence once it reads as the phrase shown, and

@@ -285,8 +285,8 @@ morning, thanks for the call", and stays up until you press Enter.
 - **Typing in Listen.** Type spaces between words if you like; they do not
   count toward the score. Press Enter to check.
 - **Keying in Send.** Send shows the phrase and what it says, and under them
-  the characters morse has read so far. Leave a longer gap between words. The
-  gaps do not count toward the score.
+  the characters morse has read so far, with a space where your pause was long
+  enough to end a word. The gaps do not count toward the score.
 - **Prosigns.** In Listen, type a prosign's letters as a word of their own,
   such as `TU 73 SK`. In Send, key them as one character.
 - **Scoring.** Each word is one answer, so a phrase can finish a session a few

@@ -88,6 +88,53 @@ func TestReadMeasuresTheItem(t *testing.T) {
 	assert.False(t, ok, "an item with no dah has no dah ratio")
 }
 
+func TestReadSplitsWords(t *testing.T) {
+	const phrase = "K1AB DE W1XYZ 73"
+	target := wordPatterns(encode(phrase))
+	places := gapPlaces(target)
+	for _, g := range rhythmGens {
+		t.Run(g.name, func(t *testing.T) {
+			rng := testutil.Rand(5, 17)
+			r := Rhythm{}
+			wrong, gaps := 0, 0
+			for i := range 210 {
+				k := read(g.keyWords(phrase, 7.0/3, rng), g.dit, r)
+				require.Len(t, k.gaps, len(places))
+				for j, gp := range k.gaps {
+					if i < 10 || places[j] == insideChar {
+						continue
+					}
+					gaps++
+					if gp.wordEnd != (places[j] == betweenWords) {
+						wrong++
+					}
+				}
+				r.learn(k, target)
+			}
+			limit := 0.01
+			if g.between[1] > g.between[0]*7/3 {
+				limit = 0.1 // The longest gaps between characters outlast the shortest word gaps.
+			}
+			assert.LessOrEqual(t, float64(wrong)/float64(gaps), limit, "%d of %d gaps", wrong, gaps)
+		})
+	}
+}
+
+func TestWords(t *testing.T) {
+	marks := exact("KMK", 60*ms)
+	assert.Equal(t, [][]string{patterns("KMK")}, read(marks, 60*ms, Rhythm{}).Words())
+	assert.Nil(t, read(nil, 60*ms, Rhythm{}).Words())
+
+	g := rhythmGen{
+		dit: 60 * ms, ditLen: [2]float64{1, 1}, dah: [2]float64{3, 3},
+		insideDit: [2]float64{1, 1}, insideDah: [2]float64{1, 1}, between: [2]float64{3, 3},
+	}
+	marks = g.keyWords("UR 5NN TU", 7.0/3, testutil.Rand(0, 0))
+	assert.Equal(t, wordPatterns(encode("UR 5NN TU")), read(marks, 60*ms, Rhythm{}).Words())
+	wide := Rhythm{BetweenDit: {Dits: 7, Spread: 0.2}, BetweenDah: {Dits: 7, Spread: 0.2}}
+	assert.Len(t, read(marks, 60*ms, wide).Words(), 1, "a gap of 7 dits is this learner's gap between characters")
+}
+
 func TestWordGaps(t *testing.T) {
 	g := rhythmGen{
 		dit: 60 * ms, ditLen: [2]float64{1, 1}, dah: [2]float64{3, 3},

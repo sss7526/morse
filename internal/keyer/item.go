@@ -11,11 +11,12 @@ import (
 
 // gap is one silence between the marks of an item: its natural logarithm in
 // the item's dits, the element before it, and whether the reading took it as
-// the end of a character.
+// the end of a character and of a word.
 type gap struct {
-	log   float64
-	after Element
-	end   bool
+	log     float64
+	after   Element
+	end     bool
+	wordEnd bool
 }
 
 // Keyed is an item read into characters.
@@ -33,7 +34,7 @@ type Keyed struct {
 // dah ratio than like one class, and otherwise each mark is a dah when it
 // reaches √dah times dit, for the rhythm's dah. A mark with an element keeps
 // it. A gap ends a character when it reaches the rhythm's charEnd for the
-// element before it, in the item's dits.
+// element before it, in the item's dits, and a word too when it reaches wordEnd.
 func read(marks []Mark, dit time.Duration, r Rhythm) Keyed {
 	if len(marks) == 0 {
 		return Keyed{Dit: dit}
@@ -63,6 +64,7 @@ func read(marks []Mark, dit time.Duration, r Rhythm) Keyed {
 		silence := marks[i].Start.Sub(prev.Start) - prev.Length
 		g := gap{log: math.Log(positive(silence.Seconds()) / itemDit), after: prev.Element}
 		g.end = g.log >= math.Log(r.charEnd(prev.Element))
+		g.wordEnd = g.end && g.log >= math.Log(r.wordEnd(prev.Element))
 		k.gaps = append(k.gaps, g)
 		if g.end {
 			k.chars = append(k.chars, newChar(marks[start:i]))
@@ -81,6 +83,26 @@ func (k Keyed) Patterns() []string {
 		out[i] = c.Pattern
 	}
 	return out
+}
+
+// Words returns Patterns split into words where the gaps end one.
+func (k Keyed) Words() [][]string {
+	var words [][]string
+	var word []string
+	patterns := k.Patterns()
+	for _, g := range k.gaps {
+		if !g.end {
+			continue
+		}
+		word, patterns = append(word, patterns[0]), patterns[1:]
+		if g.wordEnd {
+			words, word = append(words, word), nil
+		}
+	}
+	if len(patterns) == 0 {
+		return nil
+	}
+	return append(words, append(word, patterns...))
 }
 
 // Dah returns the item's dah length in its dits, false when it lacks dits or
