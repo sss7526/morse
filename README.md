@@ -289,7 +289,9 @@ digits, `/`, `?`, and the prosigns AR, SK, KN and BK.
 ## Sending
 
 The Send drill reads your keyboard as a Morse key. It starts with the tap
-paddle, which works in every terminal. Choose another keyer in the settings:
+paddle, which works in every terminal. Choose another keyer in the settings;
+the others need [a terminal that reports key
+releases](#terminals-for-iambic-and-straight-keys):
 
 | keyer | default keys | how it keys |
 |---|---|---|
@@ -362,17 +364,42 @@ character speed.
 Free keying saves nothing. It does not change your levels, what the drills
 learned of your keying, or your practice time.
 
-### Terminal support
+### Terminals for iambic and straight keys
 
-The straight key and the iambic paddles need to know when you release a key.
-Terminals with the kitty keyboard protocol report it:
+The tap paddle works in every terminal. The straight key and the iambic
+paddles need a terminal that reports when you release a key:
 
-| reports key releases | does not |
-|---|---|
-| kitty, foot, Ghostty, WezTerm, Alacritty, iTerm2 | GNOME Terminal, Terminator, Tilix, Konsole, macOS Terminal.app |
+| system | use one of these | tap paddle only |
+|---|---|---|
+| Linux | kitty, Ghostty, foot, Alacritty, WezTerm | GNOME Terminal, Terminator, Tilix, Konsole |
+| macOS | iTerm2, kitty, Ghostty, Alacritty, WezTerm | the built-in Terminal app |
+| Windows | Windows Terminal 1.25 or later may work | earlier versions |
 
-In a terminal that does not, the Send drill uses the tap paddle whichever
-keyer you chose. Run `morse keytest` to see what your terminal reports.
+- **WezTerm** needs `config.enable_kitty_keyboard = true` in its configuration
+  file.
+- **macOS and Windows** are untested so far. The macOS row lists terminals that
+  support the kitty keyboard protocol, which carries the releases.
+
+To check a terminal, run `morse keytest`, then press and release a key. It
+says `key releases: reported` when every keyer works there. In a terminal that
+does not report releases, Send uses the tap paddle whichever keyer you chose,
+and the menu says so.
+
+### Using a real paddle
+
+morse reads a USB paddle as a keyboard, so the paddle has to type a key for each
+side.
+
+1. Plug it in and see what it sends. Some paddles type ordinary keys, some act
+   as a mouse, and some send the Ctrl keys.
+2. If it types ordinary keys, choose those as the dit and dah keys in the
+   settings.
+3. If it acts as a mouse or sends Ctrl, use a key remapping program to turn its
+   two sides into `[` and `]`, the default dit and dah keys. On Linux,
+   [input-remapper](https://github.com/sezanzeb/input-remapper) does this.
+4. Open morse in a terminal from the table above and choose iambic A or
+   iambic B in the settings. In other terminals the paddle works as a tap
+   paddle.
 
 ## Progress
 

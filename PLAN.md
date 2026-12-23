@@ -269,7 +269,8 @@ Release events by input source:
 | input source | release events |
 |---|---|
 | Windows Terminal, conhost | only through the kitty protocol query; see below |
-| kitty keyboard protocol terminals: kitty, foot, Ghostty, WezTerm, Alacritty, iTerm2 | yes |
+| kitty keyboard protocol terminals: kitty, foot, Ghostty, Alacritty, iTerm2 | yes |
+| WezTerm | with `enable_kitty_keyboard = true` in its configuration |
 | VTE terminals (GNOME Terminal, Terminator, Tilix), Konsole, macOS Terminal.app | no |
 
 Terminal support changes between releases, so the program checks at runtime.
@@ -283,7 +284,9 @@ prints each event the terminal delivers, with its time.
 
 Bubble Tea v2.4.1 reads the Windows console in virtual terminal input mode,
 which passes key-down characters and drops key-up records. A Windows terminal
-therefore sends releases only if it answers the kitty protocol query. Asking
+therefore sends releases only if it answers the kitty protocol query. Windows
+Terminal has the protocol from 1.25; whether it reports releases is untested.
+Asking
 Windows Terminal for its win32-input-mode (`CSI ? 9001 h`) would deliver key-up
 records that Bubble Tea's decoder already parses; that needs testing on
 Windows.
@@ -997,9 +1000,21 @@ This stays open:
     The output reports a stream that takes no samples for three seconds as
     stopped. The clock it reads stops during sleep on Linux, and may run on
     Windows, where the wake would then look like a stopped stream.
-- **Milestone 15: Hardware keying** through serial port control lines,
-  given a cgo-free serial library on all three platforms.
-- **Milestone 16: A pure Go ALSA backend.** oto v3.6.0-alpha.1 adds a
+- **Iambic keying on macOS and Windows.** `morse keytest`, then a Send session
+  with an iambic keyer: in iTerm2 or another terminal of the README's table on
+  a Mac, and in Windows Terminal 1.25 or later. The results settle the
+  README's table, and whether Windows needs win32-input-mode.
+- **More ways to connect a paddle, if users ask.** A remapping program covers
+  paddles that act as a mouse or send Ctrl. None of these may need a setup
+  step with `sudo`:
+  - Mouse buttons and the Ctrl keys as dit and dah. Mouse releases should reach
+    morse in GNOME Terminal too, while the pointer is over its window. Ctrl
+    keys need the kitty protocol's report-all-keys mode.
+  - MIDI adapters, read directly, for iambic keying in any terminal.
+  - Serial port control lines, given a cgo-free serial library on all three
+    platforms. Ubuntu opens serial ports only to the `dialout` group, so this
+    route fails the rule there.
+- **A pure Go ALSA backend, if users ask.** oto v3.6.0-alpha.1 adds a
   PulseAudio driver but still links its ALSA fallback through purego on
   Linux, which breaks the static build, and has no build tag that leaves the
   fallback out. With such a tag `audio/output` could use oto everywhere.
@@ -1026,6 +1041,6 @@ This stays open:
 - **`keyer` as a module of its own.** No Go library offers iambic keying or an
   adaptive straight key decoder, and the nearest Go project is GPL. The module
   would hold `keyer`, the packages it imports (`code`, `timing` and `enum`,
-  which needs `go-humanize`), and `audio`, which plays its paddle. Milestone 15
-  changes `keyer`, and with a separate module that change would cross two
-  repositories.
+  which needs `go-humanize`), and `audio`, which plays its paddle. A new
+  paddle input would change `keyer`, and with a separate module that change
+  would cross two repositories.
