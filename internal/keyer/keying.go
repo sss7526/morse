@@ -90,7 +90,7 @@ func (k *Keying) Up(at time.Time) {
 
 // Element records an element the paddle started at at, a mark as long as
 // the set speed makes it. When the silence before it already ended a
-// character, Element returns that character and leaves the element out.
+// character, Element returns that character, and the element starts the next.
 func (k *Keying) Element(e Element, at time.Time) (Char, bool) {
 	m := Mark{Element: e, Start: at, Length: k.durations.Mark(e == Dah)}
 	if k.reader != nil {

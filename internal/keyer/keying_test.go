@@ -313,7 +313,7 @@ func TestKeyingReturnsACharacterTheSilenceEnded(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, ".", c.Pattern)
 	_, pending := paddle.Deadline()
-	assert.False(t, pending, "the element that ended the character starts nothing")
+	assert.True(t, pending, "the element that ended the character starts the next")
 }
 
 func TestProfileValidate(t *testing.T) {

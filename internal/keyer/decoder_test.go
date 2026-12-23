@@ -101,8 +101,9 @@ func TestDecoderKeepsAPaddlesElements(t *testing.T) {
 	c, ok := d.Add(Mark{Element: Dit, Start: testutil.T0.Add(480 * ms), Length: 60 * ms})
 	require.True(t, ok, "three dits after the last mark")
 	assert.Equal(t, "-.", c.Pattern, "as sent, whatever the lengths say")
-	_, ok = d.Deadline()
-	assert.False(t, ok, "the mark that ended the character starts nothing")
+	end, ok := d.Deadline()
+	require.True(t, ok, "the mark that ended the character starts the next")
+	assert.Equal(t, testutil.T0.Add(720*ms), end)
 }
 
 func TestDecoderCutsAtTheLearnedDah(t *testing.T) {

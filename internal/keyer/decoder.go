@@ -79,15 +79,13 @@ func (d *decoder) Up(at time.Time) {
 }
 
 // Add records a mark whose element is known, from a paddle. When the silence
-// before it already ended a character, Add returns that character and leaves
-// the mark out.
+// before it already ended a character, Add returns that character, and the
+// mark starts the next.
 func (d *decoder) Add(m Mark) (Char, bool) {
-	if c, ok := d.Flush(m.Start); ok {
-		return c, true
-	}
+	c, ok := d.Flush(m.Start)
 	d.marks = append(d.marks, m)
 	d.lastUp = m.Start.Add(m.Length)
-	return Char{}, false
+	return c, ok
 }
 
 // Deadline returns when the current character ends if the key stays up. It
