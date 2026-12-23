@@ -96,6 +96,8 @@ type Config struct {
 	newerVersion string
 	// Log receives what the program does and what fails. Nil records nothing.
 	Log *diag.Log
+	// Meter times the output's calls for samples, for Log. Nil measures nothing.
+	Meter *diag.Meter
 	// Notice holds warnings from start, one per line, which the first menu
 	// shows until another notice replaces them or the learner leaves it.
 	Notice string
@@ -133,9 +135,14 @@ func (c *Config) measureLatency() {
 	if c.Sound == nil || c.Output == nil {
 		return
 	}
-	if d, err := c.Output.Latency(); err == nil {
-		c.delay = d
+	asked := c.Now()
+	d, err := c.Output.Latency()
+	if err != nil {
+		c.noteError("delay query", err)
+		return
 	}
+	c.delay = d
+	c.noteSound(c.Now().Sub(asked))
 }
 
 // keyer returns the keyer the send drill uses: the chosen one, or the tap
@@ -165,6 +172,7 @@ func (c *Config) change(edit func(*store.Settings)) (notice string, applied bool
 		return "the saved settings would be invalid: " + err.Error(), false
 	}
 	c.Settings, c.Saved = after, saved
+	c.noteChange(before, after)
 	notice = c.keep("settings not saved", func(st Store) error { return st.SaveSettings(saved) })
 	if after.Tone != before.Tone || after.Volume != before.Volume {
 		if err := c.sound().SetTone(after.Tone, after.Volume); err != nil {

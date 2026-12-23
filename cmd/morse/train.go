@@ -163,7 +163,12 @@ func trainLogged(cfg trainConfig, log *diag.Log, stderr io.Writer) int {
 	}
 	c.NewerRelease, c.ReleasePage = checker.Newer, update.PageURL
 
-	stream, err := openAudio(synth.Render, cfg.latency)
+	render := synth.Render
+	if log != nil {
+		c.Meter = diag.NewMeter(synth.Render, time.Now)
+		render = c.Meter.Render
+	}
+	stream, err := openAudio(render, cfg.latency)
 	if err != nil {
 		c.SoundError = err
 		log.Record("error", "in", "sound", "err", err)

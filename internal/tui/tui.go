@@ -4,6 +4,9 @@
 package tui
 
 import (
+	"fmt"
+	"os"
+
 	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
@@ -35,6 +38,7 @@ type App struct {
 func New(cfg *Config) App {
 	m := newMenu(cfg, drill.Skills[0])
 	m.notice = cfg.Notice
+	cfg.Log.Record("terminal", terminalValues(os.Getenv)...)
 	cfg.Log.Record("settings", settingValues(cfg.Settings)...)
 	return App{cfg: cfg, current: m}
 }
@@ -45,10 +49,18 @@ func (a App) Init() tea.Cmd {
 
 func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	defer noteCrash(a.cfg.Log)
-	a.cfg.releases = noteReleases(a.cfg.releases, msg)
+	defer a.cfg.noteSlow("update", a.current, msg, a.cfg.Now())
+	releases := noteReleases(a.cfg.releases, msg)
+	if releases != a.cfg.releases {
+		a.cfg.Log.Record("terminal", "releases", releases)
+	}
+	a.cfg.releases = releases
 	a.cfg.checkSound()
 	switch msg := msg.(type) {
+	case tea.ColorProfileMsg:
+		a.cfg.Log.Record("terminal", "colors", msg.Profile)
 	case tea.WindowSizeMsg:
+		a.cfg.Log.Record("terminal", "size", fmt.Sprintf("%dx%d", msg.Width, msg.Height))
 		a.width, a.height = msg.Width, msg.Height
 		return a, nil
 	case releaseMsg:
@@ -70,6 +82,7 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 func (a App) View() tea.View {
 	defer noteCrash(a.cfg.Log)
+	defer a.cfg.noteSlow("view", a.current, nil, a.cfg.Now())
 	content := a.current.view()
 	if a.width > 0 && a.height > 0 {
 		content = lipgloss.Place(a.width, a.height, lipgloss.Center, lipgloss.Center, content)
