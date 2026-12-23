@@ -964,10 +964,6 @@ This stays open:
 
 ### After milestone 14
 
-- **Milestone 15: Installers.** A package or setup program for each system,
-  with an icon that opens morse in a terminal. The plan is
-  [docs/plans/milestone-15.md](docs/plans/milestone-15.md); its four open
-  decisions come first.
 - **A diagnostic log.** `train` and `play` take `-log FILE`, which appends
   `log/slog` text records to FILE (mode 0600). `tui.Config.Log` carries
   the logger; nil discards. The records: the start (version, platform,
@@ -1009,6 +1005,11 @@ This stays open:
     The output reports a stream that takes no samples for three seconds as
     stopped. The clock it reads stops during sleep on Linux, and may run on
     Windows, where the wake would then look like a stopped stream.
+- **Milestone 15: Easy installation, tabled.** One easy step on each system, at
+  no cost and with no security warning: the Microsoft Store, an install script
+  for macOS, and Linux packages.
+  [docs/plans/milestone-15.md](docs/plans/milestone-15.md) holds the direction
+  and what to settle first.
 - **More ways to connect a paddle, if users ask.** A remapping program covers
   paddles that act as a mouse or send Ctrl. None of these may need a setup
   step with `sudo`:
