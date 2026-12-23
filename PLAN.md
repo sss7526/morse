@@ -628,13 +628,15 @@ runs `make licenses` for that target, and after it `make static-check` on the
 binary. It then publishes a GitHub release with:
 
 - one archive per platform, tar.gz for Linux and macOS and zip for Windows,
-  named `morse_VERSION_OS_ARCH` with `macos` in place of Go's `darwin`. Each
+  named `morse_OS_ARCH` with `macos` in place of Go's `darwin`. The name has no
+  version, so the README links to the latest release's files. Each
   holds a folder with the binary, `README.md`, `LICENSE`, and a `licenses/`
   folder with the license files of every module that platform's binary links
   and of Go itself, as the MIT, BSD and Apache licenses require for binary
   copies.
 - `checksums.txt`, the SHA-256 of each archive.
-- release notes that list the commits since the previous tag.
+- release notes that link each platform's archive and list the commits since
+  the previous tag.
 
 GoReleaser's version drops the tag's leading `v`, so the build links
 `v{{ .Version }}`, and `morse version` prints the tag as `go install` does.
@@ -642,8 +644,9 @@ A snapshot, from `make dist` or `make release-snapshot`, links the next
 patch version's prerelease, such as `v0.4.2-SNAPSHOT-abc1234` after
 `v0.4.1`, which the update check sorts after the last release.
 Every file in an archive has the commit's time, so two builds of a commit with
-the same Go give the same checksums. The workflow then attests the archives listed in `checksums.txt` with
-`actions/attest-build-provenance`, which `gh attestation verify` checks.
+the same Go give the same checksums. The workflow then attests the archives
+listed in `checksums.txt` with `actions/attest-build-provenance`, which `gh
+attestation verify` checks.
 
 go-licenses reads GOOS and GOARCH to choose the dependency graph, so each
 platform gets its own `make licenses`: Linux links pulse, while macOS and

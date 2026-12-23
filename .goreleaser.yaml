@@ -36,9 +36,10 @@ archives:
     format_overrides:
       - goos: windows
         formats: [zip]
-    # Go calls macOS darwin. The archive names say macos.
+    # Go calls macOS darwin. The archive names say macos, and leave out the
+    # version so that the README can link to the latest release's files.
     name_template: >-
-      {{ .ProjectName }}_{{ .Version }}_{{ if eq .Os "darwin" }}macos{{ else }}{{ .Os }}{{ end }}_{{ .Arch }}
+      {{ .ProjectName }}_{{ if eq .Os "darwin" }}macos{{ else }}{{ .Os }}{{ end }}_{{ .Arch }}
     wrap_in_directory: true
     builds_info:
       mtime: "{{ .CommitDate }}"
@@ -56,6 +57,25 @@ archives:
 
 checksum:
   name_template: checksums.txt
+
+release:
+  header: |
+    ## Download
+
+    Click the file for your computer:
+
+    | computer | download |
+    |---|---|
+    | Windows on a PC | [morse_windows_amd64.zip](https://github.com/sss7526/morse/releases/download/{{ .Tag }}/morse_windows_amd64.zip) |
+    | Windows on ARM | [morse_windows_arm64.zip](https://github.com/sss7526/morse/releases/download/{{ .Tag }}/morse_windows_arm64.zip) |
+    | Mac with Apple silicon (M1 or later) | [morse_macos_arm64.tar.gz](https://github.com/sss7526/morse/releases/download/{{ .Tag }}/morse_macos_arm64.tar.gz) |
+    | Mac with an Intel processor | [morse_macos_amd64.tar.gz](https://github.com/sss7526/morse/releases/download/{{ .Tag }}/morse_macos_amd64.tar.gz) |
+    | Linux on a PC | [morse_linux_amd64.tar.gz](https://github.com/sss7526/morse/releases/download/{{ .Tag }}/morse_linux_amd64.tar.gz) |
+    | Linux on ARM, such as a Raspberry Pi with a 64-bit OS | [morse_linux_arm64.tar.gz](https://github.com/sss7526/morse/releases/download/{{ .Tag }}/morse_linux_arm64.tar.gz) |
+
+    Then follow [Unpack and run](https://github.com/sss7526/morse#2-unpack-and-run).
+    The files named "Source code" below are for programmers and hold no program
+    to run.
 
 changelog:
   sort: asc

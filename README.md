@@ -11,6 +11,10 @@ A Morse code trainer for the terminal. It teaches by the Koch method: every
 character plays at full speed from the first lesson, and a new character
 joins once you know the ones you have.
 
+<p align="center">
+  <a href="https://github.com/sss7526/morse/releases/latest"><img src="docs/download.svg" alt="Download morse for Windows, macOS and Linux" width="420"></a>
+</p>
+
 ![The menu: choosing a material for Listen, then opening a Listen session and returning](docs/menu.gif)
 
 | feature | what you get |
@@ -43,17 +47,21 @@ morse is a single program with nothing else to install.
 
 ### 1. Download
 
-Get the file for your computer from the
-[releases page](https://github.com/sss7526/morse/releases):
+Click the file for your computer:
 
-| computer | file name ends in |
+| computer | download |
 |---|---|
-| Linux on a PC | `linux_amd64.tar.gz` |
-| Linux on ARM, such as a Raspberry Pi with a 64-bit OS | `linux_arm64.tar.gz` |
-| Mac with Apple silicon (M1 or later) | `macos_arm64.tar.gz` |
-| Mac with an Intel processor | `macos_amd64.tar.gz` |
-| Windows on a PC | `windows_amd64.zip` |
-| Windows on ARM | `windows_arm64.zip` |
+| Windows on a PC | [morse_windows_amd64.zip](https://github.com/sss7526/morse/releases/latest/download/morse_windows_amd64.zip) |
+| Windows on ARM | [morse_windows_arm64.zip](https://github.com/sss7526/morse/releases/latest/download/morse_windows_arm64.zip) |
+| Mac with Apple silicon (M1 or later) | [morse_macos_arm64.tar.gz](https://github.com/sss7526/morse/releases/latest/download/morse_macos_arm64.tar.gz) |
+| Mac with an Intel processor | [morse_macos_amd64.tar.gz](https://github.com/sss7526/morse/releases/latest/download/morse_macos_amd64.tar.gz) |
+| Linux on a PC | [morse_linux_amd64.tar.gz](https://github.com/sss7526/morse/releases/latest/download/morse_linux_amd64.tar.gz) |
+| Linux on ARM, such as a Raspberry Pi with a 64-bit OS | [morse_linux_arm64.tar.gz](https://github.com/sss7526/morse/releases/latest/download/morse_linux_arm64.tar.gz) |
+
+Each link gets the latest release. The
+[releases page](https://github.com/sss7526/morse/releases) has the older ones.
+The files named "Source code" there are for programmers and hold no program to
+run.
 
 ### 2. Unpack and run
 
