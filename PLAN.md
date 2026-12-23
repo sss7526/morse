@@ -612,7 +612,7 @@ Tests use `github.com/stretchr/testify`.
 | workflow | runs on | does |
 |---|---|---|
 | `ci.yml` | every branch push and pull request | `make ci` on Linux |
-| `platforms.yml` | a branch push or pull request that changes Go code, the modules, `cmd/`, `internal/`, `.gitattributes` or the workflow, and every release | `go test ./...` on macOS and Windows |
+| `platforms.yml` | a branch push or pull request that changes Go code, the modules, `cmd/`, `internal/`, `.gitattributes` or the workflow, and every release | `go test ./...` on macOS (Intel) and Windows |
 | `release.yml` | a pushed tag that starts with `v` | `platforms.yml`, then `make verify release-check` and `make release` on Linux |
 
 A newer run of `ci.yml` or `platforms.yml` cancels the branch's older one. GitHub

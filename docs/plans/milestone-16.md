@@ -114,9 +114,10 @@ PLAN.md's "Release" section lists what starts each workflow.
 - The jobs call `go test` directly. The Makefile assumes a Unix shell.
 - The release then waits for the slowest of the two before it starts. A failure
   there publishes nothing. The fix is a commit and a new patch tag.
-- The `-latest` runners change system versions over time, which matches what
-  learners run. Today they are macOS 26 on Apple silicon and Windows Server
-  2025.
+- macOS runs on `macos-26-intel`. The Apple silicon runners behind
+  `macos-latest` can stay busy past the 15 minutes a job waits for one. The
+  label names a macOS version, so a new version needs a change here.
+  `windows-latest` moves to new versions by itself.
 - `concurrency` in `ci.yml` and `platforms.yml` cancels a branch's older run of
   the same workflow.
 

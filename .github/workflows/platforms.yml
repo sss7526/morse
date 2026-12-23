@@ -32,7 +32,9 @@ jobs:
       # A failure on one system says nothing about the other.
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest]
+        # macos-latest is Apple silicon, whose runners can stay busy past the 15
+        # minutes a job waits for one.
+        os: [macos-26-intel, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
