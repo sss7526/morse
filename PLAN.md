@@ -1055,9 +1055,28 @@ These stay open:
   PulseAudio driver but still links its ALSA fallback through purego on
   Linux, which breaks the static build, and has no build tag that leaves the
   fallback out. With such a tag `audio/output` could use oto everywhere.
-- **A screen reader front end.** A linear text interface would suit blind
-  operators, and the engine has no screen code in its way. It would be a
-  milestone of its own.
+- **Accessibility.** Learners with low vision, color blindness, photosensitivity
+  or no sight can use every skill open to them. It would be a milestone of its
+  own, and the first four parts are small:
+  - Contrast. The colors are fixed and suit a dark background. WCAG asks for
+    4.5:1 for text. The gray of hints and labels has 3.6:1 on a `#1E1E1E`
+    background, and on white the green has 2.5:1 and the lit lamp 1.5:1. The
+    colors should follow the terminal's background, or its own palette.
+  - Color blindness. Underlines, shapes and words mark everything that red and
+    green mark. A pair such as blue and orange would also set the two apart by
+    color. Check by hand: each screen through a color blindness simulator, and
+    under `NO_COLOR`.
+  - Flashing light. At 20 WPM the lamp lights about eight times a second in a
+    run of dits. WCAG allows three a second, or more when the flashing area is
+    small, and the lamp's size depends on the font. The README and the Flash row
+    should warn of it, and Flash could offer a slower or fainter lamp.
+  - Large text. Each screen should stay readable in the few columns and rows a
+    large font leaves, or say what size it needs.
+  - A screen reader. A full-screen terminal program redraws lines, which a
+    screen reader reads out of order or repeats. A mode that prints one line at
+    a time would suit it, for Listen and Send, and the engine has no screen code
+    in its way. The reader's speech and the Morse must not overlap. Blind
+    operators should try it before the design settles.
 - **More statistics, if learners ask.** The straight key's speed and rhythm
   over time, which needs new columns since the database keeps the latest
   rhythm alone; one character's record across a skill's courses; and the
