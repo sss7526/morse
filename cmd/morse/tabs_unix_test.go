@@ -9,17 +9,18 @@ import (
 	"testing"
 
 	"github.com/charmbracelet/x/term"
+	"github.com/creack/pty"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"golang.org/x/sys/unix"
 )
 
 func TestWithoutTabs(t *testing.T) {
-	tty, err := os.OpenFile("/dev/ptmx", os.O_RDWR|unix.O_NOCTTY, 0)
+	control, tty, err := pty.Open()
 	if err != nil {
 		t.Skipf("no pseudo-terminal: %v", err)
 	}
-	t.Cleanup(func() { _ = tty.Close() })
+	t.Cleanup(func() { _ = errors.Join(tty.Close(), control.Close()) })
 	before, err := term.GetState(tty.Fd())
 	require.NoError(t, err)
 	require.NotEqualValues(t, unix.TAB3, before.Oflag&unix.TABDLY, "the terminal starts with tabs")
