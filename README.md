@@ -561,7 +561,8 @@ xattr -d com.apple.quarantine /usr/local/bin/morse
 ```
 
 **The straight key or the paddles act like a tap paddle.** Your terminal does
-not report key releases; see [Terminal support](#terminal-support).
+not report key releases; see [Terminals for iambic and straight
+keys](#terminals-for-iambic-and-straight-keys).
 
 **The sound stops mid-session,** as when the sound server restarts. Listen,
 and Send on a paddle, end on the summary, which names the error, within a few
