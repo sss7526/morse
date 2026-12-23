@@ -620,11 +620,12 @@ its commits, while their own run is still going.
 The workflows name each action by commit, with its version in a comment.
 `.github/dependabot.yml` asks once a month for updates to the actions and the Go
 modules, one pull request for each kind. The Makefile's tool versions change by
-hand. A release build uses no cache from another run. `make release` runs GoReleaser through `go run`, which
-builds the six `make dist` targets with `CGO_ENABLED=0` and `-trimpath`.
-Before each build GoReleaser runs `make licenses` for that target, and after
-it `make static-check` on the binary. It then publishes a GitHub
-release with:
+hand. A release build uses no cache from another run.
+
+`make release` runs GoReleaser through `go run`, which builds the six `make
+dist` targets with `CGO_ENABLED=0` and `-trimpath`. Before each build GoReleaser
+runs `make licenses` for that target, and after it `make static-check` on the
+binary. It then publishes a GitHub release with:
 
 - one archive per platform, tar.gz for Linux and macOS and zip for Windows,
   named `morse_VERSION_OS_ARCH` with `macos` in place of Go's `darwin`. Each
@@ -641,8 +642,7 @@ A snapshot, from `make dist` or `make release-snapshot`, links the next
 patch version's prerelease, such as `v0.4.2-SNAPSHOT-abc1234` after
 `v0.4.1`, which the update check sorts after the last release.
 Every file in an archive has the commit's time, so two builds of a commit with
-the same Go give the same checksums.
-The workflow then attests the archives listed in `checksums.txt` with
+the same Go give the same checksums. The workflow then attests the archives listed in `checksums.txt` with
 `actions/attest-build-provenance`, which `gh attestation verify` checks.
 
 go-licenses reads GOOS and GOARCH to choose the dependency graph, so each
