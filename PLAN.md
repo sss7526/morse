@@ -326,9 +326,6 @@ purego, the GoReleaser check and the six release binaries.
   keyers and the synthesizer become packages that other Go programs can import,
   from this repository. A CW chat for two people proves them first. The plan is
   [docs/plans/milestone-18.md](docs/plans/milestone-18.md).
-- **Milestone 19, a diagnostic log,** is built. Its runs by hand and the
-  questions they settle are in
-  [docs/plans/milestone-19.md](docs/plans/milestone-19.md).
 - **Practice for mixed-up characters.** The Characters page shows what a learner
   answers instead, and drills weigh each character's own errors alone. A key on
   that page would drill the pairs they mix up, such as H and 5, side by side. The
@@ -394,8 +391,8 @@ If users ask:
 Decisions:
 
 - **The latency query** runs on the update loop before each Listen and Send
-  prompt, so a slow sound server can hold up the screen. A measurement against a
-  loaded server decides whether it moves to a command.
+  prompt, so a slow sound server can hold up the screen. The `slow` records of
+  a log from a loaded server decide whether it moves to a command.
 
 Learners' sessions settle the rest:
 
@@ -407,10 +404,16 @@ Learners' sessions settle the rest:
 - Whether few words for the newest letter, two to seven at levels 14, 15 and 21,
   repeat too often.
 - Whether real keying stays within the rhythms the decoder was tested on. A
-  learner who reports a misread sends a `morse -log` file, kept outside
-  the repository.
+  learner who reports a misread sends a `morse -log` file, kept outside the
+  repository.
 - Whether the learned gap between characters settles at the same length from Send
   phrases as from Send words.
 - Whether learners copy at 100% noise what they copy without it.
 - Whether a minute is the right most time before an answer to count as practice.
 - Whether learners find free keying at the end of the Send row.
+- Whether render calls on Windows and macOS are long enough to blur paddle
+  times. The `sound` records of a log from each show their size and the wait
+  between them.
+- Whether mode B should overlook a dit paddle let go early in the dah. Logs from a
+  paddle with `step=0` would show it: many `F` for `U`, with `dit_up` a few
+  milliseconds past the start of the dah.

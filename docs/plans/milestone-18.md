@@ -72,7 +72,7 @@ spaces. In a trial on the synthesizer's clock, consecutive elements at 20, 23 an
 element arrives can be one render call late, 5.3 ms.
 
 - morse's drills keep the arrival time in this milestone. Moving them to the new
-  time changes what they learn, so it waits on what milestone 19's log shows.
+  time changes what they learn, so it waits on what logs from learners show.
 
 **D5. A program that receives marks gives the reader their lengths.** Read from
 arrival times at 20 WPM, text survived ±15 ms of network delay, had 3% errors at
