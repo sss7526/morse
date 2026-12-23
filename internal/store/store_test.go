@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 	"time"
 
@@ -68,7 +69,11 @@ func TestOpenReportsAFileItCannotOpen(t *testing.T) {
 }
 
 func TestOpenTakesAnyPath(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "a b?c#d%20é", "my morse.db")
+	folder := "a b?c#d%20é"
+	if runtime.GOOS == "windows" {
+		folder = "a b#d%20é" // Windows allows no ? in a name.
+	}
+	path := filepath.Join(t.TempDir(), folder, "my morse.db")
 	play(t, openDB(t, path), NewProgress(), listen, 3)
 	assert.FileExists(t, path)
 }
