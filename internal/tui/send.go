@@ -51,6 +51,10 @@ type keyState struct {
 	// log receives each press and release. It is nil while there is no log, and
 	// while the prompt holds a callsign.
 	log *diag.Log
+	// recorder stands in for an iambic paddle while there is a log, and keyed is
+	// its record of the last character of a Send session, where it has one.
+	recorder *diag.Paddle
+	keyed    *diag.Character
 }
 
 // newKeyState starts the keying of a Send session on s's keyer, learning into
@@ -63,11 +67,28 @@ func newKeyState(s store.Settings, d timing.Durations, profile keyer.Profile, re
 	return &keyState{keying: keying, bindings: newKeyerKeys(s), down: map[rune]keyer.Element{}}, nil
 }
 
+// record has log receive the keys, and records what an iambic paddle does.
+func (ks *keyState) record(cfg *Config, d timing.Durations) {
+	ks.log = cfg.Log
+	if kind := ks.keying.Kind(); cfg.Log != nil && (kind == keyer.IambicA || kind == keyer.IambicB) {
+		ks.recorder = diag.NewPaddle(ks.keying.Paddle(), kind, d, cfg.Now)
+	}
+}
+
+// paddle returns the paddle the keys and the synthesizer drive, or nil for a
+// straight key.
+func (ks *keyState) paddle() keyer.Paddle {
+	if ks.recorder != nil {
+		return ks.recorder
+	}
+	return ks.keying.Paddle()
+}
+
 // attach has the synthesizer send the paddle's elements and returns the command
 // that delivers the first. A straight key, or a paddle with no sound, needs
 // neither.
 func (ks *keyState) attach(cfg *Config) tea.Cmd {
-	paddle := ks.keying.Paddle()
+	paddle := ks.paddle()
 	if paddle == nil || cfg.Sound == nil {
 		return nil
 	}
@@ -113,13 +134,14 @@ func (ks *keyState) letGo(msg tea.KeyReleaseMsg) (e keyer.Element, ok bool) {
 func (ks *keyState) reset(sound Sounder) {
 	ks.first = time.Time{}
 	ks.keying.Reset()
+	ks.resetPaddle()
 	sound.SetKey(false)
 }
 
 // detach ends the sidetone and closes the paddle.
 func (ks *keyState) detach(sound Sounder) {
 	sound.SetKey(false)
-	if p := ks.keying.Paddle(); p != nil {
+	if p := ks.paddle(); p != nil {
 		sound.SetKeyer(nil)
 		p.Close()
 	}
@@ -127,7 +149,7 @@ func (ks *keyState) detach(sound Sounder) {
 
 // resetPaddle drops the elements a paddle still holds once an answer is in.
 func (ks *keyState) resetPaddle() {
-	if p := ks.keying.Paddle(); p != nil {
+	if p := ks.paddle(); p != nil {
 		p.Reset()
 	}
 }
@@ -154,7 +176,7 @@ func (d *drillScreen) keyDown(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 		return d, nil
 	}
 	if e != 0 {
-		ks.keying.Paddle().Press(e)
+		ks.paddle().Press(e)
 		return d, nil
 	}
 	if c, ok := ks.keying.Down(now); ok {
@@ -173,7 +195,7 @@ func (d *drillScreen) keyUp(msg tea.KeyReleaseMsg) (screen, tea.Cmd) {
 		return d, nil
 	}
 	if e != 0 {
-		ks.keying.Paddle().Release(e)
+		ks.paddle().Release(e)
 		// A check that came while the paddle was held submitted nothing;
 		// the release checks again.
 		if d.keyingItem() && d.phase == phasePrompt && len(ks.down) == 0 {
@@ -194,13 +216,14 @@ func (d *drillScreen) keyUp(msg tea.KeyReleaseMsg) (screen, tea.Cmd) {
 
 func (d *drillScreen) element(msg elementMsg) (screen, tea.Cmd) {
 	ks := d.keys
-	if msg.paddle != ks.keying.Paddle() {
+	if msg.paddle != ks.paddle() {
 		return d, nil
 	}
 	wait := waitElement(msg.paddle)
 	if d.phase != phasePrompt {
 		return d, wait
 	}
+	ks.log.Record("element", "sends", keyLabel(msg.e))
 	if c, ok := ks.keying.Element(msg.e, d.cfg.Now()); ok {
 		s, cmd := d.keyed(c)
 		return s, tea.Batch(wait, cmd)
@@ -289,6 +312,7 @@ func (d *drillScreen) keyed(c keyer.Char) (screen, tea.Cmd) {
 	}
 	ks.char = c
 	ks.keyedChar = ks.keying.LearnChar(c, res.Prompt.Pattern)
+	ks.keyed = ks.take(c)
 	ks.resetPaddle()
 	return d.scored(res, true)
 }

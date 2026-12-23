@@ -99,6 +99,9 @@ type drillScreen struct {
 	prompts  int
 	lampDue  []time.Time
 	lampLate time.Duration
+	// tallies counts, for the log, what each character keyed on an iambic
+	// paddle came out as.
+	tallies []*tally
 
 	// A Listen prosign answer: the letters of a name typed so far, and when
 	// the first was pressed.
@@ -138,6 +141,7 @@ func newDrill(cfg *Config, course drill.Course) (*drillScreen, error) {
 		if d.keys, err = newKeyState(settings, durations, cfg.Progress.Profile(), reading); err != nil {
 			return nil, err
 		}
+		d.keys.record(cfg, durations)
 	}
 	d.noteSession()
 	return d, nil

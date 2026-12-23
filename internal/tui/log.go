@@ -149,6 +149,7 @@ func (d *drillScreen) noteAnswer() {
 		}
 		if d.keys != nil {
 			args = append(args, d.keyedValues()...)
+			args = append(args, d.paddleValues()...)
 		}
 	}
 	if d.course.Skill == drill.Flash {
@@ -165,6 +166,9 @@ func (d *drillScreen) noteEnd() {
 	right, answered := d.session.Score()
 	args := []any{"course", d.course.Name(), "answered", answered, "right", right}
 	d.cfg.Log.Record("end", append(args, d.standingValues()...)...)
+	for _, t := range d.tallies {
+		d.cfg.Log.Record("summary", t.values()...)
+	}
 }
 
 // withheld reports whether the log leaves the prompt out: it holds a callsign
@@ -197,7 +201,9 @@ func (d *drillScreen) standingValues() []any {
 	if hand == nil {
 		return values
 	}
-	values = append(values, "dit", hand.Dit)
+	if hand.Dit > 0 {
+		values = append(values, "dit", hand.Dit)
+	}
 	for _, part := range slices.Sorted(maps.Keys(hand.Rhythm)) {
 		values = append(values, string(part), inDits(hand.Rhythm[part].Dits))
 	}
@@ -225,10 +231,93 @@ func (d *drillScreen) keyedValues() []any {
 	return append(values, "marks", strings.Join(marks, " "), "gaps", strings.Join(gaps, " "))
 }
 
+// paddleValues returns when an iambic paddle's keys and elements came in the
+// last answer, with the cause of a wrong one, and counts the answer.
+func (d *drillScreen) paddleValues() []any {
+	c := d.keys.keyed
+	if c == nil {
+		return nil
+	}
+	i := slices.IndexFunc(d.tallies, func(t *tally) bool { return t.char == d.result.Prompt.Label() })
+	if i < 0 {
+		i = len(d.tallies)
+		d.tallies = append(d.tallies, &tally{char: d.result.Prompt.Label(), sent: map[string]int{}, causes: map[diag.Cause]int{}})
+	}
+	t := d.tallies[i]
+	t.asked++
+	values := characterValues(c, d.cfg.delay)
+	if d.result.Correct {
+		t.right++
+		return values
+	}
+	cause := c.Judge(d.result.Prompt.Pattern, d.cfg.delay)
+	t.causes[cause]++
+	t.sent[patternLabel(d.keys.char.Pattern)]++
+	return append(values, "cause", string(cause))
+}
+
+// take returns the recorder's record of c, or nil without one.
+func (ks *keyState) take(c keyer.Char) *diag.Character {
+	if ks.recorder == nil {
+		return nil
+	}
+	taken, ok := ks.recorder.Take(len(c.Pattern))
+	if !ok {
+		return nil
+	}
+	return &taken
+}
+
 // noteChar records a character free keying read.
 func (f *freeScreen) noteChar(c keyer.Char) {
-	f.cfg.Log.Record("char", "pattern", c.Pattern, "reads", patternLabel(c.Pattern), "word_start", c.WordStart,
-		"dit", f.keys.keying.Timing().Dit)
+	args := []any{"pattern", c.Pattern, "reads", patternLabel(c.Pattern), "word_start", c.WordStart, "dit", f.keys.keying.Timing().Dit}
+	if t := f.keys.take(c); t != nil {
+		args = append(args, characterValues(t, f.cfg.delay)...)
+	}
+	f.cfg.Log.Record("char", args...)
+}
+
+// tally counts what one character asked for came out as, and why.
+type tally struct {
+	char         string
+	asked, right int
+	sent         map[string]int
+	causes       map[diag.Cause]int
+}
+
+func (t *tally) values() []any {
+	var sent []string
+	for _, label := range slices.SortedFunc(maps.Keys(t.sent), func(a, b string) int {
+		return cmp.Or(cmp.Compare(t.sent[b], t.sent[a]), cmp.Compare(a, b))
+	}) {
+		sent = append(sent, fmt.Sprintf("%s %d", label, t.sent[label]))
+	}
+	values := []any{"char", t.char, "asked", t.asked, "right", t.right, "sent", strings.Join(sent, ", ")}
+	for _, cause := range diag.Causes {
+		values = append(values, string(cause), t.causes[cause])
+	}
+	return values
+}
+
+// characterValues returns c's times, from the first element as the learner
+// heard it, delay after the keyer chose it, and what the other mode reads.
+func characterValues(c *diag.Character, delay time.Duration) []any {
+	starts := make([]string, len(c.Starts))
+	for i, at := range c.Starts {
+		starts[i] = strconv.FormatInt(at.Milliseconds(), 10)
+	}
+	values := []any{"starts", strings.Join(starts, " "), "off", c.Off, "delay", delay}
+	for _, e := range []keyer.Element{keyer.Dit, keyer.Dah} {
+		down, up, wentDown, letGo := c.Pressed(e)
+		if wentDown {
+			values = append(values, keyLabel(e)+"_down", down-delay)
+		}
+		if letGo {
+			values = append(values, keyLabel(e)+"_up", up-delay)
+		}
+	}
+	other, pattern := c.Other()
+	return append(values, strings.ReplaceAll(string(other), "-", "_"), patternLabel(pattern))
 }
 
 // settingValues returns the names and values of the settings a log may show,

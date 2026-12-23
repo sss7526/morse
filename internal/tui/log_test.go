@@ -16,6 +16,7 @@ import (
 	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/diag"
 	"github.com/sss7526/morse/internal/drill"
+	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/store"
 	"github.com/sss7526/morse/internal/timing"
 )
@@ -322,4 +323,97 @@ func TestNoCourseLogsACallsign(t *testing.T) {
 			})
 		}
 	}
+}
+
+// keyU keys U on the iambic paddle at 20 WPM with the dah pressed dahDown after
+// the first dit starts and the dit let go at ditUp, while the synthesizer asks
+// for elements each millisecond, and ends the character.
+func (h *harness) keyU(paddle keyer.Paddle, dahDown, ditUp time.Duration) {
+	h.t.Helper()
+	free := time.Duration(0)
+	for at := time.Duration(0); at < 800*ms; at += ms {
+		switch at {
+		case 0:
+			h.press("[")
+		case dahDown:
+			h.press("]")
+		case ditUp:
+			h.release("[")
+		case ditUp + 100*ms:
+			h.release("]")
+		}
+		if at >= free {
+			if mark, space, ok := h.sound.keyer.Next(); ok {
+				h.send(elementMsg{paddle, <-paddle.Sent()})
+				free = at + mark + space
+			}
+		}
+		h.now = h.now.Add(ms)
+	}
+}
+
+func TestAnIambicAnswerNamesItsCause(t *testing.T) {
+	h := newHarness(t, progressOver(sendCharacters, "UK"))
+	log := h.logged()
+	h.useKeyer(keyer.IambicB)
+	d := h.start(sendCharacters)
+
+	ready := func() {
+		for range 3 {
+			if d.phase != phasePrompt {
+				h.advance()
+			}
+		}
+		require.Equal(t, phasePrompt, d.phase)
+	}
+	for _, ditUp := range []time.Duration{300 * ms, 250 * ms, 200 * ms} {
+		ready()
+		for d.prompt.Word().Text() != "U" {
+			h.press("[")
+			h.release("[")
+			h.runPaddle(d.keys.paddle())
+			h.now = h.now.Add(time.Second)
+			h.send(flushMsg{d.token})
+			ready()
+		}
+		h.keyU(d.keys.paddle(), 180*ms, ditUp)
+		h.send(flushMsg{d.token})
+		require.Equal(t, phaseFeedback, d.phase)
+	}
+	h.press("esc")
+	h.press("esc")
+
+	got := log()
+	assert.Contains(t, got, `starts="0 120 240 480" off=0 delay=20 dit_down=-20 dit_up=280 dah_down=160 dah_up=380 iambic_a=U cause=hands`)
+	assert.Contains(t, got, `dit_up=230 dah_down=160 dah_up=330 iambic_a=U cause=delay`)
+	assert.Contains(t, got, "dit_up=180 dah_down=160 dah_up=280 iambic_a=U\n")
+	assert.Contains(t, got, "msg=element sends=dah\n")
+	assert.NotContains(t, got, "dit=0", "a paddle learns no dit")
+	assert.Contains(t, got, `msg=summary char=U asked=3 right=1 sent="F 2" keyer=0 delay=1 hands=1`)
+}
+
+func TestFreeKeyingLogsPaddleTimes(t *testing.T) {
+	h := newHarness(t, nil)
+	log := h.logged()
+	h.useKeyer(keyer.IambicB)
+	h.cfg.Settings.FreeKeying = true
+	h.press("s")
+	f := current[*freeScreen](h)
+
+	h.keyU(f.keys.paddle(), 60*ms, 150*ms)
+	h.send(charEndMsg{})
+	h.keyU(f.keys.paddle(), 180*ms, 300*ms)
+	h.send(charEndMsg{})
+
+	got := log()
+	assert.Contains(t, got, `reads=R word_start=false dit=60 starts="0 120 360" off=0 delay=20 dit_down=-20 dit_up=130 dah_down=40 dah_up=230`)
+	assert.Contains(t, got, `reads=F word_start=true dit=60 starts="0 120 240 480" off=0 delay=20 dit_down=-20 dit_up=280 dah_down=160 dah_up=380 iambic_a=U`)
+}
+
+func TestNoLogRecordsNoPaddle(t *testing.T) {
+	h := newHarness(t, nil)
+	h.useKeyer(keyer.IambicB)
+	d := h.start(sendCharacters)
+	assert.Nil(t, d.keys.recorder)
+	assert.Equal(t, d.keys.keying.Paddle(), d.keys.paddle())
 }

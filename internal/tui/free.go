@@ -58,12 +58,15 @@ func newFree(cfg *Config) (*freeScreen, error) {
 	if err != nil {
 		return nil, err
 	}
-	keys.log = cfg.Log
+	keys.record(cfg, durations)
 	cfg.Log.Record("session", "course", "free keying", "keyer", settings.Keyer)
 	return &freeScreen{cfg: cfg, durations: durations, keys: keys}, nil
 }
 
-func (f *freeScreen) init() tea.Cmd { return f.keys.attach(f.cfg) }
+func (f *freeScreen) init() tea.Cmd {
+	f.measure()
+	return f.keys.attach(f.cfg)
+}
 
 func (f *freeScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 	if f.cfg.Sound == nil && needsSound(drill.Send, f.keys.keying.Kind()) {
@@ -75,9 +78,10 @@ func (f *freeScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 	case tea.KeyReleaseMsg:
 		return f, f.release(msg)
 	case elementMsg:
-		if msg.paddle != f.keys.keying.Paddle() {
+		if msg.paddle != f.keys.paddle() {
 			return f, nil
 		}
+		f.keys.log.Record("element", "sends", keyLabel(msg.e))
 		f.add(f.keys.keying.Element(msg.e, f.cfg.Now()))
 		return f, tea.Batch(waitElement(msg.paddle), f.charEnd())
 	case charEndMsg:
@@ -102,7 +106,7 @@ func (f *freeScreen) press(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 	switch {
 	case !ok:
 	case e != 0:
-		f.keys.keying.Paddle().Press(e)
+		f.keys.paddle().Press(e)
 	default:
 		f.add(f.keys.keying.Down(now))
 		f.cfg.sound().SetKey(true)
@@ -116,7 +120,7 @@ func (f *freeScreen) release(msg tea.KeyReleaseMsg) tea.Cmd {
 	case !ok:
 		return nil
 	case e != 0:
-		f.keys.keying.Paddle().Release(e)
+		f.keys.paddle().Release(e)
 		return nil
 	}
 	f.cfg.sound().SetKey(false)
@@ -142,7 +146,15 @@ func (f *freeScreen) charEnd() tea.Cmd {
 	return tick(end.Sub(f.cfg.Now()), charEndMsg{})
 }
 
+// measure finds the sound delay for the log. Nothing else here uses it.
+func (f *freeScreen) measure() {
+	if f.cfg.Log != nil {
+		f.cfg.measureLatency()
+	}
+}
+
 func (f *freeScreen) leave() screen {
+	f.measure()
 	f.cfg.Log.Record("end", "course", "free keying")
 	f.keys.detach(f.cfg.sound())
 	return newMenu(f.cfg, drill.Send)
