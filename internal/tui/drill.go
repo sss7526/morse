@@ -125,7 +125,11 @@ func newDrill(cfg *Config, course drill.Course) (*drillScreen, error) {
 		sitting:   sitting,
 	}
 	if course.Skill == drill.Send {
-		if d.keys, err = newKeyState(settings, durations, cfg.Progress.Profile(), course.Material.Sequence()); err != nil {
+		reading := keyer.ReadChars
+		if course.Material.Sequence() {
+			reading = keyer.ReadItems
+		}
+		if d.keys, err = newKeyState(settings, durations, cfg.Progress.Profile(), reading); err != nil {
 			return nil, err
 		}
 	}

@@ -9,16 +9,24 @@ import (
 	"github.com/sss7526/morse/internal/timing"
 )
 
+// Reading says what a Keying reads its marks into.
+type Reading int
+
+const (
+	// ReadChars decodes one character at a time, for a prompt of one.
+	ReadChars Reading = iota
+	// ReadItems collects a whole item, such as a word, which Item reads.
+	ReadItems
+)
+
 // Keying reads the keying of one Send session and learns the learner's
-// timing from it into a Profile. It decodes one character at a time, or
-// for a sequence collects a whole item, which Item reads.
+// timing from it into a Profile. Its Reading says what it reads.
 type Keying struct {
 	kind      Kind
 	durations timing.Durations
 	profile   Profile
 	paddle    Paddle // nil for a straight key
-	// Each Keying has a decoder or a reader, as its session keys characters
-	// or sequences.
+	// Each Keying has a decoder for ReadChars, or a reader for ReadItems.
 	decoder *decoder
 	reader  *itemReader
 	// dit is the dit Item reads against: the straight key's learned dit or
@@ -31,7 +39,7 @@ type Keying struct {
 // d, learning into p. A straight key starts from p's dit, or from d's when
 // p has none; a paddle keys at d's. Characters end where p's rhythm for
 // kind ends them, or the textbook rhythm when p has none.
-func NewKeying(kind Kind, d timing.Durations, p Profile, sequence bool) (*Keying, error) {
+func NewKeying(kind Kind, d timing.Durations, p Profile, reading Reading) (*Keying, error) {
 	k := &Keying{kind: kind, durations: d, profile: p, dit: d.Dit, rhythm: Rhythm{}}
 	if h := p[kind]; h != nil {
 		maps.Copy(k.rhythm, h.Rhythm)
@@ -46,7 +54,7 @@ func NewKeying(kind Kind, d timing.Durations, p Profile, sequence bool) (*Keying
 		}
 		k.paddle = paddle
 	}
-	if sequence {
+	if reading == ReadItems {
 		k.reader = &itemReader{}
 		return k, nil
 	}
@@ -106,7 +114,7 @@ func (k *Keying) Deadline() (time.Time, bool) {
 }
 
 // Flush returns the character keyed so far once now reaches its deadline.
-// A sequence ends its item by Deadline and Item instead.
+// ReadItems ends its item by Deadline and Item instead.
 func (k *Keying) Flush(now time.Time) (Char, bool) {
 	if k.decoder == nil {
 		return Char{}, false

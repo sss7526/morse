@@ -33,22 +33,22 @@ func lastUp(marks []Mark) time.Time {
 }
 
 func TestNewKeyingRejectsAnUnknownKeyer(t *testing.T) {
-	_, err := NewKeying("bug", timingtest.Durations(t, speed20), Profile{}, false)
+	_, err := NewKeying("bug", timingtest.Durations(t, speed20), Profile{}, ReadChars)
 	require.Error(t, err)
 }
 
 func TestKeyingStartsAStraightKeyFromTheLearnedDit(t *testing.T) {
 	mark := []Mark{{Start: testutil.T0, Length: 150 * ms}}
 
-	learned := keyChar(t, newKeying(t, Straight, Profile{Straight: {Dit: 100 * ms}}, false), mark)
-	fresh := keyChar(t, newKeying(t, Straight, Profile{}, false), mark)
+	learned := keyChar(t, newKeying(t, Straight, Profile{Straight: {Dit: 100 * ms}}, ReadChars), mark)
+	fresh := keyChar(t, newKeying(t, Straight, Profile{}, ReadChars), mark)
 
 	assert.Equal(t, ".", learned.Pattern, "150 ms is under two of the learned 100 ms dits")
 	assert.Equal(t, "-", fresh.Pattern, "150 ms passes two of 20 WPM's 60 ms dits")
 }
 
 func TestKeyingKeysAPaddleAtTheSetSpeed(t *testing.T) {
-	k := newKeying(t, IambicB, Profile{Straight: {Dit: 100 * ms}}, false)
+	k := newKeying(t, IambicB, Profile{Straight: {Dit: 100 * ms}}, ReadChars)
 
 	_, ok := k.Element(Dah, testutil.T0)
 	require.False(t, ok)
@@ -64,7 +64,7 @@ func TestKeyingKeysAPaddleAtTheSetSpeed(t *testing.T) {
 func TestKeyingReadsAPaddleAtAnySpeed(t *testing.T) {
 	for _, wpm := range []float64{1, 20, 95, 200} {
 		d := timingtest.Durations(t, timing.Speed{WPM: wpm})
-		k, err := NewKeying(IambicB, d, Profile{}, false)
+		k, err := NewKeying(IambicB, d, Profile{}, ReadChars)
 		require.NoError(t, err)
 		at := testutil.T0
 		for _, e := range []Element{Dah, Dit, Dah, Dit} {
@@ -94,7 +94,7 @@ func TestKeyingEndsCharactersAtTheLearnedRhythm(t *testing.T) {
 		"another's rhythm": {IambicB, Profile{Straight: {Rhythm: rhythm}}, timing.CharGapDits},
 		"the textbook's":   {Straight, Profile{}, timing.CharGapDits},
 	} {
-		k := newKeying(t, tc.kind, tc.profile, false)
+		k := newKeying(t, tc.kind, tc.profile, ReadChars)
 		if tc.kind == Straight {
 			keyMarks(k, []Mark{{Start: testutil.T0, Length: 180 * ms}})
 		} else {
@@ -111,7 +111,7 @@ func TestKeyingEndsCharactersAtTheLearnedRhythm(t *testing.T) {
 
 func TestKeyingLearnsFromARightCharacter(t *testing.T) {
 	p := Profile{}
-	k := newKeying(t, Straight, p, false)
+	k := newKeying(t, Straight, p, ReadChars)
 	marks := spaced("O", 72*ms, 2.5, 3)
 
 	keyed := k.LearnChar(keyChar(t, k, marks), "---")
@@ -136,7 +136,7 @@ func TestKeyingLearnsFromARightCharacter(t *testing.T) {
 
 func TestKeyingLearnsNothingFromAWrongCharacter(t *testing.T) {
 	p := Profile{Straight: {Dit: 100 * ms}}
-	k := newKeying(t, Straight, p, false)
+	k := newKeying(t, Straight, p, ReadChars)
 
 	k.LearnChar(keyChar(t, k, spaced("O", 120*ms, 1, 3)), ".-")
 
@@ -147,7 +147,7 @@ func TestKeyingLearnsNothingFromAWrongCharacter(t *testing.T) {
 
 func TestKeyingClipsAGlitchInTheDahRatio(t *testing.T) {
 	p := Profile{}
-	k := newKeying(t, Straight, p, false)
+	k := newKeying(t, Straight, p, ReadChars)
 	// The press and release of the dit arrive together.
 	glitch := []Mark{{Start: testutil.T0}, {Start: testutil.T0.Add(60 * ms), Length: 180 * ms}}
 
@@ -160,7 +160,7 @@ func TestKeyingClipsAGlitchInTheDahRatio(t *testing.T) {
 
 func TestKeyingKeepsNoStraightKeyDitForAPaddle(t *testing.T) {
 	p := Profile{}
-	k := newKeying(t, IambicB, p, false)
+	k := newKeying(t, IambicB, p, ReadChars)
 	_, ok := k.Element(Dit, testutil.T0)
 	require.False(t, ok)
 	_, ok = k.Element(Dah, testutil.T0.Add(120*ms))
@@ -181,7 +181,7 @@ func TestKeyingKeepsNoStraightKeyDitForAPaddle(t *testing.T) {
 
 func TestKeyingLearnsFromARightItem(t *testing.T) {
 	p := Profile{}
-	k := newKeying(t, Straight, p, true)
+	k := newKeying(t, Straight, p, ReadItems)
 	keyMarks(k, spaced("KM", 100*ms, 1, 6))
 	item := k.Item()
 	require.Equal(t, []string{"-.-", "--"}, item.Patterns())
@@ -204,7 +204,7 @@ func TestKeyingLearnsFromARightItem(t *testing.T) {
 
 func TestKeyingLearnsNothingFromAMissedItem(t *testing.T) {
 	p := Profile{Straight: {Dit: 80 * ms}}
-	k := newKeying(t, Straight, p, true)
+	k := newKeying(t, Straight, p, ReadItems)
 	keyMarks(k, spaced("EEEE", 100*ms, 1, 3))
 
 	k.LearnItem(k.Item(), encode("KM"))
@@ -215,7 +215,7 @@ func TestKeyingLearnsNothingFromAMissedItem(t *testing.T) {
 
 func TestKeyingKeepsNoStraightKeyDitAfterAPaddleItem(t *testing.T) {
 	p := Profile{}
-	k := newKeying(t, IambicB, p, true)
+	k := newKeying(t, IambicB, p, ReadItems)
 	at := testutil.T0
 	for _, e := range []Element{Dah, Dit, Dah} {
 		_, ok := k.Element(e, at)
@@ -234,9 +234,9 @@ func TestKeyingReadsAnItemWithTheLearnedRhythm(t *testing.T) {
 	rhythm := Rhythm{InsideDit: in, InsideDah: in, BetweenDit: between, BetweenDah: between}
 	marks := spaced("KM", 60*ms, 2.5, 7)
 
-	learned := newKeying(t, Straight, Profile{Straight: {Rhythm: rhythm}}, true)
+	learned := newKeying(t, Straight, Profile{Straight: {Rhythm: rhythm}}, ReadItems)
 	keyMarks(learned, marks)
-	textbook := newKeying(t, Straight, Profile{}, true)
+	textbook := newKeying(t, Straight, Profile{}, ReadItems)
 	keyMarks(textbook, marks)
 
 	assert.Equal(t, patterns("KM"), learned.Item().Patterns(), "this learner leaves 2.5 dits inside a letter")
@@ -251,9 +251,9 @@ func TestKeyingReadsAnItemWithTheLearnedRhythm(t *testing.T) {
 func TestKeyingReadsAnItemAgainstTheLearnedDit(t *testing.T) {
 	marks := spaced("EE", 150*ms, 1, 3)
 
-	learned := newKeying(t, Straight, Profile{Straight: {Dit: 150 * ms}}, true)
+	learned := newKeying(t, Straight, Profile{Straight: {Dit: 150 * ms}}, ReadItems)
 	keyMarks(learned, marks)
-	fresh := newKeying(t, Straight, Profile{}, true)
+	fresh := newKeying(t, Straight, Profile{}, ReadItems)
 	keyMarks(fresh, marks)
 
 	assert.Equal(t, patterns("EE"), learned.Item().Patterns(), "marks of one length read as dits against the learned 150 ms")
@@ -261,7 +261,7 @@ func TestKeyingReadsAnItemAgainstTheLearnedDit(t *testing.T) {
 }
 
 func TestKeyingCountsAndForgetsTheMarksOfAnItem(t *testing.T) {
-	k := newKeying(t, Straight, Profile{}, true)
+	k := newKeying(t, Straight, Profile{}, ReadItems)
 	keyMarks(k, spaced("K", 60*ms, 1, 3))
 	k.Down(testutil.T0.Add(time.Second))
 
@@ -279,7 +279,7 @@ func TestKeyingCountsAndForgetsTheMarksOfAnItem(t *testing.T) {
 }
 
 func TestKeyingResetDropsThePaddlesQueue(t *testing.T) {
-	k := newKeying(t, Tap, Profile{}, false)
+	k := newKeying(t, Tap, Profile{}, ReadChars)
 	k.Paddle().Press(Dit)
 
 	k.Reset()
@@ -289,7 +289,7 @@ func TestKeyingResetDropsThePaddlesQueue(t *testing.T) {
 }
 
 func TestKeyingOfCharactersHoldsNoItem(t *testing.T) {
-	k := newKeying(t, Straight, Profile{}, false)
+	k := newKeying(t, Straight, Profile{}, ReadChars)
 	keyMarks(k, spaced("K", 60*ms, 1, 3))
 
 	assert.Zero(t, k.MarkCount())
@@ -300,13 +300,13 @@ func TestKeyingOfCharactersHoldsNoItem(t *testing.T) {
 }
 
 func TestKeyingReturnsACharacterTheSilenceEnded(t *testing.T) {
-	straight := newKeying(t, Straight, Profile{}, false)
+	straight := newKeying(t, Straight, Profile{}, ReadChars)
 	keyMarks(straight, spaced("E", 60*ms, 1, 3))
 	c, ok := straight.Down(testutil.T0.Add(time.Second))
 	require.True(t, ok)
 	assert.Equal(t, ".", c.Pattern)
 
-	paddle := newKeying(t, IambicB, Profile{}, false)
+	paddle := newKeying(t, IambicB, Profile{}, ReadChars)
 	_, ok = paddle.Element(Dit, testutil.T0)
 	require.False(t, ok)
 	c, ok = paddle.Element(Dah, testutil.T0.Add(time.Second))

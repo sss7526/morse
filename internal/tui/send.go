@@ -50,10 +50,9 @@ type keyState struct {
 }
 
 // newKeyState starts the keying of a Send session on s's keyer, learning into
-// profile. A sequence collects whole items in place of decoding each
-// character.
-func newKeyState(s store.Settings, d timing.Durations, profile keyer.Profile, sequence bool) (*keyState, error) {
-	keying, err := keyer.NewKeying(s.Keyer, d, profile, sequence)
+// profile.
+func newKeyState(s store.Settings, d timing.Durations, profile keyer.Profile, reading keyer.Reading) (*keyState, error) {
+	keying, err := keyer.NewKeying(s.Keyer, d, profile, reading)
 	if err != nil {
 		return nil, err
 	}

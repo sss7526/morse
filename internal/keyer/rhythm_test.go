@@ -28,7 +28,7 @@ type learner struct {
 func newLearner(t *testing.T) *learner {
 	t.Helper()
 	p := Profile{}
-	return &learner{keying: newKeying(t, Straight, p, true), profile: p}
+	return &learner{keying: newKeying(t, Straight, p, ReadItems), profile: p}
 }
 
 // answer keys marks for text and reports whether they read as text.
@@ -81,7 +81,7 @@ func session(t *testing.T, g rhythmGen, seed uint64, letters, words int) (early,
 func loneChars(t *testing.T, g rhythmGen, seed uint64, learn bool) (early, late int) {
 	t.Helper()
 	rng := testutil.Rand(seed, 7)
-	k := newKeying(t, Straight, Profile{}, false)
+	k := newKeying(t, Straight, Profile{}, ReadChars)
 	for i := range 300 {
 		text := string(simLetters[rng.IntN(len(simLetters))])
 		k.Reset()

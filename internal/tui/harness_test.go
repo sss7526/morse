@@ -646,7 +646,7 @@ func wrongPattern(pattern string) string {
 func keyedOf(t *testing.T, r keyer.Rhythm, marks ...keyer.Mark) keyer.Keyed {
 	t.Helper()
 	p := keyer.Profile{keyer.Straight: {Rhythm: r}}
-	k, err := keyer.NewKeying(keyer.Straight, timingtest.Durations(t, timing.Speed{WPM: 20}), p, true)
+	k, err := keyer.NewKeying(keyer.Straight, timingtest.Durations(t, timing.Speed{WPM: 20}), p, keyer.ReadItems)
 	require.NoError(t, err)
 	for _, m := range marks {
 		k.Down(m.Start)
