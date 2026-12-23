@@ -4,9 +4,9 @@ A Morse code trainer for amateur radio operators, built on the Koch method.
 Each platform gets one Go binary, built with `CGO_ENABLED=0`, with every asset
 embedded.
 
-Status: milestones 0 through 13 are done, and milestone 14 awaits its run by
-hand. [Milestones](#milestones) says what each added, and [After milestone
-14](#after-milestone-14) lists what comes next.
+Status: milestones 0 through 14 are done. [Milestones](#milestones) says what
+each added, and [After milestone 14](#after-milestone-14) lists what comes
+next.
 
 ## Constraints
 
@@ -937,7 +937,7 @@ query, `internal/stats` computes, and `internal/tui` draws.
 Two years of heavy practice, 2,920 sittings and 109,500 answers in one course,
 take about 0.16 s for each query on the development machine.
 
-### Milestone 14: Free keying
+### Milestone 14: Free keying ✓
 
 **Goal:** the learner keys whatever they like, with no prompt and no score,
 and sees how it reads by standard timing.
@@ -946,9 +946,13 @@ and sees how it reads by standard timing.
 - 14.2 The screen and its choice on the Send row. Done.
 - 14.3 The documents. Done.
 
-**Result:** in simulation, textbook keying at 8 to 30 WPM reads clean but for
-at most one stray space in 1,000 words. The run by hand is open. Its steps are in
-[docs/plans/milestone-14.md](docs/plans/milestone-14.md).
+**Result:** the run by hand passed. In simulation, textbook keying at 8 to 30
+WPM reads clean but for at most one stray space in 1,000 words.
+
+This stays open:
+
+- Learners find the choice at the end of the Send row. The first testers settle
+  it.
 
 ### After milestone 14
 
