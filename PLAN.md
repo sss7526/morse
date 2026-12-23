@@ -294,19 +294,11 @@ purego, the GoReleaser check and the six release binaries.
   keyers and the synthesizer become packages that other Go programs can import,
   from this repository. A CW chat for two people proves them first. The plan is
   [docs/plans/milestone-18.md](docs/plans/milestone-18.md).
-- **A diagnostic log.** `train` and `play` take `-log FILE` and append text
-  records through `log/slog`, readable by the user alone. The log never holds the
-  callsign or the contacts, and a test checks that.
-  - It records the start (version, platform, key releases, audio), latency
-    queries, audio and save errors, Send key events with their times, decoded
-    characters with pattern and dit, the learned profile, sessions, and the
-    update check.
-  - The bug form and `SUPPORT.md` ask for the log.
-  - The README describes `-log`, and `TEA_TRACE`, which makes Bubble Tea record
-    the terminal's input and output.
-  - It settles one question: a paddle element gets its time when its message
-    arrives, up to one render call late (5.3 ms on Linux). If the call is longer
-    on macOS or Windows, the times come from the audio clock.
+- **Milestone 19, a diagnostic log.** `morse -log FILE` records what morse
+  received, did and failed at, with times, for bug reports. For a paddle
+  character that came out wrong, it says whether the hands, the sound delay or the
+  keyer caused it. The plan is
+  [docs/plans/milestone-19.md](docs/plans/milestone-19.md).
 - **Practice for mixed-up characters.** The Characters page shows what a learner
   answers instead, and drills weigh each character's own errors alone. A key on
   that page would drill the pairs they mix up, such as H and 5, side by side. The
