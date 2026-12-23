@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        This report is public. `morse keytest` prints every key you press, so press only your Morse keys while it runs.
+        This report is public. In free keying the log holds everything you key, your callsign included, so read it before you post.
   - type: input
     id: keyed
     attributes:
@@ -59,12 +59,11 @@ body:
     validations:
       required: true
   - type: textarea
-    id: recording
+    id: log
     attributes:
-      label: Recording
+      label: Log
       description: |
-        Run `morse keytest`, key the same thing two or three times, press Ctrl+C, and copy the lines here. Read them before you post.
-      render: text
+        Run `morse -log morse.log`, key the same thing two or three times in Send, quit, and attach the file. [What the log holds](https://github.com/sss7526/morse/blob/main/SUPPORT.md#recording-a-log).
     validations:
       required: true
   - type: input

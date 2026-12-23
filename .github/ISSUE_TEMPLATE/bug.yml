@@ -19,6 +19,12 @@ body:
       label: Messages
       description: Any error morse showed, such as the "No audio" line on the menu. Copy the text if you can.
       render: text
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: |
+        If it happens again, run `morse -log morse.log`, make it happen, quit, and attach the file. [What the log holds](https://github.com/sss7526/morse/blob/main/SUPPORT.md#recording-a-log).
   - type: input
     id: version
     attributes:

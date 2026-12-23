@@ -38,7 +38,7 @@ type App struct {
 func New(cfg *Config) App {
 	m := newMenu(cfg, drill.Skills[0])
 	m.notice = cfg.Notice
-	cfg.Log.Record("terminal", terminalValues(os.Getenv)...)
+	cfg.Log.Record("terminal", append(terminalValues(os.Getenv), "releases", cfg.releases)...)
 	cfg.Log.Record("settings", settingValues(cfg.Settings)...)
 	return App{cfg: cfg, current: m}
 }

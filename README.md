@@ -651,6 +651,7 @@ own, so a second learner on the same account can have one.
 | `morse reset listen:groups` | clear one material's course |
 | `morse reset all` | clear every course |
 | `morse keytest` | show the key events your terminal sends |
+| `morse -log morse.log` | open the trainer and [log what it does](#is-it-me-or-morse) |
 | `morse version` | print the version |
 
 - **Flags** change a setting for one run without saving it, as in
@@ -683,6 +684,61 @@ the sound back.
 
 Until then, Listen, and Send on a paddle, end on the summary, which names the
 error. Read, Flash and Send on the straight key carry on without sound.
+
+### Is it me or morse?
+
+When an iambic paddle sends the wrong letter, a log shows why.
+
+1. Run `morse -log morse.log` and drill **Send · Characters** on the paddle.
+2. End the session with Esc, and quit.
+3. Open `morse.log` in a text editor and find the `summary` lines at the end of
+   the session.
+
+```
+msg=summary char=U asked=9 right=4 sent="F 3, R 2" keyer=0 delay=2 hands=3
+```
+
+This learner was asked for U nine times and sent it four times. The last three
+numbers count the causes of the misses:
+
+| cause | what went wrong | what to do |
+|---|---|---|
+| `hands` | a paddle went down or up too soon or too late | practice, or a slower speed |
+| `delay` | the timing fit what you heard, and the sound came late | use a wired headset or speaker, or a slower speed |
+| `keyer` | morse chose a dit or dah at the wrong moment | [report it](https://github.com/sss7526/morse/blob/main/SUPPORT.md) |
+
+The time a key press takes to reach morse counts under `hands`, since nothing
+reports it.
+
+<details>
+<summary><b>The times behind each letter</b></summary>
+
+Every letter keyed has a line with its times, in milliseconds from the moment
+you heard its first dit or dah. In free keying the line starts with `msg=char`
+and names no cause, since morse asked for nothing.
+
+```
+msg=answer n=4 right=false text=U answer=F pattern=..-. starts="0 120 240 480" dit_down=-20 dit_up=230 dah_down=160 dah_up=330 iambic_a=U cause=delay
+```
+
+(shortened)
+
+| part | meaning |
+|---|---|
+| `starts` | when morse chose each dit and dah, from the first |
+| `dit_down`, `dit_up` | when the dit paddle first went down, and when you let it go |
+| `dah_down`, `dah_up` | the same for the dah paddle |
+| `iambic_a` or `iambic_b` | what the same presses send in the other iambic mode |
+
+At 20 WPM in iambic B, U goes wrong in three ways:
+
+| you sent | why |
+|---|---|
+| R | the dah paddle went down before the second dit started |
+| V | the dah paddle went down after the dah was due |
+| F | you let go of the dit paddle after the dah had started |
+
+</details>
 
 ### Something else
 

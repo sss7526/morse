@@ -148,6 +148,33 @@ and none relies on color alone. A graphical one would need cgo or system
 libraries on Linux, so it waits on a change to the static-binary constraint. The
 drill engine, keyers and store hold no frontend code.
 
+## Diagnostic log
+
+`-log FILE` on `train` writes text records through `log/slog`. A nil `diag.Log`
+writes nothing, so the screens record without asking whether a log is open.
+
+- The file opens before the lock and the database, so it holds a start that
+  fails. `Open` refuses a file that holds something other than a log, since a
+  mistyped path could name the database.
+- The audio goroutine writes no records. `diag.Paddle` notes each press and each
+  element under the kind of short lock the keyer itself takes, into space it set
+  aside at the start, and the update loop writes them out. `diag.Meter` counts
+  render calls on atomics.
+- The cause of a wrong paddle character comes from running the keyer again on the
+  recorded presses. `keyer` means that choosing each element on time gives the
+  character asked for, `delay` that moving each press earlier by the sound delay
+  does, and `hands` that neither does.
+- Key travel through the keyboard, the system and the terminal counts under
+  `hands`, since nothing reports it. One verdict proves little, so the summary
+  counts many.
+- My calls prompts, and phrases that hold a callsign from the settings, log no
+  text and no keys. Free keying logs every key, which `SUPPORT.md` says.
+- `App.Update` and `App.View` log a panic and pass it on to Bubble Tea, which
+  restores the terminal. A panic in a Bubble Tea command reaches the terminal
+  alone.
+- The update check and the delay query log the errors they keep off the screen,
+  where a learner could do nothing about them.
+
 ## Layout
 
 ```
@@ -164,6 +191,7 @@ internal/content/           word, Q-code, abbreviation and phrase lists; callsig
 internal/keyer/             decoder, iambic and tap keyers, Send keying and learning
 internal/audio/             synthesizer: the tone and the hiss under it
 internal/audio/output/      platform output: pulse on Linux, oto on Windows and macOS
+internal/diag/              diagnostic log, sound call times, and the cause of a misread paddle character
 internal/store/             the database and its lock; starts sessions, says when a course opens
 internal/store/storetest/   test helpers for code that uses store
 internal/stats/             practice totals, course summaries, trends and character records
@@ -294,10 +322,8 @@ purego, the GoReleaser check and the six release binaries.
   keyers and the synthesizer become packages that other Go programs can import,
   from this repository. A CW chat for two people proves them first. The plan is
   [docs/plans/milestone-18.md](docs/plans/milestone-18.md).
-- **Milestone 19, a diagnostic log.** `morse -log FILE` records what morse
-  received, did and failed at, with times, for bug reports. For a paddle
-  character that came out wrong, it says whether the hands, the sound delay or the
-  keyer caused it. The plan is
+- **Milestone 19, a diagnostic log,** is built. Its runs by hand and the
+  questions they settle are in
   [docs/plans/milestone-19.md](docs/plans/milestone-19.md).
 - **Practice for mixed-up characters.** The Characters page shows what a learner
   answers instead, and drills weigh each character's own errors alone. A key on
@@ -377,7 +403,7 @@ Learners' sessions settle the rest:
 - Whether few words for the newest letter, two to seven at levels 14, 15 and 21,
   repeat too often.
 - Whether real keying stays within the rhythms the decoder was tested on. A
-  learner who reports a misread sends a `morse keytest` recording, kept outside
+  learner who reports a misread sends a `morse -log` file, kept outside
   the repository.
 - Whether the learned gap between characters settles at the same length from Send
   phrases as from Send words.
