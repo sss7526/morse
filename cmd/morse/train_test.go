@@ -306,3 +306,56 @@ func TestTrainWarnsOfALockItCannotTake(t *testing.T) {
 	assert.Nil(t, *got)
 	assert.Contains(t, stderr.String(), "\nmorse: "+warning+"\n", "a trainer that stops before the menu prints it")
 }
+
+// logOf returns the text of the log at path.
+func logOf(t *testing.T, path string) string {
+	t.Helper()
+	b, err := os.ReadFile(path) // #nosec G304 -- the test names the file.
+	require.NoError(t, err)
+	return string(b)
+}
+
+func TestTrainRefusesALogItCannotOpen(t *testing.T) {
+	got := fakeProgram(t)
+	data := filepath.Join(t.TempDir(), "p.db")
+	var stderr bytes.Buffer
+
+	code := run([]string{"-data", data, "-log", filepath.Join(t.TempDir(), "missing", "morse.log")}, &bytes.Buffer{}, &stderr)
+
+	assert.Equal(t, 1, code)
+	assert.Contains(t, stderr.String(), "morse: diag: open ")
+	assert.Nil(t, *got)
+	assert.NoFileExists(t, data)
+}
+
+func TestTrainLogsAStartThatFails(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "p.db")
+	require.NoError(t, os.WriteFile(path, []byte("not a database, and longer than its header would be"), 0o600))
+	log := filepath.Join(t.TempDir(), "morse.log")
+
+	require.Equal(t, 1, run([]string{"-data", path, "-log", log}, &bytes.Buffer{}, &bytes.Buffer{}))
+
+	assert.Contains(t, logOf(t, log), "msg=error in=start err=")
+}
+
+func TestStartHoldsNoCallsign(t *testing.T) {
+	f := fakeOutput(t)
+	s := store.DefaultSettings()
+	s.Callsign, s.Contacts = "K7ABC", []string{"W1AW"}
+	testutil.Swap(t, &runProgram, func(cfg *tui.Config) error {
+		tui.New(cfg)
+		return nil
+	})
+	log := filepath.Join(t.TempDir(), "morse.log")
+
+	require.Equal(t, 0, run([]string{"-data", saveSettings(t, s), "-wpm", "25", "-log", log}, &bytes.Buffer{}, &bytes.Buffer{}))
+
+	got := logOf(t, log)
+	assert.Contains(t, got, `flags="data log wpm"`)
+	assert.Contains(t, got, "msg=settings wpm=25 ")
+	assert.Contains(t, got, "msg=sound requested=20 rate=48000")
+	assert.Contains(t, got, "msg=quit")
+	assert.NotContains(t, got, "K7ABC")
+	assert.NotContains(t, got, "W1AW")
+	assert.Equal(t, sampleRate, f.opts.SampleRate)
+}

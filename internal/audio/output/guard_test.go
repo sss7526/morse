@@ -1,6 +1,7 @@
 package output
 
 import (
+	"errors"
 	"testing"
 	"time"
 
@@ -68,4 +69,16 @@ func TestGuardReportsAStreamThatStopsTakingSamples(t *testing.T) {
 
 	g.fill(make([]float32, 4))
 	assert.NoError(t, g.failed(), "a block taken clears the stall")
+}
+
+func panicInRender([]float32) { panic("index out of range") }
+
+func TestGuardKeepsTheStackOfAPanic(t *testing.T) {
+	g := newGuard(panicInRender)
+	g.fill(make([]float32, 1))
+
+	p, ok := errors.AsType[*renderPanic](g.failed())
+
+	require.True(t, ok)
+	assert.Contains(t, p.Stack(), "panicInRender")
 }

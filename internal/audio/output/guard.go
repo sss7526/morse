@@ -2,6 +2,7 @@ package output
 
 import (
 	"fmt"
+	"runtime/debug"
 	"sync"
 	"time"
 )
@@ -45,7 +46,7 @@ func (g *guard) fill(out []float32) {
 			clear(out)
 			g.mu.Lock()
 			defer g.mu.Unlock()
-			g.err = fmt.Errorf("output: render: %v", r)
+			g.err = &renderPanic{r, string(debug.Stack())}
 		}
 	}()
 	g.render(out)
@@ -66,3 +67,14 @@ func (g *guard) failed() error {
 	}
 	return nil
 }
+
+// renderPanic is a panic of the render function, with the stack it left.
+type renderPanic struct {
+	value any
+	stack string
+}
+
+func (p *renderPanic) Error() string { return fmt.Sprintf("output: render: %v", p.value) }
+
+// Stack returns the stack of the goroutine that panicked.
+func (p *renderPanic) Stack() string { return p.stack }

@@ -43,6 +43,8 @@ type Checker struct {
 	// Load.
 	Load func() (checked time.Time, latest string, err error)
 	Save func(checked time.Time, latest string) error
+	// Failed, unless nil, receives each error Newer passes over.
+	Failed func(error)
 }
 
 // Newer returns the latest release's version when it is newer than
@@ -56,13 +58,18 @@ func (c Checker) Newer() string {
 	}
 	checked, latest, err := c.Load()
 	if err != nil {
+		c.failed(err)
 		checked, latest = time.Time{}, ""
 	}
 	now := c.Now()
 	if age := now.Sub(checked); age < 0 || age >= interval {
-		if tag, err := c.fetch(); err == nil {
+		if tag, err := c.fetch(); err != nil {
+			c.failed(err)
+		} else {
 			latest = tag
-			_ = c.Save(now, latest)
+			if err := c.Save(now, latest); err != nil {
+				c.failed(err)
+			}
 		}
 	}
 	if semver.IsValid(latest) && semver.Compare(latest, c.Version) > 0 {
@@ -103,4 +110,10 @@ func (c Checker) fetch() (string, error) {
 		return "", fmt.Errorf("update: tag %q is not a semantic version", release.TagName)
 	}
 	return release.TagName, nil
+}
+
+func (c Checker) failed(err error) {
+	if c.Failed != nil {
+		c.Failed(err)
+	}
 }

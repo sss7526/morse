@@ -35,6 +35,7 @@ type App struct {
 func New(cfg *Config) App {
 	m := newMenu(cfg, drill.Skills[0])
 	m.notice = cfg.Notice
+	cfg.Log.Record("settings", settingValues(cfg.Settings)...)
 	return App{cfg: cfg, current: m}
 }
 
@@ -43,6 +44,7 @@ func (a App) Init() tea.Cmd {
 }
 
 func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	defer noteCrash(a.cfg.Log)
 	a.cfg.releases = noteReleases(a.cfg.releases, msg)
 	a.cfg.checkSound()
 	switch msg := msg.(type) {
@@ -67,6 +69,7 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (a App) View() tea.View {
+	defer noteCrash(a.cfg.Log)
 	content := a.current.view()
 	if a.width > 0 && a.height > 0 {
 		content = lipgloss.Place(a.width, a.height, lipgloss.Center, lipgloss.Center, content)

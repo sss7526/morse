@@ -6,6 +6,7 @@ import (
 	"io"
 	"math/rand/v2"
 	"os"
+	"runtime"
 	"runtime/debug"
 	"strings"
 	"time"
@@ -13,6 +14,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/sss7526/morse/internal/audio"
+	"github.com/sss7526/morse/internal/diag"
 	"github.com/sss7526/morse/internal/store"
 	"github.com/sss7526/morse/internal/tui"
 	"github.com/sss7526/morse/internal/update"
@@ -34,6 +36,8 @@ type trainConfig struct {
 	flags    *settingFlags
 	latency  time.Duration
 	dataPath string
+	// logPath is the diagnostic log's file, or "" for no log.
+	logPath string
 }
 
 func parseTrain(args []string, stderr io.Writer) (trainConfig, error) {
@@ -47,6 +51,7 @@ func parseTrain(args []string, stderr io.Writer) (trainConfig, error) {
 	sf := addSettingFlags(fs, true)
 	latency := addLatencyFlag(fs)
 	dataPath := addDataFlag(fs)
+	fs.StringVar(&cfg.logPath, "log", "", "append a diagnostic log to `file`, to attach to a bug report")
 	if err := parseFlags(fs, args); err != nil {
 		return cfg, err
 	}
@@ -65,6 +70,33 @@ func train(args []string, stderr io.Writer) int {
 	if err != nil {
 		return argFailure(stderr, "morse", err)
 	}
+	log, err := openLog(cfg.logPath)
+	if err != nil {
+		return failure(stderr, "morse", err, 1)
+	}
+	defer func() { _ = log.Close() }()
+	log.Record("start", "began", time.Now().Format(time.RFC3339), "version", resolveVersion(version, debug.ReadBuildInfo),
+		"os", runtime.GOOS, "arch", runtime.GOARCH, "go", runtime.Version(), "flags", cfg.flags.given())
+	return trainLogged(cfg, log, stderr)
+}
+
+// openLog opens the diagnostic log at path, or returns nil, which records
+// nothing, for no path.
+func openLog(path string) (*diag.Log, error) {
+	if path == "" {
+		return nil, nil
+	}
+	return diag.Open(path, time.Now)
+}
+
+// trainLogged runs the trainer and records in log what it starts with and what
+// stops it.
+func trainLogged(cfg trainConfig, log *diag.Log, stderr io.Writer) int {
+	stopped := func(err error) error {
+		log.Record("error", "in", "start", "err", err)
+		return err
+	}
+	opening := time.Now()
 	// notices holds the warnings the menu shows at start, or stderr when the
 	// trainer stops before it.
 	var notices []string
@@ -78,36 +110,40 @@ func train(args []string, stderr io.Writer) int {
 	}()
 	unlock, warning, err := lock(cfg.dataPath)
 	if err != nil {
-		return failure(stderr, "morse", err, 1)
+		return failure(stderr, "morse", stopped(err), 1)
 	}
 	defer unlock()
 	if warning != "" {
+		log.Record("error", "in", "lock", "err", warning)
 		notices = append(notices, warning)
 	}
 	db, err := store.Open(cfg.dataPath)
 	if err != nil {
-		return openFailure(stderr, "morse", cfg.dataPath, err)
+		return openFailure(stderr, "morse", cfg.dataPath, stopped(err))
 	}
 	defer func() { _ = db.Close() }()
 	saved, warning, err := savedSettings(db)
 	if err != nil {
-		return openFailure(stderr, "morse", cfg.dataPath, err)
+		return openFailure(stderr, "morse", cfg.dataPath, stopped(err))
 	}
 	if warning != "" {
+		// The warning can quote a callsign.
+		log.Record("error", "in", "settings", "err", store.ErrSettings)
 		notices = append(notices, warning)
 	}
 	settings, err := cfg.flags.over(saved)
 	if err != nil {
-		return argFailure(stderr, "morse", err)
+		return argFailure(stderr, "morse", stopped(err))
 	}
 	progress, err := db.Load()
 	if err != nil {
-		return openFailure(stderr, "morse", cfg.dataPath, err)
+		return openFailure(stderr, "morse", cfg.dataPath, stopped(err))
 	}
+	log.Record("data", "took", time.Since(opening), "courses", len(progress.Courses))
 	tone := audio.Tone{Frequency: settings.Tone, Volume: settings.Volume, Ramp: audio.DefaultRamp}
 	synth, err := audio.NewSynth(sampleRate, tone)
 	if err != nil {
-		return failure(stderr, "morse", err, 2)
+		return failure(stderr, "morse", stopped(err), 2)
 	}
 
 	c := tui.Config{
@@ -116,19 +152,23 @@ func train(args []string, stderr io.Writer) int {
 		Progress: progress,
 		Store:    db,
 		Notice:   strings.Join(notices, "\n"),
+		Log:      log,
 	}
 	c.Rand = rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())) // #nosec G404 -- drill order needs no cryptographic randomness.
 	c.Now = time.Now
 	checker := update.Checker{
 		Version: resolveVersion(version, debug.ReadBuildInfo), URL: latestURL, Now: time.Now,
 		Load: db.UpdateCheck, Save: db.SaveUpdateCheck,
+		Failed: func(err error) { log.Record("error", "in", "update check", "err", err) },
 	}
 	c.NewerRelease, c.ReleasePage = checker.Newer, update.PageURL
 
 	stream, err := openAudio(synth.Render, cfg.latency)
 	if err != nil {
 		c.SoundError = err
+		log.Record("error", "in", "sound", "err", err)
 	} else {
+		log.Record("sound", "requested", cfg.latency, "rate", sampleRate)
 		defer func() { _ = stream.Close() }()
 		c.Sound = synth
 		c.Output = stream
@@ -136,7 +176,8 @@ func train(args []string, stderr io.Writer) int {
 
 	menu = true
 	if err := runProgram(&c); err != nil {
-		return failure(stderr, "morse", err, 1)
+		return failure(stderr, "morse", stopped(err), 1)
 	}
+	log.Record("quit")
 	return 0
 }

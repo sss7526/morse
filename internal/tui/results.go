@@ -26,6 +26,9 @@ type results struct {
 }
 
 func newResults(cfg *Config, summary drill.Summary, status string) *results {
+	if err := cfg.Log.Err(); err != nil {
+		status = strings.TrimSpace(fmt.Sprintf("%s\nThe log stopped: %v", status, err))
+	}
 	return &results{cfg: cfg, summary: summary, status: status}
 }
 

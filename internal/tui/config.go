@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/sss7526/morse/internal/audio"
+	"github.com/sss7526/morse/internal/diag"
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/store"
@@ -93,6 +94,8 @@ type Config struct {
 	ReleasePage string
 	// newerVersion is the version NewerRelease returned.
 	newerVersion string
+	// Log receives what the program does and what fails. Nil records nothing.
+	Log *diag.Log
 	// Notice holds warnings from start, one per line, which the first menu
 	// shows until another notice replaces them or the learner leaves it.
 	Notice string
@@ -115,6 +118,7 @@ func (c *Config) checkSound() {
 		return
 	}
 	if err := c.Output.Err(); err != nil {
+		c.noteError("sound", err)
 		c.Sound.SetKeyer(nil)
 		c.Sound.Stop()
 		c.Sound = nil
@@ -180,6 +184,7 @@ func (c *Config) keep(failed string, change func(Store) error) (notice string) {
 		return ""
 	}
 	if err := change(c.Store); err != nil {
+		c.noteError("store", err)
 		return failed + ": " + err.Error()
 	}
 	return ""

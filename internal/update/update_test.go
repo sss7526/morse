@@ -181,3 +181,23 @@ func TestUpdateCheckLastsADay(t *testing.T) {
 	assert.Equal(t, "v0.3.0", c.Newer())
 	assert.Equal(t, int32(2), requests.Load())
 }
+
+func TestNewerReportsWhatItPassesOver(t *testing.T) {
+	broken, _ := release(t, http.StatusBadGateway, "")
+	unsaved := state{err: errors.New("disk full")}
+	good, _ := release(t, http.StatusOK, tagged("v0.3.0"))
+	for name, tc := range map[string]struct {
+		url  string
+		s    *state
+		want []string
+	}{
+		"fetch":         {broken.URL, &state{}, []string{"update: 502 Bad Gateway"}},
+		"load and save": {good.URL, &unsaved, []string{"disk full", "disk full"}},
+	} {
+		var got []string
+		c := checker(tc.url, "v0.2.0", tc.s)
+		c.Failed = func(err error) { got = append(got, err.Error()) }
+		c.Newer()
+		assert.Equal(t, tc.want, got, name)
+	}
+}

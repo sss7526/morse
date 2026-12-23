@@ -4,6 +4,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/sss7526/morse/internal/enum"
@@ -66,6 +67,14 @@ func (f *settingFlags) over(saved store.Settings) (store.Settings, error) {
 		}
 	})
 	return effective, effective.Validate()
+}
+
+// given returns the names of the flags on the command line, without their
+// values, which can name the user.
+func (f *settingFlags) given() string {
+	var names []string
+	f.fs.Visit(func(fl *flag.Flag) { names = append(names, fl.Name) })
+	return strings.Join(names, " ")
 }
 
 // savedSettings reads the settings db holds. Settings this build refuses give
