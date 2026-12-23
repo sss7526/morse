@@ -17,6 +17,8 @@ builds:
       - CGO_ENABLED=0
     goos: [linux, darwin, windows]
     goarch: [amd64, arm64]
+    # The commit's time on every file makes a rebuild give the same archives.
+    mod_timestamp: "{{ .CommitTimestamp }}"
     flags:
       - -trimpath
     # GoReleaser's .Version drops the tag's leading v, which go install and
@@ -38,11 +40,19 @@ archives:
     name_template: >-
       {{ .ProjectName }}_{{ .Version }}_{{ if eq .Os "darwin" }}macos{{ else }}{{ .Os }}{{ end }}_{{ .Arch }}
     wrap_in_directory: true
+    builds_info:
+      mtime: "{{ .CommitDate }}"
     files:
-      - README.md
-      - LICENSE
+      - src: README.md
+        info:
+          mtime: "{{ .CommitDate }}"
+      - src: LICENSE
+        info:
+          mtime: "{{ .CommitDate }}"
       - src: dist/licenses/{{ .Os }}_{{ .Arch }}/**/*
         dst: licenses
+        info:
+          mtime: "{{ .CommitDate }}"
 
 checksum:
   name_template: checksums.txt
