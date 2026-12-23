@@ -910,6 +910,10 @@ take about 0.16 s for each query on the development machine.
 
 ### After milestone 13
 
+- **Milestone 14: Free keying,** a Send choice with no prompts and no score,
+  which shows how the learner's keying reads by standard timing. It comes
+  before the other items here.
+  Its plan is [docs/plans/milestone-14.md](docs/plans/milestone-14.md).
 - **A diagnostic log.** `train` and `play` take `-log FILE`, which appends
   `log/slog` text records to FILE (mode 0600). `tui.Config.Log` carries
   the logger; nil discards. The records: the start (version, platform,
@@ -951,9 +955,9 @@ take about 0.16 s for each query on the development machine.
     The output reports a stream that takes no samples for three seconds as
     stopped. The clock it reads stops during sleep on Linux, and may run on
     Windows, where the wake would then look like a stopped stream.
-- **Milestone 14: Hardware keying** through serial port control lines,
+- **Milestone 15: Hardware keying** through serial port control lines,
   given a cgo-free serial library on all three platforms.
-- **Milestone 15: A pure Go ALSA backend.** oto v3.6.0-alpha.1 adds a
+- **Milestone 16: A pure Go ALSA backend.** oto v3.6.0-alpha.1 adds a
   PulseAudio driver but still links its ALSA fallback through purego on
   Linux, which breaks the static build, and has no build tag that leaves the
   fallback out. With such a tag `audio/output` could use oto everywhere.
@@ -980,6 +984,6 @@ take about 0.16 s for each query on the development machine.
 - **`keyer` as a module of its own.** No Go library offers iambic keying or an
   adaptive straight key decoder, and the nearest Go project is GPL. The module
   would hold `keyer`, the packages it imports (`code`, `timing` and `enum`,
-  which needs `go-humanize`), and `audio`, which plays its paddle. Milestone 14
+  which needs `go-humanize`), and `audio`, which plays its paddle. Milestone 15
   changes `keyer`, and with a separate module that change would cross two
   repositories.
