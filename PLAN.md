@@ -587,7 +587,7 @@ check a value without it:
 | `make ci` | verify, release-check, dist |
 | `make verify` | fmt-check, test, lint, vuln, deps-check |
 | `make fmt-check`, `make fmt` | `gofmt -d`, `gofmt -w` |
-| `make test` | `github.com/rakyll/gotest` |
+| `make test` | `github.com/rakyll/gotest` with the race detector, which needs cgo and a C compiler |
 | `make lint` | golangci-lint, installed to `bin/` and rebuilt for each Go version, once for each GOOS in `.goreleaser.yaml`. `.golangci.yml` enables errcheck, errorlint, govet, ineffassign, staticcheck, unparam, unused, gosec, funcorder, modernize with every analyzer, and testifylint with every checker |
 | `make vuln` | govulncheck |
 | `make deps-check` | fails when the Linux dependency graph contains purego |

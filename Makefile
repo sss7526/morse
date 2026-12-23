@@ -130,10 +130,10 @@ fmt:
 
 ##@ Testing
 
-## test: run all tests
+## test: run all tests with the race detector, which needs a C compiler
 .PHONY: test
 test:
-	@GOTEST_SKIPNOTESTS=true $(GOTEST) -v ./...
+	@CGO_ENABLED=1 GOTEST_SKIPNOTESTS=true $(GOTEST) -race -v ./...
 
 ##@ Linting
 
