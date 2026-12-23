@@ -1,6 +1,6 @@
 # Milestone 17: Start at your level
 
-Status: planned. D7 waits for a decision.
+Status: planned.
 
 **Goal:** a learner who knows some Morse starts each skill at the level they
 have reached, after a check of about two minutes.
@@ -83,7 +83,7 @@ Activity, Courses and Trend pages. A right answer saves its result and response
 time, which weigh the draw.
 
 **D7. The level carries to the skill's other materials that have no answers.**
-*To decide.* Each starts at the end of the run of characters, from the front of
+Each starts at the end of the run of characters, from the front of
 its own order, that the Characters course has unlocked, and never below its own
 first level:
 
@@ -98,8 +98,10 @@ first level:
 - Against it: PLAN.md keeps the courses apart, since copying a stream tests more
   than one character at a time. A learner can find Groups at 41 characters too
   hard, and the way down is a reset, which starts Groups at K and M.
-- Recommended: carry it. The separate courses protect a learner who is still
-  learning the characters, and the check finds the ones who know them.
+- It carries because the separate courses protect a learner who is still learning
+  the characters, and the check finds the ones who know them.
+- `Carry` and `Place` stand apart from the check, so taking the carry out again
+  touches nothing else.
 - Phrases stops at 30, before AR. Prosigns and My calls stay as they are. A
   course reached by drilling carries nothing, as today.
 
@@ -214,7 +216,6 @@ func (db *DB) Place(levels map[drill.Course]int) error
   answers, and `item` rows need no `answer` rows.
 - `Carry` leaves out Characters, Prosigns, My calls, and any material still
   locked.
-- D7 decides whether `LevelFrom`, `Carry` and `Place` exist.
 
 Tests:
 
@@ -266,7 +267,8 @@ key.
    and the next session introduces them.
 3. Esc twice midway: the menu shows the level reached.
 4. `C` on Send with the straight key, and with a paddle.
-5. Words after the check: longer words from the first prompt.
+5. Words after the check: longer words from the first prompt. Groups after it:
+   whether 41 characters at once is a fair start.
 6. A beginner's path: L on a new database, unchanged but for the offer.
 
 ## Open until learners run it
@@ -275,6 +277,7 @@ key.
 |---|---|
 | A placed learner reaches 90% within a session or two | the first sessions of real operators |
 | On the straight key the first answers read against a saved or default dit, so a slow sender can miss K twice | step 3's run by hand; if so, the Send check first asks for a few characters it does not score |
+| Groups at the carried level is a fair start | the run by hand, then learners; if it is too hard, Groups leaves the carry |
 | One right answer places a character well enough | how often a placed character falls below 80% in the next 10 answers |
 
 ## Left out
