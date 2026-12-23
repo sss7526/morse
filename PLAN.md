@@ -397,9 +397,9 @@ file.
 
 A file that is no morse database, is damaged or has another format fails to
 open, and the message names `morse reset all`, which renames that file to
-`morse.db.bak` and starts over, settings included. From a database it can
-read, `morse reset all` first copies to `morse.db.bak`, answers still in the
-log included, and keeps the settings. `train` also names the reset for
+`morse.db.bak` and starts over, settings included. It renames the file, since a
+mistyped `-data` can name one of another program. A database it can read, it
+clears, and keeps the settings. `train` also names the reset for
 progress it cannot use, as a course the build lacks (`store.ErrProgress`), and
 for no other failure.
 
@@ -456,8 +456,7 @@ command refuses a material its skill never plays, such as `read:words`. It asks
 before clearing, and takes `-y` to skip the question. Resetting all of send
 also clears the learned keying, the straight key dit length and each keyer's
 rhythm (the gap lengths and, on a straight key, the dah length, in dits);
-resetting one send material keeps it. Resetting all from the command line keeps
-a copy as `morse.db.bak`. A reset leaves the settings alone.
+resetting one send material keeps it. A reset leaves the settings alone.
 
 ## Frontend
 

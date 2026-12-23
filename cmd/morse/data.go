@@ -53,15 +53,16 @@ func openFailure(stderr io.Writer, prefix, path string, err error) int {
 	failure(stderr, prefix, err, 1)
 	switch {
 	case errors.Is(err, store.ErrFormat):
-		_, _ = fmt.Fprintf(stderr, "%s starts over, settings included, and keeps the file as %s.\n", resetAllCommand(path), backupPath(path))
+		_, _ = fmt.Fprintf(stderr, "%s starts over, settings included, and keeps the file as %s.\n", resetAllCommand(path), asidePath(path))
 	case errors.Is(err, store.ErrProgress):
-		_, _ = fmt.Fprintf(stderr, "%s starts over and keeps a copy as %s.\n", resetAllCommand(path), backupPath(path))
+		_, _ = fmt.Fprintf(stderr, "%s clears it and keeps the settings.\n", resetAllCommand(path))
 	}
 	return 1
 }
 
-// backupPath returns where a reset of all progress keeps the database at path.
-func backupPath(path string) string { return path + ".bak" }
+// asidePath returns where a reset of all progress keeps the file at path when
+// this build cannot read it.
+func asidePath(path string) string { return path + ".bak" }
 
 // resetAllCommand returns the command that resets all progress in path.
 func resetAllCommand(path string) string {

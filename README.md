@@ -633,7 +633,7 @@ own, so a second learner on the same account can have one.
 | `morse play "CQ CQ DE"` | play text at your saved speed and tone; write prosigns as `<AR>` |
 | `morse reset send` | clear a skill's courses: `listen`, `read`, `flash` or `send` |
 | `morse reset listen:groups` | clear one material's course |
-| `morse reset all` | clear every course and keep a copy as `morse.db.bak` |
+| `morse reset all` | clear every course |
 | `morse keytest` | show the key events your terminal sends |
 | `morse version` | print the version |
 

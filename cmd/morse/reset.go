@@ -26,8 +26,7 @@ var resetUsage = "usage: morse reset [flags] [SKILL...]\n\n" + ansi.Wordwrap(fmt
 		"such as listen:groups or listen:characters clears one. "+
 		"Read holds only %s, and flash only %s. "+
 		"Send alone also forgets the speed and rhythm the Send drills learned from your keying. "+
-		"With no SKILL, or with all, reset starts over and keeps a copy of the old "+
-		"database with .bak added to its name. Settings stay as they are.",
+		"With no SKILL, or with all, it clears every course. Settings stay as they are.",
 	enum.Series(append(enum.Strings(drill.Skills), "all"), "or"),
 	offerNames(drill.Read), offerNames(drill.Flash),
 ), 75, "") + "\n\nflags:\n"
@@ -101,18 +100,18 @@ func reset(args []string, stdout, stderr io.Writer) int {
 	if db != nil {
 		defer func() { _ = db.Close() }()
 	}
-	backup := ""
-	if cfg.targets == nil {
-		backup = kept(path, db != nil)
+	aside := ""
+	if db == nil {
+		aside = setAsideNote(path)
 	}
-	if !cfg.yes && !confirmed(stdout, fmt.Sprintf("Reset %s in %s?%s", cfg.what, path, backup)) {
+	if !cfg.yes && !confirmed(stdout, fmt.Sprintf("Reset %s in %s?%s", cfg.what, path, aside)) {
 		_, _ = fmt.Fprintln(stdout, "Nothing reset.")
 		return 1
 	}
 	if err := clearProgress(db, cfg); err != nil {
 		return openFailure(stderr, "morse reset", path, err)
 	}
-	_, _ = fmt.Fprintf(stdout, "Reset %s.%s\n", cfg.what, backup)
+	_, _ = fmt.Fprintf(stdout, "Reset %s.%s\n", cfg.what, aside)
 	return 0
 }
 
@@ -142,34 +141,27 @@ func confirmed(stdout io.Writer, question string) bool {
 	return answer == "y" || answer == "yes"
 }
 
-// clearProgress clears what cfg names from db, after a backup when that is all
-// progress. A nil db sets the file aside.
+// clearProgress clears what cfg names from db. A nil db sets the file aside,
+// since a mistyped path can name a file of another program.
 func clearProgress(db *store.DB, cfg resetConfig) error {
 	switch {
 	case db == nil:
-		return store.SetAside(cfg.dataPath, backupPath(cfg.dataPath))
+		return store.SetAside(cfg.dataPath, asidePath(cfg.dataPath))
 	case cfg.targets != nil:
 		return db.Clear(cfg.targets...)
-	}
-	if err := db.Backup(backupPath(cfg.dataPath)); err != nil {
-		return err
 	}
 	return db.ClearAll()
 }
 
-// kept tells where reset all keeps the database at path, and that it replaces
-// the backup an earlier reset left there. A readable database is copied.
-// Any other is renamed, and the settings in it go too.
-func kept(path string, readable bool) string {
-	verb := "The settings start over too. The file stays as"
-	if readable {
-		verb = "A copy stays as"
+// setAsideNote tells where reset all keeps the file at path, which this build
+// cannot read, and that it replaces one an earlier reset left there.
+func setAsideNote(path string) string {
+	aside := asidePath(path)
+	note := " The settings start over too. The file stays as " + aside
+	if _, err := os.Lstat(aside); err == nil {
+		note += ", in place of the one there"
 	}
-	backup := backupPath(path)
-	if _, err := os.Lstat(backup); err == nil {
-		return fmt.Sprintf(" %s %s, in place of the backup there.", verb, backup)
-	}
-	return fmt.Sprintf(" %s %s.", verb, backup)
+	return note + "."
 }
 
 // resetTargets returns the courses named in args, or nil for all progress,

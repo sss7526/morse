@@ -80,7 +80,7 @@ func TestResetDeclined(t *testing.T) {
 		var stdout bytes.Buffer
 		code := run([]string{"reset", "-data", path}, &stdout, &bytes.Buffer{})
 		assert.Equal(t, 1, code, "answer %q", answer)
-		assert.Contains(t, stdout.String(), "Reset all progress in "+path+"? A copy stays as "+path+".bak. [y/N] Nothing reset.")
+		assert.Contains(t, stdout.String(), "Reset all progress in "+path+"? [y/N] Nothing reset.")
 		assert.ElementsMatch(t, without(), courses(t, path), "answer %q", answer)
 	}
 }
@@ -88,32 +88,33 @@ func TestResetDeclined(t *testing.T) {
 func TestResetAllWithoutAsking(t *testing.T) {
 	for _, args := range [][]string{{}, {"all"}, {"listen", "all"}} {
 		path := savedProgress(t)
-		before := load(t, path)
 		withStdin(t, "")
 		var stdout bytes.Buffer
 		code := run(append([]string{"reset", "-y", "-data", path}, args...), &stdout, &bytes.Buffer{})
 		assert.Equal(t, 0, code, "args %q", args)
-		assert.Equal(t, "Reset all progress. A copy stays as "+path+".bak.\n", stdout.String())
+		assert.Equal(t, "Reset all progress.\n", stdout.String())
 		assert.Equal(t, store.NewProgress(), load(t, path))
-		assert.Equal(t, before, load(t, path+".bak"))
+		assert.NoFileExists(t, path+".bak")
 	}
 }
 
-func TestResetAllReplacesAnOlderBackup(t *testing.T) {
-	path := savedProgress(t)
-	before := load(t, path)
+func TestResetAllSetsAsideAFileItCannotRead(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "notes.txt")
+	require.NoError(t, os.WriteFile(path, []byte("notes"), 0o600))
 	require.NoError(t, os.WriteFile(path+".bak", []byte("older"), 0o600))
 	withStdin(t, "y\n")
 	var stdout bytes.Buffer
 
 	require.Equal(t, 0, run([]string{"reset", "-data", path}, &stdout, &bytes.Buffer{}))
 
-	kept := " A copy stays as " + path + ".bak, in place of the backup there."
-	assert.Equal(t, "Reset all progress in "+path+"?"+kept+" [y/N] Reset all progress."+kept+"\n", stdout.String())
-	assert.Equal(t, before, load(t, path+".bak"))
+	note := " The settings start over too. The file stays as " + path + ".bak, in place of the one there."
+	assert.Equal(t, "Reset all progress in "+path+"?"+note+" [y/N] Reset all progress."+note+"\n", stdout.String())
+	data, err := os.ReadFile(path + ".bak") // #nosec G304 -- a file this test wrote.
+	require.NoError(t, err)
+	assert.Equal(t, "notes", string(data))
 }
 
-func TestResetAllBacksUpTheAnswersACrashLeftInTheLog(t *testing.T) {
+func TestResetAllClearsTheAnswersACrashLeftInTheLog(t *testing.T) {
 	open := savedProgress(t)
 	db, err := store.Open(open)
 	require.NoError(t, err)
@@ -131,7 +132,6 @@ func TestResetAllBacksUpTheAnswersACrashLeftInTheLog(t *testing.T) {
 
 	require.Equal(t, 0, run([]string{"reset", "-y", "-data", path}, &bytes.Buffer{}, &bytes.Buffer{}))
 
-	assert.Equal(t, 6, load(t, path+".bak").Standing(listen).Level)
 	assert.Empty(t, load(t, path).Courses)
 }
 
@@ -147,8 +147,9 @@ func TestResetFollowsALink(t *testing.T) {
 	require.Equal(t, 0, run([]string{"reset", "-y", "-data", link}, &bytes.Buffer{}, &bytes.Buffer{}))
 
 	assert.Empty(t, load(t, path).Courses)
-	assert.FileExists(t, path+".bak")
-	assert.NoFileExists(t, link+".bak")
+	info, err := os.Lstat(link)
+	require.NoError(t, err)
+	assert.Equal(t, os.ModeSymlink, info.Mode().Type(), "the link stays")
 }
 
 func TestResetAllKeepsTheSettings(t *testing.T) {
@@ -310,8 +311,8 @@ flash, send or all. A skill alone clears every material's course in it, and
 a skill and material such as listen:groups or listen:characters clears one.
 Read holds only characters, and flash only characters and groups. Send
 alone also forgets the speed and rhythm the Send drills learned from your
-keying. With no SKILL, or with all, reset starts over and keeps a copy of
-the old database with .bak added to its name. Settings stay as they are.`)
+keying. With no SKILL, or with all, it clears every course. Settings stay
+as they are.`)
 }
 
 func TestResetRefusesACourseTheSkillNeverPlays(t *testing.T) {

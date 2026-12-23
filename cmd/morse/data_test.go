@@ -75,7 +75,7 @@ func TestResetAllMendsACourseThisBuildLacks(t *testing.T) {
 	var stderr bytes.Buffer
 	require.Equal(t, 1, run([]string{"-data", path}, &bytes.Buffer{}, &stderr))
 	assert.Contains(t, stderr.String(), "read has no groups course")
-	assert.Contains(t, stderr.String(), " all starts over and keeps a copy as "+path+".bak.\n")
+	assert.Contains(t, stderr.String(), " all clears it and keeps the settings.\n")
 
 	require.Equal(t, 0, run([]string{"reset", "-y", "-data", path, "all"}, &bytes.Buffer{}, &bytes.Buffer{}))
 

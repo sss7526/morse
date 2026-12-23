@@ -77,7 +77,7 @@ built there.
 |---|---|---|
 | `/dev/ptmx` accepts terminal settings before its other end opens | macOS, `TestWithoutTabs` | open the pair, or skip there and leave it to the check by hand |
 | SQLite's files close before the test's directory goes | Windows, `store` and `cmd/morse` | close the database in the test, or in morse if morse leaves it open |
-| a backup replaces a file on Windows, which refuses to rename an open one | Windows, `backup_test.go`, `reset_test.go` | fix `store`: learners would meet it in `morse reset all` |
+| `morse reset all` renames a damaged database on Windows, which refuses to rename an open file | Windows, `aside_test.go`, `reset_test.go`, `data_test.go` | fix `store`: learners would meet it in `morse reset all` |
 | the short waits in `drill_test.go` and `store_test.go` hold on a slower runner | both | wait on a signal in place of a time |
 
 A failure that shows a fault in morse gets its own commit with the fix.
