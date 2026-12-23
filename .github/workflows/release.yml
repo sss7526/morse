@@ -9,7 +9,12 @@ permissions:
   contents: read
 
 jobs:
+  # The branch's own run may still be going when the tag arrives.
+  platforms:
+    uses: ./.github/workflows/platforms.yml
+
   release:
+    needs: platforms
     runs-on: ubuntu-latest
     permissions:
       contents: write
