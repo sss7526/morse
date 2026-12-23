@@ -301,15 +301,12 @@ purego, the GoReleaser check and the six release binaries.
     queries, audio and save errors, Send key events with their times, decoded
     characters with pattern and dit, the learned profile, sessions, and the
     update check.
+  - The bug form and `SUPPORT.md` ask for the log.
   - The README describes `-log`, and `TEA_TRACE`, which makes Bubble Tea record
     the terminal's input and output.
   - It settles one question: a paddle element gets its time when its message
     arrives, up to one render call late (5.3 ms on Linux). If the call is longer
     on macOS or Windows, the times come from the audio clock.
-- **A place to report problems.** The README names none, and most of the
-  [open questions](#open-questions) wait on learners. A README section and GitHub
-  issue forms would ask for the version, the system, the terminal and, once it
-  exists, the log.
 - **Practice for mixed-up characters.** The Characters page shows what a learner
   answers instead, and drills weigh each character's own errors alone. A key on
   that page would drill the pairs they mix up, such as H and 5, side by side. The

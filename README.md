@@ -684,6 +684,11 @@ the sound back.
 Until then, Listen, and Send on a paddle, end on the summary, which names the
 error. Read, Flash and Send on the straight key carry on without sound.
 
+### Something else
+
+[SUPPORT.md](https://github.com/sss7526/morse/blob/main/SUPPORT.md) says where to
+ask a question or report a problem.
+
 ## License
 
 [MIT](LICENSE). The word list comes from Hermit Dave's

@@ -1,0 +1,62 @@
+name: Bug report
+description: A crash, missing sound, a broken screen or a wrong result
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This report is public. Leave out `morse.db`, which holds your callsign, your contacts and your answers.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what morse did.
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Messages
+      description: Any error morse showed, such as the "No audio" line on the menu. Copy the text if you can.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: What `morse version` prints.
+      placeholder: morse v0.7.3
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options:
+        - Windows
+        - macOS
+        - Linux
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: system-version
+    attributes:
+      label: System version
+      placeholder: Windows 11, macOS 26 or Ubuntu 26.04
+  - type: input
+    id: terminal
+    attributes:
+      label: Terminal
+      placeholder: Windows Terminal, iTerm2, kitty or GNOME Terminal
+    validations:
+      required: true
+  - type: dropdown
+    id: keyer
+    attributes:
+      label: Keyer
+      description: For a problem in Send. The menu names it under Send.
+      options:
+        - Straight key
+        - Iambic A
+        - Iambic B
+        - Tap paddle
