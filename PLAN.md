@@ -249,7 +249,11 @@ characters and between words: 5 dits, or more at a Farnsworth speed. A paddle
 keys at the set speed. On a straight key the reading starts from the saved dit
 and takes the speed from the last 12 marks, divided into dits and dahs
 together: an estimate that moves a mark at a time never recovers when a learner
-doubles their speed, since every dah then falls under its cut. A pattern reads
+doubles their speed, since every dah then falls under its cut. Marks whose two
+lengths stand more than 5 apart hold a slip, such as a key that bounced, and
+the reading leaves it out of the speed. Marks of one length tell no speed, so
+text that starts far from the saved dit reads wrong until it holds both a dit
+and a dah. A pattern reads
 as a character of the course's order, then as a prosign, then as any other
 character, so `-...-` is `=` and `.-.-.` is AR.
 
@@ -257,7 +261,8 @@ The timing line cannot take its letter and word gaps from those cuts, which
 count letter gaps of 8 dits as word gaps. Of the last 20 gaps after a
 character, sorted, the one 40% of the way up is one between letters, since most
 gaps in text fall inside words. Gaps under 1.53 times it are the letters', and
-the rest the words', but for pauses of 7 times it or more.
+the rest the words', but for pauses of 7 times it or more. Text of one-letter
+words alone shows its word gaps as letter gaps.
 
 Release events by input source:
 

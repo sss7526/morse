@@ -349,10 +349,15 @@ Tab clears the text, and Esc returns to the menu.
 
 **It reads you by the standard.** The Send drills adapt to your spacing, and
 free keying holds you to the usual one: a dash is three dots long, letters
-stand three dots apart and words seven, or farther with a Farnsworth speed set. If your letters stand too
-far apart, spaces appear between them, as another operator would hear it. On
-the straight key it follows your speed, so you can send as slowly as you like.
-The paddles send at your character speed.
+stand three dots apart and words seven, or farther with a Farnsworth speed
+set. If your letters stand too far apart, spaces appear between them, as
+another operator would hear it.
+
+On the straight key it follows your speed, so you can send as slowly as you
+like. It starts from the speed the Send drills learned, or from your character
+speed before they have, and finds yours once you have sent both a dot and a
+dash. Until then your first letters can read wrong. The paddles send at your
+character speed.
 
 Free keying saves nothing. It does not change your levels, what the drills
 learned of your keying, or your practice time.

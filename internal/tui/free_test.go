@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -60,6 +61,16 @@ func keyLongTiming(h *harness, f *freeScreen) {
 	endChar(h)
 }
 
+// closed reports whether paddle has closed, without waiting for it.
+func closed(paddle keyer.Paddle) bool {
+	select {
+	case _, open := <-paddle.Sent():
+		return !open
+	default:
+		return false
+	}
+}
+
 func TestFreeKeyingReadsAStraightKey(t *testing.T) {
 	h, f := startFree(t, keyer.Straight)
 	assert.Contains(t, h.view(), "Send · Free keying   straight key")
@@ -94,6 +105,47 @@ func TestFreeKeyingReadsAPaddle(t *testing.T) {
 	endChar(h)
 
 	assert.Equal(t, []string{"CQ"}, f.text.lines)
+}
+
+func TestFreeKeyingWaitsForEachElement(t *testing.T) {
+	h := newHarness(t, nil)
+	h.useKeyer(keyer.Tap)
+	f, err := newFree(h.cfg)
+	require.NoError(t, err)
+	wait := f.init()
+	for i, want := range []string{"-", "-.", "-.-"} {
+		h.now = h.now.Add(120 * ms)
+		f.update(keyMsg(map[byte]string{'.': "[", '-': "]"}[want[i]]))
+		_, _, ok := h.sound.keyer.Next()
+		require.True(t, ok)
+		require.NotNil(t, wait, "element %d", i+1)
+		msg := wait()
+		require.IsType(t, elementMsg{}, msg)
+		_, cmd := f.update(msg)
+		assert.Equal(t, want, f.keys.keying.Partial())
+		batch, ok := cmd().(tea.BatchMsg)
+		require.True(t, ok)
+		wait = batch[0]
+	}
+}
+
+func TestFreeKeyingOnAnIambicPaddle(t *testing.T) {
+	h, f := startFree(t, keyer.IambicB)
+	paddle := f.keys.keying.Paddle()
+	h.press("[")
+	for range 3 {
+		_, _, ok := paddle.Next()
+		require.True(t, ok, "a held paddle repeats")
+		<-paddle.Sent()
+	}
+	h.release("[")
+	sent := 0
+	for range 3 {
+		if _, _, ok := paddle.Next(); ok {
+			sent++
+		}
+	}
+	assert.Less(t, sent, 3, "a released one stops")
 }
 
 func TestFreeKeyingShowsTheMarks(t *testing.T) {
@@ -146,6 +198,15 @@ func TestFreeKeyingClear(t *testing.T) {
 	assert.Equal(t, []string{"K"}, f.text.lines, "the half-keyed letter is gone, and the next starts no word")
 }
 
+func TestFreeKeyingClearEndsTheTone(t *testing.T) {
+	h, _ := startFree(t, keyer.Straight)
+	h.press("space")
+	h.press("tab")
+	assert.Equal(t, []bool{true, false}, h.sound.keys)
+	h.release("space")
+	assert.Contains(t, h.view(), "start keying", "the release after the clear adds nothing")
+}
+
 func TestFreeKeyingEsc(t *testing.T) {
 	h, _ := startFree(t, keyer.Straight)
 	h.press("space")
@@ -158,8 +219,7 @@ func TestFreeKeyingEsc(t *testing.T) {
 	require.NotNil(t, h.sound.keyer)
 	h.press("esc")
 	assert.Nil(t, h.sound.keyer)
-	_, open := <-paddle.Sent()
-	assert.False(t, open)
+	assert.True(t, closed(paddle))
 }
 
 func TestFreeKeyingSavesNothing(t *testing.T) {
@@ -180,8 +240,7 @@ func TestFreeKeyingLosesItsSound(t *testing.T) {
 	h.press("[")
 	current[*menu](h)
 	assert.Contains(t, h.view(), "No audio: server gone")
-	_, open := <-paddle.Sent()
-	assert.False(t, open)
+	assert.True(t, closed(paddle))
 
 	h, f = startFree(t, keyer.Straight)
 	h.output.err = errors.New("server gone")

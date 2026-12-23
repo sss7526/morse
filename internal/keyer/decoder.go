@@ -24,9 +24,9 @@ type Mark struct {
 // decoder turns key-down and key-up times into characters keyed one at a
 // time. A mark is a dah when it reaches √dah times its dit estimate, for the
 // rhythm's dah, as read classifies a lone mark. A character ends after the
-// silence charEnd gives. Each mark it classifies moves the
-// estimate, so it follows the learner's speed. A mark from a paddle brings its
-// element, and leaves the estimate at the speed the paddle keys at.
+// silence charEnd gives. Each mark it classifies moves the estimate, so it
+// follows the learner's speed. A mark from a paddle brings its element, and
+// leaves the estimate at the speed the paddle keys at.
 type decoder struct {
 	dit time.Duration
 	// rhythm is the Keying's own, so what the Keying learns applies to the

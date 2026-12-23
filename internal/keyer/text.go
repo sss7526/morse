@@ -15,6 +15,10 @@ const (
 	textCharEnd = (1 + timing.CharGapDits) / 2.0
 	// speedMarks is how many of the latest marks give the learner's speed.
 	speedMarks = 12
+	// maxDahRatio is the most a learner's dahs last over their dits. Marks
+	// further apart hold a slip, such as a key that bounced or a hand that
+	// rested on it.
+	maxDahRatio = 5.0
 	// timedChars is how many of the latest characters TextTiming times, and
 	// timedGaps how many of the latest gaps after a character.
 	timedChars = 12
@@ -47,8 +51,8 @@ type textReader struct {
 	decoder *decoder
 	// wordEnd is the gap, in dits, that ends a word.
 	wordEnd float64
-	// marks holds the latest straight key marks, with no elements.
-	marks []Mark
+	// marks holds the lengths of the latest straight key marks.
+	marks []time.Duration
 	// ended says that a character came before the next mark, and wordStart
 	// that the character being keyed starts a word.
 	ended     bool
@@ -77,7 +81,7 @@ func (t *textReader) Down(at time.Time) (Char, bool) {
 }
 
 // Up records a straight key release at at. The latest marks, divided into dits
-// and dahs together, then give the speed and the elements of the character
+// and dahs together, then give the speed, and the elements of the character
 // being keyed. The decoder's estimate moves a mark at a time and cuts each
 // mark by the last one, so a learner who doubles their speed would key every
 // dah under its cut.
@@ -88,20 +92,19 @@ func (t *textReader) Up(at time.Time) {
 	if len(d.marks) == n {
 		return
 	}
-	mark := d.marks[n]
-	mark.Element = 0
-	t.marks = latest(append(t.marks, mark), speedMarks)
-	k := read(t.marks, d.dit, Rhythm{})
-	if _, both := k.Dah(); !both {
+	t.marks = latest(append(t.marks, d.marks[n].Length), speedMarks)
+	dit, dah, ok := divide(t.marks, d.dit)
+	if !ok {
 		return
 	}
-	d.dit = min(max(k.Dit, minDit), maxDit)
-	var classed []Mark
-	for _, c := range k.chars {
-		classed = append(classed, c.Marks...)
+	d.dit = min(max(dit, minDit), maxDit)
+	cut := math.Sqrt(float64(dit) * float64(dah))
+	for i := range d.marks {
+		d.marks[i].Element = Dit
+		if float64(d.marks[i].Length) >= cut {
+			d.marks[i].Element = Dah
+		}
 	}
-	keyed := min(len(d.marks), len(classed))
-	copy(d.marks[len(d.marks)-keyed:], classed[len(classed)-keyed:])
 }
 
 // Add records a paddle's mark. When the silence before it already ended a
@@ -161,9 +164,8 @@ func (t *textReader) Timing() TextTiming {
 }
 
 // Reset forgets the text keyed so far and its timing. It keeps the learner's
-// speed.
+// speed, and Keying.Reset resets the decoder.
 func (t *textReader) Reset() {
-	t.decoder.Reset()
 	t.ended, t.wordStart = false, false
 	t.chars, t.gaps = nil, nil
 }
@@ -177,6 +179,37 @@ func (t *textReader) startChar(at time.Time) {
 	gap := positive(at.Sub(t.decoder.lastUp).Seconds()) / t.decoder.Dit().Seconds()
 	t.wordStart = gap >= t.wordEnd
 	t.gaps = latest(append(t.gaps, gap), timedGaps)
+}
+
+// divide returns the lengths of the dits and the dahs among marks, given the
+// dit so far, or false when they show only one of the two. When the two
+// lengths stand more than maxDahRatio apart, it leaves out the marks of the one
+// further from dit's own dits and dahs, and divides the rest.
+func divide(marks []time.Duration, dit time.Duration) (dits, dahs time.Duration, ok bool) {
+	middle := dit.Seconds() * math.Sqrt(timing.DahDits)
+	lengths := make([]float64, len(marks))
+	for i, m := range marks {
+		lengths[i] = positive(m.Seconds())
+	}
+	for {
+		long := split(lengths, math.Sqrt(timing.DahDits), middle)
+		short, anyShort := geoMean(lengths, func(i int) bool { return !long[i] })
+		longer, anyLong := geoMean(lengths, func(i int) bool { return long[i] })
+		if !anyShort || !anyLong {
+			return 0, 0, false
+		}
+		if longer <= maxDahRatio*short {
+			return time.Duration(short * float64(time.Second)), time.Duration(longer * float64(time.Second)), true
+		}
+		keepLong := middle/short > longer/middle
+		var kept []float64
+		for i, x := range lengths {
+			if long[i] == keepLong {
+				kept = append(kept, x)
+			}
+		}
+		lengths = kept
+	}
 }
 
 // latest returns the last n of xs, or all of them when there are fewer.

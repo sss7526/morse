@@ -119,6 +119,36 @@ func TestTextFollowsTheSpeed(t *testing.T) {
 	}
 }
 
+func TestTextRereadsTheCharacterAtANewSpeed(t *testing.T) {
+	// From 100 ms dits, the 144 ms dah of a 25 WPM A reads as a dit until
+	// the dit before it shows the speed.
+	k := newText(t, Straight, speed20, 100*ms)
+	keyMarks(k, exact("A", 48*ms))
+	assert.Equal(t, ".-", k.Partial())
+}
+
+func TestTextShrugsOffASlip(t *testing.T) {
+	const text = "CQ CQ DE W1XYZ W1XYZ K"
+	marks := steady(60*ms, 3).keyWords(text, 7.0/3, testutil.Rand(0, 0))
+	for _, slip := range []time.Duration{0, 5 * ms, 10 * ms, 30 * ms, 800 * ms, 3 * time.Second, time.Minute} {
+		slipped := slices.Clone(marks)
+		slipped[2].Length = slip // the second dah of the C
+		for i := 3; i < len(slipped); i++ {
+			slipped[i].Start = slipped[i].Start.Add(slip - marks[2].Length)
+		}
+		got := readText(newText(t, Straight, speed20, 60*ms), slipped)
+		assert.True(t, strings.HasSuffix(got, "CQ DE W1XYZ W1XYZ K"), "a mark of %v reads %q", slip, got)
+	}
+}
+
+func TestTextBoundsTheSpeed(t *testing.T) {
+	for dit, want := range map[time.Duration]time.Duration{5 * ms: minDit, time.Second: maxDit} {
+		k := newText(t, Straight, speed20, dit)
+		keyMarks(k, exact("PARIS", dit))
+		assert.Equal(t, want, k.decoder.Dit())
+	}
+}
+
 func TestTextCutsHalfway(t *testing.T) {
 	for _, tc := range []struct {
 		gap  time.Duration
@@ -202,6 +232,46 @@ func TestTextTiming(t *testing.T) {
 		assert.InDelta(t, between, got.Letter, 0.05)
 		assert.InDelta(t, between*7/3, got.Word, 0.1)
 	}
+}
+
+func TestTextTimingCoversTheLatestText(t *testing.T) {
+	k := newText(t, Straight, speed20, 0)
+	readText(k, steady(60*ms, 8).keyWords("PARIS PARIS PARIS PARIS PARIS", 7.0/3, testutil.Rand(0, 0)))
+	require.InDelta(t, 8, k.Timing().Letter, 0.05)
+	later := steady(90*ms, 3).keyWords("PARIS PARIS PARIS PARIS PARIS", 7.0/3, testutil.Rand(0, 0))
+	for i := range later {
+		later[i].Start = later[i].Start.Add(time.Minute)
+	}
+	readText(k, later)
+	got := k.Timing()
+	assert.InDelta(t, 90*ms, got.Dit, float64(ms), "the earlier 60 ms dits are out of the last 12 characters")
+	assert.InDelta(t, 3, got.Letter, 0.05, "the earlier gaps are out of the last 20")
+
+	k.Reset()
+	got = k.Timing()
+	assert.Zero(t, got.Dah)
+	assert.Zero(t, got.Letter, "a reset forgets the timing")
+}
+
+func TestTextTimingTakesTheLetterGapLow(t *testing.T) {
+	// Four gaps between letters and five between words: the middle one is a
+	// word gap.
+	k := newText(t, Straight, speed20, 0)
+	readText(k, steady(60*ms, 3).keyWords("IS IS IS IS E E", 7.0/3, testutil.Rand(0, 0)))
+	got := k.Timing()
+	assert.InDelta(t, 3, got.Letter, 0.05)
+	assert.InDelta(t, 7, got.Word, 0.1)
+
+	// A few short gaps do not set the figure either.
+	k = newText(t, Straight, speed20, 0)
+	var marks []Mark
+	at := testutil.T0
+	for _, gap := range []float64{2.2, 2.2, 6, 6, 6, 6, 6, 6, 0} {
+		marks = append(marks, Mark{Start: at, Length: 60 * ms})
+		at = at.Add(60*ms + time.Duration(gap*float64(60*ms)))
+	}
+	readText(k, marks)
+	assert.Greater(t, k.Timing().Letter, 4.0)
 }
 
 func TestTextTimingLeavesOutAPause(t *testing.T) {

@@ -87,7 +87,11 @@ speed. The reading starts from the dit the drills saved, or the set speed's.
 After each mark it divides the last 12 into dits and dahs, as the word drills
 divide an item, and takes the speed from them. The character drills' estimate
 moves a mark at a time, and a learner who doubles their speed keys every dah
-under its cut, where it stays (M2). Nothing goes back into the profile. Held to 20 WPM, a 12 WPM learner's 100 ms dits would sit 4 ms under
+under its cut, where it stays (M2). Two lengths more than 5 apart hold a
+slip, a key that bounced or a hand that rested, and the reading leaves out the
+one further from the learner's own (M6). Marks of one length tell no speed, so
+text that starts far from the saved dit reads wrong until it holds both a dit
+and a dah. Nothing goes back into the profile. Held to 20 WPM, a 12 WPM learner's 100 ms dits would sit 4 ms under
 the cut for a dah.
 
 **D7. A gap counts as the standard gap it is nearest.** A character ends at 2
@@ -177,6 +181,10 @@ over 40 runs.
   the middle run for learners who pause 1.5 to 3 dits inside letters, since the
   reading takes those pauses for letter gaps.
 
+- **M6. A slip.** One mark of the first 20 replaced by one of 0 to 30 ms, or of
+  0.4 s to a minute, costs textbook keying 0.4 to 2 characters. With no limit
+  on the ratio, a 5 ms mark costs 16.
+
 ## Predictions
 
 - **P1.** Seeing the spacing as others hear it helps more than it
@@ -215,7 +223,7 @@ appends the mark, then returns what the flush gave. Correct the comments of
 - `internal/keyer/text.go`, new: `textReader`, with a decoder of its own over
   an empty `Rhythm`, so a dah is 3 dits, and with `charEnd` fixed at 2 dits.
   - `newTextReader(dit time.Duration, d timing.Durations) *textReader`
-  - `Up` takes the speed from the last 12 marks through `read`.
+  - `Up` takes the speed from the last 12 marks through `divide`.
   - `Down`, `Add` and `Flush` as the decoder's, but each character says
     whether it starts a word. The first one, and the first after `Reset`, does
     not.
@@ -326,7 +334,7 @@ Review all of the milestone's commits, fix what the review finds, and run
 2. Key the same with long gaps between letters. Spaces appear between them,
    and the letters figure rises over its target.
 3. Key a few words much faster, then much slower. The reading catches up
-   within a few characters.
+   within a few characters once you have sent both a dit and a dah.
 4. Key eight dits in a row. HH shows.
 5. Repeat 1 with an iambic paddle in kitty and with the tap paddle in GNOME
    Terminal.
