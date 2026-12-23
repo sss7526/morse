@@ -162,11 +162,8 @@ func (m *menu) start(item menuItem) (screen, tea.Cmd) {
 		m.notice = "Add your callsign or a contact in settings first: press O."
 		return m, nil
 	}
-	if k := m.cfg.keyer(); m.cfg.Sound == nil && needsSound(item.skill, k) {
-		m.notice = fmt.Sprintf("The %s needs audio to time its elements: %v", k.Label(), m.cfg.SoundError)
-		if item.skill == drill.Listen {
-			m.notice = fmt.Sprintf("Listen needs audio: %v", m.cfg.SoundError)
-		}
+	if notice := m.soundNotice(item.skill); notice != "" {
+		m.notice = notice
 		return m, nil
 	}
 	d, err := newDrill(m.cfg, course)
@@ -175,6 +172,19 @@ func (m *menu) start(item menuItem) (screen, tea.Cmd) {
 		return m, nil
 	}
 	return d, nil
+}
+
+// soundNotice says why skill cannot start without sound, or returns "" when it
+// can start.
+func (m *menu) soundNotice(skill drill.Skill) string {
+	k := m.cfg.keyer()
+	switch {
+	case m.cfg.Sound != nil || !needsSound(skill, k):
+		return ""
+	case skill == drill.Listen:
+		return fmt.Sprintf("Listen needs audio: %v", m.cfg.SoundError)
+	}
+	return fmt.Sprintf("The %s needs audio to time its elements: %v", k.Label(), m.cfg.SoundError)
 }
 
 func (m *menu) view() string {

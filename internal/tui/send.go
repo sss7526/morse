@@ -30,7 +30,7 @@ type (
 	itemCheckMsg struct{ token, marks int }
 )
 
-// keyState is the send drill's keying as the screen sees it: the keys it
+// keyState is a screen's keying as the screen sees it: the keys it
 // binds and holds, and what it draws. keying reads the timing and learns
 // from it.
 type keyState struct {
@@ -59,6 +59,63 @@ func newKeyState(s store.Settings, d timing.Durations, profile keyer.Profile, re
 	return &keyState{keying: keying, bindings: newKeyerKeys(s), down: map[rune]keyer.Element{}}, nil
 }
 
+// attach has the synthesizer send the paddle's elements and returns the command
+// that delivers the first. A straight key, or a paddle with no sound, needs
+// neither.
+func (ks *keyState) attach(cfg *Config) tea.Cmd {
+	paddle := ks.keying.Paddle()
+	if paddle == nil || cfg.Sound == nil {
+		return nil
+	}
+	cfg.Sound.SetKeyer(paddle)
+	return waitElement(paddle)
+}
+
+// hold records a press of a keyer key at now and returns the element it keys,
+// or 0 for the straight key. ok is false for a key bound to neither, and where
+// the terminal sends releases, for a key already held.
+func (ks *keyState) hold(msg tea.KeyPressMsg, releases bool, now time.Time) (e keyer.Element, ok bool) {
+	e, ok = ks.element(msg)
+	if !ok {
+		return 0, false
+	}
+	if releases {
+		if _, held := ks.down[msg.Code]; held {
+			return 0, false
+		}
+		ks.down[msg.Code] = e
+	}
+	if ks.first.IsZero() {
+		ks.first = now
+	}
+	return e, true
+}
+
+// letGo records a release and returns the element its press keyed. ok is false
+// for a release whose press down lacks: only the tap paddle keys without
+// releases, and it ignores them.
+func (ks *keyState) letGo(msg tea.KeyReleaseMsg) (e keyer.Element, ok bool) {
+	e, ok = ks.down[msg.Code]
+	delete(ks.down, msg.Code)
+	return e, ok
+}
+
+// reset clears what was keyed, for a new prompt or a pause.
+func (ks *keyState) reset(sound Sounder) {
+	ks.first = time.Time{}
+	ks.keying.Reset()
+	sound.SetKey(false)
+}
+
+// detach ends the sidetone and closes the paddle.
+func (ks *keyState) detach(sound Sounder) {
+	sound.SetKey(false)
+	if p := ks.keying.Paddle(); p != nil {
+		sound.SetKeyer(nil)
+		p.Close()
+	}
+}
+
 // resetPaddle drops the elements a paddle still holds once an answer is in.
 func (ks *keyState) resetPaddle() {
 	if p := ks.keying.Paddle(); p != nil {
@@ -82,19 +139,10 @@ func (ks *keyState) element(msg fmt.Stringer) (e keyer.Element, ok bool) {
 
 func (d *drillScreen) keyDown(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 	ks := d.keys
-	e, ok := ks.element(msg)
+	now := d.cfg.Now()
+	e, ok := ks.hold(msg, d.cfg.releases, now)
 	if !ok {
 		return d, nil
-	}
-	if d.cfg.releases {
-		if _, held := ks.down[msg.Code]; held {
-			return d, nil
-		}
-		ks.down[msg.Code] = e
-	}
-	now := d.cfg.Now()
-	if ks.first.IsZero() {
-		ks.first = now
 	}
 	if e != 0 {
 		ks.keying.Paddle().Press(e)
@@ -108,13 +156,10 @@ func (d *drillScreen) keyDown(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 }
 
 // keyUp handles a release in any phase, so a key held across a phase change
-// still lets go of the sidetone and the paddle. A release whose press down
-// lacks changes nothing: only the tap paddle keys without releases, and it
-// ignores them.
+// still lets go of the sidetone and the paddle.
 func (d *drillScreen) keyUp(msg tea.KeyReleaseMsg) (screen, tea.Cmd) {
 	ks := d.keys
-	e, ok := ks.down[msg.Code]
-	delete(ks.down, msg.Code)
+	e, ok := ks.letGo(msg)
 	if !ok {
 		return d, nil
 	}
@@ -237,22 +282,6 @@ func (d *drillScreen) keyed(c keyer.Char) (screen, tea.Cmd) {
 	ks.keyedChar = ks.keying.LearnChar(c, res.Prompt.Pattern)
 	ks.resetPaddle()
 	return d.scored(res, true)
-}
-
-// resetKeys clears the keying state for a new prompt or a pause.
-func (d *drillScreen) resetKeys() {
-	ks := d.keys
-	ks.first = time.Time{}
-	ks.keying.Reset()
-	d.cfg.sound().SetKey(false)
-}
-
-func (d *drillScreen) closeKeys() {
-	d.cfg.sound().SetKey(false)
-	if p := d.keys.keying.Paddle(); p != nil {
-		d.cfg.sound().SetKeyer(nil)
-		p.Close()
-	}
 }
 
 func (d *drillScreen) sendPanel() string {

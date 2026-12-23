@@ -140,11 +140,10 @@ func (d *drillScreen) init() tea.Cmd {
 	d.token++
 	d.setNoise(d.cfg.Settings.Noise)
 	ready := tick(readyDelay, nextMsg{d.token})
-	if d.keys == nil || d.keys.keying.Paddle() == nil || d.cfg.Sound == nil {
+	if d.keys == nil {
 		return ready
 	}
-	d.cfg.Sound.SetKeyer(d.keys.keying.Paddle())
-	return tea.Batch(ready, waitElement(d.keys.keying.Paddle()))
+	return tea.Batch(ready, d.keys.attach(d.cfg))
 }
 
 // setNoise plays the hiss of a Listen session at level, or ends it at 0.
@@ -299,7 +298,7 @@ func (d *drillScreen) next() (screen, tea.Cmd) {
 	d.prompt, d.result, d.typed, d.played, d.item = p, nil, nil, false, nil
 	d.spans = timing.Timeline(p.Words, d.durations)
 	if d.keys != nil {
-		d.resetKeys()
+		d.keys.reset(d.cfg.sound())
 	}
 	if p.Intro {
 		d.phase = phaseIntro
@@ -419,7 +418,7 @@ func (d *drillScreen) pause() screen {
 	d.typed, d.played = nil, false
 	d.entry = ""
 	if d.keys != nil {
-		d.resetKeys()
+		d.keys.reset(d.cfg.sound())
 	}
 	return d
 }
@@ -444,7 +443,7 @@ func (d *drillScreen) finish() (screen, tea.Cmd) {
 	d.cfg.sound().Stop()
 	d.setNoise(0)
 	if d.keys != nil {
-		d.closeKeys()
+		d.keys.detach(d.cfg.sound())
 	}
 	status := d.status
 	if d.lostSound() {
