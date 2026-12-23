@@ -1,6 +1,6 @@
 # Milestone 14: Free keying
 
-Status: planned.
+Status: built. The run by hand is open.
 
 Free keying is a Send choice with no prompts and no score. The learner opens
 it and keys whatever they like, and morse shows how it reads by standard
@@ -46,8 +46,8 @@ The numbers are examples.
 ╰────────────────────────────────────────────────────────────────────╯
 
                              ...-.-   SK
-     18 WPM (20)   dah 3.1 (3)   inside 1.1 (1)   letters 4.2 (3)   words 9.1 (7)
-           yours, with the target in brackets; dahs and gaps in dits
+      18 WPM (20)  dah 3.1 (3)  inside 1.1 (1)  letters 4.2 (3)  words 9.1 (7)
+              dahs and gaps in dits, with the target in brackets
 
                   Space key   Tab clear   Esc menu
 ```
@@ -115,7 +115,8 @@ the cuts of D7, letter gaps of 8 dits are all word gaps, and the line would
 never say that the letters stand too far apart. Of the last 20 gaps that ended
 a character, sorted, the one 40% of the way up is a gap between letters, since
 most gaps in text fall inside words. Gaps under 1.53 times it, the geometric
-middle of 3 and 7 over 3, are the letters' and the rest the words'. The
+middle of 3 and 7 over 3, are the letters' and the rest the words', but for pauses
+of 7 times it or more, three standard word gaps, which count as neither. The
 figures show from the fifth gap on. They change no text.
 
 ### The screen

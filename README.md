@@ -116,9 +116,10 @@ Run `morse` in a terminal. The menu has one row per skill:
 | **S** | Send | see text and key it in Morse |
 
 Press a row's letter to start it. Left and right change the row's
-[material](#materials), and morse remembers your choice. **O** opens the
-settings and **Q** quits; Ctrl+C quits from anywhere. Every screen lists its
-keys along the bottom.
+[material](#materials), and morse remembers your choice. The Send row also
+offers [free keying](#free-keying), one press of left from Characters. **O**
+opens the settings and **Q** quits; Ctrl+C quits from anywhere. Every screen
+lists its keys along the bottom.
 
 ### How the course works
 
@@ -332,6 +333,30 @@ On the straight key, the result of a phrase you keyed right shows three gaps in
 dits: inside characters, between characters and between words. Standard timing
 is 1, 3 and 7.
 
+### Free keying
+
+Free keying gives you a key and no prompts. Choose it on the Send row with
+left and right, press **S**, and send whatever you like. morse shows how it
+reads to someone else.
+
+| on screen | what it shows |
+|---|---|
+| the panel | the text you sent, with prosigns by name and `#` for a pattern that is no character |
+| the line under it | the dots and dashes of the character you are keying, then what it reads as |
+| the timing line | your speed, and your spacing beside the target, such as `letters 4.2 (3)` |
+
+Tab clears the text, and Esc returns to the menu.
+
+**It reads you by the standard.** The Send drills adapt to your spacing, and
+free keying holds you to the usual one: a dash is three dots long, letters
+stand three dots apart and words seven, or farther with a Farnsworth speed set. If your letters stand too
+far apart, spaces appear between them, as another operator would hear it. On
+the straight key it follows your speed, so you can send as slowly as you like.
+The paddles send at your character speed.
+
+Free keying saves nothing. It does not change your levels, what the drills
+learned of your keying, or your practice time.
+
 ### Terminal support
 
 The straight key and the iambic paddles need to know when you release a key.
@@ -359,7 +384,8 @@ opens it.
 | Characters | a course's characters over their last 100 answers, the weakest first, and what you answered instead |
 
 - **Practice time** is the time from one answer to the next, at most a minute
-  each. A break in the middle of a session adds one minute.
+  each. A break in the middle of a session adds one minute. Free keying has no
+  answers, so it does not count.
 - **Response** on these pages is your median time, so one long pause does not
   move it. The summary after a session shows the average. Only single
   characters and prosigns are timed.

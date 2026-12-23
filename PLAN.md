@@ -4,9 +4,9 @@ A Morse code trainer for amateur radio operators, built on the Koch method.
 Each platform gets one Go binary, built with `CGO_ENABLED=0`, with every asset
 embedded.
 
-Status: milestones 0 through 13 are done. [Milestones](#milestones) says what
-each added, and [After milestone 13](#after-milestone-13) lists what comes
-next.
+Status: milestones 0 through 13 are done, and milestone 14 awaits its run by
+hand. [Milestones](#milestones) says what each added, and [After milestone
+14](#after-milestone-14) lists what comes next.
 
 ## Constraints
 
@@ -205,6 +205,12 @@ phrases (milestone 12).
   character's code above what was sent, on one time scale. For a straight key
   it adds the speed the keyed dits imply, the dah to dit ratio, and each gap
   in dits. A wrong answer plays the code.
+- Free keying is a choice on the Send row and no course: it has no prompt,
+  level or score, and it saves nothing. Its panel keeps the last seven lines
+  of 64 columns, and a word that does not fit moves to the next line whole.
+  Under it stand the marks being keyed, then the learner's speed, dah and gaps
+  beside their targets. Tab clears the text, since the settings refuse Tab as
+  a keyer key, and Esc returns to the menu.
 
 ## Keying input
 
@@ -234,6 +240,24 @@ learner who keys slower than that has the first marks read against a short
 dit. The Send characters course opens with K and M, which both start with a
 dah: a slow dah still reads as a dah against a short dit, and moves the
 estimate toward the learner's speed.
+
+Free keying reads by the standard proportions and uses nothing of the learned
+rhythm, so the text shows what another operator would hear. A dah is 3 dits. A
+character ends at 2 dits, halfway from the gap inside a character to the one
+between characters, and a word halfway between the set speed's gaps between
+characters and between words: 5 dits, or more at a Farnsworth speed. A paddle
+keys at the set speed. On a straight key the reading starts from the saved dit
+and takes the speed from the last 12 marks, divided into dits and dahs
+together: an estimate that moves a mark at a time never recovers when a learner
+doubles their speed, since every dah then falls under its cut. A pattern reads
+as a character of the course's order, then as a prosign, then as any other
+character, so `-...-` is `=` and `.-.-.` is AR.
+
+The timing line cannot take its letter and word gaps from those cuts, which
+count letter gaps of 8 dits as word gaps. Of the last 20 gaps after a
+character, sorted, the one 40% of the way up is one between letters, since most
+gaps in text fall inside words. Gaps under 1.53 times it are the letters', and
+the rest the words', but for pauses of 7 times it or more.
 
 Release events by input source:
 
@@ -908,12 +932,21 @@ query, `internal/stats` computes, and `internal/tui` draws.
 Two years of heavy practice, 2,920 sittings and 109,500 answers in one course,
 take about 0.16 s for each query on the development machine.
 
-### After milestone 13
+### Milestone 14: Free keying
 
-- **Milestone 14: Free keying,** a Send choice with no prompts and no score,
-  which shows how the learner's keying reads by standard timing. It comes
-  before the other items here.
-  Its plan is [docs/plans/milestone-14.md](docs/plans/milestone-14.md).
+**Goal:** the learner keys whatever they like, with no prompt and no score,
+and sees how it reads by standard timing.
+
+- 14.1 Reading running text by the standard proportions. Done.
+- 14.2 The screen and its choice on the Send row. Done.
+- 14.3 The documents. Done.
+
+**Result:** in simulation, textbook keying at 8 to 30 WPM reads clean but for
+about one stray space in 1,000 words. The run by hand is open. Its steps are in
+[docs/plans/milestone-14.md](docs/plans/milestone-14.md).
+
+### After milestone 14
+
 - **A diagnostic log.** `train` and `play` take `-log FILE`, which appends
   `log/slog` text records to FILE (mode 0600). `tui.Config.Log` carries
   the logger; nil discards. The records: the start (version, platform,
