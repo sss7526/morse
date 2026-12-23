@@ -233,6 +233,9 @@ func carry(saved *store.Settings, before, after store.Settings) {
 	if after.DahKey != before.DahKey {
 		saved.DahKey = after.DahKey
 	}
+	if after.FreeKeying != before.FreeKeying {
+		saved.FreeKeying = after.FreeKeying
+	}
 	if after.Callsign != before.Callsign {
 		saved.Callsign = after.Callsign
 	}

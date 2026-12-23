@@ -132,8 +132,9 @@ func TestSaveThenLoadSettings(t *testing.T) {
 	want := Settings{
 		WPM: 25.5, FWPM: 15, Tone: 700, Volume: 0.25, Noise: 0.75, Session: 30, PauseMS: 250,
 		Keyer: keyer.IambicB, StraightKey: "x", DitKey: "z", DahKey: "c",
-		Materials: Materials{Listen: drill.Groups, Read: drill.Characters, Flash: drill.Groups, Send: drill.QCodes},
-		Callsign:  "W1XYZ", Contacts: []string{"VE3/N3DEF/P", "K2ABC"},
+		Materials:  Materials{Listen: drill.Groups, Read: drill.Characters, Flash: drill.Groups, Send: drill.QCodes},
+		FreeKeying: true,
+		Callsign:   "W1XYZ", Contacts: []string{"VE3/N3DEF/P", "K2ABC"},
 	}
 
 	require.NoError(t, db.SaveSettings(want))

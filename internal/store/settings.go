@@ -63,6 +63,9 @@ type Settings struct {
 	DitKey      string
 	DahKey      string
 	Materials   Materials
+	// FreeKeying has the menu's Send row open free keying in place of the
+	// material it holds.
+	FreeKeying bool
 	// Callsign is the learner's own callsign, or "" for none.
 	Callsign string
 	// Contacts holds the callsigns of stations the learner works often.
@@ -190,6 +193,7 @@ func (s *Settings) fields() map[string]any {
 		"straight_key": &s.StraightKey,
 		"dit_key":      &s.DitKey,
 		"dah_key":      &s.DahKey,
+		"free_keying":  &s.FreeKeying,
 		"callsign":     &s.Callsign,
 		"update_check": &s.UpdateCheck,
 	}
