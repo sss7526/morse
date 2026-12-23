@@ -1,0 +1,2 @@
+# Windows checks out the same bytes as Linux, so an embedded file does not differ.
+* text=auto eol=lf

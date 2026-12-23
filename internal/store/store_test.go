@@ -12,6 +12,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/sss7526/morse/internal/testutil"
 )
 
 func TestOpenRefuses(t *testing.T) {
@@ -167,9 +169,7 @@ func TestCheckFindsDamage(t *testing.T) {
 }
 
 func TestDefaultPath(t *testing.T) {
-	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	config, err := os.UserConfigDir()
-	require.NoError(t, err)
+	config := testutil.ConfigDir(t)
 
 	path, err := DefaultPath()
 
@@ -182,10 +182,10 @@ func TestTarget(t *testing.T) {
 	require.NoError(t, err)
 	file := filepath.Join(dir, "data", "morse.db")
 	near, far := filepath.Join(dir, "near.db"), filepath.Join(dir, "far.db")
-	require.NoError(t, os.Symlink(filepath.Join("data", "morse.db"), near))
-	require.NoError(t, os.Symlink(near, far))
+	testutil.Symlink(t, filepath.Join("data", "morse.db"), near)
+	testutil.Symlink(t, near, far)
 	loop := filepath.Join(dir, "loop.db")
-	require.NoError(t, os.Symlink(loop, loop))
+	testutil.Symlink(t, loop, loop)
 
 	assert.Equal(t, file, Target(file))
 	assert.Equal(t, file, Target(near), "a relative link, to a file not there yet")
@@ -199,8 +199,8 @@ func TestTargetReadsALinkFromTheFolderItLiesIn(t *testing.T) {
 	folder := filepath.Join(dir, "dot", "morse")
 	require.NoError(t, os.MkdirAll(folder, 0o700))
 	require.NoError(t, os.Mkdir(filepath.Join(dir, "config"), 0o700))
-	require.NoError(t, os.Symlink(folder, filepath.Join(dir, "config", "morse")))
-	require.NoError(t, os.Symlink(filepath.Join("..", "shared", "morse.db"), filepath.Join(folder, "morse.db")))
+	testutil.Symlink(t, folder, filepath.Join(dir, "config", "morse"))
+	testutil.Symlink(t, filepath.Join("..", "shared", "morse.db"), filepath.Join(folder, "morse.db"))
 
 	got := Target(filepath.Join(dir, "config", "morse", "morse.db"))
 

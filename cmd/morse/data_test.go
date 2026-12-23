@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -14,6 +15,7 @@ import (
 
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/store"
+	"github.com/sss7526/morse/internal/testutil"
 )
 
 // unreadable holds what a database this build refuses may be.
@@ -44,7 +46,7 @@ func TestAFileThatFailsToOpenNamesTheWayOut(t *testing.T) {
 		fakeOutput(t)
 		path := filepath.Join(t.TempDir(), "my morse.db")
 		require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
-		hint := "morse reset -data '" + path + "' all starts over, settings included, and keeps the file as " + path + ".bak.\n"
+		hint := "morse reset -data " + commandArg(runtime.GOOS, path) + " all starts over, settings included, and keeps the file as " + path + ".bak.\n"
 		_, openErr := store.Open(path)
 		require.Error(t, openErr)
 
@@ -124,14 +126,12 @@ func TestALockedDatabaseOffersNoReset(t *testing.T) {
 }
 
 func TestTheDefaultFileMayBeALink(t *testing.T) {
-	dir := t.TempDir()
-	t.Setenv("XDG_CONFIG_HOME", dir)
-	t.Setenv("HOME", dir)
+	dir := testutil.ConfigDir(t)
 	path, err := store.DefaultPath()
 	require.NoError(t, err)
 	require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o700))
 	file := filepath.Join(dir, "elsewhere.db")
-	require.NoError(t, os.Symlink(file, path))
+	testutil.Symlink(t, file, path)
 
 	got, err := defaultPath()
 

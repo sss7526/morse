@@ -34,13 +34,13 @@ func parseOver(args []string) (trainConfig, store.Settings, error) {
 }
 
 func TestParseTrainDefaults(t *testing.T) {
-	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	config := testutil.ConfigDir(t)
 
 	cfg, settings, err := parseOver(nil)
 
 	require.NoError(t, err)
 	assert.Equal(t, store.DefaultSettings(), settings)
-	assert.Equal(t, filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "morse", "morse.db"), cfg.dataPath)
+	assert.Equal(t, filepath.Join(config, "morse", "morse.db"), cfg.dataPath)
 }
 
 func TestParseTrainFlags(t *testing.T) {
@@ -133,7 +133,7 @@ func TestParseTrainErrors(t *testing.T) {
 }
 
 func TestBareMorseRunsTrainer(t *testing.T) {
-	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	testutil.ConfigDir(t)
 	f := fakeOutput(t)
 	got := fakeProgram(t)
 
@@ -245,7 +245,7 @@ func TestTrainHoldsItsDatabaseWhileItRuns(t *testing.T) {
 	fakeOutput(t)
 	path := filepath.Join(t.TempDir(), "p.db")
 	link := filepath.Join(t.TempDir(), "link.db")
-	require.NoError(t, os.Symlink(path, link))
+	testutil.Symlink(t, path, link)
 	ran := false
 	testutil.Swap(t, &runProgram, func(*tui.Config) error {
 		ran = true

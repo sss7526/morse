@@ -138,7 +138,7 @@ func TestResetAllClearsTheAnswersACrashLeftInTheLog(t *testing.T) {
 func TestResetFollowsALink(t *testing.T) {
 	path := savedProgress(t)
 	link := filepath.Join(t.TempDir(), "link.db")
-	require.NoError(t, os.Symlink(path, link))
+	testutil.Symlink(t, path, link)
 	unlock, err := store.Lock(path)
 	require.NoError(t, err)
 	assert.Equal(t, 1, run([]string{"reset", "-y", "-data", link}, &bytes.Buffer{}, &bytes.Buffer{}), "the link and its file share a lock")
