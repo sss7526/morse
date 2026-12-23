@@ -111,7 +111,6 @@ func (ks *keyState) hold(msg tea.KeyPressMsg, releases bool, now time.Time) (e k
 		}
 		ks.down[msg.Code] = e
 	}
-	ks.log.Record("key", "key", keyLabel(e), "down", true)
 	if ks.first.IsZero() {
 		ks.first = now
 	}
@@ -124,9 +123,6 @@ func (ks *keyState) hold(msg tea.KeyPressMsg, releases bool, now time.Time) (e k
 func (ks *keyState) letGo(msg tea.KeyReleaseMsg) (e keyer.Element, ok bool) {
 	e, ok = ks.down[msg.Code]
 	delete(ks.down, msg.Code)
-	if ok {
-		ks.log.Record("key", "key", keyLabel(e), "down", false)
-	}
 	return e, ok
 }
 
@@ -175,6 +171,7 @@ func (d *drillScreen) keyDown(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 	if !ok {
 		return d, nil
 	}
+	defer ks.noteKey(e, true)
 	if e != 0 {
 		ks.paddle().Press(e)
 		return d, nil
@@ -194,6 +191,7 @@ func (d *drillScreen) keyUp(msg tea.KeyReleaseMsg) (screen, tea.Cmd) {
 	if !ok {
 		return d, nil
 	}
+	defer ks.noteKey(e, false)
 	if e != 0 {
 		ks.paddle().Release(e)
 		// A check that came while the paddle was held submitted nothing;

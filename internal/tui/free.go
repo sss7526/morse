@@ -103,6 +103,9 @@ func (f *freeScreen) press(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 	}
 	now := f.cfg.Now()
 	e, ok := f.keys.hold(msg, f.cfg.releases, now)
+	if ok {
+		defer f.keys.noteKey(e, true)
+	}
 	switch {
 	case !ok:
 	case e != 0:
@@ -116,6 +119,9 @@ func (f *freeScreen) press(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 
 func (f *freeScreen) release(msg tea.KeyReleaseMsg) tea.Cmd {
 	e, ok := f.keys.letGo(msg)
+	if ok {
+		defer f.keys.noteKey(e, false)
+	}
 	switch {
 	case !ok:
 		return nil

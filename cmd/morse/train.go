@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -23,6 +24,9 @@ import (
 // latestURL is where the update check asks for the newest release. Tests
 // replace it.
 var latestURL = update.LatestURL
+
+// errBinding stands in the log for a refused key binding.
+var errBinding = errors.New("a key binding was refused")
 
 // runProgram runs the TUI. Tests replace it.
 var runProgram = func(cfg *tui.Config) error {
@@ -133,7 +137,12 @@ func trainLogged(cfg trainConfig, log *diag.Log, stderr io.Writer) int {
 	}
 	settings, err := cfg.flags.over(saved)
 	if err != nil {
-		return argFailure(stderr, "morse", stopped(err))
+		noted := err
+		if _, ok := errors.AsType[*store.BindingError](err); ok {
+			noted = errBinding // err quotes the key.
+		}
+		_ = stopped(noted)
+		return argFailure(stderr, "morse", err)
 	}
 	progress, err := db.Load()
 	if err != nil {
@@ -181,7 +190,8 @@ func trainLogged(cfg trainConfig, log *diag.Log, stderr io.Writer) int {
 
 	menu = true
 	if err := runProgram(&c); err != nil {
-		return failure(stderr, "morse", stopped(err), 1)
+		log.Record("error", "in", "program", "err", err)
+		return failure(stderr, "morse", err, 1)
 	}
 	log.Record("quit")
 	return 0

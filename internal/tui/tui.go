@@ -68,6 +68,9 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return a, nil
 	case tea.KeyPressMsg:
 		if key.Matches(msg, interruptKey) {
+			if d, ok := a.current.(*drillScreen); ok {
+				d.noteEnd()
+			}
 			a.cfg.sound().Stop()
 			return a, tea.Quit
 		}

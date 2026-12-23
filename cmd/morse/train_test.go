@@ -359,3 +359,14 @@ func TestStartHoldsNoCallsign(t *testing.T) {
 	assert.NotContains(t, got, "W1AW")
 	assert.Equal(t, sampleRate, f.opts.SampleRate)
 }
+
+func TestTheLogHidesARefusedBinding(t *testing.T) {
+	log := filepath.Join(t.TempDir(), "morse.log")
+	var stderr bytes.Buffer
+
+	require.Equal(t, 2, run([]string{"-data", filepath.Join(t.TempDir(), "p.db"), "-dit-key", "z", "-dah-key", "z", "-log", log}, &bytes.Buffer{}, &stderr))
+
+	assert.Contains(t, stderr.String(), `"z"`)
+	assert.Contains(t, logOf(t, log), `err="a key binding was refused"`)
+	assert.NotContains(t, logOf(t, log), `\"z\"`)
+}

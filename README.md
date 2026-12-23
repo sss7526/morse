@@ -690,7 +690,7 @@ error. Read, Flash and Send on the straight key carry on without sound.
 When an iambic paddle sends the wrong letter, a log shows why.
 
 1. Run `morse -log morse.log` and drill **Send · Characters** on the paddle.
-2. End the session with Esc, and quit.
+2. Press Esc twice to end the session, then quit.
 3. Open `morse.log` in a text editor and find the `summary` lines at the end of
    the session.
 
@@ -714,7 +714,7 @@ reports it.
 <summary><b>The times behind each letter</b></summary>
 
 Every letter keyed has a line with its times, in milliseconds from the moment
-you heard its first dit or dah. In free keying the line starts with `msg=char`
+you heard its first dit or dah. In free keying it is a `msg=char` line
 and names no cause, since morse asked for nothing.
 
 ```

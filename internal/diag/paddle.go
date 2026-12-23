@@ -38,7 +38,8 @@ type press struct {
 }
 
 type element struct {
-	at time.Time
+	sends keyer.Element
+	at    time.Time
 	// length is the element's mark and the space after it.
 	length time.Duration
 	// first is whether the paddle was idle before the element.
@@ -74,8 +75,12 @@ func (p *Paddle) Next() (mark, space time.Duration, ok bool) {
 	defer p.mu.Unlock()
 	mark, space, ok = p.Paddle.Next()
 	if ok {
+		e := keyer.Dit
+		if mark == p.durations.Mark(true) {
+			e = keyer.Dah
+		}
 		if len(p.sent) < cap(p.sent) {
-			p.sent = append(p.sent, element{p.now(), mark + space, p.idle})
+			p.sent = append(p.sent, element{e, p.now(), mark + space, p.idle})
 		} else {
 			p.dropped = true
 		}
@@ -88,19 +93,25 @@ func (p *Paddle) Next() (mark, space time.Duration, ok bool) {
 func (p *Paddle) Reset() {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	p.presses, p.sent, p.dropped = p.presses[:0], p.sent[:0], false
+	p.forget()
 	p.Paddle.Reset()
 }
 
-// Take returns the record of a character of n elements, the oldest held, and
-// keeps what came after it. ok is false when the record lacks some of them.
-func (p *Paddle) Take(n int) (c Character, ok bool) {
+// Take returns the record of the oldest character held, which sent pattern, and
+// keeps what came after it. ok is false when the record holds something else,
+// as after a Reset while an element was on its way to the screen. Take then
+// forgets the record, so the next character starts a new one.
+func (p *Paddle) Take(pattern string) (c Character, ok bool) {
+	n := len(pattern)
+	// The audio goroutine can wait on the lock, so the room comes first.
+	c = Character{Kind: p.kind, durations: p.durations,
+		Starts: make([]time.Duration, 0, n), Presses: make([]keyer.Press, 0, 4*n+4)}
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	if n == 0 || n > len(p.sent) || p.dropped {
+	if !p.holds(pattern) {
+		p.forget()
 		return Character{}, false
 	}
-	c = Character{Kind: p.kind, durations: p.durations}
 	start := p.sent[0].at
 	var due time.Duration
 	for _, e := range p.sent[:n] {
@@ -127,6 +138,24 @@ func (p *Paddle) Take(n int) (c Character, ok bool) {
 	p.presses = append(p.presses[:0], p.presses[taken:]...)
 	p.sent = append(p.sent[:0], p.sent[n:]...)
 	return c, true
+}
+
+// holds reports whether the oldest elements held spell pattern. The caller
+// holds p.mu.
+func (p *Paddle) holds(pattern string) bool {
+	if pattern == "" || len(pattern) > len(p.sent) || p.dropped {
+		return false
+	}
+	for i := range len(pattern) {
+		if p.sent[i].sends != keyer.Element(pattern[i]) {
+			return false
+		}
+	}
+	return true
+}
+
+func (p *Paddle) forget() {
+	p.presses, p.sent, p.dropped = p.presses[:0], p.sent[:0], false
 }
 
 func (p *Paddle) note(pr press) {

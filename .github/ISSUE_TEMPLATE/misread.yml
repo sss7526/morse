@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        This report is public. In free keying the log holds everything you key, your callsign included, so read it before you post.
+        This report is public. The log shows your callsign if you key it in free keying, so read it before you post.
   - type: input
     id: keyed
     attributes:
@@ -63,7 +63,7 @@ body:
     attributes:
       label: Log
       description: |
-        Run `morse -log morse.log`, key the same thing two or three times in Send, quit, and attach the file. [What the log holds](https://github.com/sss7526/morse/blob/main/SUPPORT.md#recording-a-log).
+        Run `morse -log morse.log`, key the same thing two or three times in Send, quit, and attach the file. If your version has no `-log`, run `morse keytest`, key it there, and copy the lines here. [What the log holds](https://github.com/sss7526/morse/blob/main/SUPPORT.md#recording-a-log).
     validations:
       required: true
   - type: input

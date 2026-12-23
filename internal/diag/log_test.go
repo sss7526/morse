@@ -78,11 +78,12 @@ func TestLogHidesTheHomeFolder(t *testing.T) {
 	assert.Contains(t, read(t, path), `err="open ~`)
 }
 
-func TestLogHidesAQuotedWindowsPath(t *testing.T) {
+func TestLogHidesWindowsPaths(t *testing.T) {
 	t.Setenv("HOME", `C:\Users\bob`)
 	t.Setenv("USERPROFILE", `C:\Users\bob`)
 
 	assert.Equal(t, `cannot open "~\\morse.db" or ~\morse.db`, hideHome().Replace(`cannot open "C:\\Users\\bob\\morse.db" or C:\Users\bob\morse.db`))
+	assert.Equal(t, "~/go/pkg/mod/x.go:12", hideHome().Replace("C:/Users/bob/go/pkg/mod/x.go:12"))
 }
 
 func TestNilLog(t *testing.T) {

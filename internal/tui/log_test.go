@@ -417,3 +417,53 @@ func TestNoLogRecordsNoPaddle(t *testing.T) {
 	assert.Nil(t, d.keys.recorder)
 	assert.Equal(t, d.keys.keying.Paddle(), d.keys.paddle())
 }
+
+func TestATypedCallsignIsWithheld(t *testing.T) {
+	c := drill.Course{Skill: drill.Listen, Material: drill.Callsigns}
+	h := newHarness(t, seenCourses(30, c))
+	h.cfg.Settings.Callsign = "K7ABC"
+	log := h.logged()
+	h.promptOf(c)
+
+	h.ended()
+	h.typeText("K7ABC")
+	h.press("enter")
+
+	assert.Contains(t, log(), "msg=answer n=1 right=false withheld=true\n")
+	assert.NotContains(t, log(), "K7ABC")
+}
+
+func TestQuittingInADrillLogsItsEnd(t *testing.T) {
+	h := newHarness(t, seenCourses(2, listenCharacters))
+	log := h.logged()
+	h.promptOf(listenCharacters)
+
+	h.press("ctrl+c")
+
+	assert.Contains(t, log(), `msg=end course="listen characters"`)
+}
+
+func TestFreeKeyingLogsTimesAfterAClear(t *testing.T) {
+	h := newHarness(t, nil)
+	log := h.logged()
+	h.useKeyer(keyer.IambicB)
+	h.cfg.Settings.FreeKeying = true
+	h.press("s")
+	paddle := current[*freeScreen](h).keys.paddle()
+
+	// The clear overtakes an element on its way to the screen.
+	h.press("[")
+	h.release("[")
+	_, _, ok := h.sound.keyer.Next()
+	require.True(t, ok)
+	h.press("tab")
+	h.send(elementMsg{paddle, <-paddle.Sent()})
+	h.now = h.now.Add(200 * ms)
+	for range 2 {
+		h.keyU(paddle, 180*ms, 200*ms)
+		h.send(charEndMsg{})
+	}
+
+	assert.Contains(t, log(), `reads=U word_start=true dit=60 starts="0 120 240"`)
+	assert.NotContains(t, log(), "starts=\"0 200")
+}

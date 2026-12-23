@@ -8,7 +8,7 @@ import (
 )
 
 // replayLimit is the most elements a replay sends, more than any character
-// has, since a paddle never let go would send for ever.
+// has, since a paddle never let go would send forever.
 const replayLimit = 10
 
 // Press is a paddle press or release at At, counted from the start of the

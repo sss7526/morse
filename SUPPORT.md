@@ -34,11 +34,13 @@ helps with every report but a question.
 | the log holds | the log leaves out |
 |---|---|
 | your version, system, terminal and settings | your callsign, your contacts and your key bindings |
-| each prompt, your answer and when each Morse key went down and up | prompts and answers that hold your callsign or a contact's |
+| each prompt, your answer and when each Morse key went down and up | prompts that hold your callsign or a contact's, and typed answers that do |
 | errors, crashes and slow moments | your home folder's path, and which other keys you pressed |
 
 > [!IMPORTANT]
-> In free keying the log holds everything you key, your callsign included.
+> In Send the log holds what you key, so it shows your callsign if you key it in
+> free keying or for some other prompt. An error can show the path you gave to
+> `-data`.
 
 morse writes the log only when you ask for one, and sends it nowhere. A second run
 adds to the same file.

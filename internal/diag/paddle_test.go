@@ -80,7 +80,7 @@ func TestJudge(t *testing.T) {
 	} {
 		r := newRig(t, ms)
 		require.Equal(t, tc.sent, r.run(time.Second, u(tc.dahDown, tc.ditUp)...), name)
-		c, ok := r.Take(len(tc.sent))
+		c, ok := r.Take(tc.sent)
 		require.True(t, ok, name)
 		assert.Equal(t, tc.want, c.Judge("..-", delay), name)
 		assert.Zero(t, c.Off, name)
@@ -93,7 +93,7 @@ func TestJudgeBlamesAKeyerThatChoosesEarly(t *testing.T) {
 	// The dah comes in time for the third choice, due at 240 ms, which a buffer
 	// of 50 ms makes at 200.
 	require.Equal(t, "...-", r.run(time.Second, u(220*ms, 230*ms)...))
-	c, ok := r.Take(4)
+	c, ok := r.Take("...-")
 
 	require.True(t, ok)
 	assert.Equal(t, Keyer, c.Judge("..-", 20*ms))
@@ -103,7 +103,7 @@ func TestJudgeBlamesAKeyerThatChoosesEarly(t *testing.T) {
 func TestCharacterOther(t *testing.T) {
 	r := newRig(t, ms)
 	require.Equal(t, "..-.", r.run(time.Second, u(180*ms, 300*ms)...))
-	c, ok := r.Take(4)
+	c, ok := r.Take("..-.")
 	require.True(t, ok)
 
 	kind, pattern := c.Other()
@@ -115,7 +115,7 @@ func TestCharacterOther(t *testing.T) {
 func TestCharacterPressed(t *testing.T) {
 	r := newRig(t, ms)
 	r.run(time.Second, u(180*ms, 200*ms)...)
-	c, ok := r.Take(3)
+	c, ok := r.Take("..-")
 	require.True(t, ok)
 	assert.Equal(t, []time.Duration{0, 120 * ms, 240 * ms}, c.Starts)
 
@@ -137,16 +137,16 @@ func TestTakeSplitsCharacters(t *testing.T) {
 	r.run(800*ms, u(180*ms, 200*ms)...)
 	r.run(800*ms, u(60*ms, 150*ms)...)
 
-	first, ok := r.Take(3)
+	first, ok := r.Take("..-")
 	require.True(t, ok)
-	second, ok := r.Take(3)
+	second, ok := r.Take(".-.")
 	require.True(t, ok)
 
 	assert.Len(t, first.Presses, 4)
 	assert.Len(t, second.Presses, 4)
 	assert.Equal(t, time.Duration(0), second.Presses[0].At)
 	assert.Equal(t, Hands, second.Judge("..-", 0))
-	_, ok = r.Take(1)
+	_, ok = r.Take(".")
 	assert.False(t, ok, "nothing is left")
 }
 
@@ -154,7 +154,7 @@ func TestResetForgetsTheRecord(t *testing.T) {
 	r := newRig(t, ms)
 	r.run(100*ms, keyer.Press{Element: keyer.Dit, Down: true})
 	r.Reset()
-	_, ok := r.Take(1)
+	_, ok := r.Take(".")
 	assert.False(t, ok)
 	assert.Empty(t, r.run(200*ms), "the paddle is let go")
 }
@@ -167,10 +167,23 @@ func TestAFullRecordGivesNoCharacter(t *testing.T) {
 	}
 	_, _, sent := r.Next()
 	require.True(t, sent)
-	_, ok := r.Take(1)
+	_, ok := r.Take(".")
 	assert.False(t, ok)
 	r.Reset()
 	assert.Equal(t, ".", r.run(200*ms, keyer.Press{Element: keyer.Dit, Down: true}, keyer.Press{At: 10 * ms, Element: keyer.Dit}))
-	_, ok = r.Take(1)
+	_, ok = r.Take(".")
 	assert.True(t, ok, "a reset makes room")
+}
+
+func TestTakeStartsAgainAfterAMismatch(t *testing.T) {
+	r := newRig(t, ms)
+	r.run(800*ms, u(180*ms, 200*ms)...)
+	_, ok := r.Take("...-")
+	require.False(t, ok, "the screen saw an element the record lacks")
+
+	r.run(800*ms, u(60*ms, 150*ms)...)
+	c, ok := r.Take(".-.")
+
+	require.True(t, ok)
+	assert.Equal(t, []time.Duration{0, 120 * ms, 360 * ms}, c.Starts)
 }

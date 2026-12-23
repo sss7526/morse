@@ -140,7 +140,7 @@ func (d *drillScreen) noteAnswer() {
 	a := d.session.Answered()
 	args := []any{"n", d.prompts, "right", !slices.Contains(a.Answers, false)}
 	switch {
-	case d.withheld():
+	case d.withheld() || holdsCall(a.Text, d.cfg.Settings):
 		args = append(args, "withheld", true)
 	default:
 		args = append(args, "text", a.Sent, "answer", a.Text)
@@ -174,11 +174,8 @@ func (d *drillScreen) noteEnd() {
 // withheld reports whether the log leaves the prompt out: it holds a callsign
 // from the settings, or could.
 func (d *drillScreen) withheld() bool {
-	s := d.cfg.Settings
 	return d.course.Material == drill.MyCalls || slices.ContainsFunc(d.prompt.Words, func(w code.Word) bool {
-		text := w.Text()
-		return s.Callsign != "" && strings.Contains(text, s.Callsign) ||
-			slices.ContainsFunc(s.Contacts, func(call string) bool { return strings.Contains(text, call) })
+		return holdsCall(w.Text(), d.cfg.Settings)
 	})
 }
 
@@ -256,12 +253,18 @@ func (d *drillScreen) paddleValues() []any {
 	return append(values, "cause", string(cause))
 }
 
+// noteKey records a press or release of the key for e. The caller defers it, so
+// writing the file holds up neither the keyer nor the times it reads.
+func (ks *keyState) noteKey(e keyer.Element, down bool) {
+	ks.log.Record("key", "key", keyLabel(e), "down", down)
+}
+
 // take returns the recorder's record of c, or nil without one.
 func (ks *keyState) take(c keyer.Char) *diag.Character {
 	if ks.recorder == nil {
 		return nil
 	}
-	taken, ok := ks.recorder.Take(len(c.Pattern))
+	taken, ok := ks.recorder.Take(c.Pattern)
 	if !ok {
 		return nil
 	}
@@ -339,6 +342,12 @@ func terminalValues(getenv func(string) string) []any {
 		"term", getenv("TERM"), "program", program,
 		"tmux", getenv("TMUX") != "", "ssh", getenv("SSH_CONNECTION") != "",
 	}
+}
+
+// holdsCall reports whether text holds a callsign from s.
+func holdsCall(text string, s store.Settings) bool {
+	return s.Callsign != "" && strings.Contains(text, s.Callsign) ||
+		slices.ContainsFunc(s.Contacts, func(call string) bool { return strings.Contains(text, call) })
 }
 
 // keyLabel names the key that keys e, which is 0 for the straight key.

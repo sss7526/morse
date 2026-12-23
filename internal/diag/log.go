@@ -123,14 +123,15 @@ type writer struct{ log *Log }
 func (w writer) Write(line []byte) (int, error) { return w.log.file.Write(line) }
 
 // hideHome returns a replacer that writes the home folder as ~, in an error's
-// quoted path too, where Windows separators are doubled.
+// quoted path too, where Windows separators are doubled, and in a crash stack,
+// where they are slashes.
 func hideHome() *strings.Replacer {
 	home, err := os.UserHomeDir()
 	if err != nil || len(home) < 2 {
 		return strings.NewReplacer()
 	}
 	quoted := strconv.Quote(home)
-	return strings.NewReplacer(home, "~", quoted[1:len(quoted)-1], "~")
+	return strings.NewReplacer(home, "~", quoted[1:len(quoted)-1], "~", strings.ReplaceAll(home, `\`, "/"), "~")
 }
 
 // isLevel reports whether v is the level slog gives a record, which shares its
