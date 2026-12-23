@@ -1,6 +1,6 @@
 # Milestone 16: Tests on every platform
 
-Status: planned.
+Status: built. The first run on GitHub is open.
 
 GitHub runs the tests on macOS and Windows as well as Linux: at every push, and
 again before a release publishes. The same milestone hardens the build: the race
@@ -48,6 +48,7 @@ turned up these, which would fail or leak into each other when run:
 | `cmd/morse` `TestParseTrainDefaults` | expects the database under `XDG_CONFIG_HOME`, which only Linux reads | expect it under `os.UserConfigDir()` |
 | `cmd/morse` `TestTheDefaultFileMayBeALink` | sets no `AppData`, so on Windows it leaves its link in the directory all the tests share, and `TestTheWayOutOfTheDefaultFileNeedsNoPath` writes through it | `testutil.ConfigDir` |
 | `cmd/morse` `TestBareMorseRunsTrainer`, `store` `TestDefaultPath` | set only `XDG_CONFIG_HOME`, so elsewhere they use the shared or the real directory | `testutil.ConfigDir` |
+| `cmd/morse` `TestAFileThatFailsToOpenNamesTheWayOut` | expects a POSIX shell's quotes around a path in a hint | `commandArg`, which has its own test |
 | five tests that make links | Windows refuses links to a user without Developer Mode. GitHub's runner has the right | `testutil.Symlink` |
 
 Two helpers join `internal/testutil`:

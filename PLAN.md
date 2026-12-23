@@ -554,6 +554,9 @@ detects the rename and `git log --follow` traces the file through it.
   values it builds, in a `<package>test` package that uses only exported
   names, as `net/http/httptest` sits beside `net/http`. `testutil` holds
   the shared setup that imports no package of this module.
+- The tests also run on macOS and Windows. A test takes the user config
+  directory from `testutil.ConfigDir`, which sets it on each system, and makes
+  links with `testutil.Symlink`, which skips where Windows refuses them.
 - A test imports the module packages its package's code imports, their
   `<package>test` packages, and `testutil`. A test may also import `koch`
   to check its package's lists or fixtures against the course order.
@@ -606,10 +609,18 @@ Tests use `github.com/stretchr/testify`.
 
 ## Release
 
-`.github/workflows/ci.yml` runs `make ci` on every branch push and pull
-request. Pushing a tag that starts with `v` runs only
-`.github/workflows/release.yml`: `make verify release-check`, then `make
-release`. `make release` runs GoReleaser through `go run`, which
+`.github/workflows/ci.yml` runs on every branch push and pull request: `make ci`
+on Linux, and `go test ./...` on macOS and Windows through
+`.github/workflows/platforms.yml`. A newer push cancels a branch's older run.
+Pushing a tag that starts with `v` runs `.github/workflows/release.yml`: the
+macOS and Windows tests again, then `make verify release-check` and `make
+release` on Linux. The release repeats the tests because a tag can arrive with
+its commits, while their own run is still going.
+
+The workflows name each action by commit, with its version in a comment.
+`.github/dependabot.yml` asks once a month for updates to the actions and the Go
+modules, one pull request for each kind. The Makefile's tool versions change by
+hand. A release build uses no cache from another run. `make release` runs GoReleaser through `go run`, which
 builds the six `make dist` targets with `CGO_ENABLED=0` and `-trimpath`.
 Before each build GoReleaser runs `make licenses` for that target, and after
 it `make static-check` on the binary. It then publishes a GitHub
@@ -629,6 +640,8 @@ GoReleaser's version drops the tag's leading `v`, so the build links
 A snapshot, from `make dist` or `make release-snapshot`, links the next
 patch version's prerelease, such as `v0.4.2-SNAPSHOT-abc1234` after
 `v0.4.1`, which the update check sorts after the last release.
+Every file in an archive has the commit's time, so two builds of a commit with
+the same Go give the same checksums.
 The workflow then attests the archives listed in `checksums.txt` with
 `actions/attest-build-provenance`, which `gh attestation verify` checks.
 
