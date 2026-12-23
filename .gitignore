@@ -5,8 +5,9 @@ dist/
 /morse.exe
 coverage/
 .claude/
-# Recordings of a person's own keying (morse keytest output). Tests generate
+# Recordings of a person's own keying (morse keytest and morse -log output). Tests generate
 # their keying timing instead.
 *recorded*
 *recording*
 *.keytest
+*.log
