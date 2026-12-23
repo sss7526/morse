@@ -230,7 +230,7 @@ func TestResetRefusesADirectory(t *testing.T) {
 
 func TestResetWarnsOfALockItCannotTake(t *testing.T) {
 	path := savedProgress(t)
-	require.NoError(t, os.Mkdir(path+".lock", 0o700))
+	testutil.Symlink(t, filepath.Join(t.TempDir(), "missing", "lock"), path+".lock")
 	_, lockErr := store.Lock(path)
 	require.Error(t, lockErr)
 	var stderr bytes.Buffer

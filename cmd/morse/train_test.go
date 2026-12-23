@@ -286,7 +286,7 @@ func TestTrainWarnsOfALockItCannotTake(t *testing.T) {
 	fakeOutput(t)
 	got := fakeProgram(t)
 	path := filepath.Join(t.TempDir(), "p.db")
-	require.NoError(t, os.Mkdir(path+".lock", 0o700))
+	testutil.Symlink(t, filepath.Join(t.TempDir(), "missing", "lock"), path+".lock")
 	_, lockErr := store.Lock(path)
 	require.Error(t, lockErr)
 	warning := lockErr.Error() + "; another morse could change the file too"

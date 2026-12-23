@@ -10,6 +10,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/sss7526/morse/internal/testutil"
 )
 
 func TestLockHoldsAFileForOneHolder(t *testing.T) {
@@ -38,7 +40,7 @@ func TestLockReportsALockItCannotTake(t *testing.T) {
 	dir := t.TempDir()
 	file := filepath.Join(dir, "file")
 	require.NoError(t, os.WriteFile(file, nil, 0o600))
-	require.NoError(t, os.Mkdir(filepath.Join(dir, "morse.db.lock"), 0o700))
+	testutil.Symlink(t, filepath.Join(dir, "missing", "lock"), filepath.Join(dir, "morse.db.lock"))
 
 	for name, path := range map[string]string{
 		"no directory":                 filepath.Join(file, "morse.db"),
