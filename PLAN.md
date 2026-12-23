@@ -290,6 +290,10 @@ purego, the GoReleaser check and the six release binaries.
 - **Milestone 17, start at your level.** A short check places a learner who
   knows some Morse, who today gives at least 1,540 answers before Phrases opens.
   The plan is [docs/plans/milestone-17.md](docs/plans/milestone-17.md).
+- **Milestone 18, keying as a library.** The character table, the timing, the
+  keyers and the synthesizer become packages that other Go programs can import,
+  from this repository. A CW chat for two people proves them first. The plan is
+  [docs/plans/milestone-18.md](docs/plans/milestone-18.md).
 - **A diagnostic log.** `train` and `play` take `-log FILE` and append text
   records through `log/slog`, readable by the user alone. The log never holds the
   callsign or the contacts, and a test checks that.
@@ -373,9 +377,6 @@ Decisions:
 - **The latency query** runs on the update loop before each Listen and Send
   prompt, so a slow sound server can hold up the screen. A measurement against a
   loaded server decides whether it moves to a command.
-- **`keyer` as a module of its own.** No Go library offers iambic keying or an
-  adaptive straight key decoder. The module would take `code`, `timing`, `enum`
-  and `audio` with it, and a new paddle input would then cross two repositories.
 
 Learners' sessions settle the rest:
 
