@@ -287,6 +287,14 @@ purego, the GoReleaser check and the six release binaries.
 
 ## What comes next
 
+- **A start for people who know some Morse.** Every course starts at its first
+  level, and a level takes at least 50 answers. In simulation a learner who makes
+  no mistake needs about 1,540 answers before Phrases opens and 2,000 for the
+  whole Characters course, in Listen and again in Send. A short check on the menu
+  row of a course with no answers would ask the characters in course order and
+  set the level from what the learner gets right.
+  - To settle: how many answers place a learner, how the check ends for someone
+    who knows little, and whether Groups takes its start from the check too.
 - **A diagnostic log.** `train` and `play` take `-log FILE` and append text
   records through `log/slog`, readable by the user alone. The log never holds the
   callsign or the contacts, and a test checks that.
@@ -299,6 +307,17 @@ purego, the GoReleaser check and the six release binaries.
   - It settles one question: a paddle element gets its time when its message
     arrives, up to one render call late (5.3 ms on Linux). If the call is longer
     on macOS or Windows, the times come from the audio clock.
+- **A place to report problems.** The README names none, and most of the
+  [open questions](#open-questions) wait on learners. A README section and GitHub
+  issue forms would ask for the version, the system, the terminal and, once it
+  exists, the log.
+- **Practice for mixed-up characters.** The Characters page shows what a learner
+  answers instead, and drills weigh each character's own errors alone. A key on
+  that page would drill the pairs they mix up, such as H and 5, side by side. The
+  answers should stay out of the course's 90%, since the draw is harder.
+- **Sound that comes back.** After the audio stream stops, morse stays silent
+  until a restart. Opening a new stream at the next session would bring the sound
+  back after a sound server restart, and after sleep if that stops it.
 - **A speed of its own for Flash,** 8 WPM by default. People read lamps more
   slowly than they copy by ear: deck officers are tested at 4 WPM, airport
   beacons run at 6 to 8, and the US Navy's standard rate is 8. To settle: the
@@ -345,6 +364,9 @@ If users ask:
 - **More statistics.** The straight key's speed over time, which needs new
   columns; one character's record across a skill's courses; and an export for a
   spreadsheet.
+- **Practice past the last character.** Nothing changes once a course is
+  complete. Steps up in speed, words copied in the head and typed after they end,
+  and the learner's own text are the candidates.
 - **More noise.** Fading, static crashes and other stations' Morse.
 - **Sound after sleep on Windows.** Nobody has checked it. morse's clock may run
   through sleep there, so the wake would look like a stopped stream.
