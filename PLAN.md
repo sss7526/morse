@@ -287,14 +287,9 @@ purego, the GoReleaser check and the six release binaries.
 
 ## What comes next
 
-- **A start for people who know some Morse.** Every course starts at its first
-  level, and a level takes at least 50 answers. In simulation a learner who makes
-  no mistake needs about 1,540 answers before Phrases opens and 2,000 for the
-  whole Characters course, in Listen and again in Send. A short check on the menu
-  row of a course with no answers would ask the characters in course order and
-  set the level from what the learner gets right.
-  - To settle: how many answers place a learner, how the check ends for someone
-    who knows little, and whether Groups takes its start from the check too.
+- **Milestone 17, start at your level.** A short check places a learner who
+  knows some Morse, who today gives at least 1,540 answers before Phrases opens.
+  The plan is [docs/plans/milestone-17.md](docs/plans/milestone-17.md).
 - **A diagnostic log.** `train` and `play` take `-log FILE` and append text
   records through `log/slog`, readable by the user alone. The log never holds the
   callsign or the contacts, and a test checks that.
