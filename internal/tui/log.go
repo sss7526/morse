@@ -4,14 +4,19 @@ import (
 	"cmp"
 	"errors"
 	"fmt"
+	"maps"
 	"runtime/debug"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/diag"
+	"github.com/sss7526/morse/internal/drill"
+	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/store"
 )
 
@@ -93,6 +98,139 @@ func noteCrash(log *diag.Log) {
 	}
 }
 
+// noteSession records the course the drill starts and where it stands.
+func (d *drillScreen) noteSession() {
+	d.cfg.Log.Record("session", append([]any{"course", d.course.Name()}, d.standingValues()...)...)
+}
+
+// notePrompt records the prompt that starts, and in Send whether its keys may be
+// recorded.
+func (d *drillScreen) notePrompt() {
+	d.prompts++
+	withheld := d.withheld()
+	if d.keys != nil {
+		d.keys.log = d.cfg.Log
+		if withheld {
+			d.keys.log = nil
+		}
+	}
+	args := []any{"n", d.prompts, "intro", d.prompt.Intro}
+	if withheld {
+		args = append(args, "withheld", true)
+	} else {
+		args = append(args, "text", phraseText(d.prompt.Words))
+	}
+	d.cfg.Log.Record("prompt", args...)
+}
+
+// noteLamp notes how late a lamp edge came.
+func (d *drillScreen) noteLamp() {
+	if len(d.lampDue) > 0 {
+		d.lampLate = max(d.lampLate, d.cfg.Now().Sub(d.lampDue[0]))
+		d.lampDue = d.lampDue[1:]
+	}
+}
+
+// noteAnswer records the last answer: what was asked, what came, and in Send
+// how the marks were read.
+func (d *drillScreen) noteAnswer() {
+	if d.cfg.Log == nil {
+		return
+	}
+	a := d.session.Answered()
+	args := []any{"n", d.prompts, "right", !slices.Contains(a.Answers, false)}
+	switch {
+	case d.withheld():
+		args = append(args, "withheld", true)
+	default:
+		args = append(args, "text", a.Sent, "answer", a.Text)
+		if len(a.Results) == 1 && a.Results[0].Response > 0 {
+			args = append(args, "response", a.Results[0].Response)
+		}
+		if d.keys != nil {
+			args = append(args, d.keyedValues()...)
+		}
+	}
+	if d.course.Skill == drill.Flash {
+		args = append(args, "lamp_late", d.lampLate)
+	}
+	if a.Next != a.Level {
+		args = append(args, "level", a.Next)
+	}
+	d.cfg.Log.Record("answer", args...)
+}
+
+// noteEnd records the session's score and where the course stands after it.
+func (d *drillScreen) noteEnd() {
+	right, answered := d.session.Score()
+	args := []any{"course", d.course.Name(), "answered", answered, "right", right}
+	d.cfg.Log.Record("end", append(args, d.standingValues()...)...)
+}
+
+// withheld reports whether the log leaves the prompt out: it holds a callsign
+// from the settings, or could.
+func (d *drillScreen) withheld() bool {
+	s := d.cfg.Settings
+	return d.course.Material == drill.MyCalls || slices.ContainsFunc(d.prompt.Words, func(w code.Word) bool {
+		text := w.Text()
+		return s.Callsign != "" && strings.Contains(text, s.Callsign) ||
+			slices.ContainsFunc(s.Contacts, func(call string) bool { return strings.Contains(text, call) })
+	})
+}
+
+// standingValues returns where the course stands, and in Send what the drills
+// have learned of the learner's keying.
+func (d *drillScreen) standingValues() []any {
+	s := d.session.Standing()
+	right, window := s.Accuracy()
+	values := []any{"level", s.Level, "window", fmt.Sprintf("%d/%d", right, window)}
+	if r := s.Newest(); r != 0 {
+		newest, held := d.cfg.Progress.Held(d.course)
+		values = append(values, "newest", code.Label(string(r)), "newest_right", newest, "newest_holds", held)
+	}
+	if d.keys == nil {
+		return values
+	}
+	kind := d.keys.keying.Kind()
+	values = append(values, "keyer", kind)
+	hand := d.cfg.Progress.Profile()[kind]
+	if hand == nil {
+		return values
+	}
+	values = append(values, "dit", hand.Dit)
+	for _, part := range slices.Sorted(maps.Keys(hand.Rhythm)) {
+		values = append(values, string(part), inDits(hand.Rhythm[part].Dits))
+	}
+	return values
+}
+
+// keyedValues returns how the last Send answer was read.
+func (d *drillScreen) keyedValues() []any {
+	if d.keyingItem() {
+		k := d.keys.keyedItem
+		return []any{"patterns", strings.Join(k.Patterns(), " "), "dit", k.Dit}
+	}
+	c, k := d.keys.char, d.keys.keyedChar
+	values := []any{"pattern", c.Pattern, "dit", k.Dit}
+	if d.keys.keying.Kind() != keyer.Straight {
+		return values
+	}
+	var marks, gaps []string
+	for _, m := range c.Marks {
+		marks = append(marks, inDits(float64(m.Length)/float64(k.Dit)))
+	}
+	for _, g := range c.Gaps() {
+		gaps = append(gaps, inDits(float64(g)/float64(k.Dit)))
+	}
+	return append(values, "marks", strings.Join(marks, " "), "gaps", strings.Join(gaps, " "))
+}
+
+// noteChar records a character free keying read.
+func (f *freeScreen) noteChar(c keyer.Char) {
+	f.cfg.Log.Record("char", "pattern", c.Pattern, "reads", patternLabel(c.Pattern), "word_start", c.WordStart,
+		"dit", f.keys.keying.Timing().Dit)
+}
+
 // settingValues returns the names and values of the settings a log may show,
 // which leaves out the callsigns and the key bindings.
 func settingValues(s store.Settings) []any {
@@ -113,3 +251,16 @@ func terminalValues(getenv func(string) string) []any {
 		"tmux", getenv("TMUX") != "", "ssh", getenv("SSH_CONNECTION") != "",
 	}
 }
+
+// keyLabel names the key that keys e, which is 0 for the straight key.
+func keyLabel(e keyer.Element) string {
+	switch e {
+	case keyer.Dit:
+		return "dit"
+	case keyer.Dah:
+		return "dah"
+	}
+	return "straight"
+}
+
+func inDits(x float64) string { return strconv.FormatFloat(x, 'f', 2, 64) }

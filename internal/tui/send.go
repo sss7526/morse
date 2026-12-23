@@ -9,6 +9,7 @@ import (
 	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/sss7526/morse/internal/diag"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/store"
 	"github.com/sss7526/morse/internal/timing"
@@ -47,6 +48,9 @@ type keyState struct {
 	keyedChar keyer.Keyed
 	// keyedItem is the last Send item submitted, for its timing line.
 	keyedItem keyer.Keyed
+	// log receives each press and release. It is nil while there is no log, and
+	// while the prompt holds a callsign.
+	log *diag.Log
 }
 
 // newKeyState starts the keying of a Send session on s's keyer, learning into
@@ -77,6 +81,7 @@ func (ks *keyState) attach(cfg *Config) tea.Cmd {
 func (ks *keyState) hold(msg tea.KeyPressMsg, releases bool, now time.Time) (e keyer.Element, ok bool) {
 	e, ok = ks.element(msg)
 	if !ok {
+		ks.log.Record("key", "key", "other", "down", true)
 		return 0, false
 	}
 	if releases {
@@ -85,6 +90,7 @@ func (ks *keyState) hold(msg tea.KeyPressMsg, releases bool, now time.Time) (e k
 		}
 		ks.down[msg.Code] = e
 	}
+	ks.log.Record("key", "key", keyLabel(e), "down", true)
 	if ks.first.IsZero() {
 		ks.first = now
 	}
@@ -97,6 +103,9 @@ func (ks *keyState) hold(msg tea.KeyPressMsg, releases bool, now time.Time) (e k
 func (ks *keyState) letGo(msg tea.KeyReleaseMsg) (e keyer.Element, ok bool) {
 	e, ok = ks.down[msg.Code]
 	delete(ks.down, msg.Code)
+	if ok {
+		ks.log.Record("key", "key", keyLabel(e), "down", false)
+	}
 	return e, ok
 }
 

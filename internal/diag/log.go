@@ -99,7 +99,7 @@ func (l *Log) attr(_ []string, a slog.Attr) slog.Attr {
 	switch v := a.Value.Resolve(); {
 	case a.Key == slog.TimeKey && v.Kind() == slog.KindTime:
 		return slog.Float64(firstKey, millis(v.Time().Sub(l.start)))
-	case a.Key == slog.LevelKey:
+	case isLevel(v):
 		return slog.Attr{}
 	case v.Kind() == slog.KindDuration:
 		return slog.Float64(a.Key, millis(v.Duration()))
@@ -131,6 +131,13 @@ func hideHome() *strings.Replacer {
 	}
 	quoted := strconv.Quote(home)
 	return strings.NewReplacer(home, "~", quoted[1:len(quoted)-1], "~")
+}
+
+// isLevel reports whether v is the level slog gives a record, which shares its
+// key with a course's level.
+func isLevel(v slog.Value) bool {
+	_, ok := v.Any().(slog.Level)
+	return ok
 }
 
 // millis returns d in milliseconds, to a tenth.

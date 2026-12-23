@@ -13,8 +13,11 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/diag"
+	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/store"
+	"github.com/sss7526/morse/internal/timing"
 )
 
 // logged gives h a log and returns a function that reads it.
@@ -30,6 +33,14 @@ func (h *harness) logged() func() string {
 		require.NoError(h.t, err)
 		return string(b)
 	}
+}
+
+// promptOf starts course c and returns its drill at the first prompt.
+func (h *harness) promptOf(c drill.Course) *drillScreen {
+	h.t.Helper()
+	d := h.start(c)
+	require.Equal(h.t, phasePrompt, d.phase)
+	return d
 }
 
 // brokenScreen panics on every message.
@@ -166,4 +177,149 @@ func TestAChangeIsLoggedWithoutCallsigns(t *testing.T) {
 	assert.Equal(t, 1, strings.Count(log(), "msg=change"))
 	assert.NotContains(t, log(), "K7ABC")
 	assert.NotContains(t, log(), "W1AW")
+}
+
+func TestAListenSessionIsLogged(t *testing.T) {
+	h := newHarness(t, seenCourses(2, listenCharacters))
+	log := h.logged()
+
+	d := h.promptOf(listenCharacters)
+	text := d.prompt.Word().Text()
+	h.now = h.now.Add(timing.Total(d.spans) + testLatency + 400*ms)
+	h.press(h.other(text))
+	h.press("tab")
+	h.press("esc")
+	h.press("esc")
+
+	got := log()
+	assert.Contains(t, got, `msg=session course="listen characters" level=2 window=0/0 newest=M newest_right=`)
+	assert.Contains(t, got, "msg=prompt n=1 intro=false text="+text+"\n")
+	assert.Contains(t, got, "msg=answer n=1 right=false text="+text+" answer="+h.other(text)+"\n")
+	assert.Contains(t, got, "msg=pause\n")
+	assert.Contains(t, got, `msg=end course="listen characters" answered=1 right=0 level=2 window=0/1`)
+}
+
+func TestAStraightKeyAnswerIsLogged(t *testing.T) {
+	h := newHarness(t, seenCourses(2, sendCharacters))
+	log := h.logged()
+	d := h.promptOf(sendCharacters)
+	text := d.prompt.Word().Text()
+
+	h.press("x")
+	h.keyStraight(d.prompt.Word().Patterns()[0])
+
+	want := map[string]string{
+		"K": `pattern=-.- dit=60 marks="3.00 1.00 3.00" gaps="1.00 1.00"`,
+		"M": `pattern=-- dit=60 marks="3.00 3.00" gaps=1.00`,
+	}
+	assert.Contains(t, log(), "msg=key key=other down=true\n")
+	assert.Contains(t, log(), "msg=key key=straight down=false\n")
+	assert.Contains(t, log(), "right=true text="+text+" answer="+text+" response=")
+	assert.Contains(t, log(), want[text])
+	h.press("esc")
+	h.press("esc")
+	assert.Contains(t, log(), "keyer=straight dit=60 inside_dah=1.00")
+}
+
+func TestAFlashAnswerSaysHowLateTheLampCame(t *testing.T) {
+	h := newHarness(t, seenCourses(2, flashCharacters))
+	log := h.logged()
+	d := h.promptOf(flashCharacters)
+	first := d.spans[0].Duration
+
+	h.send(lampMsg{d.token, true})
+	h.now = h.now.Add(first + 30*ms)
+	h.send(lampMsg{d.token, false})
+	h.typeAnswer(d.prompt.Word()[0])
+
+	assert.Contains(t, log(), "lamp_late=30\n")
+}
+
+func TestFreeKeyingIsLogged(t *testing.T) {
+	h := newHarness(t, nil)
+	log := h.logged()
+	h.cfg.Settings.FreeKeying = true
+	h.press("s")
+
+	keyFree(h, "U")
+	h.press("esc")
+
+	assert.Contains(t, log(), `msg=session course="free keying" keyer=straight`)
+	assert.Contains(t, log(), "msg=char pattern=..- reads=U word_start=false dit=60")
+	assert.Contains(t, log(), `msg=end course="free keying"`)
+}
+
+func TestTheLogWithholdsCallsigns(t *testing.T) {
+	calls := func(h *harness) {
+		h.cfg.Settings.Callsign, h.cfg.Settings.Contacts = "K7ABC", []string{"W1AW"}
+	}
+
+	h := newHarness(t, nil)
+	calls(h)
+	log := h.logged()
+	d := h.start(drill.Course{Skill: drill.Send, Material: drill.MyCalls})
+	for d.phase == phaseIntro {
+		h.advance()
+	}
+	h.keyItem(d.prompt.Word().Text(), 60*ms)
+	h.press("enter")
+	assert.Contains(t, log(), "msg=prompt n=1 intro=true withheld=true")
+	assert.Contains(t, log(), "right=true withheld=true")
+	assert.NotContains(t, log(), "msg=key")
+	assert.NotContains(t, log(), "text=")
+
+	h = newHarness(t, seenCourses(2, sendCharacters))
+	calls(h)
+	d = h.promptOf(sendCharacters)
+	for text, withheld := range map[string]bool{"CQ DE K7ABC K": true, "R W1AW/7 K": true, "CQ DE K7AB K": false} {
+		words, err := code.Encode(text)
+		require.NoError(t, err)
+		d.prompt.Words = words
+		assert.Equal(t, withheld, d.withheld(), text)
+	}
+}
+
+func TestNoCourseLogsACallsign(t *testing.T) {
+	for _, skill := range drill.Skills {
+		for _, m := range drill.Offers(skill) {
+			c := drill.Course{Skill: skill, Material: m}
+			t.Run(c.Name(), func(t *testing.T) {
+				h := newHarness(t, seenCourses(30, c))
+				h.cfg.Settings.Callsign, h.cfg.Settings.Contacts = "K7ABC", []string{"W1AW"}
+				log := h.logged()
+
+				d := h.start(c)
+				for range 12 {
+					switch {
+					case d.phase != phasePrompt:
+						h.now = h.now.Add(enterGuard)
+						h.press("enter")
+						if d.phase != phasePrompt {
+							h.advance()
+						}
+					case d.keyingItem():
+						h.keyItem(phraseText(d.prompt.Words), 60*ms)
+						h.press("enter")
+					case skill == drill.Send:
+						h.keyStraight(d.prompt.Word().Patterns()[0])
+					default:
+						h.ended()
+						h.typeText(phraseText(d.prompt.Words))
+						if d.phase == phasePrompt {
+							h.press("enter")
+						}
+					}
+				}
+				h.press("esc")
+				h.press("esc")
+
+				got := log()
+				assert.Contains(t, got, "msg=answer n=2 ")
+				assert.Contains(t, got, "msg=end ")
+				for _, call := range []string{"K7ABC", "W1AW"} {
+					assert.NotContains(t, got, call)
+				}
+			})
+		}
+	}
 }

@@ -23,6 +23,12 @@ func TestLogWritesTheTimeSinceTheStart(t *testing.T) {
 	assert.Equal(t, "t=0 msg=start version=v1.2.3\nt=1234.6 msg=answer char=U right=false took=250\n", read(t, path))
 }
 
+func TestLogKeepsALevelOfItsOwn(t *testing.T) {
+	l, path := openLog(t, newClock())
+	l.Record("session", "level", 2)
+	assert.Equal(t, "t=0 msg=session level=2\n", read(t, path))
+}
+
 func TestLogAppends(t *testing.T) {
 	c := newClock()
 	l, path := openLog(t, c)

@@ -94,6 +94,12 @@ type drillScreen struct {
 	keys     *keyState // send drill only
 	shown    time.Time // when feedback that waits for Enter appeared
 
+	// prompts counts the prompts for the log. lampDue holds when each lamp edge
+	// still to come is due, and lampLate how late the latest came.
+	prompts  int
+	lampDue  []time.Time
+	lampLate time.Duration
+
 	// A Listen prosign answer: the letters of a name typed so far, and when
 	// the first was pressed.
 	entry   string
@@ -133,6 +139,7 @@ func newDrill(cfg *Config, course drill.Course) (*drillScreen, error) {
 			return nil, err
 		}
 	}
+	d.noteSession()
 	return d, nil
 }
 
@@ -173,6 +180,7 @@ func (d *drillScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 	case lampMsg:
 		if msg.token == d.token {
 			d.lit = msg.lit
+			d.noteLamp()
 		}
 	case tea.KeyPressMsg:
 		return d.key(msg)
@@ -215,6 +223,7 @@ func (d *drillScreen) key(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 		d.cfg.sound().Stop()
 		return d.next()
 	case key.Matches(msg, k.replay):
+		d.cfg.Log.Record("replay")
 		d.entry = ""
 		return d, d.presentPrompt()
 	case key.Matches(msg, k.done):
@@ -300,6 +309,7 @@ func (d *drillScreen) next() (screen, tea.Cmd) {
 	if d.keys != nil {
 		d.keys.reset(d.cfg.sound())
 	}
+	d.notePrompt()
 	if p.Intro {
 		d.phase = phaseIntro
 		return d, d.intro()
@@ -332,12 +342,16 @@ func (d *drillScreen) presentPrompt() tea.Cmd {
 // flash schedules the lamp edges of the current prompt.
 func (d *drillScreen) flash() tea.Cmd {
 	d.lit = false
+	d.lampDue, d.lampLate = nil, 0
+	now := d.cfg.Now()
 	var cmds []tea.Cmd
 	var at time.Duration
 	for _, s := range d.spans {
+		d.lampDue = append(d.lampDue, now.Add(at))
 		cmds = append(cmds, tick(at, lampMsg{d.token, s.Down}))
 		at += s.Duration
 	}
+	d.lampDue = append(d.lampDue, now.Add(at))
 	cmds = append(cmds, tick(at, lampMsg{d.token, false}), tick(at, endedMsg{d.token}))
 	return tea.Batch(cmds...)
 }
@@ -409,6 +423,7 @@ func (d *drillScreen) compare(res drill.Result) <-chan struct{} {
 }
 
 func (d *drillScreen) pause() screen {
+	d.cfg.Log.Record("pause")
 	d.token++
 	d.cfg.sound().Stop()
 	d.setNoise(0)
@@ -424,6 +439,7 @@ func (d *drillScreen) pause() screen {
 }
 
 func (d *drillScreen) resume() (screen, tea.Cmd) {
+	d.cfg.Log.Record("resume")
 	d.setNoise(d.cfg.Settings.Noise)
 	switch d.paused {
 	case phasePrompt:
@@ -449,11 +465,13 @@ func (d *drillScreen) finish() (screen, tea.Cmd) {
 	if d.lostSound() {
 		status = strings.TrimSpace(fmt.Sprintf("Audio stopped: %v\n%s", d.cfg.SoundError, status))
 	}
+	d.noteEnd()
 	return newResults(d.cfg, d.session.Summary(), status), nil
 }
 
 // save records the last answer.
 func (d *drillScreen) save() {
+	d.noteAnswer()
 	notice := d.cfg.keep("progress not saved", func(s Store) error {
 		return s.Save(d.sitting, d.session.Answered(), d.cfg.Progress.Keying, d.cfg.Now())
 	})

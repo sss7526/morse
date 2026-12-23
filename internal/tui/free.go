@@ -58,6 +58,8 @@ func newFree(cfg *Config) (*freeScreen, error) {
 	if err != nil {
 		return nil, err
 	}
+	keys.log = cfg.Log
+	cfg.Log.Record("session", "course", "free keying", "keyer", settings.Keyer)
 	return &freeScreen{cfg: cfg, durations: durations, keys: keys}, nil
 }
 
@@ -125,6 +127,7 @@ func (f *freeScreen) release(msg tea.KeyReleaseMsg) tea.Cmd {
 // add shows c when ok reports a character that ended.
 func (f *freeScreen) add(c keyer.Char, ok bool) {
 	if ok {
+		f.noteChar(c)
 		f.text.add(patternLabel(c.Pattern), c.WordStart)
 		f.last = c.Pattern
 	}
@@ -140,6 +143,7 @@ func (f *freeScreen) charEnd() tea.Cmd {
 }
 
 func (f *freeScreen) leave() screen {
+	f.cfg.Log.Record("end", "course", "free keying")
 	f.keys.detach(f.cfg.sound())
 	return newMenu(f.cfg, drill.Send)
 }
