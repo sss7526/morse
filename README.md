@@ -413,6 +413,9 @@ Then choose iambic A or iambic B in the settings, and open morse in a
 [terminal that supports them](#terminals-for-iambic-and-straight-keys). In any
 other terminal, the paddle works as a tap paddle.
 
+Some USB paddles report their keys only every 50 ms or so, which makes iambic
+keying harder. A log can [check yours](#is-it-me-or-morse).
+
 ### How morse reads your keying
 
 The Send drills adapt to you:
@@ -709,6 +712,23 @@ numbers count the causes of the misses:
 
 The time a key press takes to reach morse counts under `hands`, since nothing
 reports it.
+
+**Check the paddle too.** Some USB paddles report their keys in coarse steps,
+which shifts each press and release and can spoil a letter you keyed well. After
+some 25 letters, the log ends the session with a line such as:
+
+```
+msg=paddle step=50 gaps=128
+```
+
+| `step` | meaning |
+|---|---|
+| `0` | morse found no coarse steps |
+| `20` or more | the paddle rounds its times to steps of about that many milliseconds |
+
+A step near the length of a dit, 60 ms at 20 WPM, makes `hands` and `delay`
+unreliable. Practice at a slower speed, in iambic A, or with another paddle or
+USB adapter.
 
 <details>
 <summary><b>The times behind each letter</b></summary>

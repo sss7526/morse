@@ -169,6 +169,9 @@ func (d *drillScreen) noteEnd() {
 	for _, t := range d.tallies {
 		d.cfg.Log.Record("summary", t.values()...)
 	}
+	if d.keys != nil {
+		d.keys.noteStep(d.cfg.Log)
+	}
 }
 
 // withheld reports whether the log leaves the prompt out: it holds a callsign
@@ -257,6 +260,17 @@ func (d *drillScreen) paddleValues() []any {
 // writing the file holds up neither the keyer nor the times it reads.
 func (ks *keyState) noteKey(e keyer.Element, down bool) {
 	ks.log.Record("key", "key", keyLabel(e), "down", down)
+}
+
+// noteStep records the step an iambic paddle's circuit rounds its times to, 0
+// for none, once the session holds enough keying to tell.
+func (ks *keyState) noteStep(log *diag.Log) {
+	if ks.recorder == nil {
+		return
+	}
+	if step, gaps, ok := ks.recorder.Step(); ok {
+		log.Record("paddle", "step", step, "gaps", gaps)
+	}
 }
 
 // take returns the recorder's record of c, or nil without one.

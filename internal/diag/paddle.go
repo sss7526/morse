@@ -1,6 +1,7 @@
 package diag
 
 import (
+	"slices"
 	"sync"
 	"time"
 
@@ -27,6 +28,10 @@ type Paddle struct {
 	sent    []element
 	// idle is whether the paddle has stopped sending.
 	idle bool
+	// gaps holds the time from each press or release to the next, which a Reset
+	// keeps, and last is when the latest came.
+	gaps []time.Duration
+	last time.Time
 	// dropped is whether presses or sent ran out of room.
 	dropped bool
 }
@@ -50,7 +55,8 @@ type element struct {
 // the speed of d. now gives the times.
 func NewPaddle(p keyer.Paddle, kind keyer.Kind, d timing.Durations, now func() time.Time) *Paddle {
 	return &Paddle{Paddle: p, kind: kind, durations: d, now: now, idle: true,
-		presses: make([]press, 0, paddleEvents), sent: make([]element, 0, paddleEvents)}
+		presses: make([]press, 0, paddleEvents), sent: make([]element, 0, paddleEvents),
+		gaps: make([]time.Duration, 0, paddleEvents)}
 }
 
 // Press passes a press on.
@@ -95,6 +101,16 @@ func (p *Paddle) Reset() {
 	defer p.mu.Unlock()
 	p.forget()
 	p.Paddle.Reset()
+}
+
+// Step returns the step the paddle's circuit rounds its times to, as Step
+// judges the gaps since the start, and how many gaps there are.
+func (p *Paddle) Step() (step time.Duration, gaps int, ok bool) {
+	p.mu.Lock()
+	held := slices.Clone(p.gaps)
+	p.mu.Unlock()
+	step, ok = Step(held)
+	return step, len(held), ok
 }
 
 // Take returns the record of the oldest character held, which sent pattern, and
@@ -159,6 +175,10 @@ func (p *Paddle) forget() {
 }
 
 func (p *Paddle) note(pr press) {
+	if !p.last.IsZero() && len(p.gaps) < cap(p.gaps) {
+		p.gaps = append(p.gaps, pr.at.Sub(p.last))
+	}
+	p.last = pr.at
 	if len(p.presses) < cap(p.presses) {
 		p.presses = append(p.presses, pr)
 	} else {

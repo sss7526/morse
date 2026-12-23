@@ -18,6 +18,7 @@ import (
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/store"
+	"github.com/sss7526/morse/internal/testutil"
 	"github.com/sss7526/morse/internal/timing"
 )
 
@@ -466,4 +467,23 @@ func TestFreeKeyingLogsTimesAfterAClear(t *testing.T) {
 
 	assert.Contains(t, log(), `reads=U word_start=true dit=60 starts="0 120 240"`)
 	assert.NotContains(t, log(), "starts=\"0 200")
+}
+
+func TestAPaddleThatRoundsItsTimesIsLogged(t *testing.T) {
+	h := newHarness(t, nil)
+	log := h.logged()
+	h.useKeyer(keyer.IambicB)
+	h.cfg.Settings.FreeKeying = true
+	h.press("s")
+
+	rng := testutil.Rand(19, 3)
+	for range 30 {
+		h.press("[")
+		h.now = h.now.Add(time.Duration(1+rng.IntN(4)) * 50 * ms)
+		h.release("[")
+		h.now = h.now.Add(time.Duration(1+rng.IntN(4)) * 50 * ms)
+	}
+	h.press("esc")
+
+	assert.Contains(t, log(), "msg=paddle step=50 gaps=59\n")
 }

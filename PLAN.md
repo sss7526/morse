@@ -167,6 +167,10 @@ writes nothing, so the screens record without asking whether a log is open.
 - Key travel through the keyboard, the system and the terminal counts under
   `hands`, since nothing reports it. One verdict proves little, so the summary
   counts many.
+- A paddle's circuit can round its times, which the verdict cannot see. At the
+  end of a session `diag.Step` looks for a step of 20 to 70 ms that the gaps
+  between presses and releases keep to. In simulation, hands that scatter by
+  10 ms or more around the beat set it off in under 1% of sessions.
 - My calls prompts, and phrases that hold a callsign from the settings, log no
   text and no keys. Free keying logs every key, which `SUPPORT.md` says.
 - `App.Update` and `App.View` log a panic and pass it on to Bubble Tea, which

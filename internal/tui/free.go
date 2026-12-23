@@ -162,6 +162,7 @@ func (f *freeScreen) measure() {
 func (f *freeScreen) leave() screen {
 	f.measure()
 	f.cfg.Log.Record("end", "course", "free keying")
+	f.keys.noteStep(f.cfg.Log)
 	f.keys.detach(f.cfg.sound())
 	return newMenu(f.cfg, drill.Send)
 }
