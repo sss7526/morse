@@ -660,23 +660,6 @@ own, so a second learner on the same account can have one.
 Your terminal does not report key releases. Use one marked ✅ under
 [Terminals for iambic and straight keys](#terminals-for-iambic-and-straight-keys).
 
-### macOS refuses to open morse
-
-macOS cannot check it for malicious software. Clear the download flag:
-
-```sh
-xattr -d com.apple.quarantine /usr/local/bin/morse
-```
-
-### `morse: command not found` after a Go install
-
-Add Go's bin folder to your PATH. Put the same line in `~/.bashrc` or
-`~/.zshrc` to keep it:
-
-```sh
-export PATH="$PATH:$(go env GOPATH)/bin"
-```
-
 ### The sound stops mid-session
 
 This happens when the sound server restarts, for example. Restart morse to get
