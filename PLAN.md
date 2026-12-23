@@ -1006,8 +1006,7 @@ This stays open:
     stopped. The clock it reads stops during sleep on Linux, and may run on
     Windows, where the wake would then look like a stopped stream.
 - **Milestone 15: Easy installation, tabled.** One easy step on each system, at
-  no cost and with no security warning: the Microsoft Store, an install script
-  for macOS, and Linux packages.
+  no cost: install scripts, Linux packages, and a Windows setup program.
   [docs/plans/milestone-15.md](docs/plans/milestone-15.md) holds the direction
   and what to settle first.
 - **More ways to connect a paddle, if users ask.** A remapping program covers

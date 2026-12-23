@@ -7,21 +7,41 @@ Status: tabled. This is the direction, to refine before building.
 A route qualifies when it:
 
 - costs the project nothing: no paid signing account, no GoReleaser Pro
-- shows the learner no security warning to click past
+- shows the learner no security warning to click past, or no more than the
+  archives do today
 - asks for no setup afterward
 
 ## The routes
 
 | system | the learner | cost | warning |
 |---|---|---|---|
-| Windows | presses Install in the Microsoft Store | none for an individual developer, after an ID check | none |
+| Windows | pastes one line into PowerShell | none | none expected; see C4 |
+| Windows | runs a setup program | none | "Windows protected your PC", as for the zip today |
+| Windows, later | presses Install in the Microsoft Store | none for an individual developer, after an ID check | none |
 | macOS | pastes one line into Terminal | none | none expected; see C1 |
 | Ubuntu, Debian, Fedora, openSUSE | opens a `.deb` or `.rpm` and presses Install | none | to check, C2 |
 | other Linux | pastes the same line as macOS | none | none |
 
 The archives and `go install` stay for everyone else.
 
-### Windows: the Microsoft Store
+### Windows: an install script and a setup program
+
+```powershell
+irm https://raw.githubusercontent.com/sss7526/morse/main/install.ps1 | iex
+```
+
+The script does what the macOS one does, and adds a Start menu shortcut. The
+mark that sets off the SmartScreen warning comes from browsers, and PowerShell's
+downloads normally carry none.
+
+The setup program is for people who would rather click. NSIS builds it on Linux,
+from a GoReleaser build hook. It installs for the current user with no
+administrator rights, adds the Start menu shortcut and an uninstaller, and
+leaves `%AppData%\morse` in place on uninstall. The README shows how to get past
+the warning: More info, then Run anyway. Smart App Control, on some Windows 11
+computers, can block any unsigned program, the zip's included.
+
+### Windows, later: the Microsoft Store
 
 Microsoft signs Store apps itself, so they show no SmartScreen warning, and the
 Store installs updates. GoReleaser's free `nfpms` builds the MSIX package the
@@ -87,21 +107,23 @@ course's first character.
 | **C1.** morse downloaded with `curl` opens on a Mac with no `xattr` | the Mac |
 | **C2.** what Ubuntu's App Center says about a `.deb` from outside its archive | Ubuntu |
 | **C3.** a console program in a Store package opens in Windows Terminal and gets key releases | Windows 11 |
-| **C4.** the Store accepts a terminal program, and what it asks for | the developer account |
+| **C4.** morse from `install.ps1` opens with no warning, also with Smart App Control on | Windows 11 |
+| **C5.** the Store accepts a terminal program, and what it asks for | the developer account |
 
 ## Order
 
 Each part can ship by itself.
 
-1. **The install script.** It is the smallest part and removes the `xattr` step.
+1. **The install scripts.** They are the smallest part and remove the `xattr`
+   step.
 2. **The Linux packages,** with the icon, `morse launch` and `-hold`.
-3. **The Store.**
+3. **The Windows setup program,** which uses the same icon and `-hold`.
+4. **The Store,** if the warning puts people off.
 
 ## Ruled out
 
 | what | why |
 |---|---|
 | a macOS `.pkg` or `.dmg` | without a $99 a year Apple account, macOS blocks it until the learner approves it in System Settings |
-| a Windows setup program | without a paid signature, Windows warns about every release, and Smart App Control can block it |
 | GoReleaser Pro | $165 a year, for formats this plan does not use |
 | Homebrew | it helps only people who already have it; add a tap if they ask |
