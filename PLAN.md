@@ -942,7 +942,7 @@ and sees how it reads by standard timing.
 - 14.3 The documents. Done.
 
 **Result:** in simulation, textbook keying at 8 to 30 WPM reads clean but for
-about one stray space in 1,000 words. The run by hand is open. Its steps are in
+at most one stray space in 1,000 words. The run by hand is open. Its steps are in
 [docs/plans/milestone-14.md](docs/plans/milestone-14.md).
 
 ### After milestone 14

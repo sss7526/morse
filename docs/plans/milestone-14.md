@@ -133,26 +133,26 @@ never rewrap.
 
 ## Measured
 
-From a prototype at 189d98d, with the simulated learners of
-`internal/keyer/harness_test.go`. Each run keys 60 words with word gaps 7/3 of
-the learner's gap between letters. The figures are the share of the text read
-wrong, spaces included, in percent, over 40 runs.
+M1, M3 and M5 come from the built reader, and M2 and M4 from its prototype,
+both with the simulated learners of `internal/keyer/harness_test.go`. Each run
+keys 60 words with word gaps 7/3 of the learner's gap between letters. The
+figures are the share of the text read wrong, spaces included, in percent,
+over 40 runs.
 
 - **M1. By learner,** on the straight key from the learner's own dit, and on a
-  paddle. Textbook keying reads clean, but for about one
-  stray space in 1,000 words. The others show their spacing: a space
-  after nearly every letter gives about 54, and letters split apart by pauses
-  inside them give more.
+  paddle. Textbook keying reads clean, but for at most one stray space in 1,000
+  words. The others show their spacing: a space after nearly every letter
+  gives about 62, and letters split apart by pauses inside them give more.
 
   | learner | gaps inside, between letters | straight key | paddle |
   |---|---|---|---|
   | textbook 20 | 0.7 to 1.5, 2.8 to 4.5 | 0.0 | 0.0 |
   | textbook 30 | 0.7 to 1.5, 2.8 to 4.5 | 0.0 | 0.0 |
-  | short dahs | 0.7 to 1.3, 3 to 5 | 13.6 | 0.0 |
-  | sloppy | 0.5 to 2, 3.5 to 9 | 39.9 | 39.3 |
-  | farnsworth | 0.8 to 1.2, 7 to 12 | 54.1 | 54.1 |
-  | beginner 10 | up to 2.6, 5 to 10 | 103.3 | 117.7 |
-  | long inside | 1.8 to 3, 7 to 11 | 223.4 | 227.2 |
+  | short dahs | 0.7 to 1.3, 3 to 5 | 1.2 | 0.0 |
+  | sloppy | 0.5 to 2, 3.5 to 9 | 46.7 | 45.4 |
+  | farnsworth | 0.8 to 1.2, 7 to 12 | 62.3 | 62.3 |
+  | beginner 10 | up to 2.6, 5 to 10 | 117.5 | 124.0 |
+  | long inside | 1.8 to 3, 7 to 11 | 216.3 | 222.2 |
 
 - **M2. By speed.** Textbook keying at 8 to 30 WPM with 20 WPM set reads clean
   from a saved dit. The first 5 words after a change of speed, by estimate:
@@ -171,17 +171,18 @@ wrong, spaces included, in percent, over 40 runs.
   loses its word spaces.
 - **M4. Letter gaps of one length** from 2 to 4.75 dits read clean, and 1.5
   and 5 do not.
-- **M5. The timing line's estimates** differ from the learner's true letter
-  gap by 3% in the middle run and 7% in the 90th of 100, for textbook and
-  farnsworth keying, and by 8% and 20% for sloppy. They run 39% to 72% low for
-  learners who pause 1.5 to 3 dits inside letters, since the reading takes
-  those pauses for letter gaps.
+- **M5. The timing line's letter figure** differs from the learner's true gap
+  by 3% to 4% in the middle run and 8% in the 90th of 100, for textbook and
+  farnsworth keying, and by 9% and 21% for sloppy. It runs 33% to 72% low in
+  the middle run for learners who pause 1.5 to 3 dits inside letters, since the
+  reading takes those pauses for letter gaps.
 
 ## Predictions
 
 - **P1.** Seeing the spacing as others hear it helps more than it
   discourages. The run by hand settles it. If it discourages, D7's cuts can
-  move up: 2.46 dits in place of 2 takes beginner 10 from 103 to 57.
+  move up: in the prototype, 2.46 dits in place of 2 took beginner 10 from 103
+  to 57.
 - **P2.** Learners find the choice at the end of the Send row. The first
   testers settle it.
 
