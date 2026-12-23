@@ -396,6 +396,12 @@ the update loop. A crash of morse loses no saved answer; a power failure can
 lose the newest ones and leaves the file whole. The user alone can read the
 file.
 
+The store writes its SQL by hand, through `database/sql`. A port to GORM passed
+the same tests and came out no shorter: 1,070 lines against 1,040. GORM's
+automatic migration renames no column and changes no existing check, and reports
+no error. From v1, a numbered list of SQL migrations, run in one transaction from
+the file's `user_version`, will bring an older database up to date.
+
 A file that is no morse database, is damaged or has another format fails to
 open, and the message names `morse reset all`, which renames that file to
 `morse.db.bak` and starts over, settings included. It renames the file, since a
@@ -1109,8 +1115,6 @@ These stay open:
   the update loop, so a sound server that answers slowly can hold up the
   screen. A measurement against a loaded server decides whether the query
   moves to a command.
-- **GORM.** Whether it serves `internal/store` better than SQL through
-  `database/sql`, now that the queries exist to compare.
 - **`keyer` as a module of its own.** No Go library offers iambic keying or an
   adaptive straight key decoder, and the nearest Go project is GPL. The module
   would hold `keyer`, the packages it imports (`code`, `timing` and `enum`,
