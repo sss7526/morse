@@ -985,26 +985,10 @@ This stays open:
     and the rhythm's spread floor covers that much. If the log shows a
     larger call on macOS or Windows, paddle elements take their times
     from the audio clock.
-- **Tests and builds on every platform.** `make test` runs with `-race`;
-  the release builds stay `CGO_ENABLED=0`. `ci.yml` gains a job that runs
-  `go test ./...` on `macos-latest` and `windows-latest`, which needs no
-  audio device since the tests use fakes. A test that checks Unix file
-  modes checks them only where the platform has them. `.goreleaser.yaml`
-  sets `mod_timestamp` to the commit time, so a rebuild of a tag gives
-  the same archives. `release.yml` sets `cache: false` on its Go setup,
-  so a release builds from nothing another run saved. Both workflows pin
-  each action by commit SHA, with its tag in a comment, and
-  `.github/dependabot.yml` asks once a month for updates to the actions
-  and to the Go modules, each ecosystem's updates grouped into one pull
-  request. The Makefile's tool versions stay manual, since Dependabot
-  reads no Makefile.
-  - Check: `make ci` passes, and `GOOS=windows go vet ./...` and
-    `GOOS=darwin go vet ./...` compile every test. The GitHub runs show
-    the new job's result after the next push.
-  - Check by hand, on Windows: sleep and wake the machine during a session.
-    The output reports a stream that takes no samples for three seconds as
-    stopped. The clock it reads stops during sleep on Linux, and may run on
-    Windows, where the wake would then look like a stopped stream.
+- **Milestone 16: Tests on every platform.** GitHub runs the tests on macOS and
+  Windows at every push and before a release, with the race detector on Linux,
+  pinned actions, monthly dependency updates and reproducible archives. The plan
+  is [docs/plans/milestone-16.md](docs/plans/milestone-16.md).
 - **Milestone 15: Easy installation, tabled.** One easy step on each system, at
   no cost: install scripts, Linux packages, and a Windows setup program.
   [docs/plans/milestone-15.md](docs/plans/milestone-15.md) holds the direction
