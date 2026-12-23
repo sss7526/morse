@@ -142,6 +142,45 @@ func TestMenuOffersProsignsOnSend(t *testing.T) {
 	assert.Contains(t, view, "level 2 of 11  AR SK  (not started)")
 }
 
+func TestMenuOffersFreeKeyingOnSend(t *testing.T) {
+	h := newHarness(t, nil)
+	h.cfg.Settings.Materials.Listen = drill.Words
+	h.press("up")
+	h.press("left")
+
+	assert.True(t, h.cfg.Settings.FreeKeying)
+	require.Len(t, h.store.settings, 1)
+	assert.True(t, h.store.settings[0].FreeKeying)
+	assert.Equal(t, drill.Characters, h.cfg.Settings.Materials.Send, "the row's material stays")
+	assert.Contains(t, h.view(), "Send    ‹ Free keying ›    key anything, see how it reads")
+	assert.Equal(t, "no prompts and no score", rowProgress(t, h, "Free keying"))
+	assert.Contains(t, h.view(), "keyer: straight key on Space")
+
+	h.press("up")
+	h.press("right")
+	assert.True(t, h.cfg.Settings.FreeKeying, "another row's choice leaves it alone")
+
+	h.press("down")
+	h.press("left")
+	assert.False(t, h.cfg.Settings.FreeKeying)
+	assert.Equal(t, drill.Phrases, h.cfg.Settings.Materials.Send)
+	h.press("right")
+	h.press("right")
+	assert.False(t, h.cfg.Settings.FreeKeying)
+	assert.Equal(t, drill.Characters, h.cfg.Settings.Materials.Send)
+}
+
+func TestMenuOpensFreeKeying(t *testing.T) {
+	for _, key := range []string{"s", "enter"} {
+		h := newHarness(t, nil)
+		h.cfg.Settings.Materials.Send = drill.Phrases // locked on new progress
+		h.cfg.Settings.FreeKeying = true
+		h.press("up")
+		h.press(key)
+		current[*freeScreen](h, key)
+	}
+}
+
 func TestMenuRowWithOneMaterialIgnoresLeftAndRight(t *testing.T) {
 	h := newHarness(t, nil)
 	h.press("down")
@@ -286,6 +325,15 @@ func TestMenuPaddleNeedsSound(t *testing.T) {
 	h.press("s")
 	current[*menu](h)
 	assert.Contains(t, h.view(), "The iambic A needs audio to time its elements")
+
+	h.cfg.Settings.FreeKeying = true
+	h.press("s")
+	current[*menu](h)
+	assert.Contains(t, h.view(), "The iambic A needs audio to time its elements")
+
+	h.cfg.Settings.Keyer = keyer.Straight
+	h.press("s")
+	current[*freeScreen](h, "a straight key needs no sound")
 }
 
 func TestMenuDoesNotCreateACourse(t *testing.T) {

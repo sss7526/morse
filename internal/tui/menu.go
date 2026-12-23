@@ -14,9 +14,9 @@ import (
 	"github.com/sss7526/morse/internal/store"
 )
 
-// materialWidth fits the longest material label, so the descriptions line up.
+// materialWidth fits the longest label of a row's choices, so the descriptions line up.
 var materialWidth = func() int {
-	w := 0
+	w := lipgloss.Width(freeLabel)
 	for _, item := range menuItems {
 		for _, c := range item.materials {
 			w = max(w, lipgloss.Width(c.material.Label()))
@@ -123,11 +123,18 @@ func (m *menu) update(msg tea.Msg) (screen, tea.Cmd) {
 	return m, nil
 }
 
-// cycle moves the selected row to its next or previous material and saves
-// the choice.
+// cycle moves the selected row to its next or previous choice and saves it. On
+// the Send row free keying follows the materials.
 func (m *menu) cycle(forward bool) {
 	item := menuItems[m.selected]
-	n := len(item.materials)
+	n, at := len(item.materials), m.choice(item)
+	free := n
+	if item.skill == drill.Send {
+		n++
+	}
+	if m.free(item) {
+		at = free
+	}
 	if n < 2 {
 		return
 	}
@@ -135,8 +142,20 @@ func (m *menu) cycle(forward bool) {
 	if forward {
 		step = 1
 	}
-	next := item.materials[(m.choice(item)+step)%n].material
-	m.notice, _ = m.cfg.change(func(s *store.Settings) { *s.Materials.For(item.skill) = next })
+	next := (at + step) % n
+	m.notice, _ = m.cfg.change(func(s *store.Settings) {
+		if item.skill == drill.Send {
+			s.FreeKeying = next == free
+		}
+		if next != free {
+			*s.Materials.For(item.skill) = item.materials[next].material
+		}
+	})
+}
+
+// free reports whether item's row shows free keying in place of a material.
+func (m *menu) free(item menuItem) bool {
+	return item.skill == drill.Send && m.cfg.Settings.FreeKeying
 }
 
 // choice returns the index of the material the settings choose for item, or
@@ -152,6 +171,9 @@ func (m *menu) choice(item menuItem) int {
 }
 
 func (m *menu) start(item menuItem) (screen, tea.Cmd) {
+	if m.free(item) {
+		return m.startFree()
+	}
 	material := item.materials[m.choice(item)].material
 	course := drill.Course{Skill: item.skill, Material: material}
 	if o := m.cfg.Progress.Opens(course); !o.Open() {
@@ -172,6 +194,18 @@ func (m *menu) start(item menuItem) (screen, tea.Cmd) {
 		return m, nil
 	}
 	return d, nil
+}
+
+func (m *menu) startFree() (screen, tea.Cmd) {
+	if m.notice = m.soundNotice(drill.Send); m.notice != "" {
+		return m, nil
+	}
+	f, err := newFree(m.cfg)
+	if err != nil {
+		m.notice = err.Error()
+		return m, nil
+	}
+	return f, nil
 }
 
 // soundNotice says why skill cannot start without sound, or returns "" when it
@@ -195,20 +229,12 @@ func (m *menu) view() string {
 		if i == m.selected {
 			cursor = titleStyle.Render("> ")
 		}
-		c := item.materials[m.choice(item)]
-		course := drill.Course{Skill: item.skill, Material: c.material}
 		left, right := " ", " "
 		if i == m.selected && len(item.materials) > 1 {
 			left, right = titleStyle.Render("‹"), titleStyle.Render("›")
 		}
-		label := c.material.Label()
+		label, desc, progress := m.describe(item)
 		pad := strings.Repeat(" ", max(0, materialWidth-lipgloss.Width(label)))
-		desc, progress := c.about, courseLine(m.cfg, course, m.cfg.Progress.Standing(course))
-		if o := m.cfg.Progress.Opens(course); !o.Open() {
-			label = dimStyle.Render(label)
-			desc = fmt.Sprintf("opens at %s level %d", item.skill.Label(), o.Level)
-			progress = fmt.Sprintf("locked until characters reach level %d (now %d)", o.Level, o.Now)
-		}
 		line := fmt.Sprintf("%s%s  %s %s %s %s%s  %s", cursor, keyStyle.Render(strings.ToUpper(item.key)),
 			lipgloss.PlaceHorizontal(7, lipgloss.Left, item.skill.Label()), left, label, right, pad, dimStyle.Render(desc))
 		rows = append(rows, line, "      "+dimStyle.Render(progress))
@@ -245,6 +271,22 @@ func (m *menu) view() string {
 	}
 	rows = append(rows, "", helpLine(menuKeys.start, menuKeys.arrows, menuKeys.progress, menuKeys.settings, menuKeys.quit))
 	return lipgloss.JoinVertical(lipgloss.Left, rows...)
+}
+
+// describe returns the label of item's choice, what it does, and the line under
+// the row: where its course stands or when it opens.
+func (m *menu) describe(item menuItem) (label, desc, progress string) {
+	if m.free(item) {
+		return freeLabel, "key anything, see how it reads", "no prompts and no score"
+	}
+	c := item.materials[m.choice(item)]
+	course := drill.Course{Skill: item.skill, Material: c.material}
+	label = c.material.Label()
+	if o := m.cfg.Progress.Opens(course); !o.Open() {
+		return dimStyle.Render(label), fmt.Sprintf("opens at %s level %d", item.skill.Label(), o.Level),
+			fmt.Sprintf("locked until characters reach level %d (now %d)", o.Level, o.Now)
+	}
+	return label, c.about, courseLine(m.cfg, course, m.cfg.Progress.Standing(course))
 }
 
 // keyerLines describes the send drill's keyer and its keys, and says why it

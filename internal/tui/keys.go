@@ -86,6 +86,11 @@ var courseKeys = struct{ previous, next, spans, scroll, back key.Binding }{
 	back:   key.NewBinding(withKeys("esc", "q"), key.WithHelp("Esc", "courses")),
 }
 
+var freeKeys = struct{ clear, back key.Binding }{
+	clear: key.NewBinding(withKeys("tab"), key.WithHelp("Tab", "clear")),
+	back:  key.NewBinding(withKeys("esc"), key.WithHelp("Esc", "menu")),
+}
+
 var resultsKeys = struct{ menu, quit key.Binding }{
 	menu: key.NewBinding(withKeys("enter", "esc", "space"), key.WithHelp("Enter", "menu")),
 	quit: key.NewBinding(withKeys("q"), key.WithHelp("Q", "quit")),

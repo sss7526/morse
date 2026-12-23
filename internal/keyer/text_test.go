@@ -203,3 +203,17 @@ func TestTextTiming(t *testing.T) {
 		assert.InDelta(t, between*7/3, got.Word, 0.1)
 	}
 }
+
+func TestTextTimingLeavesOutAPause(t *testing.T) {
+	k := newText(t, Straight, speed20, 0)
+	marks := steady(60*ms, 3).keyWords("PARIS PARIS", 7.0/3, testutil.Rand(0, 0))
+	readText(k, marks)
+	later := exact("K", 60*ms)
+	for i := range later {
+		later[i].Start = marks[len(marks)-1].Start.Add(later[i].Start.Sub(testutil.T0) + 10*time.Second)
+	}
+	readText(k, later)
+	got := k.Timing()
+	assert.InDelta(t, 3, got.Letter, 0.05)
+	assert.InDelta(t, 7, got.Word, 0.1, "ten seconds of silence is no word gap")
+}

@@ -1,5 +1,6 @@
 // Package tui is the terminal frontend: a skill menu, the drill screen, a
-// results screen, progress pages, a settings screen and its callsign editor.
+// results screen, free keying, progress pages, a settings screen and its
+// callsign editor.
 package tui
 
 import (

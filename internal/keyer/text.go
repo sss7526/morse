@@ -19,6 +19,9 @@ const (
 	// timedGaps how many of the latest gaps after a character.
 	timedChars = 12
 	timedGaps  = 20
+	// pauseRatio is the length, over the learner's gap between characters, from
+	// which a gap is a pause to think: three times a standard word gap.
+	pauseRatio = 3.0 * timing.WordGapDits / timing.CharGapDits
 	// minTimedGaps is the fewest gaps that show a learner's spacing.
 	minTimedGaps = 5
 )
@@ -126,7 +129,7 @@ func (t *textReader) Flush(now time.Time) (Char, bool) {
 // read the text would take a learner's long gaps between characters for word
 // gaps, so Letter and Word divide the gaps by the learner's own spacing. Most
 // gaps after a character fall inside a word, so the one 40% of the way up the
-// sorted gaps is one between characters.
+// sorted gaps is one between characters. A pause to think counts as neither.
 func (t *textReader) Timing() TextTiming {
 	out := TextTiming{Dit: t.decoder.Dit()}
 	var marks []Mark
@@ -151,9 +154,9 @@ func (t *textReader) Timing() TextTiming {
 		return out
 	}
 	typical := slices.Sorted(slices.Values(t.gaps))[(len(t.gaps)-1)*2/5]
-	wordAt := typical * wordRatio
+	wordAt, pauseAt := typical*wordRatio, typical*pauseRatio
 	out.Letter, _ = geoMean(t.gaps, func(i int) bool { return t.gaps[i] < wordAt })
-	out.Word, _ = geoMean(t.gaps, func(i int) bool { return t.gaps[i] >= wordAt })
+	out.Word, _ = geoMean(t.gaps, func(i int) bool { return t.gaps[i] >= wordAt && t.gaps[i] < pauseAt })
 	return out
 }
 
