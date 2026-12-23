@@ -1,6 +1,7 @@
 # morse
 
-[![CI](https://img.shields.io/github/actions/workflow/status/sss7526/morse/ci.yml?branch=main&label=CI&logo=githubactions&logoColor=white)](https://github.com/sss7526/morse/actions/workflows/ci.yml)
+[![Linux CI](https://img.shields.io/github/actions/workflow/status/sss7526/morse/ci.yml?branch=main&label=Linux%20CI&logo=githubactions&logoColor=white)](https://github.com/sss7526/morse/actions/workflows/ci.yml)
+[![macOS and Windows tests](https://img.shields.io/github/actions/workflow/status/sss7526/morse/platforms.yml?branch=main&label=macOS%20%7C%20Windows%20tests&logo=githubactions&logoColor=white)](https://github.com/sss7526/morse/actions/workflows/platforms.yml)
 [![Latest release](https://img.shields.io/github/v/release/sss7526/morse?label=release&color=blue)](https://github.com/sss7526/morse/releases/latest)
 [![Linux, macOS and Windows](https://img.shields.io/badge/runs%20on-Linux%20%7C%20macOS%20%7C%20Windows-8A2BE2)](#install)
 [![Go version](https://img.shields.io/github/go-mod/go-version/sss7526/morse?logo=go&logoColor=white)](go.mod)

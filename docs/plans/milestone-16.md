@@ -104,48 +104,12 @@ pairs: the synthesizer and the screens, the update check, the paddle's channel.
 
 ## Step 3: the platform jobs
 
-A new `.github/workflows/platforms.yml`, which both other workflows call:
-
-```yaml
-name: platforms
-
-# ci.yml and release.yml call this.
-on:
-  workflow_call:
-
-permissions:
-  contents: read
-
-jobs:
-  test:
-    strategy:
-      # A failure on one system says nothing about the other.
-      fail-fast: false
-      matrix:
-        os: [macos-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@SHA # v7.0.1
-      - uses: actions/setup-go@SHA # v7.1.0
-        with:
-          go-version-file: go.mod
-          cache: ${{ !startsWith(github.ref, 'refs/tags/') }}
-      - name: Test
-        run: go test ./...
-```
-
-`ci.yml` gains:
-
-```yaml
-  platforms:
-    uses: ./.github/workflows/platforms.yml
-```
-
-`release.yml` gains the same job, and its `release` job gains
-`needs: platforms`. A push that carries both the commits and the tag starts CI
-and the release together, so without this a release could publish while the
-Windows tests are still failing.
+`.github/workflows/platforms.yml` runs `go test ./...` on macOS and Windows. It
+starts on its own when a push or pull request changes code, and `release.yml`
+calls it before the `release` job, which has `needs: platforms`. A push that
+carries both the commits and the tag starts the tests and the release together,
+so without this a release could publish while the Windows tests are failing.
+PLAN.md's "Release" section lists what starts each workflow.
 
 - The jobs call `go test` directly. The Makefile assumes a Unix shell.
 - The release then waits for the slowest of the two before it starts. A failure
@@ -153,8 +117,8 @@ Windows tests are still failing.
 - The `-latest` runners change system versions over time, which matches what
   learners run. Today they are macOS 26 on Apple silicon and Windows Server
   2025.
-- `ci.yml` also gains `concurrency`, which cancels a branch's older run when a
-  newer push arrives.
+- `concurrency` in `ci.yml` and `platforms.yml` cancels a branch's older run of
+  the same workflow.
 
 ## Step 4: pinned actions and Dependabot
 

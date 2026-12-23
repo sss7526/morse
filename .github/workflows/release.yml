@@ -9,7 +9,8 @@ permissions:
   contents: read
 
 jobs:
-  # The branch's own run may still be going when the tag arrives.
+  # The branch's own run may still be going when the tag arrives, or may have
+  # failed before a push that changed no code.
   platforms:
     uses: ./.github/workflows/platforms.yml
 

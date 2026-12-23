@@ -30,6 +30,3 @@ jobs:
 
       - name: Local CI
         run: make ci
-
-  platforms:
-    uses: ./.github/workflows/platforms.yml

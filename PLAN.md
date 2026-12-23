@@ -609,13 +609,16 @@ Tests use `github.com/stretchr/testify`.
 
 ## Release
 
-`.github/workflows/ci.yml` runs on every branch push and pull request: `make ci`
-on Linux, and `go test ./...` on macOS and Windows through
-`.github/workflows/platforms.yml`. A newer push cancels a branch's older run.
-Pushing a tag that starts with `v` runs `.github/workflows/release.yml`: the
-macOS and Windows tests again, then `make verify release-check` and `make
-release` on Linux. The release repeats the tests because a tag can arrive with
-its commits, while their own run is still going.
+| workflow | runs on | does |
+|---|---|---|
+| `ci.yml` | every branch push and pull request | `make ci` on Linux |
+| `platforms.yml` | a branch push or pull request that changes Go code, the modules, `cmd/`, `internal/`, `.gitattributes` or the workflow, and every release | `go test ./...` on macOS and Windows |
+| `release.yml` | a pushed tag that starts with `v` | `platforms.yml`, then `make verify release-check` and `make release` on Linux |
+
+A newer run of `ci.yml` or `platforms.yml` cancels the branch's older one. GitHub
+compares a push with the one before it, so a push that changes only documents
+after a failed `platforms.yml` run starts no new one. The README has a badge for
+each workflow, and the release repeats the tests.
 
 The workflows name each action by commit, with its version in a comment.
 `.github/dependabot.yml` asks once a month for updates to the actions and the Go

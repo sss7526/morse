@@ -1,12 +1,30 @@
 name: platforms
 
-# ci.yml and release.yml call this. It runs go test itself, since the Makefile
-# needs a Unix shell.
+# The macOS and Windows tests. They run when a push changes what they test, and
+# release.yml calls them for every tag. They run go test themselves, since the
+# Makefile needs a Unix shell.
 on:
+  push:
+    branches: ["**"]
+    paths: &paths
+      - "**.go"
+      - go.mod
+      - go.sum
+      - cmd/**
+      - internal/**
+      - .gitattributes
+      - .github/workflows/platforms.yml
+  pull_request:
+    paths: *paths
   workflow_call:
 
 permissions:
   contents: read
+
+# A newer push that changes the code cancels a branch's older run.
+concurrency:
+  group: platforms-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
