@@ -4,9 +4,10 @@ A Morse code trainer for amateur radio operators, built on the Koch method.
 Each platform gets one Go binary, built with `CGO_ENABLED=0`, with every asset
 embedded.
 
-Status: milestones 0 through 14 are done. [Milestones](#milestones) says what
-each added, and [After milestone 14](#after-milestone-14) lists what comes
-next.
+Status: milestones 0 through 14 and 16 are done, and
+[milestone 15](#milestone-15-easy-installation-tabled), easy installation, is
+tabled. [Milestones](#milestones) says what each added, and
+[What comes next](#what-comes-next) lists the rest.
 
 ## Constraints
 
@@ -980,7 +981,44 @@ This stays open:
 - Learners find the choice at the end of the Send row. The first testers settle
   it.
 
-### After milestone 14
+### Milestone 15: Easy installation (tabled)
+
+**Goal:** as many people as possible install morse in one easy step, at no cost
+to the project.
+
+- 15.1 Install scripts for Linux, macOS and Windows.
+- 15.2 Linux `.deb` and `.rpm` packages.
+- 15.3 A Windows setup program.
+- 15.4 The Microsoft Store.
+
+[docs/plans/milestone-15.md](docs/plans/milestone-15.md) holds the direction and
+what to settle before building. No work starts until the milestone reopens.
+
+### Milestone 16: Tests on every platform ✓
+
+**Goal:** a change that breaks morse on macOS or Windows shows before a release.
+
+- 16.1 Tests that hold on macOS and Windows. Done.
+- 16.2 The race detector in `make test`. Done.
+- 16.3 The macOS and Windows tests, on code changes and before a release. Done.
+- 16.4 Actions pinned by commit, and monthly dependency updates. Done.
+- 16.5 Archives that come out identical when rebuilt. Done.
+- 16.6 Download links for each platform in the README and the release notes.
+  Done.
+
+**Result:** the tests pass on all three systems, and v0.7.3 went out through
+them. Every failure on macOS and Windows came from a test's setup.
+
+These stay open:
+
+- The macOS tests run on Intel, since GitHub's Apple silicon runners were too
+  busy to take the job. They can move to `macos-latest` when those free up.
+- Nobody has checked that the sound returns on Windows after the computer
+  sleeps. morse treats a stream that takes no samples for three seconds as
+  stopped, and its clock may run through sleep there, which would end the
+  session. Look here first if a learner reports it.
+
+### What comes next
 
 - **A diagnostic log.** `train` and `play` take `-log FILE`, which appends
   `log/slog` text records to FILE (mode 0600). `tui.Config.Log` carries
@@ -1003,14 +1041,6 @@ This stays open:
     and the rhythm's spread floor covers that much. If the log shows a
     larger call on macOS or Windows, paddle elements take their times
     from the audio clock.
-- **Milestone 16: Tests on every platform.** GitHub runs the tests on macOS and
-  Windows at every push and before a release, with the race detector on Linux,
-  pinned actions, monthly dependency updates and reproducible archives. The plan
-  is [docs/plans/milestone-16.md](docs/plans/milestone-16.md).
-- **Milestone 15: Easy installation, tabled.** One easy step on each system, at
-  no cost: install scripts, Linux packages, and a Windows setup program.
-  [docs/plans/milestone-15.md](docs/plans/milestone-15.md) holds the direction
-  and what to settle first.
 - **More ways to connect a paddle, if users ask.** A remapping program covers
   paddles that act as a mouse or send Ctrl. None of these may need a setup
   step with `sudo`:
@@ -1028,7 +1058,6 @@ This stays open:
 - **A screen reader front end.** A linear text interface would suit blind
   operators, and the engine has no screen code in its way. It would be a
   milestone of its own.
-
 - **More statistics, if learners ask.** The straight key's speed and rhythm
   over time, which needs new columns since the database keeps the latest
   rhythm alone; one character's record across a skill's courses; and the
