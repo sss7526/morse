@@ -1055,6 +1055,24 @@ These stay open:
   PulseAudio driver but still links its ALSA fallback through purego on
   Linux, which breaks the static build, and has no build tag that leaves the
   fallback out. With such a tag `audio/output` could use oto everywhere.
+- **A speed of its own for Flash.** Flash runs at the character speed, 20 WPM by
+  default. People read lamps more slowly than they copy by ear:
+
+  | who | speed |
+  |---|---|
+  | a maritime academy's flashing light test for deck officers | 4 WPM |
+  | airport identification beacons, with dits of 150 to 200 ms | 6 to 8 WPM |
+  | the US Navy's standard rate for flashing light | 40 letters a minute, 8 WPM |
+  | a skilled operator on a Navy signal searchlight | up to 15 WPM |
+
+  - A Flash speed setting, 8 WPM by default. Listen, Read, Send and `morse play`
+    keep the character speed.
+  - To settle: the setting's range, whether the Farnsworth speed still widens
+    the gaps in Flash groups, and whether the time limits and response times that
+    Flash shares with Listen hold at 8 WPM.
+  - Slow code invites counting dits and dahs, which the Koch method avoids by
+    playing characters fast. A light is read at these speeds in use, so Flash
+    accepts that.
 - **Accessibility.** Learners with low vision, color blindness, photosensitivity
   or no sight can use every skill open to them. It would be a milestone of its
   own, and the first four parts are small:
@@ -1068,8 +1086,8 @@ These stay open:
     under `NO_COLOR`.
   - Flashing light. At 20 WPM the lamp lights about eight times a second in a
     run of dits. WCAG allows three a second, or more when the flashing area is
-    small, and the lamp's size depends on the font. The README and the Flash row
-    should warn of it, and Flash could offer a slower or fainter lamp.
+    small. Flash at a speed of its own, the item above, brings 8 WPM and just
+    over three a second.
   - Large text. Each screen should stay readable in the few columns and rows a
     large font leaves, or say what size it needs.
   - A screen reader. A full-screen terminal program redraws lines, which a
