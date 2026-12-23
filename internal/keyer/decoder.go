@@ -24,7 +24,7 @@ type Mark struct {
 // decoder turns key-down and key-up times into characters keyed one at a
 // time. A mark is a dah when it reaches √dah times its dit estimate, for the
 // rhythm's dah, as read classifies a lone mark. A character ends after the
-// silence the rhythm's loneCharEnd gives. Each mark it classifies moves the
+// silence charEnd gives. Each mark it classifies moves the
 // estimate, so it follows the learner's speed. A mark from a paddle brings its
 // element, and leaves the estimate at the speed the paddle keys at.
 type decoder struct {
@@ -32,15 +32,19 @@ type decoder struct {
 	// rhythm is the Keying's own, so what the Keying learns applies to the
 	// next mark.
 	rhythm Rhythm
-	down   bool
-	downAt time.Time
-	lastUp time.Time
-	marks  []Mark
+	// charEnd returns the gap, in dits, that ends a character after a mark of
+	// the given element.
+	charEnd func(Element) float64
+	down    bool
+	downAt  time.Time
+	lastUp  time.Time
+	marks   []Mark
 }
 
-// newDecoder returns a decoder that starts from dit and reads by rhythm.
+// newDecoder returns a decoder that starts from dit, reads by rhythm, and ends
+// a character at the rhythm's loneCharEnd.
 func newDecoder(dit time.Duration, rhythm Rhythm) *decoder {
-	return &decoder{dit: dit, rhythm: rhythm}
+	return &decoder{dit: dit, rhythm: rhythm, charEnd: rhythm.loneCharEnd}
 }
 
 // Dit returns the current dit estimate.
@@ -94,7 +98,7 @@ func (d *decoder) Deadline() (time.Time, bool) {
 	if d.down || len(d.marks) == 0 {
 		return time.Time{}, false
 	}
-	gap := d.rhythm.loneCharEnd(d.marks[len(d.marks)-1].Element)
+	gap := d.charEnd(d.marks[len(d.marks)-1].Element)
 	return d.lastUp.Add(time.Duration(gap * float64(d.dit))), true
 }
 
@@ -120,6 +124,9 @@ func (d *decoder) Reset() {
 type Char struct {
 	Pattern string
 	Marks   []Mark
+	// WordStart says that the silence before the character ended a word. Only
+	// ReadText sets it.
+	WordStart bool
 }
 
 func newChar(marks []Mark) Char {

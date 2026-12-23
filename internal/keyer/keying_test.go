@@ -316,6 +316,26 @@ func TestKeyingReturnsACharacterTheSilenceEnded(t *testing.T) {
 	assert.True(t, pending, "the element that ended the character starts the next")
 }
 
+func TestKeyingPartial(t *testing.T) {
+	for _, reading := range []Reading{ReadChars, ReadText} {
+		k := newKeying(t, Straight, Profile{}, reading)
+		assert.Empty(t, k.Partial(), "nothing keyed")
+		k.Down(testutil.T0)
+		assert.Empty(t, k.Partial(), "the first mark is still held")
+		k.Up(testutil.T0.Add(180 * ms))
+		assert.Equal(t, "-", k.Partial())
+		end, ok := k.Deadline()
+		require.True(t, ok)
+		_, ok = k.Flush(end)
+		require.True(t, ok)
+		assert.Empty(t, k.Partial(), "the character ended")
+	}
+	items := newKeying(t, Straight, Profile{}, ReadItems)
+	keyMarks(items, exact("K", 60*ms))
+	assert.Empty(t, items.Partial())
+	assert.Equal(t, TextTiming{}, items.Timing())
+}
+
 func TestProfileValidate(t *testing.T) {
 	for name, tc := range map[string]struct {
 		p    Profile

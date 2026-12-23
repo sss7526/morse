@@ -83,9 +83,11 @@ gaps must show as spaces. The reading uses no part of `Rhythm`.
 
 **D6. The speed is the learner's on a straight key and the set speed on a
 paddle.** Only the hand times a straight key, and a listener follows its
-speed. The reading starts from the dit the drills saved, or the set speed's,
-and follows each mark, as the character drills do. Nothing goes back into the
-profile. Held to 20 WPM, a 12 WPM learner's 100 ms dits would sit 4 ms under
+speed. The reading starts from the dit the drills saved, or the set speed's.
+After each mark it divides the last 12 into dits and dahs, as the word drills
+divide an item, and takes the speed from them. The character drills' estimate
+moves a mark at a time, and a learner who doubles their speed keys every dah
+under its cut, where it stays (M2). Nothing goes back into the profile. Held to 20 WPM, a 12 WPM learner's 100 ms dits would sit 4 ms under
 the cut for a dah.
 
 **D7. A gap counts as the standard gap it is nearest.** A character ends at 2
@@ -136,7 +138,8 @@ the learner's gap between letters. The figures are the share of the text read
 wrong, spaces included, in percent, over 40 runs.
 
 - **M1. By learner,** on the straight key from the learner's own dit, and on a
-  paddle. Textbook keying reads clean. The others show their spacing: a space
+  paddle. Textbook keying reads clean, but for about one
+  stray space in 1,000 words. The others show their spacing: a space
   after nearly every letter gives about 54, and letters split apart by pauses
   inside them give more.
 
@@ -151,8 +154,17 @@ wrong, spaces included, in percent, over 40 runs.
   | long inside | 1.8 to 3, 7 to 11 | 223.4 | 227.2 |
 
 - **M2. By speed.** Textbook keying at 8 to 30 WPM with 20 WPM set reads clean
-  from a saved dit. With none saved, the first 5 words come out 31% wrong at 8
-  WPM, 13% at 12 and 0.1% at 15, while the reading finds the speed.
+  from a saved dit. The first 5 words after a change of speed, by estimate:
+
+  | from, to (WPM) | a mark at a time | the last 12 marks |
+  |---|---|---|
+  | 12, 25 | 11.9 | 1.4 |
+  | 15, 30 | 7.6 | 1.4 |
+  | 8, 20 | 18.0 | 1.4 |
+  | 20, 12 | 10.3 | 5.6 |
+  | 20, 8 | 36.2 | 13.3 |
+
+  The last 12 marks also take short dahs of M1 from 16.3 to 1.3.
 - **M3. Farnsworth.** At 18 WPM, text spaced for a set Farnsworth speed of 5,
   7, 9 or 12 reads clean at that setting. Text with standard spacing then
   loses its word spaces.
@@ -201,13 +213,14 @@ appends the mark, then returns what the flush gave. Correct the comments of
 - `internal/keyer/text.go`, new: `textReader`, with a decoder of its own over
   an empty `Rhythm`, so a dah is 3 dits, and with `charEnd` fixed at 2 dits.
   - `newTextReader(dit time.Duration, d timing.Durations) *textReader`
+  - `Up` takes the speed from the last 12 marks through `read`.
   - `Down`, `Add` and `Flush` as the decoder's, but each character says
     whether it starts a word. The first one, and the first after `Reset`, does
     not.
   - `Timing() TextTiming` over the last 12 characters and 20 gaps.
 - `internal/keyer/keying.go`: `ReadText`, and `text *textReader` on `Keying`.
-  `decoder` points at the reader's own, so `Up` and `Deadline` stay as they
-  are. `Down`, `Element`, `Flush` and `Reset` go to `text` when it is set.
+  `decoder` points at the reader's own, so `Deadline` stays as it is.
+  `Down`, `Up`, `Element`, `Flush` and `Reset` go to `text` when it is set.
   - `Partial() string` returns the pattern of the character being keyed.
   - `Timing() TextTiming` returns the reader's.
 
@@ -223,8 +236,8 @@ type TextTiming struct {
 | test in `text_test.go` | checks |
 |---|---|
 | `TestTextReadsStandardSpacing` | exact gaps of 1, 3 and 7 dits, on the straight key and a paddle |
-| `TestTextReadsTextbookKeying` | both textbook generators over 40 runs read clean |
-| `TestTextFollowsTheSpeed` | 8 to 30 WPM read clean from the learner's dit, with 20 set |
+| `TestTextReadsTextbookKeying` | both textbook generators: at most 6 of 80 runs of 60 words hold a misread |
+| `TestTextFollowsTheSpeed` | 8 to 30 WPM read clean from the learner's dit with 20 set, and a session that jumps between speeds recovers within a word |
 | `TestTextCutsHalfway` | gaps just under and at 2 and 5 dits |
 | `TestTextShowsLongGapsAsSpaces` | letters 8 dits apart each start a word |
 | `TestTextFarnsworth` | the word cut moves with the set Farnsworth speed |

@@ -6,7 +6,8 @@
 // so element lengths stay exact whatever the timing of the key events. A
 // straight key has no keyer: the key itself sounds the sidetone, and a
 // decoder reads its timing. A Keying runs a Send session's keying on either,
-// and learns the learner's dit and rhythm into a Profile.
+// and learns the learner's dit and rhythm into a Profile. It also reads running
+// text with no prompt, by the standard proportions, and learns nothing from it.
 package keyer
 
 import (

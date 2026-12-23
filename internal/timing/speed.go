@@ -58,8 +58,8 @@ func (s Speed) Durations() (Durations, error) {
 		Dit:        seconds(dit),
 		dah:        seconds(DahDits * dit),
 		ElementGap: seconds(dit),
-		charGap:    seconds(CharGapDits * ta / 19),
-		wordGap:    seconds(WordGapDits * ta / 19),
+		CharGap:    seconds(CharGapDits * ta / 19),
+		WordGap:    seconds(WordGapDits * ta / 19),
 	}, nil
 }
 
@@ -68,8 +68,8 @@ type Durations struct {
 	Dit        time.Duration
 	dah        time.Duration
 	ElementGap time.Duration
-	charGap    time.Duration
-	wordGap    time.Duration
+	CharGap    time.Duration
+	WordGap    time.Duration
 }
 
 // Mark returns the length of a dah when dah is true, and of a dit otherwise.

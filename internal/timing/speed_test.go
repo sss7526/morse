@@ -16,7 +16,7 @@ func TestFarnsworth(t *testing.T) {
 }
 
 func TestDurationsStandard(t *testing.T) {
-	want := Durations{Dit: 60 * ms, dah: 180 * ms, ElementGap: 60 * ms, charGap: 180 * ms, wordGap: 420 * ms}
+	want := Durations{Dit: 60 * ms, dah: 180 * ms, ElementGap: 60 * ms, CharGap: 180 * ms, WordGap: 420 * ms}
 
 	assert.Equal(t, want, durations(t, Speed{WPM: 20}))
 	assert.Equal(t, want, durations(t, Speed{WPM: 20, FWPM: 20}))
@@ -29,8 +29,8 @@ func TestDurationsFarnsworthKeepsCharacterSpeed(t *testing.T) {
 	assert.Equal(t, standard.Dit, farnsworth.Dit)
 	assert.Equal(t, standard.dah, farnsworth.dah)
 	assert.Equal(t, standard.ElementGap, farnsworth.ElementGap)
-	assert.Greater(t, farnsworth.charGap, standard.charGap)
-	assert.Greater(t, farnsworth.wordGap, standard.wordGap)
+	assert.Greater(t, farnsworth.CharGap, standard.CharGap)
+	assert.Greater(t, farnsworth.WordGap, standard.WordGap)
 }
 
 // PARIS plus one word gap is the reference word: 50 dits at the character
@@ -42,7 +42,7 @@ func TestParisWordLength(t *testing.T) {
 		{WPM: 18, FWPM: 5}, {WPM: 20, FWPM: 10}, {WPM: 25, FWPM: 12.5}, {WPM: 30, FWPM: 29},
 	} {
 		d := durations(t, s)
-		got := Total(Timeline(paris, d)) + d.wordGap
+		got := Total(Timeline(paris, d)) + d.WordGap
 
 		fwpm := s.FWPM
 		if fwpm == 0 {
