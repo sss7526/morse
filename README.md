@@ -384,7 +384,7 @@ paddles need a terminal that reports when you release a key:
 
 - **WezTerm** needs `config.enable_kitty_keyboard = true` in its configuration
   file.
-- **macOS** is untested in the terminals listed. They support the kitty
+- **macOS** is tested in iTerm2. The others listed there support the kitty
   keyboard protocol, which carries the releases.
 
 To check a terminal, run `morse keytest`, then press and release a key. It

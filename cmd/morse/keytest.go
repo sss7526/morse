@@ -2,6 +2,7 @@ package main
 
 import (
 	"io"
+	"os"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -11,8 +12,10 @@ import (
 
 // runKeytest runs the key event viewer. Tests replace it.
 var runKeytest = func() error {
-	_, err := tea.NewProgram(tui.NewKeytest(time.Now)).Run()
-	return err
+	return withoutTabs(os.Stdin, func() error {
+		_, err := tea.NewProgram(tui.NewKeytest(time.Now)).Run()
+		return err
+	})
 }
 
 func keytest(stderr io.Writer) int {

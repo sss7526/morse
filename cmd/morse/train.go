@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"math/rand/v2"
+	"os"
 	"runtime/debug"
 	"strings"
 	"time"
@@ -23,8 +24,10 @@ var latestURL = update.LatestURL
 
 // runProgram runs the TUI. Tests replace it.
 var runProgram = func(cfg *tui.Config) error {
-	_, err := tea.NewProgram(tui.New(cfg)).Run()
-	return err
+	return withoutTabs(os.Stdin, func() error {
+		_, err := tea.NewProgram(tui.New(cfg)).Run()
+		return err
+	})
 }
 
 type trainConfig struct {

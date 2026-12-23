@@ -291,6 +291,11 @@ Terminal has the protocol from 1.25, and iambic keying works by hand on Windows
 would deliver key-up records that Bubble Tea's decoder already parses; that
 needs testing on Windows.
 
+Bubble Tea moves the cursor with tab characters unless the terminal's settings
+say it expands tabs, and has no option against it. iTerm2 then shows a question
+mark beside text drawn over part of a tab, so `cmd/morse` sets TAB3 on Linux and
+macOS while the program runs.
+
 The default keyer is the tap paddle, which needs no release events. The default
 keys are Space for the straight key, `[` for dit and `]` for dah. The
 settings screen rebinds them from the next key pressed, and the flags
@@ -1000,9 +1005,6 @@ This stays open:
     The output reports a stream that takes no samples for three seconds as
     stopped. The clock it reads stops during sleep on Linux, and may run on
     Windows, where the wake would then look like a stopped stream.
-- **Iambic keying on macOS.** `morse keytest`, then a Send session with an
-  iambic keyer, in iTerm2 or another terminal of the README's table. The
-  result settles the table's macOS row.
 - **More ways to connect a paddle, if users ask.** A remapping program covers
   paddles that act as a mouse or send Ctrl. None of these may need a setup
   step with `sudo`:
