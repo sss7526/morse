@@ -1,5 +1,12 @@
 # morse
 
+[![CI](https://img.shields.io/github/actions/workflow/status/sss7526/morse/ci.yml?branch=main&label=CI&logo=githubactions&logoColor=white)](https://github.com/sss7526/morse/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/sss7526/morse?label=release&color=blue)](https://github.com/sss7526/morse/releases/latest)
+[![Linux, macOS and Windows](https://img.shields.io/badge/runs%20on-Linux%20%7C%20macOS%20%7C%20Windows-8A2BE2)](#install)
+[![Go version](https://img.shields.io/github/go-mod/go-version/sss7526/morse?logo=go&logoColor=white)](go.mod)
+[![Build provenance: attested](https://img.shields.io/badge/build%20provenance-attested-2ea44f?logo=github)](https://github.com/sss7526/morse/attestations)
+[![License: MIT](https://img.shields.io/github/license/sss7526/morse?color=yellow)](LICENSE)
+
 A Morse code trainer for the terminal. It teaches by the Koch method: every
 character plays at full speed from the first lesson, and a new character
 joins once you know the ones you have.
