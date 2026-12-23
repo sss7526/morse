@@ -268,7 +268,8 @@ Release events by input source:
 
 | input source | release events |
 |---|---|
-| Windows Terminal, conhost | only through the kitty protocol query; see below |
+| Windows Terminal | through the kitty protocol query, from 1.25; see below |
+| conhost | only through the kitty protocol query; untested |
 | kitty keyboard protocol terminals: kitty, foot, Ghostty, Alacritty, iTerm2 | yes |
 | WezTerm | with `enable_kitty_keyboard = true` in its configuration |
 | VTE terminals (GNOME Terminal, Terminator, Tilix), Konsole, macOS Terminal.app | no |
@@ -285,11 +286,10 @@ prints each event the terminal delivers, with its time.
 Bubble Tea v2.4.1 reads the Windows console in virtual terminal input mode,
 which passes key-down characters and drops key-up records. A Windows terminal
 therefore sends releases only if it answers the kitty protocol query. Windows
-Terminal has the protocol from 1.25; whether it reports releases is untested.
-Asking
-Windows Terminal for its win32-input-mode (`CSI ? 9001 h`) would deliver key-up
-records that Bubble Tea's decoder already parses; that needs testing on
-Windows.
+Terminal has the protocol from 1.25, and iambic keying works by hand on Windows
+11. For a terminal without the protocol, win32-input-mode (`CSI ? 9001 h`)
+would deliver key-up records that Bubble Tea's decoder already parses; that
+needs testing on Windows.
 
 The default keyer is the tap paddle, which needs no release events. The default
 keys are Space for the straight key, `[` for dit and `]` for dah. The
@@ -659,8 +659,8 @@ and 11 prosigns. Four prosigns share a pattern with a character: AR (`+`), AS
 **Goal:** clean, clickless tone from a static binary.
 
 **Result:** the synthesizer plays through PulseAudio on Linux and through oto
-on macOS and Windows. The macOS and Windows builds have yet to run on real
-hardware. Measured on the Linux development machine (PipeWire, built-in audio)
+on macOS and Windows. Both builds run on real machines, with no audio
+measurements there. Measured on the Linux development machine (PipeWire, built-in audio)
 from a recording of the default sink's monitor:
 
 - `CQ CQ DE` at 20 WPM: all 20 marks and every gap land within 0.1 ms of the
@@ -1000,10 +1000,9 @@ This stays open:
     The output reports a stream that takes no samples for three seconds as
     stopped. The clock it reads stops during sleep on Linux, and may run on
     Windows, where the wake would then look like a stopped stream.
-- **Iambic keying on macOS and Windows.** `morse keytest`, then a Send session
-  with an iambic keyer: in iTerm2 or another terminal of the README's table on
-  a Mac, and in Windows Terminal 1.25 or later. The results settle the
-  README's table, and whether Windows needs win32-input-mode.
+- **Iambic keying on macOS.** `morse keytest`, then a Send session with an
+  iambic keyer, in iTerm2 or another terminal of the README's table. The
+  result settles the table's macOS row.
 - **More ways to connect a paddle, if users ask.** A remapping program covers
   paddles that act as a mouse or send Ctrl. None of these may need a setup
   step with `sudo`:

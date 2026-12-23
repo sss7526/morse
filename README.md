@@ -63,6 +63,13 @@ sudo mkdir -p /usr/local/bin
 sudo mv morse_*/morse /usr/local/bin/
 ```
 
+On a Mac, also clear the flag that macOS puts on downloads, or it refuses to
+open morse:
+
+```sh
+xattr -d com.apple.quarantine /usr/local/bin/morse
+```
+
 **Windows.** Unpack the zip, open the unpacked folder in Windows Terminal, and
 run `.\morse.exe`.
 
@@ -373,12 +380,12 @@ paddles need a terminal that reports when you release a key:
 |---|---|---|
 | Linux | kitty, Ghostty, foot, Alacritty, WezTerm | GNOME Terminal, Terminator, Tilix, Konsole |
 | macOS | iTerm2, kitty, Ghostty, Alacritty, WezTerm | the built-in Terminal app |
-| Windows | Windows Terminal 1.25 or later may work | earlier versions |
+| Windows | Windows Terminal on Windows 11, up to date | versions before 1.25 |
 
 - **WezTerm** needs `config.enable_kitty_keyboard = true` in its configuration
   file.
-- **macOS and Windows** are untested so far. The macOS row lists terminals that
-  support the kitty keyboard protocol, which carries the releases.
+- **macOS** is untested in the terminals listed. They support the kitty
+  keyboard protocol, which carries the releases.
 
 To check a terminal, run `morse keytest`, then press and release a key. It
 says `key releases: reported` when every keyer works there. In a terminal that
