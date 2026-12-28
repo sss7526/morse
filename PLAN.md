@@ -331,12 +331,9 @@ purego, the GoReleaser check and the six release binaries.
   answers instead, and drills weigh each character's own errors alone. A key on
   that page would drill the pairs they mix up, such as H and 5, side by side. The
   answers should stay out of the course's 90%, since the draw is harder.
-- **A speed of its own for Flash,** 8 WPM by default. People read lamps more
-  slowly than they copy by ear: deck officers are tested at 4 WPM, airport
-  beacons run at 6 to 8, and the US Navy's standard rate is 8. To settle: the
-  range, whether Farnsworth speed still applies to Flash groups, and whether the
-  time limits shared with Listen hold. `Settings.SpeedFor` would return it, as it
-  does the Send speed.
+- **Flash as a signal lamp.** A speed of its own, 8 WPM by default, a lamp that
+  shows new characters and missed answers, and Prosigns, within the limits for
+  flashing light. The plan is [docs/plans/flash.md](docs/plans/flash.md).
 - **Accessibility,** a milestone of its own:
   - Contrast. WCAG asks for 4.5:1. Gray hints have 3.6:1 on a dark background,
     and on white the green has 2.5:1 and the lit lamp 1.5:1. The colors should
