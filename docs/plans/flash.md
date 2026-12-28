@@ -66,7 +66,7 @@ Each step is one commit. Before each, run `make fmt` and `make ci`.
   schema does not change.
 - The `-flash-wpm` flag, a "Flash speed" row under "Send speed", and the setting in
   the log. The settings screen grows from 22 lines to 23, of 24.
-- The menu's Flash row names the speed: "watch a lamp at 8 WPM, press its key".
+- The menu's Flash row: "watch a lamp, press its key".
 
 ### Step 2: the lamp
 

@@ -40,9 +40,9 @@ var about = map[drill.Course]string{
 	{Skill: drill.Listen, Material: drill.Abbreviations}: "hear an abbreviation, type it",
 	{Skill: drill.Listen, Material: drill.Phrases}:       "hear a QSO phrase, type it",
 	{Skill: drill.Read, Material: drill.Characters}:      "see a character's pattern, press its key",
-	{Skill: drill.Flash, Material: drill.Characters}:     "watch a lamp at %g WPM, press its key",
-	{Skill: drill.Flash, Material: drill.Groups}:         "watch a lamp at %g WPM, type five characters",
-	{Skill: drill.Flash, Material: drill.Prosigns}:       "watch a lamp at %g WPM, type its letters",
+	{Skill: drill.Flash, Material: drill.Characters}:     "watch a lamp, press its key",
+	{Skill: drill.Flash, Material: drill.Groups}:         "watch a lamp, type five characters",
+	{Skill: drill.Flash, Material: drill.Prosigns}:       "watch a lamp, type its letters",
 	{Skill: drill.Send, Material: drill.Characters}:      "see a character, key it",
 	{Skill: drill.Send, Material: drill.Groups}:          "see five characters, key them",
 	{Skill: drill.Send, Material: drill.Prosigns}:        "see a prosign, key it as one character",
@@ -287,11 +287,7 @@ func (m *menu) describe(item menuItem) (label, desc, progress string) {
 		return dimStyle.Render(label), fmt.Sprintf("opens at %s level %d", item.skill.Label(), o.Level),
 			fmt.Sprintf("locked until characters reach level %d (now %d)", o.Level, o.Now)
 	}
-	desc = c.about
-	if item.skill == drill.Flash {
-		desc = fmt.Sprintf(desc, m.cfg.Settings.FlashWPM)
-	}
-	return label, desc, courseLine(m.cfg, course, m.cfg.Progress.Standing(course))
+	return label, c.about, courseLine(m.cfg, course, m.cfg.Progress.Standing(course))
 }
 
 // keyerLines describes the send drill's keyer and its keys, and says why it
