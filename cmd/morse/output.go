@@ -4,9 +4,11 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"sync/atomic"
 	"time"
 
 	"github.com/sss7526/morse/internal/audio/output"
+	"github.com/sss7526/morse/internal/diag"
 )
 
 const (
@@ -48,4 +50,35 @@ func addLatencyFlag(fs *flag.FlagSet) *time.Duration {
 // length.
 func openAudio(render output.Render, latency time.Duration) (output.Stream, error) {
 	return openOutput(render, output.Options{SampleRate: sampleRate, Latency: latency, AppName: "morse"})
+}
+
+// reopener opens the trainer's output, and opens it again after it stops.
+type reopener struct {
+	render  output.Render
+	latency time.Duration
+	meter   *diag.Meter // nil without a log
+	// stream is the open stream, or nil. The program may end while a command
+	// opens another.
+	stream atomic.Pointer[output.Stream]
+}
+
+// open closes the stream before, so that only one fills from render at a time,
+// and opens another.
+func (r *reopener) open() (output.Stream, error) {
+	r.close()
+	if r.meter != nil {
+		r.meter.Restart()
+	}
+	s, err := openAudio(r.render, r.latency)
+	if err != nil {
+		return nil, err
+	}
+	r.stream.Store(&s)
+	return s, nil
+}
+
+func (r *reopener) close() {
+	if s := r.stream.Swap(nil); s != nil {
+		_ = (*s).Close()
+	}
 }

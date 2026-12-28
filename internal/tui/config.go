@@ -40,6 +40,13 @@ type Config struct {
 	// Output is the stream Sound fills, or nil when nothing reports its
 	// latency or whether it stopped.
 	Output Output
+	// OpenSound opens the output again once it has stopped, or when none opened
+	// at start. It may wait on the sound server, so the app calls it from a
+	// command. Nil leaves the sound off.
+	OpenSound func() (Sounder, Output, error)
+	// openError is the last error of OpenSound the log took since the sound
+	// went.
+	openError string
 	// delay is the output latency measureLatency last found.
 	delay time.Duration
 	// Settings are in effect for this run: the saved settings with any

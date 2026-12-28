@@ -210,7 +210,12 @@ func TestTrainWithoutAudio(t *testing.T) {
 
 	assert.Equal(t, 0, code)
 	assert.Nil(t, (*got).Sound)
-	assert.EqualError(t, (*got).SoundError, "no server")
+	require.EqualError(t, (*got).SoundError, "no server")
+	fakeOutput(t)
+	sound, stream, err := (*got).OpenSound()
+	require.NoError(t, err)
+	assert.NotNil(t, sound)
+	require.NoError(t, stream.(output.Stream).Close())
 }
 
 func TestTrainLoadsAndSavesProgress(t *testing.T) {

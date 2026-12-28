@@ -3,9 +3,25 @@ package tui
 import (
 	"time"
 
+	tea "charm.land/bubbletea/v2"
+
 	"github.com/sss7526/morse/internal/audio"
 	"github.com/sss7526/morse/internal/timing"
 )
+
+// soundCheck is how often the app checks that the output still plays, and how
+// long it waits after one attempt to open an output before the next.
+const soundCheck = 2 * time.Second
+
+// soundCheckMsg asks the app to check the output.
+type soundCheckMsg struct{}
+
+// soundOpenMsg carries what OpenSound returned.
+type soundOpenMsg struct {
+	sound  Sounder
+	output Output
+	err    error
+}
 
 // Sounder plays timelines and sidetone. *audio.Synth implements it.
 type Sounder interface {
@@ -43,8 +59,9 @@ func (c *Config) sound() Sounder {
 }
 
 // checkSound drops the sound once the output has stopped, as when the sound
-// server restarts. It detaches the paddle and stops the synthesizer, which
-// closes every channel Play returned.
+// server restarts. It detaches the paddle, lifts the key and ends the hiss, which
+// would otherwise sound again with the next output, and stops the synthesizer,
+// which closes every channel Play returned.
 func (c *Config) checkSound() {
 	if c.Sound == nil || c.Output == nil {
 		return
@@ -52,11 +69,53 @@ func (c *Config) checkSound() {
 	if err := c.Output.Err(); err != nil {
 		c.noteError("sound", err)
 		c.Sound.SetKeyer(nil)
+		c.Sound.SetKey(false)
+		_ = c.Sound.SetNoise(0) // 0 is always in range
 		c.Sound.Stop()
 		c.Sound = nil
 		c.SoundError = err
 		c.delay = 0
 	}
+}
+
+// watchSound schedules the next check of the output.
+func (c *Config) watchSound() tea.Cmd {
+	if c.OpenSound == nil {
+		return nil
+	}
+	return tick(soundCheck, soundCheckMsg{})
+}
+
+// reopenSound opens an output when there is none, or schedules the next check
+// of the one there is.
+func (c *Config) reopenSound() tea.Cmd {
+	if c.Sound != nil {
+		return c.watchSound()
+	}
+	open := c.OpenSound
+	return func() tea.Msg {
+		s, o, err := open()
+		return soundOpenMsg{s, o, err}
+	}
+}
+
+// soundOpened takes the output OpenSound opened, at the tone and volume the
+// settings have now, and schedules the next check. After a failure SoundError
+// still says why the sound went, and the log takes each new error once.
+func (c *Config) soundOpened(msg soundOpenMsg) tea.Cmd {
+	err := msg.err
+	if err == nil {
+		err = msg.sound.SetTone(c.Settings.Tone, c.Settings.Volume)
+	}
+	switch {
+	case err == nil:
+		c.Sound, c.Output, c.SoundError, c.openError = msg.sound, msg.output, nil, ""
+		c.Log.Record("sound", "opened", true)
+	case err.Error() != c.openError && err.Error() != c.SoundError.Error():
+		c.openError = err.Error()
+		c.noteError("sound", err)
+	}
+	return c.watchSound()
 }
 
 // measureLatency asks the output for its latency. A query that fails keeps

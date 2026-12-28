@@ -36,3 +36,22 @@ func TestMeter(t *testing.T) {
 	assert.Zero(t, samples)
 	assert.Equal(t, time.Duration(0), wait)
 }
+
+func TestMeterLeavesOutTheTimeBetweenStreams(t *testing.T) {
+	c := newClock()
+	m := NewMeter(func([]float32) {}, c.Now)
+	out := make([]float32, 256)
+	m.Render(out)
+	c.pass(5 * ms)
+	m.Render(out)
+
+	m.Restart()
+	c.pass(time.Minute)
+	m.Render(out)
+	c.pass(7 * ms)
+	m.Render(out)
+
+	calls, _, wait := m.Take()
+	assert.Equal(t, 4, calls)
+	assert.Equal(t, 7*ms, wait)
+}

@@ -44,7 +44,7 @@ func New(cfg *Config) App {
 }
 
 func (a App) Init() tea.Cmd {
-	return tea.Batch(a.current.init(), a.checkRelease())
+	return tea.Batch(a.current.init(), a.checkRelease(), a.cfg.watchSound())
 }
 
 func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -79,6 +79,14 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if next != a.current {
 		a.current = next
 		cmd = tea.Batch(cmd, next.init())
+	}
+	// The screen has seen msg by now, so a drill that lost its sound ends before
+	// the sound can return.
+	switch msg := msg.(type) {
+	case soundCheckMsg:
+		cmd = tea.Batch(cmd, a.cfg.reopenSound())
+	case soundOpenMsg:
+		cmd = tea.Batch(cmd, a.cfg.soundOpened(msg))
 	}
 	return a, cmd
 }

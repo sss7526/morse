@@ -177,15 +177,18 @@ func trainLogged(cfg trainConfig, log *diag.Log, stderr io.Writer) int {
 		c.Meter = diag.NewMeter(synth.Render, time.Now)
 		render = c.Meter.Render
 	}
-	stream, err := openAudio(render, cfg.latency)
-	if err != nil {
+	sound := reopener{render: render, latency: cfg.latency, meter: c.Meter}
+	defer sound.close()
+	c.OpenSound = func() (tui.Sounder, tui.Output, error) {
+		stream, err := sound.open()
+		return synth, stream, err
+	}
+	if s, o, err := c.OpenSound(); err != nil {
 		c.SoundError = err
 		log.Record("error", "in", "sound", "err", err)
 	} else {
 		log.Record("sound", "requested", cfg.latency, "rate", sampleRate)
-		defer func() { _ = stream.Close() }()
-		c.Sound = synth
-		c.Output = stream
+		c.Sound, c.Output = s, o
 	}
 
 	menu = true
