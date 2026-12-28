@@ -30,7 +30,7 @@ body:
     attributes:
       label: Version
       description: What `morse version` prints.
-      placeholder: morse v0.7.3
+      placeholder: morse v0.7.5
     validations:
       required: true
   - type: dropdown
