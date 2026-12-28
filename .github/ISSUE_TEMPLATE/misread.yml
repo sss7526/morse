@@ -54,8 +54,8 @@ body:
     id: speed
     attributes:
       label: Speed settings
-      description: The menu shows them near the bottom.
-      placeholder: 20 WPM, Farnsworth 10 WPM
+      description: The menu shows them near the bottom, and a Send speed of its own beside the keyer.
+      placeholder: 20 WPM, Farnsworth 10 WPM, Send 15 WPM
     validations:
       required: true
   - type: textarea

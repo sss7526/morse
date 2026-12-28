@@ -16,7 +16,7 @@ Right@400ms 3
 Sleep 700ms
 Left@400ms 3
 Sleep 500ms
-Down@450ms 4
+Down@450ms 5
 Sleep 500ms
 Right@600ms 2
 Sleep 900ms

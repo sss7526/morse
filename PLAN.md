@@ -88,9 +88,11 @@ holds an answer stays open.
   text shows what another operator would hear. On a straight key it takes the
   speed from the last 12 marks together: an estimate that moves a mark at a time
   never recovers when a learner doubles their speed.
-- **Paddles** send at the character speed and have no speed of their own, since a
-  learner would practice characters at a speed they later have to unlearn. The
-  keyer runs on the synthesizer's sample clock, so element lengths are exact.
+- **The Send speed** serves every keyer and what Send plays. A paddle's circuit, a
+  remapping program and the sound's delay can need a slower speed than the ear. It
+  follows the character speed until the learner sets it, since practice at a
+  slower speed may have to be unlearned. A straight key follows the learner's hand.
+- **Paddles** run on the synthesizer's sample clock, so element lengths are exact.
 
 | input source | release events |
 |---|---|
@@ -340,7 +342,8 @@ purego, the GoReleaser check and the six release binaries.
   slowly than they copy by ear: deck officers are tested at 4 WPM, airport
   beacons run at 6 to 8, and the US Navy's standard rate is 8. To settle: the
   range, whether Farnsworth speed still applies to Flash groups, and whether the
-  time limits shared with Listen hold.
+  time limits shared with Listen hold. `Settings.SpeedFor` would return it, as it
+  does the Send speed.
 - **Accessibility,** a milestone of its own:
   - Contrast. WCAG asks for 4.5:1. Gray hints have 3.6:1 on a dark background,
     and on white the green has 2.5:1 and the lit lamp 1.5:1. The colors should

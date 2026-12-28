@@ -360,7 +360,7 @@ you key in the [settings](#settings):
 | iambic B | `[` dit, `]` dah | As iambic A, but letting go of a squeeze adds one more element of the other kind. | [some terminals](#terminals-for-iambic-and-straight-keys) |
 
 You can choose other keys in the settings, the arrow keys included. Paddles
-send at your character speed.
+send at your [Send speed](#settings).
 
 ### Terminals for iambic and straight keys
 
@@ -507,6 +507,7 @@ it and save it at once.
 |---|---|---|
 | Character speed | 20 WPM | the speed of each character, in words per minute |
 | Farnsworth speed | off | a slower overall speed: characters keep theirs, and the gaps between them grow |
+| Send speed | same as character speed | the character speed in Send, for the paddles and for what Send plays |
 | Tone | 600 Hz | the pitch |
 | Volume | 40% | how loud morse plays |
 | Noise | off | a receiver's hiss under Listen; see [Noise](#noise) |
@@ -521,7 +522,7 @@ it and save it at once.
 | Reset progress | | see [Resetting progress](#resetting-progress) |
 
 - **Farnsworth speed** applies to every material but single characters, and to
-  `morse play`.
+  `morse play`. In Send it has no effect unless it is slower than the Send speed.
 - **Keyer keys** cannot be Esc, Tab, Enter or Ctrl+C, which control the drills.
 
 ### Noise
@@ -701,8 +702,8 @@ numbers count the causes of the misses:
 
 | cause | what went wrong | what to do |
 |---|---|---|
-| `hands` | a paddle went down or up too soon or too late | practice, or a slower speed |
-| `delay` | the timing fit what you heard, and the sound came late | use a wired headset or speaker, or a slower speed |
+| `hands` | a paddle went down or up too soon or too late | practice, or a slower Send speed |
+| `delay` | the timing fit what you heard, and the sound came late | use a wired headset or speaker, or a slower Send speed |
 | `keyer` | morse chose a dit or dah at the wrong moment | [report it](https://github.com/sss7526/morse/blob/main/SUPPORT.md) |
 
 The time a key press takes to reach morse counts under `hands`, since nothing
@@ -722,8 +723,8 @@ msg=paddle step=50 gaps=128
 | `20` or more | the paddle rounds its times to steps of about that many milliseconds |
 
 A step near the length of a dit, 60 ms at 20 WPM, makes `hands` and `delay`
-unreliable. Practice at a slower speed, in iambic A, or with another paddle or
-USB adapter.
+unreliable. Practice at a slower Send speed, in iambic A, or with another paddle
+or USB adapter.
 
 <details>
 <summary><b>The times behind each letter</b></summary>

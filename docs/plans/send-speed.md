@@ -1,7 +1,6 @@
 # A speed for Send
 
-Status: planned. A prototype of step 1 passed its tests and lint, and the code
-below comes from it.
+Status: built. The run by hand remains.
 
 **Goal:** a learner can listen at 25 WPM and send at 15, and switch between the
 two without opening the settings.
