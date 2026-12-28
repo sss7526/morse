@@ -253,10 +253,10 @@ func (d *drillScreen) key(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 	return d.answer(text, d.cfg.Now())
 }
 
-// entryKey takes a key of a prosign answer in Listen or Flash. A letter that continues a
-// prosign's name joins the letters typed so far, and the answer goes in once
-// they spell a whole name; no name begins another. Any other key with a
-// Morse pattern ends the answer: alone as that character, scored by its
+// entryKey takes a key of a prosign answer in Listen or Flash. A letter that
+// continues a prosign's name joins the letters typed so far, and the answer
+// goes in once they spell a whole name; no name begins another. Any other key
+// with a Morse pattern ends the answer: alone as that character, scored by its
 // pattern, or after letters as everything typed. Backspace removes the last
 // letter.
 func (d *drillScreen) entryKey(msg tea.KeyPressMsg) (screen, tea.Cmd) {
