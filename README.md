@@ -680,8 +680,9 @@ Your terminal does not report key releases. Use one marked ✅ under
 ### The sound stops mid-session
 
 This happens when the sound server restarts, for example. Listen, and Send on a
-paddle, end on the summary, which names the error. Read, Flash and Send on the
-straight key carry on without sound.
+paddle, end on the summary, which names the error. Free keying on a paddle goes
+back to the menu, which names it too. Read, Flash and the straight key carry on
+without sound.
 
 morse tries every two seconds to bring the sound back. Once **No audio** is gone
 from the menu, start another session. On macOS and Windows, restart morse if

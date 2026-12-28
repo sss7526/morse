@@ -70,7 +70,10 @@ func (f *freeScreen) init() tea.Cmd {
 
 func (f *freeScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 	if f.cfg.Sound == nil && needsSound(drill.Send, f.keys.keying.Kind()) {
-		return f.leave(), nil
+		// The menu's own line about the sound goes once the sound returns.
+		m := f.leave()
+		m.notice = fmt.Sprintf("Free keying ended: the audio stopped (%v).", f.cfg.SoundError)
+		return m, nil
 	}
 	switch msg := msg.(type) {
 	case tea.KeyPressMsg:
@@ -159,7 +162,7 @@ func (f *freeScreen) measure() {
 	}
 }
 
-func (f *freeScreen) leave() screen {
+func (f *freeScreen) leave() *menu {
 	f.measure()
 	f.cfg.Log.Record("end", "course", "free keying")
 	f.keys.noteStep(f.cfg.Log)

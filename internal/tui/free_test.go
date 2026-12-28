@@ -241,6 +241,11 @@ func TestFreeKeyingLosesItsSound(t *testing.T) {
 	current[*menu](h)
 	assert.Contains(t, h.view(), "No audio: server gone")
 	assert.True(t, closed(paddle))
+	var up error
+	h.reopens(&up)
+	h.checkSoundNow()
+	assert.NotContains(t, h.view(), "No audio")
+	assert.Contains(t, h.view(), "Free keying ended: the audio stopped (server gone).", "the reason outlasts the silence")
 
 	h, f = startFree(t, keyer.Straight)
 	h.output.err = errors.New("server gone")
