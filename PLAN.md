@@ -331,8 +331,6 @@ purego, the GoReleaser check and the six release binaries.
   answers instead, and drills weigh each character's own errors alone. A key on
   that page would drill the pairs they mix up, such as H and 5, side by side. The
   answers should stay out of the course's 90%, since the draw is harder.
-- **Sound that comes back** is built and waits for its runs by hand, at the end
-  of [docs/plans/sound-returns.md](docs/plans/sound-returns.md).
 - **A speed of its own for Flash,** 8 WPM by default. People read lamps more
   slowly than they copy by ear: deck officers are tested at 4 WPM, airport
   beacons run at 6 to 8, and the US Navy's standard rate is 8. To settle: the
