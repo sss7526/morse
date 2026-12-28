@@ -229,6 +229,7 @@ func TestAFlashAnswerSaysHowLateTheLampCame(t *testing.T) {
 	d := h.promptOf(flashCharacters)
 	first := d.spans[0].Duration
 
+	h.now = h.now.Add(compareGap)
 	h.send(lampMsg{d.token, true})
 	h.now = h.now.Add(first + 30*ms)
 	h.send(lampMsg{d.token, false})

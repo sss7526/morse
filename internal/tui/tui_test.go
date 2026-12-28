@@ -208,7 +208,7 @@ func TestFlashGroupsRun(t *testing.T) {
 	assert.Equal(t, elements, lit, "the lamp lights once per element of the five characters")
 	_, end, ok := lastTick[endedMsg](h)
 	require.True(t, ok)
-	assert.Equal(t, h.now.Add(timing.Total(spans)), end, "the lamp keys the group as one timeline")
+	assert.Equal(t, h.now.Add(compareGap+timing.Total(spans)), end, "the lamp keys the group as one timeline")
 
 	view := h.view()
 	assert.Contains(t, view, "Flash · Groups")

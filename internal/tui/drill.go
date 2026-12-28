@@ -24,7 +24,8 @@ import (
 const (
 	// readyDelay gives the learner a moment before the first prompt.
 	readyDelay = 800 * time.Millisecond
-	// compareGap separates the replayed prompt from the replayed wrong answer.
+	// compareGap separates the replayed prompt from the replayed wrong answer,
+	// and is how long the lamp shows dark before it sends.
 	compareGap = 400 * time.Millisecond
 	// wrongHold is how long Read shows a wrong answer's correction, and the
 	// least time Flash does.
@@ -100,8 +101,6 @@ type drillScreen struct {
 	prompts  int
 	lampDue  []time.Time
 	lampLate time.Duration
-	// darkSince is when the lamp last went dark.
-	darkSince time.Time
 	// tallies counts, for the log, what each character keyed on an iambic
 	// paddle came out as.
 	tallies []*tally
@@ -186,11 +185,7 @@ func (d *drillScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 		}
 	case lampMsg:
 		if msg.token == d.token {
-			if msg.lit {
-				d.lit = true
-			} else {
-				d.darken()
-			}
+			d.lit = msg.lit
 			d.noteLamp()
 		}
 	case tea.KeyPressMsg:
@@ -342,36 +337,23 @@ func (d *drillScreen) presentPrompt() tea.Cmd {
 		d.session.Expect(now.Add(length + d.cfg.delay))
 		return d.after(d.sounding, d.cfg.delay, endedMsg{d.token})
 	case drill.Flash:
-		gap := d.darkGap()
-		d.session.Expect(now.Add(gap + length))
-		return d.flash(gap, d.spans)
+		d.session.Expect(now.Add(compareGap + length))
+		return d.flash(d.spans)
 	default:
 		d.session.Expect(now)
 		return nil
 	}
 }
 
-// darkGap is how much longer the lamp stays dark before it sends again, so a
-// sending that Enter or Tab cut short stands apart from the next.
-func (d *drillScreen) darkGap() time.Duration {
-	d.darken()
-	return max(0, compareGap-d.cfg.Now().Sub(d.darkSince))
-}
-
-// darken puts out a lit lamp.
-func (d *drillScreen) darken() {
-	if d.lit {
-		d.lit, d.darkSince = false, d.cfg.Now()
-	}
-}
-
-// flash schedules the lamp edges of spans, which start after gap.
-func (d *drillScreen) flash(gap time.Duration, spans []timing.Span) tea.Cmd {
-	d.darken()
+// flash schedules the lamp edges of spans. The lamp shows dark for compareGap
+// first, so the learner sees the first mark begin, and a sending that Enter or
+// Tab cut short stands apart from the next.
+func (d *drillScreen) flash(spans []timing.Span) tea.Cmd {
+	d.lit = false
 	d.lampDue, d.lampLate = nil, 0
 	now := d.cfg.Now()
 	var cmds []tea.Cmd
-	at := gap
+	at := compareGap
 	for _, s := range spans {
 		d.lampDue = append(d.lampDue, now.Add(at))
 		cmds = append(cmds, tick(at, lampMsg{d.token, s.Down}))
@@ -392,9 +374,8 @@ func (d *drillScreen) intro() tea.Cmd {
 	case drill.Read:
 		return tick(introHold, nextMsg{d.token})
 	case drill.Flash:
-		gap := d.darkGap()
 		twice := slices.Concat(d.spans, []timing.Span{{Duration: compareGap}}, d.spans)
-		return tea.Batch(d.flash(gap, twice), tick(gap+timing.Total(twice)+d.cfg.Settings.Pause(), nextMsg{d.token}))
+		return tea.Batch(d.flash(twice), tick(compareGap+timing.Total(twice)+d.cfg.Settings.Pause(), nextMsg{d.token}))
 	}
 	d.cfg.sound().Stop()
 	var done <-chan struct{}
@@ -412,7 +393,6 @@ func (d *drillScreen) intro() tea.Cmd {
 // that moves on, or nil when the feedback waits for Enter.
 func (d *drillScreen) feedback(res drill.Result) tea.Cmd {
 	d.token++
-	d.darken()
 	done := d.compare(res)
 	d.shown = d.cfg.Now()
 	next := nextMsg{d.token}
@@ -452,7 +432,7 @@ func (d *drillScreen) reflashes() bool {
 
 // reflash shows a missed prompt on the lamp again.
 func (d *drillScreen) reflash() tea.Cmd {
-	return d.flash(compareGap, d.spans)
+	return d.flash(d.spans)
 }
 
 // reflashHold is how long the feedback stays up for the lamp to show a missed
@@ -489,7 +469,7 @@ func (d *drillScreen) pause() screen {
 	d.setNoise(0)
 	d.paused = d.phase
 	d.phase = phasePaused
-	d.darken()
+	d.lit = false
 	d.typed, d.played = nil, false
 	d.entry = ""
 	if d.keys != nil {

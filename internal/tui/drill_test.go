@@ -462,7 +462,7 @@ func TestFlashIntroducesACharacterOnTheLamp(t *testing.T) {
 	assert.Len(t, lampEdges(h, 0), 2*len(d.spans)+2, "the lamp keys it twice, with a gap between, and goes dark")
 	_, due, ok := lastTick[nextMsg](h)
 	require.True(t, ok)
-	assert.Equal(t, h.now.Add(2*timing.Total(d.spans)+compareGap+h.cfg.Settings.Pause()), due)
+	assert.Equal(t, h.now.Add(2*(compareGap+timing.Total(d.spans))+h.cfg.Settings.Pause()), due)
 	h.send(lampMsg{d.token, true})
 	assert.Contains(t, h.view(), strings.Repeat("█", lampWidth))
 	assert.Contains(t, h.view(), "▄", "its pattern stands beside the lamp")
@@ -494,36 +494,37 @@ func TestFlashShowsAMissAgain(t *testing.T) {
 	assert.False(t, d.lit)
 }
 
-func TestFlashStaysDarkBetweenSendings(t *testing.T) {
-	first := func(h *harness, from int) time.Duration {
-		edges := lampEdges(h, from)
-		require.NotEmpty(h.t, edges)
-		return edges[0].due.Sub(h.now)
-	}
+func TestFlashStartsEachSendingFromADarkLamp(t *testing.T) {
 	h := newHarness(t, seen(2, drill.Flash))
 	d := h.start(flashCharacters)
+	startsDark := func(from int, what string) {
+		t.Helper()
+		edges := lampEdges(h, from)
+		require.NotEmpty(t, edges, what)
+		assert.Equal(t, scheduled{h.now.Add(compareGap), lampMsg{d.token, true}}, edges[0], what)
+		assert.False(t, d.lit, what)
+		assert.Contains(t, h.view(), strings.Repeat("░", lampWidth), what)
+	}
+	startsDark(0, "the first prompt")
+
 	h.send(lampMsg{d.token, true})
 	before := len(h.ticks)
 	h.press("tab")
-	assert.False(t, d.lit)
-	assert.Equal(t, compareGap, first(h, before), "Tab cuts a lit lamp short")
-
-	h.press(h.other(d.prompt.Word()[0].Text))
-	h.now = h.now.Add(enterGuard)
-	h.send(lampMsg{d.token, true})
-	h.send(lampMsg{d.token, false})
-	h.now = h.now.Add(100 * time.Millisecond)
-	before = len(h.ticks)
-	h.press("enter")
-	require.Equal(t, phasePrompt, d.phase)
-	assert.Equal(t, compareGap-100*time.Millisecond, first(h, before), "the dark so far counts")
+	startsDark(before, "a replay that cuts a lit lamp short")
 
 	h.send(lampMsg{d.token, true})
 	h.typeAnswer(d.prompt.Word()[0])
-	h.now = h.now.Add(h.cfg.Settings.Pause())
 	before = len(h.ticks)
 	h.advance()
-	assert.Zero(t, first(h, before), "the pause after a right answer is dark enough")
+	startsDark(before, "the prompt after a right answer")
+
+	h.press(h.other(d.prompt.Word()[0].Text))
+	h.send(lampMsg{d.token, true})
+	h.now = h.now.Add(enterGuard)
+	before = len(h.ticks)
+	h.press("enter")
+	require.Equal(t, phasePrompt, d.phase)
+	startsDark(before, "the prompt after a replay cut short")
 }
 
 func TestFlashMovesOnFromARightAnswer(t *testing.T) {
