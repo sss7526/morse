@@ -319,6 +319,9 @@ purego, the GoReleaser check and the six release binaries.
 
 ## What comes next
 
+- **A speed for Send.** Paddles can need a slower speed than the ear, and one
+  shared setting has the learner change it at each switch between Listen and Send.
+  The plan is [docs/plans/send-speed.md](docs/plans/send-speed.md).
 - **Milestone 17, start at your level.** A short check places a learner who
   knows some Morse, who today gives at least 1,540 answers before Phrases opens.
   The plan is [docs/plans/milestone-17.md](docs/plans/milestone-17.md).
