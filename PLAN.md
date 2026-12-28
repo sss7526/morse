@@ -337,10 +337,13 @@ purego, the GoReleaser check and the six release binaries.
 
 ## What comes next
 
-- **Practice for mixed-up characters.** The Characters page shows what a learner
-  answers instead, and drills weigh each character's own errors alone. A key on
-  that page would drill the pairs they mix up, such as H and 5, side by side. The
-  answers should stay out of the course's 90%, since the draw is harder.
+- **Lookalike characters.** A new character can cost the learner an old one that
+  sounds like it, such as D and K, and the unlock rule does not notice. The draft is
+  [docs/plans/lookalikes.md](docs/plans/lookalikes.md).
+- **Colors for dark and light terminals,** at the contrast WCAG asks for. The draft is
+  [docs/plans/colors.md](docs/plans/colors.md).
+- **An order of its own for Words,** so J, Z and Q wait until enough words hold them.
+  The draft is [docs/plans/words-order.md](docs/plans/words-order.md).
 - **Words and callsigns in Flash,** for learners who finish Groups. The lamp needs
   nothing new for them.
 - **Accessibility,** a milestone of its own:
