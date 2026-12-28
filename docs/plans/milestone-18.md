@@ -1,6 +1,6 @@
 # Milestone 18: Keying as a library
 
-Status: planned, after milestone 17.
+Status: planned.
 
 **Goal:** other Go programs can import morse's keying: a CW chat, a translator,
 a radio keyer. morse itself keeps working as it does.

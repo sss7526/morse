@@ -321,9 +321,6 @@ purego, the GoReleaser check and the six release binaries.
 
 ## What comes next
 
-- **Milestone 17, start at your level.** A short check places a learner who
-  knows some Morse, who today gives at least 1,540 answers before Phrases opens.
-  The plan is [docs/plans/milestone-17.md](docs/plans/milestone-17.md).
 - **Milestone 18, keying as a library.** The character table, the timing, the
   keyers and the synthesizer become packages that other Go programs can import,
   from this repository. A CW chat for two people proves them first. The plan is
