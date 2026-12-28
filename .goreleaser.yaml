@@ -62,8 +62,6 @@ release:
   header: |
     ## Download
 
-    Click the file for your computer:
-
     | computer | download |
     |---|---|
     | Windows on a PC | [morse_windows_amd64.zip](https://github.com/sss7526/morse/releases/download/{{ .Tag }}/morse_windows_amd64.zip) |
@@ -74,8 +72,6 @@ release:
     | Linux on ARM, such as a Raspberry Pi with a 64-bit OS | [morse_linux_arm64.tar.gz](https://github.com/sss7526/morse/releases/download/{{ .Tag }}/morse_linux_arm64.tar.gz) |
 
     Then follow [Unpack and run](https://github.com/sss7526/morse#2-unpack-and-run).
-    The files named "Source code" below are for programmers and hold no program
-    to run.
 
 changelog:
   sort: asc

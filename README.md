@@ -48,8 +48,6 @@ morse is a single program with nothing else to install.
 
 ### 1. Download
 
-Click the file for your computer:
-
 | computer | download |
 |---|---|
 | Windows on a PC | [morse_windows_amd64.zip](https://github.com/sss7526/morse/releases/latest/download/morse_windows_amd64.zip) |
@@ -61,8 +59,6 @@ Click the file for your computer:
 
 Each link gets the latest release. The
 [releases page](https://github.com/sss7526/morse/releases) has the older ones.
-The files named "Source code" there are for programmers and hold no program to
-run.
 
 ### 2. Unpack and run
 
@@ -131,7 +127,7 @@ You need Go 1.27.5 or later, from [go.dev/dl](https://go.dev/dl/).
 go install github.com/sss7526/morse/cmd/morse@latest
 ```
 
-Or from a clone, with git and make:
+Or from a clone:
 
 ```sh
 git clone https://github.com/sss7526/morse.git
@@ -297,8 +293,8 @@ give the length away. The same goes for callsigns, Q-codes and abbreviations.
 ### Callsigns
 
 A callsign is a prefix, a digit and one to three letters, now and then ending
-in `/P` (portable) or `/M` (mobile). The prefixes come from 27 countries. morse
-makes the callsigns up, so any match with a real station is coincidental.
+in `/P` (portable) or `/M` (mobile). The prefixes come from 27 countries, and
+morse makes up the rest.
 
 In Listen, the result stays up until you press Enter.
 
@@ -576,8 +572,8 @@ fails quietly and the trainer works as usual.
 <summary><b>What the update check sends and keeps</b></summary>
 
 - **Sends:** a request to `api.github.com` with the version you run, through
-  your proxy if you set `HTTPS_PROXY`. GitHub also sees your IP address, as
-  with any web request. morse sends nothing else and downloads nothing.
+  your proxy if you set `HTTPS_PROXY`. morse sends nothing else and downloads
+  nothing.
 - **Keeps:** the time of the last answer and the version it named, in
   [`morse.db`](#your-files).
 - **After a failed check,** morse asks again at the next start.
@@ -592,7 +588,7 @@ morse keeps your settings and progress in one file, `morse.db`, in this folder:
 |---|---|
 | Linux | `~/.config/morse`, or `$XDG_CONFIG_HOME/morse` if you set `XDG_CONFIG_HOME` |
 | macOS | `~/Library/Application Support/morse` |
-| Windows | `%AppData%\morse`, usually `C:\Users\NAME\AppData\Roaming\morse` |
+| Windows | `%AppData%\morse` |
 
 **It stays on your computer.** It holds:
 
@@ -601,7 +597,7 @@ morse keeps your settings and progress in one file, `morse.db`, in this folder:
 - every answer: what morse sent, what you answered, when, whether it was right,
   and how long a right answer to a single character took
 
-It is a SQLite database, which other tools can read.
+It is a SQLite database.
 
 ### Back up and restore
 
@@ -694,8 +690,7 @@ When an iambic paddle sends the wrong letter, a log shows why.
 
 1. Run `morse -log morse.log` and drill **Send · Characters** on the paddle.
 2. Press Esc twice to end the session, then quit.
-3. Open `morse.log` in a text editor and find the `summary` lines at the end of
-   the session.
+3. In `morse.log`, find the `summary` lines at the end of the session.
 
 ```
 msg=summary char=U asked=9 right=4 sent="F 3, R 2" keyer=0 delay=2 hands=3

@@ -17,7 +17,7 @@ body:
     id: output
     attributes:
       label: Messages
-      description: Any error morse showed, such as the "No audio" line on the menu. Copy the text if you can.
+      description: Any error morse showed, such as the "No audio" line on the menu.
       render: text
   - type: textarea
     id: log
