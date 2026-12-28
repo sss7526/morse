@@ -297,10 +297,25 @@ func TestFreeKeyingFarnsworthTargets(t *testing.T) {
 	assert.Contains(t, h.view(), "letters 3.0 (11)  words 7.0 (25)")
 }
 
+func TestFreeKeyingRunsAtTheSendSpeed(t *testing.T) {
+	h := newHarness(t, nil)
+	h.useKeyer(keyer.Tap)
+	h.cfg.Settings.FreeKeying, h.cfg.Settings.WPM, h.cfg.Settings.SendWPM = true, 25, 15
+	h.press("s")
+	f := current[*freeScreen](h)
+	assert.Equal(t, 80*ms, f.durations.Dit)
+
+	h.send(elementMsg{f.keys.keying.Paddle(), keyer.Dit})
+	endChar(h)
+
+	assert.Contains(t, h.view(), "15 WPM")
+	assert.NotContains(t, h.view(), "25 WPM")
+}
+
 func TestFreeKeyingFits(t *testing.T) {
 	for _, k := range keyer.Kinds {
 		h, f := startFree(t, k)
-		h.cfg.Settings.WPM = 17.5
+		h.cfg.Settings.WPM, h.cfg.Settings.SendWPM = 25, 17.5
 		for _, d := range []*time.Duration{&f.durations.CharGap, &f.durations.WordGap} {
 			*d *= 20
 		}

@@ -109,6 +109,32 @@ func TestSendSavesTheKeyerInUse(t *testing.T) {
 	assert.Equal(t, keyer.Tap, d.sitting.Keyer)
 }
 
+func TestListenAndSendKeepTheirOwnSpeeds(t *testing.T) {
+	h := newHarness(t, seen(2, drill.Listen, drill.Send))
+	h.useKeyer(keyer.IambicB)
+	h.cfg.Settings.WPM, h.cfg.Settings.SendWPM = 25, 15
+
+	for range 2 {
+		listen := h.start(listenCharacters)
+		assert.Equal(t, 48*ms, listen.durations.Dit)
+		h.press("esc")
+		h.press("esc")
+		h.press("enter")
+
+		send := h.start(sendCharacters)
+		assert.Equal(t, 80*ms, send.durations.Dit)
+		assert.InDelta(t, 15, send.sitting.Speed.WPM, 0)
+		h.press("[")
+		mark, space, ok := h.sound.keyer.Next()
+		assert.True(t, ok)
+		assert.Equal(t, 80*ms, mark)
+		assert.Equal(t, 80*ms, space)
+		h.press("esc")
+		h.press("esc")
+		h.press("enter")
+	}
+}
+
 func TestSendReleaseOutsidePromptStopsSidetone(t *testing.T) {
 	h := newHarness(t, seen(2, drill.Send))
 	d := h.start(sendCharacters)

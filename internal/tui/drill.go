@@ -116,7 +116,7 @@ type drillScreen struct {
 }
 
 func newDrill(cfg *Config, course drill.Course) (*drillScreen, error) {
-	durations, err := cfg.Settings.Speed().Durations()
+	durations, err := cfg.Settings.SpeedFor(course.Skill).Durations()
 	if err != nil {
 		return nil, err
 	}

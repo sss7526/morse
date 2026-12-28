@@ -219,6 +219,9 @@ func carry(saved *store.Settings, before, after store.Settings) {
 	if after.FWPM != before.FWPM {
 		saved.FWPM = after.FWPM
 	}
+	if after.SendWPM != before.SendWPM {
+		saved.SendWPM = after.SendWPM
+	}
 	if after.Tone != before.Tone {
 		saved.Tone = after.Tone
 	}

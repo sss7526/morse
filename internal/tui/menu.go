@@ -294,7 +294,11 @@ func (m *menu) describe(item menuItem) (label, desc, progress string) {
 func keyerLines(cfg *Config) []string {
 	s := cfg.Settings
 	kind := cfg.keyer()
-	lines := []string{dimStyle.Render("keyer: ") + kind.Label() + dimStyle.Render(" on "+keyNames(s, kind))}
+	speed := ""
+	if s.SendWPM != 0 {
+		speed = fmt.Sprintf(" at %g WPM", s.SendWPM)
+	}
+	lines := []string{dimStyle.Render("keyer: ") + kind.Label() + dimStyle.Render(" on "+keyNames(s, kind)+speed)}
 	if s.Keyer != kind {
 		lines = append(lines, dimStyle.Render("Your keyer is set to "+s.Keyer.Label()+", but this terminal"),
 			dimStyle.Render("doesn't report when you let go of a key."))

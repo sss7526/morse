@@ -26,6 +26,16 @@ func TestSettingsAdjustSavesAtOnce(t *testing.T) {
 	assert.InDelta(t, 21, h.cfg.Settings.WPM, 0)
 }
 
+func TestTheSendSpeedIsSaved(t *testing.T) {
+	h, saves := openSettings(t, nil)
+	h.selectRow("Send speed")
+	h.press("left")
+
+	assert.Contains(t, h.view(), "Send speed           19 WPM")
+	assert.InDelta(t, 19, (*saves)[0].SendWPM, 0)
+	assert.InDelta(t, 20, (*saves)[0].WPM, 0)
+}
+
 func TestSettingsKeepFlagOverridesOutOfTheFile(t *testing.T) {
 	h, saves := openSettings(t, nil)
 	h.cfg.Settings.WPM = 30 // as -wpm 30 sets it for one run
@@ -213,7 +223,7 @@ func TestSettingsIgnoreHeldKeysButTheArrows(t *testing.T) {
 
 	h.selectRow("Tone")
 	h.send(held("up"))
-	assert.Equal(t, "Farnsworth speed", settingRows[current[*settingsScreen](h).selected].label)
+	assert.Equal(t, "Send speed", settingRows[current[*settingsScreen](h).selected].label)
 	h.send(held("esc"))
 	current[*settingsScreen](h)
 }
@@ -224,6 +234,7 @@ func TestSettingsShowsCurrentValues(t *testing.T) {
 	for _, want := range []string{
 		"Character speed      20 WPM",
 		"Farnsworth speed     off",
+		"Send speed           same as character speed",
 		"Tone                 600 Hz",
 		"Volume               40%",
 		"Noise                off",
@@ -246,7 +257,7 @@ func TestSettingsKeepTheirSize(t *testing.T) {
 		t.Helper()
 		width, height := lipgloss.Size(h.view())
 		assert.Equal(t, statusWidth, width, what)
-		assert.Equal(t, 21, height, what)
+		assert.Equal(t, 22, height, what)
 	}
 	for _, r := range settingRows {
 		h.selectRow(r.label)
@@ -370,6 +381,24 @@ func TestSettingsSteps(t *testing.T) {
 	assert.Equal(t, keyer.Straight, s.Keyer)
 	stepKeyer(&s, -1)
 	assert.Equal(t, keyer.Tap, s.Keyer)
+}
+
+func TestSendSpeedSteps(t *testing.T) {
+	s := store.DefaultSettings()
+	stepSendWPM(&s, -1)
+	assert.InDelta(t, 19, s.SendWPM, 0, "the first step starts from the character speed")
+	stepSendWPM(&s, 1)
+	assert.Zero(t, s.SendWPM, "back at the character speed it follows again")
+	stepSendWPM(&s, 1)
+	assert.InDelta(t, 21, s.SendWPM, 0)
+
+	s.SendWPM = store.MinWPM
+	stepSendWPM(&s, -1)
+	assert.InDelta(t, store.MinWPM, s.SendWPM, 0)
+
+	s.SendWPM = 15
+	stepWPM(&s, 1)
+	assert.InDelta(t, 15, s.SendWPM, 0, "a chosen Send speed stays when the character speed changes")
 }
 
 func TestFarnsworthShowsOnlyWhenItStretchesTheGaps(t *testing.T) {

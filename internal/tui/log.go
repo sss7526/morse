@@ -341,7 +341,7 @@ func characterValues(c *diag.Character, delay time.Duration) []any {
 // which leaves out the callsigns and the key bindings.
 func settingValues(s store.Settings) []any {
 	return []any{
-		"wpm", s.WPM, "fwpm", s.FWPM, "keyer", s.Keyer, "tone", s.Tone, "volume", s.Volume, "noise", s.Noise,
+		"wpm", s.WPM, "fwpm", s.FWPM, "send_wpm", s.SendWPM, "keyer", s.Keyer, "tone", s.Tone, "volume", s.Volume, "noise", s.Noise,
 		"session", s.Session, "pause", s.Pause(), "free_keying", s.FreeKeying, "update_check", s.UpdateCheck,
 	}
 }

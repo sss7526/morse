@@ -26,8 +26,8 @@ const (
 	// MaxNoise bounds the noise level, a share of the tone's level from none
 	// up.
 	MaxNoise = 2
-	// MinWPM and MaxWPM bound the character speed, in words per minute, and
-	// MinWPM the Farnsworth speed when it is on.
+	// MinWPM and MaxWPM bound the character speed and the Send speed, in words
+	// per minute, and MinWPM the Farnsworth speed when it is on.
 	MinWPM = 5
 	MaxWPM = 60
 	// MinSession and MaxSession bound the answers per session.
@@ -49,10 +49,12 @@ var ErrSettings = errors.New("invalid settings")
 // Settings are the learner's choices. Bindings are key names as Bubble Tea's
 // tea.Key.String gives them, such as "space" or "[".
 type Settings struct {
-	WPM    float64
-	FWPM   float64
-	Tone   float64
-	Volume float64
+	WPM  float64
+	FWPM float64
+	// SendWPM is the character speed in Send, or 0 for WPM.
+	SendWPM float64
+	Tone    float64
+	Volume  float64
 	// Noise is the RMS level of the hiss in Listen over that of the held
 	// tone, or 0 for no hiss.
 	Noise       float64
@@ -104,6 +106,20 @@ func (s Settings) Speed() timing.Speed {
 	return timing.Speed{WPM: s.WPM, FWPM: s.FWPM}
 }
 
+// SpeedFor returns the character and Farnsworth speeds in skill. Send leaves
+// out a Farnsworth speed that is not slower than its own character speed.
+func (s Settings) SpeedFor(skill drill.Skill) timing.Speed {
+	speed := s.Speed()
+	if skill != drill.Send || s.SendWPM == 0 {
+		return speed
+	}
+	speed.WPM = s.SendWPM
+	if speed.FWPM >= speed.WPM {
+		speed.FWPM = 0
+	}
+	return speed
+}
+
 // Pause returns the gap after a correct answer.
 func (s Settings) Pause() time.Duration {
 	return time.Duration(s.PauseMS) * time.Millisecond
@@ -115,6 +131,9 @@ func (s Settings) Pause() time.Duration {
 func (s Settings) Validate() error {
 	if _, err := s.Speed().Durations(); err != nil {
 		return err
+	}
+	if _, err := s.SpeedFor(drill.Send).Durations(); err != nil {
+		return fmt.Errorf("send-wpm: %w", err)
 	}
 	if !(s.Tone >= MinTone && s.Tone <= MaxTone) {
 		return fmt.Errorf("tone %v Hz, want %d to %d", s.Tone, MinTone, MaxTone)
@@ -184,6 +203,7 @@ func (s *Settings) fields() map[string]any {
 	fields := map[string]any{
 		"wpm":          &s.WPM,
 		"fwpm":         &s.FWPM,
+		"send_wpm":     &s.SendWPM,
 		"tone_hz":      &s.Tone,
 		"volume":       &s.Volume,
 		"noise":        &s.Noise,

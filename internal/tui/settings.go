@@ -20,6 +20,7 @@ import (
 var settingRows = []settingRow{
 	{label: "Character speed", value: func(c *Config) string { return fmt.Sprintf("%g WPM", c.Settings.WPM) }, adjust: stepWPM},
 	{label: "Farnsworth speed", value: farnsworthValue, adjust: stepFWPM},
+	{label: "Send speed", value: sendSpeedValue, adjust: stepSendWPM},
 	{label: "Tone", value: func(c *Config) string { return fmt.Sprintf("%g Hz", c.Settings.Tone) }, adjust: stepTone},
 	{label: "Volume", value: func(c *Config) string { return fmt.Sprintf("%.0f%%", c.Settings.Volume*100) }, adjust: stepVolume},
 	{label: "Noise", value: func(c *Config) string { return noiseText(c.Settings.Noise) }, adjust: stepNoise},
@@ -245,6 +246,26 @@ func stepFWPM(s *store.Settings, dir int) {
 	}
 	if f < s.WPM {
 		s.FWPM = f
+	}
+}
+
+func sendSpeedValue(c *Config) string {
+	if c.Settings.SendWPM == 0 {
+		return "same as character speed"
+	}
+	return fmt.Sprintf("%g WPM", c.Settings.SendWPM)
+}
+
+// stepSendWPM steps from the character speed while the Send speed follows it,
+// and has it follow again on reaching that speed.
+func stepSendWPM(s *store.Settings, dir int) {
+	from := s.SendWPM
+	if from == 0 {
+		from = s.WPM
+	}
+	s.SendWPM = clamp(math.Round(from)+float64(dir), store.MinWPM, store.MaxWPM)
+	if s.SendWPM == math.Round(s.WPM) {
+		s.SendWPM = 0
 	}
 }
 

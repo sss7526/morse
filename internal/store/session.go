@@ -39,7 +39,7 @@ func (p *Progress) Start(c drill.Course, s Settings, now time.Time, rng *rand.Ra
 	default:
 		session.Know(characters)
 	}
-	sitting := &Sitting{Course: c, Started: now, Speed: s.Speed()}
+	sitting := &Sitting{Course: c, Started: now, Speed: s.SpeedFor(c.Skill)}
 	switch c.Skill {
 	case drill.Listen:
 		sitting.Noise = s.Noise

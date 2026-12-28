@@ -39,6 +39,8 @@ func addSettingFlags(fs *flag.FlagSet, training bool) *settingFlags {
 	if !training {
 		return f
 	}
+	override(f, fs.Float64Var, "send-wpm", d.SendWPM, "character speed in send; 0 sends at -wpm",
+		func(s *store.Settings, v float64) { s.SendWPM = v })
 	override(f, fs.Float64Var, "noise", d.Noise,
 		fmt.Sprintf("level of the hiss in listen against the tone, 0 to %d; 0 is none", store.MaxNoise),
 		func(s *store.Settings, v float64) { s.Noise = v })

@@ -30,6 +30,30 @@ func TestSettingsCalls(t *testing.T) {
 	assert.Equal(t, content.CallList{Own: "W1XYZ", Contacts: []string{"K2ABC"}}, s.Calls())
 }
 
+func TestSpeedFor(t *testing.T) {
+	for _, tc := range []struct {
+		name            string
+		wpm, fwpm, send float64
+		inSend          timing.Speed
+	}{
+		{"follows the character speed", 25, 12, 0, timing.Speed{WPM: 25, FWPM: 12}},
+		{"has its own", 25, 0, 15, timing.Speed{WPM: 15}},
+		{"keeps a slower Farnsworth", 25, 12, 15, timing.Speed{WPM: 15, FWPM: 12}},
+		{"drops an equal Farnsworth", 25, 15, 15, timing.Speed{WPM: 15}},
+		{"drops a faster Farnsworth", 25, 18, 15, timing.Speed{WPM: 15}},
+		{"can be the faster", 15, 0, 20, timing.Speed{WPM: 20}},
+	} {
+		s := DefaultSettings()
+		s.WPM, s.FWPM, s.SendWPM = tc.wpm, tc.fwpm, tc.send
+
+		require.NoError(t, s.Validate(), tc.name)
+		assert.Equal(t, tc.inSend, s.SpeedFor(drill.Send), tc.name)
+		for _, skill := range []drill.Skill{drill.Listen, drill.Read, drill.Flash} {
+			assert.Equal(t, s.Speed(), s.SpeedFor(skill), "%s: %s", tc.name, skill)
+		}
+	}
+}
+
 func TestSettingsValidateReturnsABindingError(t *testing.T) {
 	for name, tc := range map[string]struct {
 		change func(*Settings)
@@ -68,6 +92,7 @@ func TestSettingsValidateRefusesAMaterialTheSkillLacks(t *testing.T) {
 func TestSettingsValidate(t *testing.T) {
 	for name, change := range map[string]func(*Settings){
 		"zero wpm":            func(s *Settings) { s.WPM = 0 },
+		"negative send wpm":   func(s *Settings) { s.SendWPM = -1 },
 		"farnsworth too fast": func(s *Settings) { s.FWPM = 25 },
 		"tone too low":        func(s *Settings) { s.Tone = MinTone - 1 },
 		"tone too high":       func(s *Settings) { s.Tone = MaxTone + 1 },
@@ -130,7 +155,7 @@ func TestSaveThenLoadSettings(t *testing.T) {
 	first.Contacts = []string{"N3DEF", "K2ABC", "W1XYZ"}
 	require.NoError(t, db.SaveSettings(first))
 	want := Settings{
-		WPM: 25.5, FWPM: 15, Tone: 700, Volume: 0.25, Noise: 0.75, Session: 30, PauseMS: 250,
+		WPM: 25.5, FWPM: 15, SendWPM: 12.5, Tone: 700, Volume: 0.25, Noise: 0.75, Session: 30, PauseMS: 250,
 		Keyer: keyer.IambicB, StraightKey: "x", DitKey: "z", DahKey: "c",
 		Materials:  Materials{Listen: drill.Groups, Read: drill.Characters, Flash: drill.Groups, Send: drill.QCodes},
 		FreeKeying: true,

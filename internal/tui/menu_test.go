@@ -472,6 +472,14 @@ func TestMenuShowsKeyer(t *testing.T) {
 	assert.NotContains(t, view, "Your keyer is set to")
 }
 
+func TestMenuShowsASendSpeedOfItsOwn(t *testing.T) {
+	h := newHarness(t, nil)
+	assert.NotContains(t, h.view(), " at 20 WPM")
+	h.useKeyer(keyer.IambicB)
+	h.cfg.Settings.SendWPM = 15
+	assert.Contains(t, h.view(), "keyer: iambic B on [ dit   ] dah at 15 WPM")
+}
+
 func TestMenuShowsTheDefaultKeyerWithoutAnExplanation(t *testing.T) {
 	h := newHarness(t, nil)
 	h.cfg.Settings = store.DefaultSettings()

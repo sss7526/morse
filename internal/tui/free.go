@@ -50,7 +50,7 @@ type freeScreen struct {
 func newFree(cfg *Config) (*freeScreen, error) {
 	settings := cfg.Settings
 	settings.Keyer = cfg.keyer()
-	durations, err := settings.Speed().Durations()
+	durations, err := settings.SpeedFor(drill.Send).Durations()
 	if err != nil {
 		return nil, err
 	}
@@ -206,10 +206,11 @@ func (f *freeScreen) timing() (line, caption string) {
 	}
 	t := f.keys.keying.Timing()
 	letter, word := float64(f.durations.CharGap)/float64(f.durations.Dit), float64(f.durations.WordGap)/float64(f.durations.Dit)
-	figures := []string{fmt.Sprintf("%g WPM", f.cfg.Settings.WPM)}
+	set := f.cfg.Settings.SpeedFor(drill.Send).WPM
+	figures := []string{fmt.Sprintf("%g WPM", set)}
 	caption = "gaps in dits, with the target in brackets"
 	if f.keys.keying.Kind() == keyer.Straight {
-		figures = []string{fmt.Sprintf("%.0f WPM (%g)", timing.WPM(t.Dit), f.cfg.Settings.WPM)}
+		figures = []string{fmt.Sprintf("%.0f WPM (%g)", timing.WPM(t.Dit), set)}
 		figures = append(figures, besideTarget("dah", t.Dah, timing.DahDits)...)
 		figures = append(figures, besideTarget("inside", t.Inside, 1)...)
 		caption = "dahs and gaps in dits, with the target in brackets"
