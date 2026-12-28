@@ -36,6 +36,24 @@ func TestTheSendSpeedIsSaved(t *testing.T) {
 	assert.InDelta(t, 20, (*saves)[0].WPM, 0)
 }
 
+func TestTheFlashSpeedIsSaved(t *testing.T) {
+	h, saves := openSettings(t, nil)
+	h.selectRow("Flash speed")
+	assert.Contains(t, h.view(), "Flash speed          8 WPM")
+	h.press("left")
+
+	assert.Contains(t, h.view(), "Flash speed          7 WPM")
+	assert.InDelta(t, 7, (*saves)[0].FlashWPM, 0)
+	for range store.MaxFlashWPM {
+		h.press("left")
+	}
+	assert.InDelta(t, store.MinFlashWPM, h.cfg.Settings.FlashWPM, 0)
+	for range store.MaxFlashWPM {
+		h.press("right")
+	}
+	assert.InDelta(t, store.MaxFlashWPM, h.cfg.Settings.FlashWPM, 0)
+}
+
 func TestSettingsKeepFlagOverridesOutOfTheFile(t *testing.T) {
 	h, saves := openSettings(t, nil)
 	h.cfg.Settings.WPM = 30 // as -wpm 30 sets it for one run
@@ -223,7 +241,7 @@ func TestSettingsIgnoreHeldKeysButTheArrows(t *testing.T) {
 
 	h.selectRow("Tone")
 	h.send(held("up"))
-	assert.Equal(t, "Send speed", settingRows[current[*settingsScreen](h).selected].label)
+	assert.Equal(t, "Flash speed", settingRows[current[*settingsScreen](h).selected].label)
 	h.send(held("esc"))
 	current[*settingsScreen](h)
 }
@@ -235,6 +253,7 @@ func TestSettingsShowsCurrentValues(t *testing.T) {
 		"Character speed      20 WPM",
 		"Farnsworth speed     off",
 		"Send speed           same as character speed",
+		"Flash speed          8 WPM",
 		"Tone                 600 Hz",
 		"Volume               40%",
 		"Noise                off",
@@ -257,7 +276,7 @@ func TestSettingsKeepTheirSize(t *testing.T) {
 		t.Helper()
 		width, height := lipgloss.Size(h.view())
 		assert.Equal(t, statusWidth, width, what)
-		assert.Equal(t, 22, height, what)
+		assert.Equal(t, 23, height, what)
 	}
 	for _, r := range settingRows {
 		h.selectRow(r.label)

@@ -21,6 +21,7 @@ var settingRows = []settingRow{
 	{label: "Character speed", value: func(c *Config) string { return fmt.Sprintf("%g WPM", c.Settings.WPM) }, adjust: stepWPM},
 	{label: "Farnsworth speed", value: farnsworthValue, adjust: stepFWPM},
 	{label: "Send speed", value: sendSpeedValue, adjust: stepSendWPM},
+	{label: "Flash speed", value: func(c *Config) string { return fmt.Sprintf("%g WPM", c.Settings.FlashWPM) }, adjust: stepFlashWPM},
 	{label: "Tone", value: func(c *Config) string { return fmt.Sprintf("%g Hz", c.Settings.Tone) }, adjust: stepTone},
 	{label: "Volume", value: func(c *Config) string { return fmt.Sprintf("%.0f%%", c.Settings.Volume*100) }, adjust: stepVolume},
 	{label: "Noise", value: func(c *Config) string { return noiseText(c.Settings.Noise) }, adjust: stepNoise},
@@ -267,6 +268,10 @@ func stepSendWPM(s *store.Settings, dir int) {
 	if s.SendWPM == math.Round(s.WPM) {
 		s.SendWPM = 0
 	}
+}
+
+func stepFlashWPM(s *store.Settings, dir int) {
+	s.FlashWPM = clamp(math.Round(s.FlashWPM)+float64(dir), store.MinFlashWPM, store.MaxFlashWPM)
 }
 
 func stepTone(s *store.Settings, dir int) {

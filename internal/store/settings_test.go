@@ -48,10 +48,39 @@ func TestSpeedFor(t *testing.T) {
 
 		require.NoError(t, s.Validate(), tc.name)
 		assert.Equal(t, tc.inSend, s.SpeedFor(drill.Send), tc.name)
-		for _, skill := range []drill.Skill{drill.Listen, drill.Read, drill.Flash} {
+		for _, skill := range []drill.Skill{drill.Listen, drill.Read} {
 			assert.Equal(t, s.Speed(), s.SpeedFor(skill), "%s: %s", tc.name, skill)
 		}
 	}
+}
+
+func TestSpeedForFlash(t *testing.T) {
+	s := DefaultSettings()
+	assert.Equal(t, timing.Speed{WPM: 8}, s.SpeedFor(drill.Flash), "Flash leaves the character speed to the ear")
+
+	s.WPM, s.FWPM, s.SendWPM, s.FlashWPM = 25, 6, 15, 10
+	assert.Equal(t, timing.Speed{WPM: 10, FWPM: 6}, s.SpeedFor(drill.Flash))
+	s.FWPM = 10
+	assert.Equal(t, timing.Speed{WPM: 10}, s.SpeedFor(drill.Flash), "a Farnsworth speed no slower has no effect")
+	s.WPM, s.FWPM = 5, 0
+	assert.Equal(t, timing.Speed{WPM: 10}, s.SpeedFor(drill.Flash), "Flash can be the faster")
+}
+
+func TestSettingsValidateBoundsTheFlashSpeed(t *testing.T) {
+	s := DefaultSettings()
+	for wpm, want := range map[float64]string{
+		MinFlashWPM: "", MaxFlashWPM: "",
+		3.9: "flash-wpm 3.9, want 4 to 15", 16: "flash-wpm 16, want 4 to 15", 0: "flash-wpm 0, want 4 to 15",
+	} {
+		s.FlashWPM = wpm
+		if want == "" {
+			require.NoError(t, s.Validate(), "%v", wpm)
+		} else {
+			require.EqualError(t, s.Validate(), want)
+		}
+	}
+	s.FlashWPM = math.NaN()
+	require.Error(t, s.Validate())
 }
 
 func TestSettingsValidateReturnsABindingError(t *testing.T) {
@@ -155,7 +184,7 @@ func TestSaveThenLoadSettings(t *testing.T) {
 	first.Contacts = []string{"N3DEF", "K2ABC", "W1XYZ"}
 	require.NoError(t, db.SaveSettings(first))
 	want := Settings{
-		WPM: 25.5, FWPM: 15, SendWPM: 12.5, Tone: 700, Volume: 0.25, Noise: 0.75, Session: 30, PauseMS: 250,
+		WPM: 25.5, FWPM: 15, SendWPM: 12.5, FlashWPM: 6.5, Tone: 700, Volume: 0.25, Noise: 0.75, Session: 30, PauseMS: 250,
 		Keyer: keyer.IambicB, StraightKey: "x", DitKey: "z", DahKey: "c",
 		Materials:  Materials{Listen: drill.Groups, Read: drill.Characters, Flash: drill.Groups, Send: drill.QCodes},
 		FreeKeying: true,

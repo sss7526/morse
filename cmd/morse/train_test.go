@@ -45,12 +45,12 @@ func TestParseTrainDefaults(t *testing.T) {
 
 func TestParseTrainFlags(t *testing.T) {
 	_, settings, err := parseOver([]string{
-		"-wpm", "25", "-fwpm", "15", "-send-wpm", "18", "-tone", "700", "-volume", "0.2", "-noise", "0.5", "-session", "30", "-pause", "1s",
+		"-wpm", "25", "-fwpm", "15", "-send-wpm", "18", "-flash-wpm", "6", "-tone", "700", "-volume", "0.2", "-noise", "0.5", "-session", "30", "-pause", "1s",
 		"-keyer", "iambic-b", "-dit-key", "z", "-dah-key", "x", "-straight-key", "ctrl+space",
 	})
 	require.NoError(t, err)
 	want := store.DefaultSettings()
-	want.WPM, want.FWPM, want.SendWPM, want.Tone, want.Volume = 25, 15, 18, 700, 0.2
+	want.WPM, want.FWPM, want.SendWPM, want.FlashWPM, want.Tone, want.Volume = 25, 15, 18, 6, 700, 0.2
 	want.Noise, want.Session, want.PauseMS = 0.5, 30, 1000
 	want.Keyer, want.StraightKey, want.DitKey, want.DahKey = keyer.IambicB, "ctrl+space", "z", "x"
 	assert.Equal(t, want, settings)
@@ -121,6 +121,7 @@ func TestParseTrainErrors(t *testing.T) {
 		{"-tone", "50"},
 		{"-volume", "2"},
 		{"-noise", "3"},
+		{"-flash-wpm", "20"},
 		{"-keyer", "bug"},
 		{"-dit-key", ""},
 		{"-straight-key", "esc"},

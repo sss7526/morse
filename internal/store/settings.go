@@ -30,6 +30,10 @@ const (
 	// per minute, and MinWPM the Farnsworth speed when it is on.
 	MinWPM = 5
 	MaxWPM = 60
+	// MinFlashWPM and MaxFlashWPM bound the Flash speed. Deck officers read
+	// lamps at 4 WPM, and signal lamps reach about 15.
+	MinFlashWPM = 4
+	MaxFlashWPM = 15
 	// MinSession and MaxSession bound the answers per session.
 	MinSession = 5
 	MaxSession = 500
@@ -53,8 +57,10 @@ type Settings struct {
 	FWPM float64
 	// SendWPM is the character speed in Send, or 0 for WPM.
 	SendWPM float64
-	Tone    float64
-	Volume  float64
+	// FlashWPM is the character speed in Flash.
+	FlashWPM float64
+	Tone     float64
+	Volume   float64
 	// Noise is the RMS level of the hiss in Listen over that of the held
 	// tone, or 0 for no hiss.
 	Noise       float64
@@ -81,6 +87,7 @@ type Settings struct {
 func DefaultSettings() Settings {
 	return Settings{
 		WPM:         20,
+		FlashWPM:    8,
 		Tone:        600,
 		Volume:      0.4,
 		Session:     50,
@@ -106,14 +113,19 @@ func (s Settings) Speed() timing.Speed {
 	return timing.Speed{WPM: s.WPM, FWPM: s.FWPM}
 }
 
-// SpeedFor returns the character and Farnsworth speeds in skill. Send leaves
-// out a Farnsworth speed that is not slower than its own character speed.
+// SpeedFor returns the character and Farnsworth speeds in skill. Send and
+// Flash leave out a Farnsworth speed that is not slower than their own
+// character speed.
 func (s Settings) SpeedFor(skill drill.Skill) timing.Speed {
 	speed := s.Speed()
-	if skill != drill.Send || s.SendWPM == 0 {
+	switch {
+	case skill == drill.Flash:
+		speed.WPM = s.FlashWPM
+	case skill == drill.Send && s.SendWPM != 0:
+		speed.WPM = s.SendWPM
+	default:
 		return speed
 	}
-	speed.WPM = s.SendWPM
 	if speed.FWPM >= speed.WPM {
 		speed.FWPM = 0
 	}
@@ -134,6 +146,9 @@ func (s Settings) Validate() error {
 	}
 	if _, err := s.SpeedFor(drill.Send).Durations(); err != nil {
 		return fmt.Errorf("send-wpm: %w", err)
+	}
+	if !(s.FlashWPM >= MinFlashWPM && s.FlashWPM <= MaxFlashWPM) {
+		return fmt.Errorf("flash-wpm %v, want %d to %d", s.FlashWPM, MinFlashWPM, MaxFlashWPM)
 	}
 	if !(s.Tone >= MinTone && s.Tone <= MaxTone) {
 		return fmt.Errorf("tone %v Hz, want %d to %d", s.Tone, MinTone, MaxTone)
@@ -204,6 +219,7 @@ func (s *Settings) fields() map[string]any {
 		"wpm":          &s.WPM,
 		"fwpm":         &s.FWPM,
 		"send_wpm":     &s.SendWPM,
+		"flash_wpm":    &s.FlashWPM,
 		"tone_hz":      &s.Tone,
 		"volume":       &s.Volume,
 		"noise":        &s.Noise,

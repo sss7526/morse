@@ -53,12 +53,12 @@ func TestStartMakesEachCourse(t *testing.T) {
 func TestStartOpensASitting(t *testing.T) {
 	settings := DefaultSettings()
 	settings.WPM, settings.FWPM, settings.Noise, settings.Keyer = 25, 12, 0.5, keyer.IambicB
-	settings.SendWPM = 15
+	settings.SendWPM, settings.FlashWPM = 15, 10
 	speed := timing.Speed{WPM: 25, FWPM: 12}
 	for _, want := range []Sitting{
 		{Course: listenGroups, Started: testutil.T0, Speed: speed, Noise: 0.5},
 		{Course: sendGroups, Started: testutil.T0, Speed: timing.Speed{WPM: 15, FWPM: 12}, Keyer: keyer.IambicB},
-		{Course: drill.Course{Skill: drill.Flash, Material: drill.Groups}, Started: testutil.T0, Speed: speed},
+		{Course: drill.Course{Skill: drill.Flash, Material: drill.Groups}, Started: testutil.T0, Speed: timing.Speed{WPM: 10}},
 	} {
 		_, sitting, err := NewProgress().Start(want.Course, settings, testutil.T0, testutil.Rand(1, 2))
 		require.NoError(t, err)
