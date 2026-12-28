@@ -46,6 +46,8 @@ work ahead. The README describes what morse does for a learner, and
 - **The lamp** covers 36 cells. WCAG 2.3.1 lets a light flash at any rate while it
   covers under 2.8% of the screen, 53 cells of 80 by 24. At 8 WPM or slower it
   also keeps to three flashes in any second. A test holds both.
+- **Each sending** starts after 0.4 seconds of the dark lamp. The learner sees the
+  first mark begin, and a sending cut short stands apart from the next.
 - **The lamp's color** is a warm white, as IMO asks of ships' signal lamps
   (MSC.95(72)). It carries no meaning, so it has no setting. Red stays out: WCAG
   counts saturated red flashes separately.
@@ -339,8 +341,6 @@ purego, the GoReleaser check and the six release binaries.
   answers instead, and drills weigh each character's own errors alone. A key on
   that page would drill the pairs they mix up, such as H and 5, side by side. The
   answers should stay out of the course's 90%, since the draw is harder.
-- **Flash as a signal lamp,** built and waiting for its hand tests, which
-  [docs/plans/flash.md](docs/plans/flash.md) lists.
 - **Words and callsigns in Flash,** for learners who finish Groups. The lamp needs
   nothing new for them.
 - **Accessibility,** a milestone of its own:
