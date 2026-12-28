@@ -26,18 +26,23 @@ type guard struct {
 	mu     sync.Mutex
 	err    error
 	last   time.Time // when fill last ran
+	ended  bool      // whether end has run
+	// first closes when fill first runs.
+	first chan struct{}
+	begin sync.Once
 }
 
 func newGuard(render Render) *guard {
-	return &guard{render: render, now: time.Now, last: time.Now()}
+	return &guard{render: render, now: time.Now, last: time.Now(), first: make(chan struct{})}
 }
 
 func (g *guard) fill(out []float32) {
+	g.begin.Do(func() { close(g.first) })
 	g.mu.Lock()
 	g.last = g.now()
-	panicked := g.err != nil
+	silent := g.err != nil || g.ended
 	g.mu.Unlock()
-	if panicked {
+	if silent {
 		clear(out)
 		return
 	}
@@ -50,6 +55,14 @@ func (g *guard) fill(out []float32) {
 		}
 	}()
 	g.render(out)
+}
+
+// end has fill write silence from then on, so that a stream given up on takes
+// no samples from the one opened after it.
+func (g *guard) end() {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.ended = true
 }
 
 // failed returns the panic fill recovered, or errStalled once fill has not

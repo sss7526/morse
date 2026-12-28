@@ -6,10 +6,18 @@ import (
 	"encoding/binary"
 	"fmt"
 	"math"
+	"sync"
 	"time"
 
 	"github.com/ebitengine/oto/v3"
 )
+
+// shared is the process's oto context, which oto lets a program create once.
+var shared struct {
+	sync.Mutex
+	ctx *oto.Context
+	err error
+}
 
 type otoStream struct {
 	guard  *guard
@@ -19,24 +27,13 @@ type otoStream struct {
 	device time.Duration
 }
 
-// Open starts a mono float32 player on the system output. oto allows one
-// context per process, so Open succeeds at most once.
-func Open(render Render, opts Options) (Stream, error) {
-	ctx, ready, err := oto.NewContext(&oto.NewContextOptions{
-		SampleRate:      opts.SampleRate,
-		ChannelCount:    1,
-		Format:          oto.FormatFloat32LE,
-		BufferSize:      opts.Latency,
-		ApplicationName: opts.AppName,
-	})
+// open starts a mono float32 player on the system output. A context that
+// failed stays failed, and every later open returns its error.
+func open(g *guard, opts Options) (Stream, error) {
+	ctx, err := context(opts)
 	if err != nil {
 		return nil, fmt.Errorf("output: %w", err)
 	}
-	<-ready
-	if err := ctx.Err(); err != nil {
-		return nil, fmt.Errorf("output: %w", err)
-	}
-	g := newGuard(render)
 	player := ctx.NewPlayer(&renderReader{render: g.fill})
 	// oto's default player buffer holds half a second, which would delay
 	// every sample by that much.
@@ -90,4 +87,27 @@ func (r *renderReader) Read(p []byte) (int, error) {
 		binary.LittleEndian.PutUint32(p[i*bytesPerSample:], math.Float32bits(v))
 	}
 	return n * bytesPerSample, nil
+}
+
+// context returns the shared context, which the first call creates with opts.
+func context(opts Options) (*oto.Context, error) {
+	shared.Lock()
+	defer shared.Unlock()
+	if shared.ctx == nil && shared.err == nil {
+		var ready chan struct{}
+		shared.ctx, ready, shared.err = oto.NewContext(&oto.NewContextOptions{
+			SampleRate:      opts.SampleRate,
+			ChannelCount:    1,
+			Format:          oto.FormatFloat32LE,
+			BufferSize:      opts.Latency,
+			ApplicationName: opts.AppName,
+		})
+		if shared.err == nil {
+			<-ready
+		}
+	}
+	if shared.err != nil {
+		return nil, shared.err
+	}
+	return shared.ctx, shared.ctx.Err()
 }

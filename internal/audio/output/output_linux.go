@@ -16,14 +16,13 @@ type pulseStream struct {
 	rate   int
 }
 
-// Open connects to the PulseAudio server named by PULSE_SERVER, or to the
+// open connects to the PulseAudio server named by PULSE_SERVER, or to the
 // socket under XDG_RUNTIME_DIR, and starts a mono float32 playback stream.
-func Open(render Render, opts Options) (Stream, error) {
+func open(g *guard, opts Options) (Stream, error) {
 	client, err := pulse.NewClient(pulse.ClientApplicationName(opts.AppName))
 	if err != nil {
 		return nil, fmt.Errorf("output: connect to PulseAudio (a PulseAudio or PipeWire server must run for this user; sudo drops XDG_RUNTIME_DIR): %w", err)
 	}
-	g := newGuard(render)
 	reader := pulse.Float32Reader(func(buf []float32) (int, error) {
 		g.fill(buf)
 		return len(buf), nil
