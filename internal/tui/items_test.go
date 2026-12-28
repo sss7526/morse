@@ -340,7 +340,7 @@ func TestFlashGroupsShowAMissAgain(t *testing.T) {
 	_, due, ok := lastTick[nextMsg](h)
 	require.True(t, ok)
 	assert.Equal(t, h.now.Add(compareGap+timing.Total(spans)+h.cfg.Settings.Pause()), due)
-	assert.Len(t, lampEdges(h, before), len(spans)+2, "the lamp shows the group again")
+	assert.Len(t, lampEdges(h, before), len(spans)+1, "the lamp shows the group again")
 	assert.Contains(t, h.view(), strings.Repeat("░", lampWidth))
 
 	h.nextItem()

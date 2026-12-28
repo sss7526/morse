@@ -475,8 +475,8 @@ func TestFlashShowsAMissAgain(t *testing.T) {
 	h.press(h.other(d.prompt.Word()[0].Text))
 
 	edges := lampEdges(h, before)
-	require.Len(t, edges, len(d.spans)+2)
-	assert.Equal(t, scheduled{h.now.Add(compareGap), lampMsg{d.token, true}}, edges[1])
+	require.Len(t, edges, len(d.spans)+1)
+	assert.Equal(t, scheduled{h.now.Add(compareGap), lampMsg{d.token, true}}, edges[0])
 	_, due, ok := lastTick[nextMsg](h)
 	require.True(t, ok)
 	assert.Equal(t, h.now.Add(max(wrongHold, compareGap+timing.Total(d.spans))+h.cfg.Settings.Pause()), due)
@@ -492,6 +492,38 @@ func TestFlashShowsAMissAgain(t *testing.T) {
 	assert.Equal(t, phasePrompt, d.phase)
 	assert.Equal(t, n+1, d.prompts)
 	assert.False(t, d.lit)
+}
+
+func TestFlashStaysDarkBetweenSendings(t *testing.T) {
+	first := func(h *harness, from int) time.Duration {
+		edges := lampEdges(h, from)
+		require.NotEmpty(h.t, edges)
+		return edges[0].due.Sub(h.now)
+	}
+	h := newHarness(t, seen(2, drill.Flash))
+	d := h.start(flashCharacters)
+	h.send(lampMsg{d.token, true})
+	before := len(h.ticks)
+	h.press("tab")
+	assert.False(t, d.lit)
+	assert.Equal(t, compareGap, first(h, before), "Tab cuts a lit lamp short")
+
+	h.press(h.other(d.prompt.Word()[0].Text))
+	h.now = h.now.Add(enterGuard)
+	h.send(lampMsg{d.token, true})
+	h.send(lampMsg{d.token, false})
+	h.now = h.now.Add(100 * time.Millisecond)
+	before = len(h.ticks)
+	h.press("enter")
+	require.Equal(t, phasePrompt, d.phase)
+	assert.Equal(t, compareGap-100*time.Millisecond, first(h, before), "the dark so far counts")
+
+	h.send(lampMsg{d.token, true})
+	h.typeAnswer(d.prompt.Word()[0])
+	h.now = h.now.Add(h.cfg.Settings.Pause())
+	before = len(h.ticks)
+	h.advance()
+	assert.Zero(t, first(h, before), "the pause after a right answer is dark enough")
 }
 
 func TestFlashMovesOnFromARightAnswer(t *testing.T) {
@@ -525,7 +557,7 @@ func TestFlashProsigns(t *testing.T) {
 
 	require.Equal(t, phaseFeedback, d.phase)
 	assert.Contains(t, h.view(), "you typed AR")
-	assert.Len(t, lampEdges(h, before), len(d.spans)+2, "the lamp shows it again")
+	assert.Len(t, lampEdges(h, before), len(d.spans)+1, "the lamp shows it again")
 	_, due, _ := lastTick[nextMsg](h)
 	assert.False(t, due.After(h.now), "the meaning stays up until Enter")
 	assert.Len(t, h.sound.plays, plays)

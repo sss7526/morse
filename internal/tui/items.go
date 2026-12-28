@@ -72,6 +72,7 @@ func (d *drillScreen) showItem(item drill.ItemResult) tea.Cmd {
 	d.phase = phaseFeedback
 	d.save()
 	d.token++
+	d.darken()
 	if d.course.Skill == drill.Flash {
 		d.shown = d.cfg.Now()
 		if d.reflashes() {
