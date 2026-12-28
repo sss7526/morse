@@ -1,6 +1,6 @@
 # Flash as a signal lamp
 
-Status: planned.
+Status: built. The hand tests remain.
 
 **Goal:** Flash teaches the skill people use at sea and in the air: reading Morse
 from a light, at the speed those lights run, within the limits for flashing

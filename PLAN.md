@@ -41,6 +41,14 @@ work ahead. The README describes what morse does for a learner, and
   fills about 5 of 50 prompts, as many as the 90% lets a learner miss.
 - **Speed.** Character speed stays fixed, 20 WPM by default. Farnsworth spacing
   follows the ARRL formula (KE3Z).
+- **Flash** runs at the speeds signal lamps and beacons use: 4 to 15 WPM, and 8 by
+  default. It does not follow the character speed, which is set for the ear.
+- **The lamp** covers 36 cells. WCAG 2.3.1 lets a light flash at any rate while it
+  covers under 2.8% of the screen, 53 cells of 80 by 24. At 8 WPM or slower it
+  also keeps to three flashes in any second. A test holds both.
+- **The lamp's color** is a warm white, as IMO asks of ships' signal lamps
+  (MSC.95(72)). It carries no meaning, so it has no setting. Red stays out: WCAG
+  counts saturated red flashes separately.
 - **Prompts.** A draw weighs each character by its errors and response time over
   its last 10 answers. The newest takes about one draw in five until it has its
   8 right answers.
@@ -331,19 +339,17 @@ purego, the GoReleaser check and the six release binaries.
   answers instead, and drills weigh each character's own errors alone. A key on
   that page would drill the pairs they mix up, such as H and 5, side by side. The
   answers should stay out of the course's 90%, since the draw is harder.
-- **Flash as a signal lamp.** A speed of its own, 8 WPM by default, a lamp that
-  shows new characters and missed answers, and Prosigns, within the limits for
-  flashing light. The plan is [docs/plans/flash.md](docs/plans/flash.md).
+- **Flash as a signal lamp,** built and waiting for its hand tests, which
+  [docs/plans/flash.md](docs/plans/flash.md) lists.
+- **Words and callsigns in Flash,** for learners who finish Groups. The lamp needs
+  nothing new for them.
 - **Accessibility,** a milestone of its own:
   - Contrast. WCAG asks for 4.5:1. Gray hints have 3.6:1 on a dark background,
-    and on white the green has 2.5:1 and the lit lamp 1.5:1. The colors should
-    follow the terminal's background or palette.
+    and on white the green has 2.5:1. The colors should follow the terminal's
+    background or palette.
   - Color blindness. Nothing relies on red and green alone. A pair such as blue
     and orange would help further. Check each screen in a simulator and under
     `NO_COLOR`.
-  - Flashing light. At 20 WPM the lamp lights about eight times a second, and
-    WCAG allows three for all but small areas. Flash's own speed brings it to
-    just over three.
   - Large text. Each screen should work in fewer columns and rows, or say what
     size it needs.
   - A screen reader. A mode that prints one line at a time, for Listen and Send,

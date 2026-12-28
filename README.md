@@ -174,7 +174,8 @@ Ctrl+C quits from anywhere. Every screen lists its keys along the bottom.
 | Backspace | correct what you typed |
 
 A wrong answer shows the right one. Listen also plays both codes, so you hear
-the difference. Each session ends on a summary, with a bar for each character
+the difference, and Flash sends the prompt on the lamp again. Press Enter to
+skip that. Each session ends on a summary, with a bar for each character
 and any character you unlocked.
 
 ### How the course works
@@ -187,8 +188,8 @@ order, once both of these are true:
    then, it comes up in about one prompt of five, or more.
 
 The drill introduces each new character before asking for it. Listen plays it
-three times, Read and Flash show its pattern, and Send shows the pattern and
-plays it once.
+three times, Flash sends it twice on the lamp above its pattern, Read shows the
+pattern, and Send shows the pattern and plays it once.
 
 - **Separate courses.** Each skill keeps its own progress, and so does each
   material within a skill.
@@ -208,6 +209,18 @@ level 12 of 41  … U R E S N A P T L W  (last 37: 89%)
 | `W: 6 of 8 needed` | appears when only the newest character holds the next one back |
 | `(not started)` | the course has no answers yet |
 
+### Reading a lamp
+
+Flash teaches Morse by light, as ships' signal lamps and airport beacons send
+it. Light is harder to read than sound, so Flash has a speed of its own and
+starts at 8 WPM. Change it with **Flash speed** in the [settings](#settings).
+
+| who sends by light | usual speed |
+|---|---|
+| a deck officer's signal lamp test | 4 WPM |
+| airport beacons, which repeat one or two letters | 6 to 8 WPM |
+| ship to ship | 8 WPM, up to about 15 |
+
 ## Materials
 
 A row's material sets what its drill plays. Left and right on the menu change
@@ -217,7 +230,7 @@ it, and morse remembers your choice.
 |---|:-:|:-:|:-:|:-:|---|---|
 | Characters | ✅ | ✅ | ✅ | ✅ | start | one character at a time |
 | [Groups](#groups) | ✅ | | ✅ | ✅ | start | five characters at a time |
-| [Prosigns](#prosigns) | ✅ | | | ✅ | start | 11 procedural signals, such as AR and SK |
+| [Prosigns](#prosigns) | ✅ | | ✅ | ✅ | start | 11 procedural signals, such as AR and SK |
 | [My calls](#my-calls) | ✅ | | | ✅ | start | your own callsign and your contacts' |
 | [Words](#words) | ✅ | | | ✅ | 8 | 1,770 common English words |
 | [Abbreviations](#q-codes-and-abbreviations) | ✅ | | | ✅ | 10 | 47 on-air abbreviations, such as TNX and 73 |
@@ -273,7 +286,7 @@ bar over the letters, and plain text writes `<AR>`.
 The course starts with AR and SK and adds the next one in the table at each
 level.
 
-- **Listen:** type the prosign's letters, such as `S` `K`, with no Enter. A
+- **Listen and Flash:** type the prosign's letters, such as `S` `K`, with no Enter. A
   key with the same code also counts if you type it first: `+` for AR, `&` for
   AS, `=` for BT and `(` for KN.
 - **Send:** key it as one character. A gap after the A of AR ends the
@@ -508,6 +521,7 @@ it and save it at once.
 | Character speed | 20 WPM | the speed of each character, in words per minute |
 | Farnsworth speed | off | a slower overall speed: characters keep theirs, and the gaps between them grow |
 | Send speed | same as character speed | the character speed in Send, for the paddles and for what Send plays |
+| Flash speed | 8 WPM | the character speed in Flash, from 4 to 15 WPM |
 | Tone | 600 Hz | the pitch |
 | Volume | 40% | how loud morse plays |
 | Noise | off | a receiver's hiss under Listen; see [Noise](#noise) |
@@ -522,7 +536,8 @@ it and save it at once.
 | Reset progress | | see [Resetting progress](#resetting-progress) |
 
 - **Farnsworth speed** applies to every material but single characters, and to
-  `morse play`. In Send it has no effect unless it is slower than the Send speed.
+  `morse play`. In Send and Flash it has no effect unless it is slower than
+  their own speed.
 - **Keyer keys** cannot be Esc, Tab, Enter or Ctrl+C, which control the drills.
 
 ### Noise
@@ -665,7 +680,7 @@ own, so a second learner on the same account can have one.
 | skill | materials |
 |---|---|
 | `listen`, `send` | `characters`, `groups`, `prosigns`, `words`, `callsigns`, `mycalls`, `qcodes`, `abbreviations`, `phrases` |
-| `flash` | `characters`, `groups` |
+| `flash` | `characters`, `groups`, `prosigns` |
 | `read` | `characters` |
 
 </details>
