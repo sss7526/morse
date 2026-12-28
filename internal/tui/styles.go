@@ -8,7 +8,8 @@ var (
 	colorAccent = lipgloss.Color("#7D56F4")
 	colorGood   = lipgloss.Color("#3FB950")
 	colorBad    = lipgloss.Color("#F85149")
-	colorLamp   = lipgloss.Color("#F2CC60")
+	colorLamp   = lipgloss.Color("#FFEBC2")
+	colorUnlit  = lipgloss.Color("#21262D")
 	colorDim    = lipgloss.Color("#6E7681")
 
 	titleStyle = lipgloss.NewStyle().Bold(true).Foreground(colorAccent)

@@ -63,23 +63,21 @@ func (d *drillScreen) submitItem() (screen, tea.Cmd) {
 	return d, d.showItem(g)
 }
 
-// showItem shows a scored item. Flash holds the feedback for a set time and
-// plays nothing. Elsewhere a missed item plays again when there is sound,
-// and the feedback stays up until Enter when waitsForEnter says so, or else
-// until the sound and the pause end.
+// showItem shows a scored item. Flash shows a missed item on the lamp again and
+// holds the feedback that long, or until Enter. Elsewhere a missed item plays
+// again when there is sound, and the feedback stays up until Enter when
+// waitsForEnter says so, or else until the sound and the pause end.
 func (d *drillScreen) showItem(item drill.ItemResult) tea.Cmd {
 	d.item = &item
 	d.phase = phaseFeedback
 	d.save()
 	d.token++
 	if d.course.Skill == drill.Flash {
-		// A miss also stays up for as long as Listen's replay of the group
-		// sounds.
-		hold := d.cfg.Settings.Pause()
-		if !item.Full() {
-			hold += compareGap + timing.Total(d.spans)
+		d.shown = d.cfg.Now()
+		if d.reflashes() {
+			return tea.Batch(d.reflash(), tick(d.reflashHold(), nextMsg{d.token}))
 		}
-		return tick(hold, nextMsg{d.token})
+		return tick(d.cfg.Settings.Pause(), nextMsg{d.token})
 	}
 	done := d.sounding
 	if !item.Full() {
@@ -186,6 +184,9 @@ func (d *drillScreen) itemPanel() string {
 	}
 	if g.Unlocked != 0 {
 		lines = append(lines, unlockedLine([]rune{g.Unlocked}))
+	}
+	if d.reflashes() {
+		lines = append([]string{lamp(d.lit), ""}, lines...)
 	}
 	return strings.Join(lines, "\n")
 }

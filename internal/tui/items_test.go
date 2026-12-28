@@ -323,7 +323,7 @@ func TestWordsMissReplaysTheWord(t *testing.T) {
 	assert.Equal(t, []bool{false}, h.cfg.Progress.Courses[listenWords].Standing.Recent)
 }
 
-func TestFlashGroupsMissHoldsAsLongAsAReplay(t *testing.T) {
+func TestFlashGroupsShowAMissAgain(t *testing.T) {
 	h := newHarness(t, seenCourses(4, flashCharacters, flashGroups))
 	h.mute()
 	d := h.start(flashGroups)
@@ -331,6 +331,7 @@ func TestFlashGroupsMissHoldsAsLongAsAReplay(t *testing.T) {
 	require.NotEqual(t, "KKKKK", d.prompt.Word().Text())
 	h.typeText("KKKKK")
 	h.ended()
+	before := len(h.ticks)
 	h.press("enter")
 
 	require.Equal(t, phaseFeedback, d.phase)
@@ -339,6 +340,12 @@ func TestFlashGroupsMissHoldsAsLongAsAReplay(t *testing.T) {
 	_, due, ok := lastTick[nextMsg](h)
 	require.True(t, ok)
 	assert.Equal(t, h.now.Add(compareGap+timing.Total(spans)+h.cfg.Settings.Pause()), due)
+	assert.Len(t, lampEdges(h, before), len(spans)+2, "the lamp shows the group again")
+	assert.Contains(t, h.view(), strings.Repeat("░", lampWidth))
+
+	h.nextItem()
+	assert.Equal(t, phasePrompt, d.phase, "Enter ends the replay")
+	assert.False(t, d.lit)
 }
 
 func TestFlashGroupsPlayNoSound(t *testing.T) {

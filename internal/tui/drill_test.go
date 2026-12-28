@@ -333,9 +333,6 @@ func TestFlashGroupsIntroduceUnseenCharacters(t *testing.T) {
 	assert.Equal(t, phaseIntro, d.phase)
 	assert.Equal(t, "K", d.prompt.Word()[0].Text)
 	assert.Contains(t, h.view(), "New character")
-	_, due, ok := lastTick[nextMsg](h)
-	require.True(t, ok)
-	assert.Equal(t, h.now.Add(introHold), due)
 }
 
 func TestFlashGroupsKnowFlashCharacters(t *testing.T) {
@@ -419,7 +416,7 @@ func TestFlashLamp(t *testing.T) {
 	h.send(lampMsg{d.token, true})
 	assert.True(t, d.lit)
 	lit := withoutColor(t, h.app.View().Content)
-	assert.Contains(t, lit, strings.Repeat("█", 12))
+	assert.Contains(t, lit, strings.Repeat("█", lampWidth))
 	assert.NotContains(t, lit, "░")
 	h.send(lampMsg{d.token - 1, false})
 	assert.True(t, d.lit, "stale lamp edge ignored")
@@ -427,8 +424,87 @@ func TestFlashLamp(t *testing.T) {
 	assert.False(t, d.lit)
 	dark := withoutColor(t, h.app.View().Content)
 	assert.NotEqual(t, lit, dark, "the lamps differ under NO_COLOR")
-	assert.Contains(t, dark, strings.Repeat("░", 12))
+	assert.Contains(t, dark, strings.Repeat("░", lampWidth))
 	assert.NotContains(t, dark, "█")
+}
+
+func TestFlashStaysWithinTheLimitsForFlashingLight(t *testing.T) {
+	const columns, rows = 80, 24                 // the fewest the screens need
+	const safe = 0.25 * 341 * 256 / (1024 * 768) // the share of the screen WCAG 2.3.1 leaves free
+	w, height := lipgloss.Size(lamp(true))
+	assert.Less(t, float64(w*height)/(columns*rows), safe, "the lamp may flash at any speed")
+
+	durations, err := store.DefaultSettings().SpeedFor(drill.Flash).Durations()
+	require.NoError(t, err)
+	for _, r := range koch.Order + koch.Prosigns {
+		sym, ok := code.Character(r)
+		require.True(t, ok)
+		spans := timing.Timeline([]code.Word{{sym, sym}}, durations)
+		for from := range spans {
+			// A flash takes two changes of the light, and every span ends in one.
+			changes, within := 1, time.Duration(0)
+			for _, s := range spans[from:] {
+				if within += s.Duration; within > time.Second {
+					break
+				}
+				changes++
+			}
+			assert.LessOrEqual(t, changes/2, 3, "%s flashes more than three times in a second at the default speed", sym.Label())
+		}
+	}
+}
+
+func TestFlashIntroducesACharacterOnTheLamp(t *testing.T) {
+	h := newHarness(t, nil)
+	d := h.start(flashCharacters)
+	require.Equal(t, phaseIntro, d.phase)
+
+	assert.Len(t, lampEdges(h, 0), 2*len(d.spans)+2, "the lamp keys it twice, with a gap between, and goes dark")
+	_, due, ok := lastTick[nextMsg](h)
+	require.True(t, ok)
+	assert.Equal(t, h.now.Add(2*timing.Total(d.spans)+compareGap+h.cfg.Settings.Pause()), due)
+	h.send(lampMsg{d.token, true})
+	assert.Contains(t, h.view(), strings.Repeat("█", lampWidth))
+	assert.Contains(t, h.view(), "▄", "its pattern stands beside the lamp")
+}
+
+func TestFlashShowsAMissAgain(t *testing.T) {
+	h := newHarness(t, seen(2, drill.Flash))
+	d := h.start(flashCharacters)
+	before := len(h.ticks)
+	h.press(h.other(d.prompt.Word()[0].Text))
+
+	edges := lampEdges(h, before)
+	require.Len(t, edges, len(d.spans)+2)
+	assert.Equal(t, scheduled{h.now.Add(compareGap), lampMsg{d.token, true}}, edges[1])
+	_, due, ok := lastTick[nextMsg](h)
+	require.True(t, ok)
+	assert.Equal(t, h.now.Add(max(wrongHold, compareGap+timing.Total(d.spans))+h.cfg.Settings.Pause()), due)
+	assert.Contains(t, h.view(), "Enter next")
+	h.send(lampMsg{d.token, true})
+	assert.Contains(t, h.view(), strings.Repeat("█", lampWidth))
+
+	n := d.prompts
+	h.press("enter")
+	assert.Equal(t, phaseFeedback, d.phase, "an Enter this soon does nothing")
+	h.now = h.now.Add(enterGuard)
+	h.press("enter")
+	assert.Equal(t, phasePrompt, d.phase)
+	assert.Equal(t, n+1, d.prompts)
+	assert.False(t, d.lit)
+}
+
+func TestFlashMovesOnFromARightAnswer(t *testing.T) {
+	h := newHarness(t, seen(2, drill.Flash))
+	d := h.start(flashCharacters)
+	before := len(h.ticks)
+	h.typeAnswer(d.prompt.Word()[0])
+
+	assert.Empty(t, lampEdges(h, before))
+	assert.NotContains(t, h.view(), "Enter next")
+	_, due, ok := lastTick[nextMsg](h)
+	require.True(t, ok)
+	assert.Equal(t, h.now.Add(h.cfg.Settings.Pause()), due)
 }
 
 func TestFlashGroupsReplay(t *testing.T) {

@@ -26,11 +26,12 @@ const (
 	readyDelay = 800 * time.Millisecond
 	// compareGap separates the replayed prompt from the replayed wrong answer.
 	compareGap = 400 * time.Millisecond
-	// wrongHold is how long a read drill shows a wrong answer's correction.
+	// wrongHold is how long Read shows a wrong answer's correction, and the
+	// least time Flash does.
 	wrongHold = 1500 * time.Millisecond
 	// introRepeats is how many times Listen plays a new character.
 	introRepeats = 3
-	// introHold is the least time a new character shows outside Listen.
+	// introHold is the least time a new character shows in Read and Send.
 	introHold = 2500 * time.Millisecond
 	// enterGuard is how long Enter does nothing after feedback that waits for
 	// it appears, so an Enter pressed to finish an item that just ended on
@@ -92,7 +93,7 @@ type drillScreen struct {
 	result   *drill.Result
 	status   string
 	keys     *keyState // send drill only
-	shown    time.Time // when feedback that waits for Enter appeared
+	shown    time.Time // when feedback that Enter ends appeared
 
 	// prompts counts the prompts for the log. lampDue holds when each lamp edge
 	// still to come is due, and lampLate how late the latest came.
@@ -336,21 +337,21 @@ func (d *drillScreen) presentPrompt() tea.Cmd {
 		return d.after(d.sounding, d.cfg.delay, endedMsg{d.token})
 	case drill.Flash:
 		d.session.Expect(now.Add(length))
-		return d.flash()
+		return d.flash(d.spans)
 	default:
 		d.session.Expect(now)
 		return nil
 	}
 }
 
-// flash schedules the lamp edges of the current prompt.
-func (d *drillScreen) flash() tea.Cmd {
+// flash schedules the lamp edges of spans.
+func (d *drillScreen) flash(spans []timing.Span) tea.Cmd {
 	d.lit = false
 	d.lampDue, d.lampLate = nil, 0
 	now := d.cfg.Now()
 	var cmds []tea.Cmd
 	var at time.Duration
-	for _, s := range d.spans {
+	for _, s := range spans {
 		d.lampDue = append(d.lampDue, now.Add(at))
 		cmds = append(cmds, tick(at, lampMsg{d.token, s.Down}))
 		at += s.Duration
@@ -367,8 +368,11 @@ func (d *drillScreen) intro() tea.Cmd {
 		// At 5 WPM a 0 sounds for longer than introHold.
 		d.cfg.sound().Play(d.spans, 0)
 		return tick(max(introHold, timing.Total(d.spans)+d.cfg.delay), nextMsg{d.token})
-	case drill.Read, drill.Flash:
+	case drill.Read:
 		return tick(introHold, nextMsg{d.token})
+	case drill.Flash:
+		twice := slices.Concat(d.spans, []timing.Span{{Duration: compareGap}}, d.spans)
+		return tea.Batch(d.flash(twice), tick(timing.Total(twice)+d.cfg.Settings.Pause(), nextMsg{d.token}))
 	}
 	d.cfg.sound().Stop()
 	var done <-chan struct{}
@@ -387,12 +391,18 @@ func (d *drillScreen) intro() tea.Cmd {
 func (d *drillScreen) feedback(res drill.Result) tea.Cmd {
 	d.token++
 	done := d.compare(res)
-	if d.waitsForEnter() {
-		d.shown = d.cfg.Now()
-		return nil
-	}
+	d.shown = d.cfg.Now()
 	next := nextMsg{d.token}
+	var again tea.Cmd
+	if d.reflashes() {
+		again = d.reflash()
+	}
+	if d.waitsForEnter() {
+		return again
+	}
 	switch {
+	case again != nil:
+		return tea.Batch(again, tick(d.reflashHold(), next))
 	case d.course.Skill == drill.Listen:
 		return d.after(done, d.cfg.delay+d.cfg.Settings.Pause(), next)
 	case d.course.Skill == drill.Send && res.Correct:
@@ -403,6 +413,29 @@ func (d *drillScreen) feedback(res drill.Result) tea.Cmd {
 		return tick(d.cfg.Settings.Pause(), next)
 	}
 	return tick(wrongHold, next)
+}
+
+// reflashes reports whether the feedback on screen shows a missed prompt on the
+// lamp again, which Enter ends.
+func (d *drillScreen) reflashes() bool {
+	if d.course.Skill != drill.Flash || d.phase != phaseFeedback {
+		return false
+	}
+	if d.item != nil {
+		return !d.item.Full()
+	}
+	return !d.result.Correct
+}
+
+// reflash shows a missed prompt on the lamp again.
+func (d *drillScreen) reflash() tea.Cmd {
+	return d.flash(slices.Concat([]timing.Span{{Duration: compareGap}}, d.spans))
+}
+
+// reflashHold is how long the feedback stays up for the lamp to show a missed
+// prompt again, unless Enter ends it.
+func (d *drillScreen) reflashHold() time.Duration {
+	return max(wrongHold, compareGap+timing.Total(d.spans)) + d.cfg.Settings.Pause()
 }
 
 // compare plays what a wrong answer gets: the prompt again in Send, and the
@@ -516,6 +549,9 @@ func (d *drillScreen) panel() string {
 			heading = "New prosign"
 		}
 		lines := []string{dimStyle.Render(heading), "", d.promptLine(goodStyle)}
+		if d.course.Skill == drill.Flash {
+			lines = append(lines, "", lamp(d.lit))
+		}
 		if d.course.Skill != drill.Listen {
 			lines = append(lines, "", bars(d.spans, d.durations))
 		}
@@ -590,16 +626,21 @@ func (d *drillScreen) feedbackPanel() string {
 		return strings.Join(lines, "\n")
 	}
 	lines := []string{d.promptLine(badStyle)}
+	pressed := "you pressed "
+	if d.course.Material == drill.Prosigns {
+		pressed = "you typed "
+	}
+	pressed = dimStyle.Render(pressed + res.Answer.Label())
 	if d.course.Skill == drill.Listen {
-		pressed := "you pressed "
-		if d.course.Material == drill.Prosigns {
-			pressed = "you typed "
-		}
-		return strings.Join(append(lines, "", dimStyle.Render(pressed+res.Answer.Label())), "\n")
+		return strings.Join(append(lines, "", pressed), "\n")
 	}
 	answer := timing.Timeline([]code.Word{{res.Answer}}, d.durations)
 	rows := strip([][]timing.Span{d.spans, answer}, d.durations.Dit, panelInner)
-	lines = append(lines, "", rows[0], "", dimStyle.Render("you pressed "+res.Answer.Label()), "", dimStyle.Render(rows[1]))
+	if d.course.Skill == drill.Flash {
+		lines = append(lines, "", lamp(d.lit), "", rows[0], pressed, dimStyle.Render(rows[1]))
+		return strings.Join(lines, "\n")
+	}
+	lines = append(lines, "", rows[0], "", pressed, "", dimStyle.Render(rows[1]))
 	return strings.Join(lines, "\n")
 }
 
@@ -660,7 +701,7 @@ func (d *drillScreen) bindings() drillKeyMap {
 	k.resume.SetEnabled(d.phase == phasePaused)
 	k.end.SetEnabled(d.phase == phasePaused)
 	k.pause.SetEnabled(d.phase != phasePaused)
-	k.next.SetEnabled(d.waitsForEnter())
+	k.next.SetEnabled(d.waitsForEnter() || d.reflashes())
 	k.done.SetEnabled(prompt && d.keyingItem())
 	k.submit.SetEnabled(prompt && d.keys == nil && d.course.Material.Sequence())
 	if d.course.Material == drill.Phrases {
@@ -741,15 +782,25 @@ func title(c drill.Course) string {
 	return name
 }
 
+// lampWidth and lampHeight size the lamp in cells. WCAG lets a light flash at
+// any rate while it covers under 2.8% of the screen (25% of 341 by 256 of
+// 1024 by 768 pixels), which is 53 cells of the 80 by 24 the screens need.
+const (
+	lampWidth  = 12
+	lampHeight = 3
+)
+
 // lamp draws the flash display, lit or dark. The dark lamp draws a light
-// shade, so the two differ without color too.
+// shade, so the two differ without color too, on a ground of its own, so they
+// differ as much on a light terminal.
 func lamp(lit bool) string {
 	glyph, color := "█", colorLamp
 	if !lit {
 		glyph, color = "░", colorDim
 	}
-	row := strings.Repeat(glyph, 12)
-	return lipgloss.NewStyle().Foreground(color).Render(strings.Join([]string{row, row, row}, "\n"))
+	row := strings.Repeat(glyph, lampWidth)
+	return lipgloss.NewStyle().Foreground(color).Background(colorUnlit).
+		Render(strings.Join(slices.Repeat([]string{row}, lampHeight), "\n"))
 }
 
 // needsSound reports whether a drill of skill keyed with k cannot run without
