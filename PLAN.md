@@ -321,10 +321,6 @@ purego, the GoReleaser check and the six release binaries.
 
 ## What comes next
 
-- **Milestone 18, keying as a library.** The character table, the timing, the
-  keyers and the synthesizer become packages that other Go programs can import,
-  from this repository. A CW chat for two people proves them first. The plan is
-  [docs/plans/milestone-18.md](docs/plans/milestone-18.md).
 - **Practice for mixed-up characters.** The Characters page shows what a learner
   answers instead, and drills weigh each character's own errors alone. A key on
   that page would drill the pairs they mix up, such as H and 5, side by side. The
@@ -356,6 +352,10 @@ purego, the GoReleaser check and the six release binaries.
 - **Milestone 15, easy installation, tabled.** Install scripts, Linux packages,
   a Windows setup program and the Microsoft Store, at no cost.
   [docs/plans/milestone-15.md](docs/plans/milestone-15.md) holds the plan.
+- **Milestone 18, keying as a library, tabled** until a program needs it. The
+  character table, the timing, the keyers and the synthesizer become packages
+  that other Go programs can import, from this repository.
+  [docs/plans/milestone-18.md](docs/plans/milestone-18.md) holds the plan.
 
 If users ask:
 

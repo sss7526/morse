@@ -1,15 +1,18 @@
 # Milestone 18: Keying as a library
 
-Status: planned.
+Status: tabled until a program needs it. That program then takes the place of
+the chat in step 4, and tests the interface with a real use.
 
 **Goal:** other Go programs can import morse's keying: a CW chat, a translator,
 a radio keyer. morse itself keeps working as it does.
 
-**Why:** a search of pkg.go.dev and GitHub found no Go package with iambic
-keying, or one that reads a person's keying from key times.
+**Why:** a search of pkg.go.dev and GitHub found one Go package with iambic
+keying, tied to a program of its own, and none that reads a person's keying from
+key times.
 
 | package | does | near it |
 |---|---|---|
+| `G0WCZ/cwc` | iambic keying, modes A and B, and CW over a network, on a Raspberry Pi | the keyer reads the program's own settings and polls; GPL-3; last commit in 2020 |
 | `scottmcleodjr/cwkeyer` | sends typed text, through a serial line or a beep | no paddles, no reading |
 | `Super-Morse/morse-dsp` | reads Morse from audio samples and estimates the speed | no key input |
 | `alwindoss/morse`, `martinlindhe/morse` | text to patterns and back | no timing |
