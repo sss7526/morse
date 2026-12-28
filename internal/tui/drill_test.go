@@ -507,6 +507,31 @@ func TestFlashMovesOnFromARightAnswer(t *testing.T) {
 	assert.Equal(t, h.now.Add(h.cfg.Settings.Pause()), due)
 }
 
+func TestFlashProsigns(t *testing.T) {
+	h := newHarness(t, prosigns(drill.Flash, 11))
+	h.start(flashProsigns)
+	d := h.promptFor(string(code.SOS))
+	h.typeText("SO")
+	assert.Contains(t, h.view(), "SO", "the letters show under the lamp")
+	h.typeText("S")
+	require.Equal(t, phaseFeedback, d.phase)
+	assert.True(t, d.result.Correct)
+	assert.Contains(t, h.view(), "distress call")
+
+	h.nextItem()
+	d = h.promptFor(string(code.SOS))
+	before, plays := len(h.ticks), len(h.sound.plays)
+	h.typeText("AR")
+
+	require.Equal(t, phaseFeedback, d.phase)
+	assert.Contains(t, h.view(), "you typed AR")
+	assert.Len(t, lampEdges(h, before), len(d.spans)+2, "the lamp shows it again")
+	_, due, _ := lastTick[nextMsg](h)
+	assert.False(t, due.After(h.now), "the meaning stays up until Enter")
+	assert.Len(t, h.sound.plays, plays)
+	assert.Len(t, panelBox(t, h.view()), panelHeight)
+}
+
 func TestFlashGroupsReplay(t *testing.T) {
 	h := newHarness(t, seenCourses(4, flashCharacters, flashGroups))
 	h.mute()

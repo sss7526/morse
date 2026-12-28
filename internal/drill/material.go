@@ -196,7 +196,7 @@ func Offers(skill Skill) []Material {
 	case Read:
 		return []Material{Characters}
 	case Flash:
-		return []Material{Characters, Groups}
+		return []Material{Characters, Groups, Prosigns}
 	}
 	return nil
 }

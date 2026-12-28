@@ -94,6 +94,6 @@ func TestOffers(t *testing.T) {
 	assert.Equal(t, every, Offers(Listen))
 	assert.Equal(t, every, Offers(Send))
 	assert.Equal(t, []Material{Characters}, Offers(Read))
-	assert.Equal(t, []Material{Characters, Groups}, Offers(Flash))
+	assert.Equal(t, []Material{Characters, Groups, Prosigns}, Offers(Flash))
 	assert.Nil(t, Offers("sing"))
 }

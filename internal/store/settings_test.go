@@ -111,7 +111,7 @@ func TestSettingsValidateRefusesAMaterialTheSkillLacks(t *testing.T) {
 
 	s = DefaultSettings()
 	s.Materials.Flash = drill.Words
-	require.EqualError(t, s.Validate(), "drill: flash has no words course; want characters or groups")
+	require.EqualError(t, s.Validate(), "drill: flash has no words course; want characters, groups or prosigns")
 
 	s = DefaultSettings()
 	s.Materials = Materials{Listen: drill.Abbreviations, Read: drill.Characters, Flash: drill.Groups, Send: drill.MyCalls}

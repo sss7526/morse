@@ -125,6 +125,9 @@ func TestMenuCyclesFlashMaterial(t *testing.T) {
 	view := h.view()
 	assert.Contains(t, view, "Flash   ‹ Groups ›         watch a lamp at 8 WPM, type five characters")
 	h.press("right")
+	assert.Equal(t, drill.Prosigns, h.cfg.Settings.Materials.Flash)
+	assert.Contains(t, h.view(), "Flash   ‹ Prosigns ›       watch a lamp at 8 WPM, type its letters")
+	h.press("right")
 	assert.Equal(t, drill.Characters, h.cfg.Settings.Materials.Flash, "right wraps around")
 }
 

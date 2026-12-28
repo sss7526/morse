@@ -55,19 +55,19 @@ func TestCourseListScrolls(t *testing.T) {
 	last := l.courses[len(l.courses)-1]
 	name := "> " + last.Skill.Label() + " " + last.Material.Label()
 	assert.NotContains(t, h.view(), name[2:])
-	assert.Contains(t, h.view(), "1 to 16 of 21")
+	assert.Contains(t, h.view(), "1 to 16 of 22")
 
 	h.press("up")
 	assert.Contains(t, h.view(), name)
-	assert.Contains(t, h.view(), "6 to 21 of 21")
+	assert.Contains(t, h.view(), "7 to 22 of 22")
 	for range courseRows - 1 {
 		h.press("up")
 	}
-	assert.Contains(t, h.view(), "6 to 21 of 21", "the list stays until the selection leaves it")
+	assert.Contains(t, h.view(), "7 to 22 of 22", "the list stays until the selection leaves it")
 	h.press("up")
-	assert.Contains(t, h.view(), "5 to 20 of 21")
+	assert.Contains(t, h.view(), "6 to 21 of 22")
 	for range courseRows {
 		h.press("down")
 	}
-	assert.Contains(t, h.view(), "6 to 21 of 21")
+	assert.Contains(t, h.view(), "7 to 22 of 22")
 }

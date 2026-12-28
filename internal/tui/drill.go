@@ -104,7 +104,7 @@ type drillScreen struct {
 	// paddle came out as.
 	tallies []*tally
 
-	// A Listen prosign answer: the letters of a name typed so far, and when
+	// A prosign answer in Listen or Flash: the letters of a name typed so far, and when
 	// the first was pressed.
 	entry   string
 	entryAt time.Time
@@ -253,7 +253,7 @@ func (d *drillScreen) key(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 	return d.answer(text, d.cfg.Now())
 }
 
-// entryKey takes a key of a Listen prosign answer. A letter that continues a
+// entryKey takes a key of a prosign answer in Listen or Flash. A letter that continues a
 // prosign's name joins the letters typed so far, and the answer goes in once
 // they spell a whole name; no name begins another. Any other key with a
 // Morse pattern ends the answer: alone as that character, scored by its
