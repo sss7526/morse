@@ -1,6 +1,6 @@
 # Sound that comes back
 
-Status: planned.
+Status: built. The runs by hand remain.
 
 **Goal:** when the sound stops, morse brings it back by itself, with no restart
 and no key to press.

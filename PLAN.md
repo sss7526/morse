@@ -117,6 +117,12 @@ holds an answer stays open.
 - A stream has stopped once the server closes it, or after three seconds in which
   it takes no samples. Listen and paddle Send then end with the error, and the
   other drills go on without sound.
+- morse checks the sound every two seconds. With none, it opens a stream from a
+  command, since a sound server that hangs takes up to three seconds to fail. A
+  stream counts as open once it takes samples.
+- On macOS and Windows oto recovers from a changed or restarted device by itself.
+  It allows one context per process, so once that fails, only a restart of morse
+  brings the sound back.
 - The stream recovers a panic in the render function, which would otherwise end
   the program with the terminal in raw mode.
 - Target: 30 ms or less from key press to sidetone. Measured on Linux with
@@ -325,9 +331,8 @@ purego, the GoReleaser check and the six release binaries.
   answers instead, and drills weigh each character's own errors alone. A key on
   that page would drill the pairs they mix up, such as H and 5, side by side. The
   answers should stay out of the course's 90%, since the draw is harder.
-- **Sound that comes back.** After the audio stream stops, morse stays silent
-  until a restart. It will open the stream again by itself. The plan is
-  [docs/plans/sound-returns.md](docs/plans/sound-returns.md).
+- **Sound that comes back** is built and waits for its runs by hand, at the end
+  of [docs/plans/sound-returns.md](docs/plans/sound-returns.md).
 - **A speed of its own for Flash,** 8 WPM by default. People read lamps more
   slowly than they copy by ear: deck officers are tested at 4 WPM, airport
   beacons run at 6 to 8, and the US Navy's standard rate is 8. To settle: the
@@ -384,7 +389,8 @@ If users ask:
   and the learner's own text are the candidates.
 - **More noise.** Fading, static crashes and other stations' Morse.
 - **Sound after sleep on Windows.** Nobody has checked it. morse's clock may run
-  through sleep there, so the wake would look like a stopped stream.
+  through sleep there, so the wake would look like a stopped stream, and morse
+  would open another.
 
 ## Open questions
 
