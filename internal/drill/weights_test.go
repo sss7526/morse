@@ -6,10 +6,20 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/sss7526/morse/internal/koch"
 	"github.com/sss7526/morse/internal/testutil"
 )
+
+// allAsked marks each unlocked character of r as asked.
+func allAsked(r *Record) map[rune]bool {
+	out := map[rune]bool{}
+	for _, c := range r.Standing.Characters() {
+		out[c] = true
+	}
+	return out
+}
 
 func TestPickFavorsWeakCharacters(t *testing.T) {
 	r := seen(listenCharacters, 3)
@@ -37,7 +47,7 @@ func TestWeights(t *testing.T) {
 		'U': {Results: []CharResult{NewCharResult(true, 800*time.Millisecond), {Correct: true}}},
 	}
 
-	w := weights(r, nil)
+	w := weights(r, nil, allAsked(r))
 
 	assert.InDelta(t, 1.0, w[0], 1e-9, "accurate and at the median")
 	assert.InDelta(t, 2.0, w[1], 1e-9, "50% errors add 1")
@@ -51,7 +61,7 @@ func TestWeightsCapASlowResponse(t *testing.T) {
 		r.Stats[c] = &CharStats{Results: slices.Repeat([]CharResult{NewCharResult(true, response*time.Millisecond)}, NewestNeeds)}
 	}
 
-	w := weights(r, nil)
+	w := weights(r, nil, allAsked(r))
 
 	assert.InDeltaSlice(t, []float64{1, 1, 2}, w, 1e-9, "against a 400 ms median")
 }
@@ -62,7 +72,7 @@ func TestWeightsGiveTheNewestItsShare(t *testing.T) {
 		settle(r)
 		newest := r.Standing.Newest()
 		r.Stats[newest] = &CharStats{Results: slices.Repeat([]CharResult{{Correct: true}}, right)}
-		w := weights(r, nil)
+		w := weights(r, nil, allAsked(r))
 		total := 0.0
 		for _, v := range w {
 			total += v
@@ -80,7 +90,7 @@ func TestWeightsGiveUnsettledLookalikesTheirShare(t *testing.T) {
 	const level = 38 // D, which sounds like K, S, N, Z, G and B
 	r := seen(listenCharacters, level)
 	shares := func() map[rune]float64 {
-		w := weights(r, nil)
+		w := weights(r, nil, allAsked(r))
 		total := 0.0
 		for _, v := range w {
 			total += v
@@ -110,8 +120,33 @@ func TestWeightsGiveUnsettledLookalikesTheirShare(t *testing.T) {
 	assert.InDelta(t, newestShare, got['D'], 1e-9)
 }
 
+func TestWeightsFavorCharactersTheSessionHasNotAsked(t *testing.T) {
+	r := seen(listenCharacters, 3)
+	learn(r, 0)
+
+	w := weights(r, nil, map[rune]bool{'K': true, 'U': true})
+
+	assert.InDeltaSlice(t, []float64{1, unaskedFactor, 1}, w, 1e-9)
+}
+
+func TestFewCharactersStayOutOfALongCoursesSession(t *testing.T) {
+	const sessions, length = 200, 50
+	missing := 0
+	for seed := range uint64(sessions) {
+		r := seen(listenCharacters, len(koch.Order))
+		learn(r, 0)
+		s := NewSession(listenCharacters, r, length, testutil.Rand(seed, 2))
+		for range length {
+			_, ok := s.Answer(next(t, s).Word().Text(), testutil.T0)
+			require.True(t, ok)
+		}
+		missing += len(koch.Order) - len(s.asked)
+	}
+	assert.Less(t, float64(missing)/float64(sessions*len(koch.Order)), 0.2)
+}
+
 func TestWeightsBlockThirdRepeat(t *testing.T) {
-	w := weights(NewCourseRecord(listenCharacters, koch.Order), []rune("KK"))
+	w := weights(NewCourseRecord(listenCharacters, koch.Order), []rune("KK"), nil)
 
 	assert.Zero(t, w[0])
 	assert.Positive(t, w[1])

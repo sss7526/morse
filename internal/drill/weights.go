@@ -16,6 +16,10 @@ const (
 	// lookalikeShare is the least share of the draws the newest character's
 	// lookalikes split until each has the right answers it needs.
 	lookalikeShare = 0.3
+	// unaskedFactor multiplies the weight of a character the session has not
+	// asked for yet. At the last levels a session of 50 answers would
+	// otherwise leave out more than a quarter of the characters.
+	unaskedFactor = 3
 )
 
 // remember notes a character drawn, so pick can refuse a third in a row.
@@ -27,7 +31,7 @@ func (s *Session) remember(r rune) {
 // whole item should hold.
 func (s *Session) pick() rune {
 	chars := s.record.Standing.Characters()
-	w := weights(s.record, s.last)
+	w := weights(s.record, s.last, s.asked)
 	var total float64
 	for _, v := range w {
 		total += v
@@ -44,11 +48,12 @@ func (s *Session) pick() rune {
 
 // weights returns one selection weight per unlocked character of r. A
 // character starts at 1, and gains up to 2 for errors and up to 1 for
-// responding slower than the median. The newest character then takes at least
+// responding slower than the median. One missing from asked then weighs
+// unaskedFactor times as much. The newest character takes at least
 // newestShare of the total until it has NewestNeeds right answers, and its
 // unsettled lookalikes split at least lookalikeShare. A character drawn twice
 // in a row drops to zero.
-func weights(r *Record, last []rune) []float64 {
+func weights(r *Record, last []rune, asked map[rune]bool) []float64 {
 	chars, stats := r.Standing.Characters(), r.Stats
 	var responses []time.Duration
 	for _, c := range chars {
@@ -67,6 +72,9 @@ func weights(r *Record, last []rune) []float64 {
 		w[i] = 1 + 2*(1-stats[c].accuracy())
 		if response := stats[c].response(); response > 0 {
 			w[i] += min(1, max(0, float64(response)/float64(median)-1))
+		}
+		if !asked[c] {
+			w[i] *= unaskedFactor
 		}
 	}
 	favor(w, chars, r)

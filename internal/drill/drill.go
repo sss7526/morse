@@ -77,6 +77,7 @@ type Session struct {
 	results []Sent // every character sent, in order
 	intros  []rune
 	last    []rune
+	asked   map[rune]bool // the characters among results
 
 	// current is the character awaiting an answer while waiting is set. Its
 	// response time runs from end, which Expect sets.
@@ -116,7 +117,7 @@ type Session struct {
 // NewSession starts a session of length answers in course c. The session first
 // introduces the characters the record has no answers for.
 func NewSession(c Course, record *Record, length int, rng *rand.Rand) *Session {
-	s := &Session{course: c, record: record, rng: rng, length: length, src: c.Material.source()}
+	s := &Session{course: c, record: record, rng: rng, length: length, asked: map[rune]bool{}, src: c.Material.source()}
 	for _, r := range record.Standing.Characters() {
 		if _, seen := record.Stats[r]; !seen {
 			s.intros = append(s.intros, r)
@@ -292,6 +293,7 @@ func (s *Session) add(sent Sent) {
 	st.add(sent.CharResult)
 	s.record.Note(sent)
 	s.results = append(s.results, sent)
+	s.asked[sent.Char] = true
 	s.scored.Results = append(s.scored.Results, sent)
 }
 
