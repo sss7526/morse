@@ -147,7 +147,7 @@ func (m Material) info() (materialInfo, bool) {
 }
 
 // order returns the characters of base that m's items use, in base's order;
-// a source with an Order method, such as content.Vocabulary, orders its own.
+// a source with an Order method, such as content.Words, orders its own.
 // Phrases takes the prosigns too, as if koch.Prosigns followed base.
 // Prosigns returns koch.Prosigns whatever base is. Characters, Groups and
 // MyCalls return base: the learner's list sets MyCalls' characters when a

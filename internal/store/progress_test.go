@@ -43,7 +43,7 @@ func TestStandingAddsNoRecord(t *testing.T) {
 	p := NewProgress()
 
 	assert.Equal(t, koch.NewStanding(koch.Order), p.Standing(listen))
-	assert.Equal(t, koch.Standing{Order: "KMURESNAPTLWIJZFOYVGQHBCDX", Level: 8}, p.Standing(listenWords))
+	assert.Equal(t, koch.Standing{Order: "KMURESNAPTLWIFOYJVGHBCDXZQ", Level: 8}, p.Standing(listenWords))
 	assert.Empty(t, p.Courses)
 
 	recordOf(p, listenWords).Standing.Level = 9

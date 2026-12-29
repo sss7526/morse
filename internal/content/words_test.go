@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/sss7526/morse/internal/koch"
 	"github.com/sss7526/morse/internal/testutil"
 )
 
@@ -51,6 +52,21 @@ func TestWordsUses(t *testing.T) {
 func TestWordsStart(t *testing.T) {
 	assert.Equal(t, 8, Words.Start(letterOrder))
 	assert.Equal(t, 3, Words.Start("KMU"), "no level reaches minWords")
+}
+
+func TestWordsOrder(t *testing.T) {
+	order := Words.Order(koch.Order)
+
+	assert.Equal(t, "KMURESNAPTLWIFOYJVGHBCDXZQ", order)
+	assert.Equal(t, 8, Words.Start(order), "the first lesson stays")
+	for n := Words.Start(order) + 1; n <= len(order); n++ {
+		chars, r := level(order, n-1), rune(order[n-1])
+		if r == 'Z' || r == 'Q' {
+			assert.Less(t, Words.holding([]rune(order), r), leastHolding, "the whole list holds too few words with %c", r)
+			continue
+		}
+		assert.GreaterOrEqual(t, Words.holding(chars, r), leastHolding, "level %d brings %c", n, r)
+	}
 }
 
 func TestWordsDrawSpellsOnlyWithChars(t *testing.T) {

@@ -13,7 +13,7 @@ import (
 )
 
 const (
-	letterOrder       = "KMURESNAPTLWIJZFOYVGQHBCDX"
+	letterOrder       = "KMURESNAPTLWIFOYJVGHBCDXZQ"
 	callsignOrder     = "KMURESNAPTLWIJZFOYVG5/Q92H38B47C1D60X"
 	qcodeOrder        = "KMURSNPTLZOYVGQHBX"
 	abbreviationOrder = "KMURESNAPTWIFOGLYV5H8BCQDX37"

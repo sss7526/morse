@@ -430,7 +430,8 @@ func TestWordSessionIntroducesItsLettersFirst(t *testing.T) {
 }
 
 func TestWordSessionRarelyRepeatsAnItem(t *testing.T) {
-	record := seen(listenWords, 15)
+	record := seen(listenWords, 26)
+	record.Standing.Order, record.Standing.Level = "KMURESNAPTLWIJZ", 15
 	record.Stats['Z'] = &CharStats{Results: []CharResult{{}, {}, {}, {}}}
 	s := NewSession(listenWords, record, 5000, testutil.Rand(1, 2))
 	last, repeats := "", 0
@@ -442,11 +443,11 @@ func TestWordSessionRarelyRepeatsAnItem(t *testing.T) {
 		last = w
 	}
 
-	assert.Less(t, repeats, 20, "a weak Z favors REALIZE and SIZE; one draw per item repeats about 100 times")
+	assert.Less(t, repeats, 20, "these letters spell only REALIZE and SIZE for a weak Z; one draw per item repeats about 50 times")
 }
 
 func TestWordSessionFavorsWeakLetters(t *testing.T) {
-	record := seen(listenWords, 14)
+	record := seen(listenWords, 17)
 	record.Stats['J'] = &CharStats{Results: []CharResult{{}, {}, {}, {}}}
 	s := NewSession(listenWords, record, 1000, testutil.Rand(1, 2))
 	holding := 0
@@ -456,7 +457,7 @@ func TestWordSessionFavorsWeakLetters(t *testing.T) {
 		}
 	}
 
-	assert.Greater(t, holding, 100, "J words are 3 of the 279 the letters spell")
+	assert.Greater(t, holding, 100, "J words are 11 of the 578 the letters spell")
 }
 
 func TestWordSessionBelowItsStartLevelPlaysACharacter(t *testing.T) {

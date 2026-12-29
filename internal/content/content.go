@@ -51,14 +51,13 @@ func firstLevel(order string, ready func(chars []rune) bool) int {
 	return len(runes)
 }
 
-// extend serves Order for Vocabulary and PhraseList. It adds the characters
-// of rest to order one at a time: the earliest for which completes reports
-// that it opens an item to the characters before it, or the earliest left
-// when none does.
-func extend(order, rest []rune, completes func(chars []rune, r rune) bool) string {
+// extend serves Order for WordList, Vocabulary and PhraseList. It adds the
+// characters of rest to order one at a time: the earliest that joins accepts
+// after the characters before it, or the earliest left when it accepts none.
+func extend(order, rest []rune, joins func(chars []rune, r rune) bool) string {
 	rest = slices.Clone(rest)
 	for len(rest) > 0 {
-		i := max(0, slices.IndexFunc(rest, func(r rune) bool { return completes(order, r) }))
+		i := max(0, slices.IndexFunc(rest, func(r rune) bool { return joins(order, r) }))
 		order = append(order, rest[i])
 		rest = slices.Delete(rest, i, i+1)
 	}
