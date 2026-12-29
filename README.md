@@ -181,11 +181,18 @@ and any character you unlocked.
 ### How the course works
 
 You start with two characters, K and M. The next one joins, always in the same
-order, once both of these are true:
+order, once all three of these are true:
 
-1. **Overall:** 90% of your last 50 answers are right.
+1. **Overall:** 90% of your last 50 answers at this level are right.
 2. **Newest character:** at least 8 of its last 10 answers are right. Until
    then, it comes up in about one prompt of five, or more.
+3. **Lookalikes:** each character that sounds like the newest, such as K for D,
+   is right twice in a row at this level. A character you mix up with the newest
+   counts as one too. Until then, they come up more often.
+
+The last 50 answers carry over from one session to the next, and morse checks
+after every answer. A new character can join in the middle of a session, even
+one that scores under 90% itself.
 
 The drill introduces each new character before asking for it. Listen plays it
 three times, Flash sends it twice on the lamp above its pattern, Read shows the
@@ -206,7 +213,7 @@ level 12 of 41  … U R E S N A P T L W  (last 37: 89%)
 | `level 12 of 41` | your level in this course |
 | `U R E S N A P T L W` | the newest characters |
 | `(last 37: 89%)` | your score on your last 37 answers at this level, toward the 90% |
-| `W: 6 of 8 needed` | appears when only the newest character holds the next one back |
+| `W: 6 of 8 needed` | appears when your score is high enough, but this character still holds the next one back |
 | `(not started)` | the course has no answers yet |
 
 ### Reading a lamp

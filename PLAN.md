@@ -38,7 +38,20 @@ work ahead. The README describes what morse does for a learner, and
 - **Unlocking.** The next character comes at 90% over the last 50 answers at the
   level, with 8 of the last 10 answers to the newest character right. Without
   the second condition the known characters carry the newest: at level 40 it
-  fills about 5 of 50 prompts, as many as the 90% lets a learner miss.
+  fills about 5 of 50 prompts, as many as the 90% lets a learner miss. The
+  window carries across sessions. A session's length is a separate setting, also
+  50 by default.
+- **Lookalikes.** The next character also waits until each lookalike of the newest
+  is right twice in a row at the level. An old character fills about one prompt
+  in 40 at the late levels, so the 90% cannot tell that a new one displaced it.
+  - Two characters are alike when their patterns have equal length and differ in
+    one element (D and K), or when one has a run of equal elements one longer (5
+    and H). This finds 25 of the 31 pairs that at least half of Rothkopf's 598
+    listeners took for the same (1957).
+  - A character the learner answers for the newest, or the newest for it, counts
+    as a lookalike for the rest of the level.
+  - Simulated learners who are right 90% of the time finish the course in 2,096
+    answers with this rule, and in 2,075 without it.
 - **Speed.** Character speed stays fixed, 20 WPM by default. Farnsworth spacing
   follows the ARRL formula (KE3Z).
 - **Flash** runs at the speeds signal lamps and beacons use: 4 to 15 WPM, and 8 by
@@ -53,7 +66,9 @@ work ahead. The README describes what morse does for a learner, and
   counts saturated red flashes separately.
 - **Prompts.** A draw weighs each character by its errors and response time over
   its last 10 answers. The newest takes about one draw in five until it has its
-  8 right answers.
+  8 right answers, and its lookalikes split three in ten until each has its two.
+  A character the session has not asked for weighs three times as much, so 50
+  answers at the last level leave out fewer of the 41.
 - **Introductions.** A course introduces a character before asking for it, unless
   the same skill's character course already has.
 - **Order.** `koch.Order` is the only order. A saved level moves into the range
@@ -337,8 +352,7 @@ purego, the GoReleaser check and the six release binaries.
 
 ## What comes next
 
-- **Lookalike characters.** A new character can cost the learner an old one that
-  sounds like it, such as D and K, and the unlock rule does not notice. The draft is
+- **Lookalike characters,** built and waiting for its run by hand:
   [docs/plans/lookalikes.md](docs/plans/lookalikes.md).
 - **Colors for dark and light terminals,** at the contrast WCAG asks for. The draft is
   [docs/plans/colors.md](docs/plans/colors.md).
@@ -408,6 +422,9 @@ Learners' sessions settle the rest:
 
 - Whether the unlock rule suits real learners: the 90%, the 50 answers, and 8 of
   10 for the newest character.
+- Whether two right answers in a row show that a learner tells a lookalike from
+  the newest character. Simulated learners never improve, and no study found
+  tests this kind of practice on sounds.
 - Whether learners reach 90% on whole words, callsigns and phrases. For callsigns
   that takes about 98% of characters.
 - Whether two or three sessions for a character suit the later levels of Phrases.

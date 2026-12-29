@@ -1,6 +1,6 @@
 # Lookalike characters
 
-Status: draft, waiting for approval.
+Status: built, waiting for the run by hand.
 
 **Goal:** a new character never costs the learner an old one that sounds like it.
 
@@ -49,7 +49,11 @@ from earlier levels say nothing about the new pair. Until then the lookalikes sp
 | today | passes in 50 answers | 2,075 answers | 1,950 | 54 |
 | two in a row, 20% | never passes | 2,303 | 2,066 | 83 |
 | **two in a row, 30%** | never passes | 2,214 | 1,993 | 68 |
+| **as built** | never passes | 2,096 | 1,957 | 61 |
 | three in a row, 30% | never passes | 2,375 | 2,126 | 87 |
+
+As built, the newest keeps its fifth of the prompts beside the lookalikes' 30%. In the
+other rows it gives up part of its share to them.
 
 **D4. The rule holds in every skill and material.** All courses share one draw and one
 unlock rule. Groups cost 8% more answers at 93% right. Words, Callsigns and Prosigns
