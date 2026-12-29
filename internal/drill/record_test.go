@@ -13,6 +13,7 @@ import (
 	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/koch"
 	"github.com/sss7526/morse/internal/koch/kochtest"
+	"github.com/sss7526/morse/internal/testutil"
 )
 
 func TestNewCourseRecord(t *testing.T) {
@@ -157,6 +158,31 @@ func TestLookalikes(t *testing.T) {
 	calls.Note(Sent{Char: 'K', Mistaken: 'D'})
 	assert.Empty(t, calls.lookalikes(), "a My calls course has no newest character")
 	assert.Empty(t, calls.Mixed)
+}
+
+func TestAnswersMixCharactersUp(t *testing.T) {
+	r := seen(listenCharacters, 38)
+	s := NewSession(listenCharacters, r, 200, testutil.Rand(1, 2))
+	p := next(t, s)
+	for p.Word().Text() != "L" {
+		s.Answer(p.Word().Text(), testutil.T0)
+		p = next(t, s)
+	}
+	_, ok := s.Answer("D", testutil.T0)
+	require.True(t, ok)
+	assert.Contains(t, r.lookalikes(), 'L')
+
+	r = seen(listenProsigns, 4)
+	s = NewSession(listenProsigns, r, 200, testutil.Rand(1, 2))
+	p = next(t, s)
+	for p.Word().Runes()[0] == code.BT {
+		s.AnswerPattern("-...-", testutil.T0)
+		p = next(t, s)
+	}
+	_, ok = s.Answer("=", testutil.T0)
+	require.True(t, ok)
+	assert.Equal(t, map[rune]bool{p.Word().Runes()[0]: true}, r.Mixed, "= has BT's pattern")
+	assert.Equal(t, []rune{code.BT}, mistaken(s.Answered()))
 }
 
 func TestEarlyAnswerCounts(t *testing.T) {

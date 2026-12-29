@@ -10,6 +10,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/testutil"
@@ -46,8 +47,9 @@ func newDB(t *testing.T) *DB {
 	return openDB(t, filepath.Join(t.TempDir(), "morse.db"))
 }
 
-// play answers a session of n prompts of course c, four in five of them
-// right, saving each.
+// play answers a session of n prompts of course c, saving each. One in
+// twenty holds an unreadable pattern, and one in twenty the newest character in
+// place of its first.
 func play(t *testing.T, db *DB, p *Progress, c drill.Course, n int) {
 	t.Helper()
 	settings := DefaultSettings()
@@ -67,8 +69,13 @@ func play(t *testing.T, db *DB, p *Progress, c drill.Course, n int) {
 			continue
 		}
 		patterns := prompt.Word().Patterns()
-		if i%5 == 0 {
+		switch i % 20 {
+		case 0:
 			patterns[0] = "......-"
+		case 10:
+			if newest, ok := code.Character(p.Standing(c).Newest()); ok {
+				patterns[0] = newest.Pattern
+			}
 		}
 		if c.Material.Sequence() {
 			_, ok = s.AnswerKeyed(patterns)

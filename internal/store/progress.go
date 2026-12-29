@@ -1,7 +1,6 @@
 package store
 
 import (
-	"cmp"
 	"database/sql"
 	"errors"
 	"fmt"
@@ -252,7 +251,7 @@ func (db *DB) loadAnswers(id int64, r *drill.Record) error {
 }
 
 // loadLevel notes in r every result at its level of the course in row id. A
-// character outside the course's order counts as unreadable.
+// character outside the course's order counts as none.
 func (db *DB) loadLevel(id int64, r *drill.Record) error {
 	chars := map[string]rune{}
 	for _, char := range r.Standing.Order {
@@ -268,9 +267,7 @@ func (db *DB) loadLevel(id int64, r *drill.Record) error {
 				return err
 			}
 			sent.Char = chars[char]
-			if mistaken.Valid {
-				sent.Mistaken = cmp.Or(chars[mistaken.String], code.Unreadable)
-			}
+			sent.Mistaken = chars[mistaken.String]
 			r.Note(sent)
 			return nil
 		})

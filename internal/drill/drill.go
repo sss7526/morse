@@ -265,6 +265,9 @@ func (s *Session) score(answer code.Symbol, now time.Time) Result {
 	sent := Sent{Char: res.Prompt.Rune(), CharResult: NewCharResult(res.Correct, res.Response)}
 	if !res.Correct {
 		sent.Mistaken = code.Unreadable
+		if answer.Pattern != "" {
+			answer = s.decode(answer.Pattern)
+		}
 		if utf8.RuneCountInString(answer.Text) == 1 {
 			sent.Mistaken = answer.Rune()
 		}

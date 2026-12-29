@@ -94,7 +94,7 @@ func (r *Record) Note(sent Sent) {
 		return
 	}
 	r.Streaks[sent.Char] = 0
-	if sent.Mistaken == 0 || sent.Mistaken == code.Unreadable {
+	if !slices.Contains(r.Standing.Characters(), sent.Mistaken) {
 		return
 	}
 	switch r.Standing.Newest() {

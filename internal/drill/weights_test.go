@@ -2,6 +2,7 @@ package drill
 
 import (
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -118,6 +119,20 @@ func TestWeightsGiveUnsettledLookalikesTheirShare(t *testing.T) {
 	got = shares()
 	assert.InDelta(t, got['M'], got['K'], 1e-9, "all settled")
 	assert.InDelta(t, newestShare, got['D'], 1e-9)
+}
+
+func TestLookalikesKeepTheirShareOnTheLastLevel(t *testing.T) {
+	r := seen(listenCharacters, len(koch.Order))
+	learn(r, 0)
+	r.Streaks['B'] = 0 // X is the newest
+
+	w := weights(r, nil, allAsked(r))
+
+	total := 0.0
+	for _, v := range w {
+		total += v
+	}
+	assert.InDelta(t, lookalikeShare, w[strings.IndexRune(koch.Order, 'B')]/total, 1e-9)
 }
 
 func TestWeightsFavorCharactersTheSessionHasNotAsked(t *testing.T) {

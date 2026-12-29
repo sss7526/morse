@@ -144,13 +144,18 @@ func TestSaveThenLoad(t *testing.T) {
 
 	require.NoError(t, err)
 	require.Len(t, got.Courses, len(p.Courses))
+	unlocked, mixed := 0, 0
 	for key, want := range p.Courses {
+		unlocked += want.Standing.Level - NewProgress().Standing(key).Level
+		mixed += len(want.Mixed)
 		assert.Equal(t, want.Standing.Level, got.Courses[key].Standing.Level, key.Name())
 		assert.Equal(t, want.Standing.Recent, got.Courses[key].Standing.Recent, key.Name())
 		assert.Equal(t, want.Stats, got.Courses[key].Stats, key.Name())
 		assert.Equal(t, want.Streaks, got.Courses[key].Streaks, key.Name())
 		assert.Equal(t, want.Mixed, got.Courses[key].Mixed, key.Name())
 	}
+	assert.Positive(t, unlocked, "the sessions cross an unlock")
+	assert.Positive(t, mixed, "the sessions mix characters up")
 	assert.Equal(t, p.Keying, got.Keying)
 	assert.Equal(t, 2*len(p.Courses), count(t, db, "sitting"))
 }

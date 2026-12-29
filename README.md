@@ -191,7 +191,7 @@ order, once all three of these are true:
    counts as one too. Until then, they come up more often.
 
 The last 50 answers carry over from one session to the next, and morse checks
-after every answer. A new character can join in the middle of a session, even
+after every prompt. A new character can join in the middle of a session, even
 one that scores under 90% itself.
 
 The drill introduces each new character before asking for it. Listen plays it
