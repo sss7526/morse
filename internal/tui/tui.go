@@ -63,7 +63,6 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.BackgroundColorMsg:
 		followBackground(msg)
 		a.cfg.noteBackground(msg)
-		return a, nil
 	case tea.WindowSizeMsg:
 		a.cfg.Log.Record("terminal", "size", fmt.Sprintf("%dx%d", msg.Width, msg.Height))
 		a.width, a.height = msg.Width, msg.Height

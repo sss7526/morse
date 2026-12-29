@@ -36,6 +36,13 @@ func materialsOf(item menuItem) []drill.Material {
 	return out
 }
 
+func TestTheMenuAsksForTheBackgroundAgain(t *testing.T) {
+	h := newHarness(t, nil)
+	h.openOverview()
+
+	assert.Contains(t, messagesOf(h.press("esc")), tea.RequestBackgroundColor())
+}
+
 func TestEveryMenuRowHasADescription(t *testing.T) {
 	require.Len(t, menuItems, len(drill.Skills))
 	choices := 0

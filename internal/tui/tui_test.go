@@ -114,13 +114,6 @@ func TestAppFollowsTheBackground(t *testing.T) {
 	assert.Equal(t, unanswered, h.app.View().Content, "a terminal that has not answered gets the dark set")
 }
 
-func TestTheMenuAsksForTheBackgroundAgain(t *testing.T) {
-	h := newHarness(t, nil)
-	h.openOverview()
-
-	assert.Contains(t, messagesOf(h.press("esc")), tea.RequestBackgroundColor())
-}
-
 func TestCtrlCQuitsFromDrill(t *testing.T) {
 	h := newHarness(t, seen(2, drill.Listen))
 	h.start(listenCharacters)

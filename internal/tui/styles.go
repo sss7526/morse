@@ -113,10 +113,14 @@ func usePalette(p palette) {
 		Blurred: textinput.StyleState{Text: dimStyle, Prompt: dimStyle},
 		Cursor:  textinput.CursorStyle{Color: p.accent, Shape: tea.CursorBlock, Blink: true},
 	}
+	selected := plain.Reverse(true)
 	areaStyle = textarea.Styles{
-		Focused: textarea.StyleState{LineNumber: dimStyle, CursorLineNumber: dimStyle, Prompt: dimStyle},
+		Focused: textarea.StyleState{
+			LineNumber: dimStyle, CursorLineNumber: titleStyle, Prompt: dimStyle, Selection: selected,
+		},
 		Blurred: textarea.StyleState{
 			Text: dimStyle, CursorLine: dimStyle, LineNumber: dimStyle, CursorLineNumber: dimStyle, Prompt: dimStyle,
+			Selection: selected,
 		},
 		Cursor: textarea.CursorStyle{Color: p.accent, Shape: tea.CursorBlock, Blink: true},
 	}

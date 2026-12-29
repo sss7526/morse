@@ -36,11 +36,9 @@ type callsScreen struct {
 func newCalls(s *settingsScreen) *callsScreen {
 	cfg := s.cfg
 	own := textinput.New()
-	own.SetStyles(fieldStyle)
 	own.KeyMap.Paste.SetEnabled(false)
 	own.SetValue(cfg.Settings.Callsign)
 	contacts := textarea.New()
-	contacts.SetStyles(areaStyle)
 	contacts.KeyMap.Paste.SetEnabled(false)
 	contacts.KeyMap.CopySelection.SetEnabled(false)
 	contacts.MaxHeight = store.MaxContacts
@@ -48,13 +46,18 @@ func newCalls(s *settingsScreen) *callsScreen {
 	contacts.SetWidth(contactsWidth)
 	contacts.SetHeight(contactLines)
 	contacts.SetValue(strings.Join(cfg.Settings.Contacts, "\n"))
-	return &callsScreen{cfg: cfg, settings: s, own: own, contacts: contacts}
+	c := &callsScreen{cfg: cfg, settings: s, own: own, contacts: contacts}
+	c.restyle()
+	return c
 }
 
 func (c *callsScreen) init() tea.Cmd { return c.own.Focus() }
 
 func (c *callsScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 	switch msg := msg.(type) {
+	case tea.BackgroundColorMsg:
+		c.restyle()
+		return c, nil
 	case tea.KeyPressMsg:
 		switch {
 		case key.Matches(msg, callsKeys.other):
@@ -111,6 +114,13 @@ func (c *callsScreen) save() (screen, tea.Cmd) {
 	}
 	c.settings.notice = notice
 	return c.settings, nil
+}
+
+// restyle gives the fields, which hold copies of their styles, the ones of the
+// palette in use.
+func (c *callsScreen) restyle() {
+	c.own.SetStyles(fieldStyle)
+	c.contacts.SetStyles(areaStyle)
 }
 
 func (c *callsScreen) view() string {

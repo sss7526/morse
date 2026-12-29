@@ -55,6 +55,36 @@ func TestTheColorsReadOnCommonBackgrounds(t *testing.T) {
 	}
 }
 
+func TestEachStyleTakesItsColorFromThePalette(t *testing.T) {
+	t.Cleanup(func() { usePalette(darkPalette) })
+	for name, p := range map[string]palette{"dark": darkPalette, "light": lightPalette} {
+		usePalette(p)
+		for use, got := range map[string]struct{ want, color color.Color }{
+			"title":                {p.accent, titleStyle.GetForeground()},
+			"dim":                  {p.dim, dimStyle.GetForeground()},
+			"good":                 {p.good, goodStyle.GetForeground()},
+			"bad":                  {p.bad, badStyle.GetForeground()},
+			"wrong":                {p.bad, wrongStyle.GetForeground()},
+			"panel border":         {p.dim, panelStyle.GetBorderTopForeground()},
+			"field cursor":         {p.accent, fieldStyle.Cursor.Color},
+			"field prompt":         {p.dim, fieldStyle.Focused.Prompt.GetForeground()},
+			"blurred field prompt": {p.dim, fieldStyle.Blurred.Prompt.GetForeground()},
+			"blurred field":        {p.dim, fieldStyle.Blurred.Text.GetForeground()},
+			"area cursor":          {p.accent, areaStyle.Cursor.Color},
+			"area prompt":          {p.dim, areaStyle.Focused.Prompt.GetForeground()},
+			"area number":          {p.dim, areaStyle.Focused.LineNumber.GetForeground()},
+			"area cursor number":   {p.accent, areaStyle.Focused.CursorLineNumber.GetForeground()},
+			"blurred area":         {p.dim, areaStyle.Blurred.Text.GetForeground()},
+			"blurred area line":    {p.dim, areaStyle.Blurred.CursorLine.GetForeground()},
+			"blurred area number":  {p.dim, areaStyle.Blurred.LineNumber.GetForeground()},
+			"blurred area cursor":  {p.dim, areaStyle.Blurred.CursorLineNumber.GetForeground()},
+			"blurred area prompt":  {p.dim, areaStyle.Blurred.Prompt.GetForeground()},
+		} {
+			assert.Equal(t, got.want, got.color, "%s: %s", name, use)
+		}
+	}
+}
+
 func TestTheLampLooksTheSameOnEveryBackground(t *testing.T) {
 	t.Cleanup(func() { usePalette(darkPalette) })
 	usePalette(darkPalette)

@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -59,18 +60,35 @@ func TestCallsEditorShowsTheSavedCallsigns(t *testing.T) {
 }
 
 func TestCallsEditorFollowsTheBackground(t *testing.T) {
-	onDark, _ := openCalls(t, store.DefaultSettings())
-	dark := onDark.app.View().Content
+	h, _ := openCalls(t, store.DefaultSettings())
+	c := current[*callsScreen](h)
+	assert.Equal(t, fieldStyle, c.own.Styles())
+	assert.Equal(t, areaStyle, c.contacts.Styles())
+	dark := c.view()
 
-	onLight := newHarness(t, nil)
-	onLight.send(tea.BackgroundColorMsg{Color: color.White})
-	c := newCalls(newSettings(current[*menu](onLight)))
+	h.send(tea.BackgroundColorMsg{Color: color.White})
 
-	assert.Equal(t, lightPalette.dim, c.own.Styles().Blurred.Text.GetForeground())
-	assert.Equal(t, lightPalette.dim, c.contacts.Styles().Focused.LineNumber.GetForeground())
-	assert.Equal(t, lightPalette.accent, c.contacts.Styles().Cursor.Color)
+	assert.Equal(t, lightPalette.dim, c.own.Styles().Blurred.Text.GetForeground(), "an open editor changes too")
+	assert.Equal(t, fieldStyle, c.own.Styles())
+	assert.Equal(t, areaStyle, c.contacts.Styles())
 	assert.NotEqual(t, dark, c.view())
-	assert.Equal(t, ansi.Strip(current[*callsScreen](onDark).view()), ansi.Strip(c.view()), "only the colors change")
+	assert.Equal(t, ansi.Strip(dark), ansi.Strip(c.view()), "only the colors change")
+}
+
+func TestCallsEditorShowsSelectedContacts(t *testing.T) {
+	settings := store.DefaultSettings()
+	settings.Contacts = []string{"K2ABC", "N3DEF"}
+	h, _ := openCalls(t, settings)
+	c := current[*callsScreen](h)
+	h.press("tab")
+	assert.NotContains(t, withoutColor(t, c.view()), withoutColor(t, lipgloss.NewStyle().Reverse(true).Render("N3DEF")))
+
+	h.send(tea.KeyPressMsg{Code: 'g', Mod: tea.ModCtrl})
+
+	require.True(t, c.contacts.HasSelection())
+	for _, call := range settings.Contacts {
+		assert.Contains(t, withoutColor(t, c.view()), withoutColor(t, lipgloss.NewStyle().Reverse(true).Render(call)))
+	}
 }
 
 func TestCallsEditorTabSwitchesFields(t *testing.T) {
