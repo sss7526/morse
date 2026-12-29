@@ -229,8 +229,8 @@ starts at 8 WPM. Change it with **Flash speed** in the [settings](#settings).
 | ship to ship | 8 WPM, up to about 15 |
 
 Start with characters, then groups. Words open at Flash level 8 and callsigns
-at level 24. At 8 WPM a word takes 4 to 8 seconds on the lamp, and a callsign
-8 to 9.
+at level 24. At 8 WPM a word takes 4 seconds on the lamp on average at the
+first level and 8 at the last, and a callsign 8 to 9.
 
 ## Materials
 
