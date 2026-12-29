@@ -361,8 +361,6 @@ purego, the GoReleaser check and the six release binaries.
 
 ## What comes next
 
-- **Colors for dark and light terminals,** built and waiting for their run by hand:
-  [docs/plans/colors.md](docs/plans/colors.md).
 - **An order of its own for Words,** so J, Z and Q wait until enough words hold them.
   The draft is [docs/plans/words-order.md](docs/plans/words-order.md).
 - **Words and callsigns in Flash,** for learners who finish Groups. The lamp needs
