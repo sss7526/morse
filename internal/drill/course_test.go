@@ -27,7 +27,7 @@ func TestParseCourse(t *testing.T) {
 		`drill: unknown material "poetry", want characters, groups, prosigns, words, callsigns, mycalls, qcodes, abbreviations or phrases`: {"listen", "poetry"},
 		`drill: unknown material "", want characters, groups, prosigns, words, callsigns, mycalls, qcodes, abbreviations or phrases`:       {"listen", ""},
 		"drill: read has no groups course; want characters":                                                                                {"read", "groups"},
-		"drill: flash has no words course; want characters, groups or prosigns":                                                            {"flash", "words"},
+		"drill: flash has no phrases course; want characters, groups, prosigns, words or callsigns":                                        {"flash", "phrases"},
 	} {
 		_, err := ParseCourse(name[0], name[1])
 		assert.EqualError(t, err, want)

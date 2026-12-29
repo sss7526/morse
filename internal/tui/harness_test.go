@@ -42,6 +42,8 @@ var (
 	flashCharacters   = drill.Course{Skill: drill.Flash, Material: drill.Characters}
 	flashGroups       = drill.Course{Skill: drill.Flash, Material: drill.Groups}
 	flashProsigns     = drill.Course{Skill: drill.Flash, Material: drill.Prosigns}
+	flashWords        = drill.Course{Skill: drill.Flash, Material: drill.Words}
+	flashCallsigns    = drill.Course{Skill: drill.Flash, Material: drill.Callsigns}
 	sendCharacters    = drill.Course{Skill: drill.Send, Material: drill.Characters}
 	sendGroups        = drill.Course{Skill: drill.Send, Material: drill.Groups}
 	sendProsigns      = drill.Course{Skill: drill.Send, Material: drill.Prosigns}

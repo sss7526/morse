@@ -309,18 +309,18 @@ func TestResetUsage(t *testing.T) {
 	assert.Contains(t, stderr.String(), `Clears saved progress after asking for confirmation. SKILL is listen, read,
 flash, send or all. A skill alone clears every material's course in it, and
 a skill and material such as listen:groups or listen:characters clears one.
-Read holds only characters, and flash only characters, groups and prosigns.
-Send alone also forgets the speed and rhythm the Send drills learned from
-your keying. With no SKILL, or with all, it clears every course. Settings
-stay as they are.`)
+Read holds only characters, and flash only characters, groups, prosigns,
+words and callsigns. Send alone also forgets the speed and rhythm the Send
+drills learned from your keying. With no SKILL, or with all, it clears
+every course. Settings stay as they are.`)
 }
 
 func TestResetRefusesACourseTheSkillNeverPlays(t *testing.T) {
 	for arg, want := range map[string]string{
 		"read:words":    "drill: read has no words course; want characters",
 		"read:groups":   "drill: read has no groups course; want characters",
-		"flash:words":   "drill: flash has no words course; want characters, groups or prosigns",
-		"flash:mycalls": "drill: flash has no mycalls course; want characters, groups or prosigns",
+		"flash:phrases": "drill: flash has no phrases course; want characters, groups, prosigns, words or callsigns",
+		"flash:mycalls": "drill: flash has no mycalls course; want characters, groups, prosigns, words or callsigns",
 	} {
 		path := savedProgress(t)
 		var stdout, stderr bytes.Buffer

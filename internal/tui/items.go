@@ -90,13 +90,22 @@ func (d *drillScreen) showItem(item drill.ItemResult) tea.Cmd {
 	return d.after(done, d.cfg.delay+d.cfg.Settings.Pause(), nextMsg{d.token})
 }
 
-// typingPanel shows the answer typed so far. A group shows a gap mark for
-// each character still to type, under the lamp in Flash; a whole item shows
-// a cursor, so the screen does not give away the item's length.
+// typingPanel shows the answer typed so far, under the lamp in Flash. A group
+// shows a gap mark for each character still to type; a whole item shows a
+// cursor, so the screen does not give away the item's length.
 func (d *drillScreen) typingPanel() string {
+	above, sense := "", "hear"
+	if d.course.Skill == drill.Flash {
+		above, sense = lamp(d.lit)+"\n\n", "see"
+	}
+	return above + d.typedLine() + "\n\n" +
+		dimStyle.Render(fmt.Sprintf("type the %s you %s", d.course.Material.Noun(), sense))
+}
+
+// typedLine draws the answer typed so far for typingPanel.
+func (d *drillScreen) typedLine() string {
 	if d.course.Material.Whole() {
-		return keyStyle.Render(string(d.typed)) + dimStyle.Render("_") + "\n\n" +
-			dimStyle.Render("type the "+d.course.Material.Noun()+" you hear")
+		return keyStyle.Render(string(d.typed)) + dimStyle.Render("_")
 	}
 	cells := make([]string, len(d.prompt.Word()))
 	for i := range cells {
@@ -106,10 +115,7 @@ func (d *drillScreen) typingPanel() string {
 			cells[i] = dimStyle.Render(gapMark)
 		}
 	}
-	if d.course.Skill == drill.Flash {
-		return lamp(d.lit) + "\n\n" + strings.Join(cells, " ") + "\n\n" + dimStyle.Render("type the group you see")
-	}
-	return strings.Join(cells, " ") + "\n\n" + dimStyle.Render("type the group you hear")
+	return strings.Join(cells, " ")
 }
 
 // keyingPanel shows the item to key, spaced out, with its meaning under it

@@ -361,6 +361,56 @@ func TestFlashGroupsPlayNoSound(t *testing.T) {
 	assert.Empty(t, h.sound.plays, "a missed Flash group plays nothing, even with audio")
 }
 
+func TestFlashWordsMoveOnFromARightAnswer(t *testing.T) {
+	h := newHarness(t, seenCourses(8, flashCharacters, flashWords))
+	d := h.start(flashWords)
+	h.typeText(d.prompt.Word().Text())
+	h.press("enter")
+	require.Equal(t, phasePrompt, d.phase, "the lamp has yet to finish the word")
+	h.ended()
+	before := len(h.ticks)
+
+	h.press("enter")
+
+	require.Equal(t, phaseFeedback, d.phase)
+	require.True(t, d.item.Full())
+	assert.Empty(t, lampEdges(h, before))
+	assert.NotContains(t, h.view(), "Enter next")
+	_, due, ok := lastTick[nextMsg](h)
+	require.True(t, ok)
+	assert.Equal(t, h.now.Add(h.cfg.Settings.Pause()), due)
+}
+
+func TestFlashWholeItemsShowAMissAgain(t *testing.T) {
+	for _, tc := range []struct {
+		level  int
+		course drill.Course
+	}{{8, flashWords}, {24, flashCallsigns}} {
+		t.Run(tc.course.Name(), func(t *testing.T) {
+			h := newHarness(t, seenCourses(tc.level, flashCharacters, tc.course))
+			d := h.start(tc.course)
+			h.typeText("EE")
+			h.ended()
+			before := len(h.ticks)
+
+			h.press("enter")
+
+			require.Equal(t, phaseFeedback, d.phase)
+			require.False(t, d.item.Full())
+			assert.Len(t, lampEdges(h, before), len(d.spans)+1, "the lamp shows the item again")
+			_, due, ok := lastTick[nextMsg](h)
+			require.True(t, ok)
+			assert.Equal(t, h.now.Add(d.reflashHold()), due, "the next item comes without Enter")
+			assert.Contains(t, h.view(), strings.Repeat("░", lampWidth))
+			assert.Contains(t, h.view(), "missed")
+
+			h.nextItem()
+			assert.Equal(t, phasePrompt, d.phase, "Enter ends the replay")
+			assert.Empty(t, h.sound.plays, "Flash plays nothing, even with audio")
+		})
+	}
+}
+
 func TestListenWordsMoveOnWithoutEnter(t *testing.T) {
 	h := newHarness(t, seenWords())
 	d := h.start(listenWords)
@@ -461,6 +511,37 @@ func TestWordsTypingShowsNoLength(t *testing.T) {
 	assert.Contains(t, panel, "MA_")
 	assert.NotContains(t, panel, gapMark)
 	assert.Contains(t, h.view(), "MA_")
+}
+
+func TestFlashTypingShowsTheLampAndNoLength(t *testing.T) {
+	for _, tc := range []struct {
+		level     int
+		course    drill.Course
+		item, ask string
+	}{
+		{26, flashWords, "CONGRATULATIONS", "type the word you see"},
+		{37, flashCallsigns, "JQ0RLJ/P", "type the callsign you see"},
+	} {
+		t.Run(tc.course.Name(), func(t *testing.T) {
+			h := newHarness(t, seenCourses(tc.level, flashCharacters, tc.course))
+			d := h.start(tc.course)
+			words, err := code.Encode(tc.item)
+			require.NoError(t, err)
+			d.prompt = drill.Prompt{Words: words}
+			h.send(lampMsg{d.token, true})
+
+			empty := ansi.Strip(d.typingPanel())
+			assert.Contains(t, empty, strings.Repeat("█", lampWidth))
+			assert.Contains(t, empty, tc.ask)
+			assert.NotContains(t, empty, gapMark)
+
+			h.typeText(tc.item)
+			full := h.view()
+			assert.Contains(t, full, tc.item+"_")
+			assert.Contains(t, full, strings.Repeat("█", lampWidth))
+			assert.Len(t, panelBox(t, full), panelHeight)
+		})
+	}
 }
 
 func TestSendPhraseShowsTheTextRead(t *testing.T) {

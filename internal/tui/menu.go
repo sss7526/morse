@@ -43,6 +43,8 @@ var about = map[drill.Course]string{
 	{Skill: drill.Flash, Material: drill.Characters}:     "watch a lamp, press its key",
 	{Skill: drill.Flash, Material: drill.Groups}:         "watch a lamp, type five characters",
 	{Skill: drill.Flash, Material: drill.Prosigns}:       "watch a lamp, type its letters",
+	{Skill: drill.Flash, Material: drill.Words}:          "watch a lamp, type the word",
+	{Skill: drill.Flash, Material: drill.Callsigns}:      "watch a lamp, type the callsign",
 	{Skill: drill.Send, Material: drill.Characters}:      "see a character, key it",
 	{Skill: drill.Send, Material: drill.Groups}:          "see five characters, key them",
 	{Skill: drill.Send, Material: drill.Prosigns}:        "see a prosign, key it as one character",

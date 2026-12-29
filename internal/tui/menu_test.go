@@ -135,6 +135,10 @@ func TestMenuCyclesFlashMaterial(t *testing.T) {
 	assert.Equal(t, drill.Prosigns, h.cfg.Settings.Materials.Flash)
 	assert.Contains(t, h.view(), "Flash   ‹ Prosigns ›       watch a lamp, type its letters")
 	h.press("right")
+	assert.Equal(t, drill.Words, h.cfg.Settings.Materials.Flash)
+	h.press("right")
+	assert.Equal(t, drill.Callsigns, h.cfg.Settings.Materials.Flash)
+	h.press("right")
 	assert.Equal(t, drill.Characters, h.cfg.Settings.Materials.Flash, "right wraps around")
 }
 
@@ -283,6 +287,8 @@ func TestMenuLocksMaterialsBelowTheirLevel(t *testing.T) {
 		{listenCallsigns, 23, "Listen  ‹ Callsigns ›      opens at Listen level 24", "locked until characters reach level 24 (now 23)", "Callsigns open when Listen characters reach level 24."},
 		{listenQCodes, 25, "Listen  ‹ Q-codes ›        opens at Listen level 26", "locked until characters reach level 26 (now 25)", "Q-codes open when Listen characters reach level 26."},
 		{listenPhrases, 31, "Listen  ‹ Phrases ›        opens at Listen level 32", "locked until characters reach level 32 (now 31)", "Phrases open when Listen characters reach level 32."},
+		{flashWords, 7, "Flash     Words            opens at Flash level 8", "locked until characters reach level 8 (now 7)", "Words open when Flash characters reach level 8."},
+		{flashCallsigns, 23, "Flash     Callsigns        opens at Flash level 24", "locked until characters reach level 24 (now 23)", "Callsigns open when Flash characters reach level 24."},
 		{sendWords, 7, "Send      Words            opens at Send level 8", "locked until characters reach level 8 (now 7)", "Words open when Send characters reach level 8."},
 	} {
 		t.Run(tc.course.Name(), func(t *testing.T) {
