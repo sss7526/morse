@@ -136,8 +136,10 @@ func TestMenuCyclesFlashMaterial(t *testing.T) {
 	assert.Contains(t, h.view(), "Flash   ‹ Prosigns ›       watch a lamp, type its letters")
 	h.press("right")
 	assert.Equal(t, drill.Words, h.cfg.Settings.Materials.Flash)
+	assert.Equal(t, "watch a lamp, type the word", about[flashWords])
 	h.press("right")
 	assert.Equal(t, drill.Callsigns, h.cfg.Settings.Materials.Flash)
+	assert.Equal(t, "watch a lamp, type the callsign", about[flashCallsigns])
 	h.press("right")
 	assert.Equal(t, drill.Characters, h.cfg.Settings.Materials.Flash, "right wraps around")
 }

@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -253,6 +254,30 @@ func TestItemPauseClearsTheAnswerAndResumeReplays(t *testing.T) {
 	}
 }
 
+func TestFlashWholeItemsReplay(t *testing.T) {
+	for _, tc := range flashWholeItems {
+		t.Run(tc.course.Name(), func(t *testing.T) {
+			h := newHarness(t, seenCourses(tc.level, flashCharacters, tc.course))
+			d := h.start(tc.course)
+			h.typeText("KM")
+			h.ended()
+			before := len(h.ticks)
+
+			h.press("tab")
+
+			assert.Len(t, lampEdges(h, before), len(d.spans)+1, "Tab shows the item again")
+			assert.Equal(t, "KM", string(d.typed))
+
+			h.press("esc")
+			h.press("enter")
+			require.Equal(t, phasePrompt, d.phase)
+			assert.Empty(t, d.typed)
+			h.press("enter")
+			assert.Equal(t, phasePrompt, d.phase, "after a pause the answer waits for the lamp to finish again")
+		})
+	}
+}
+
 func TestWordsRightCopyCountsOneAnswer(t *testing.T) {
 	progress := seenWords()
 	h := newHarness(t, progress)
@@ -361,31 +386,32 @@ func TestFlashGroupsPlayNoSound(t *testing.T) {
 	assert.Empty(t, h.sound.plays, "a missed Flash group plays nothing, even with audio")
 }
 
-func TestFlashWordsMoveOnFromARightAnswer(t *testing.T) {
-	h := newHarness(t, seenCourses(8, flashCharacters, flashWords))
-	d := h.start(flashWords)
-	h.typeText(d.prompt.Word().Text())
-	h.press("enter")
-	require.Equal(t, phasePrompt, d.phase, "the lamp has yet to finish the word")
-	h.ended()
-	before := len(h.ticks)
+func TestFlashWholeItemsMoveOnFromARightAnswer(t *testing.T) {
+	for _, tc := range flashWholeItems {
+		t.Run(tc.course.Name(), func(t *testing.T) {
+			h := newHarness(t, seenCourses(tc.level, flashCharacters, tc.course))
+			d := h.start(tc.course)
+			h.typeText(d.prompt.Word().Text())
+			h.press("enter")
+			require.Equal(t, phasePrompt, d.phase, "the lamp has yet to finish the item")
+			h.ended()
+			before := len(h.ticks)
 
-	h.press("enter")
+			h.press("enter")
 
-	require.Equal(t, phaseFeedback, d.phase)
-	require.True(t, d.item.Full())
-	assert.Empty(t, lampEdges(h, before))
-	assert.NotContains(t, h.view(), "Enter next")
-	_, due, ok := lastTick[nextMsg](h)
-	require.True(t, ok)
-	assert.Equal(t, h.now.Add(h.cfg.Settings.Pause()), due)
+			require.Equal(t, phaseFeedback, d.phase)
+			require.True(t, d.item.Full())
+			assert.Empty(t, lampEdges(h, before))
+			assert.NotContains(t, h.view(), "Enter next")
+			_, due, ok := lastTick[nextMsg](h)
+			require.True(t, ok)
+			assert.Equal(t, h.now.Add(h.cfg.Settings.Pause()), due)
+		})
+	}
 }
 
 func TestFlashWholeItemsShowAMissAgain(t *testing.T) {
-	for _, tc := range []struct {
-		level  int
-		course drill.Course
-	}{{8, flashWords}, {24, flashCallsigns}} {
+	for _, tc := range flashWholeItems {
 		t.Run(tc.course.Name(), func(t *testing.T) {
 			h := newHarness(t, seenCourses(tc.level, flashCharacters, tc.course))
 			d := h.start(tc.course)
@@ -403,6 +429,8 @@ func TestFlashWholeItemsShowAMissAgain(t *testing.T) {
 			assert.Equal(t, h.now.Add(d.reflashHold()), due, "the next item comes without Enter")
 			assert.Contains(t, h.view(), strings.Repeat("░", lampWidth))
 			assert.Contains(t, h.view(), "missed")
+			h.send(lampMsg{d.token, true})
+			assert.Contains(t, h.view(), strings.Repeat("█", lampWidth))
 
 			h.nextItem()
 			assert.Equal(t, phasePrompt, d.phase, "Enter ends the replay")
@@ -713,6 +741,23 @@ func TestItemPanelKeepsItsSize(t *testing.T) {
 	assert.Len(t, box, panelHeight)
 	assert.Contains(t, strings.Join(box, "\n"), "keyed", "the missed word spells out a wrong character")
 	assert.Contains(t, strings.Join(box, "\n"), "Unlocked ")
+}
+
+func TestItemPanelCutsRowsPastItsWidth(t *testing.T) {
+	for _, course := range []drill.Course{listenWords, flashWords} {
+		t.Run(course.Name(), func(t *testing.T) {
+			h := newHarness(t, seenCourses(26, listenCharacters, flashCharacters, listenWords, flashWords))
+			d := h.start(course)
+			d.item = &drill.ItemResult{Pairs: slices.Repeat([]drill.Pair{{Typed: 'E'}, {Sent: 'S', Typed: 'S'}}, 12), Unlocked: 'Q'}
+			d.phase = phaseFeedback
+
+			box := panelBox(t, h.view())
+
+			assert.Len(t, box, panelHeight)
+			assert.Equal(t, rowColumn(t, box, "sent"), rowColumn(t, box, "typed"))
+			assert.Contains(t, box[lineOf(t, box, "sent")], "…")
+		})
+	}
 }
 
 func TestVocabularyPanelKeepsItsSize(t *testing.T) {

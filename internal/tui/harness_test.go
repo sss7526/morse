@@ -54,6 +54,13 @@ var (
 	sendAbbreviations = drill.Course{Skill: drill.Send, Material: drill.Abbreviations}
 )
 
+// flashWholeItems holds the courses of Flash that send whole items, each with
+// the Flash Characters level that opens it.
+var flashWholeItems = []struct {
+	level  int
+	course drill.Course
+}{{8, flashWords}, {24, flashCallsigns}}
+
 var (
 	ar = string(code.AR)
 	sk = string(code.SK)

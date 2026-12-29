@@ -90,9 +90,7 @@ func (d *drillScreen) showItem(item drill.ItemResult) tea.Cmd {
 	return d.after(done, d.cfg.delay+d.cfg.Settings.Pause(), nextMsg{d.token})
 }
 
-// typingPanel shows the answer typed so far, under the lamp in Flash. A group
-// shows a gap mark for each character still to type; a whole item shows a
-// cursor, so the screen does not give away the item's length.
+// typingPanel shows the answer typed so far, under the lamp in Flash.
 func (d *drillScreen) typingPanel() string {
 	above, sense := "", "hear"
 	if d.course.Skill == drill.Flash {
@@ -102,7 +100,8 @@ func (d *drillScreen) typingPanel() string {
 		dimStyle.Render(fmt.Sprintf("type the %s you %s", d.course.Material.Noun(), sense))
 }
 
-// typedLine draws the answer typed so far for typingPanel.
+// typedLine ends a whole item with a cursor, so the screen does not give away
+// the item's length. A group shows a gap mark for each character still to type.
 func (d *drillScreen) typedLine() string {
 	if d.course.Material.Whole() {
 		return keyStyle.Render(string(d.typed)) + dimStyle.Render("_")
@@ -165,8 +164,9 @@ func (d *drillScreen) itemPanel() string {
 	}
 	sentRow, answerRow := dimStyle.Render("sent  ")+sent, dimStyle.Render(row)+typed
 	if phrase && lipgloss.Width(sentRow) > panelInner {
-		sentRow, answerRow = ansi.Truncate(sent, panelInner, "…"), ansi.Truncate(typed, panelInner, "…")
+		sentRow, answerRow = sent, typed
 	}
+	sentRow, answerRow = ansi.Truncate(sentRow, panelInner, "…"), ansi.Truncate(answerRow, panelInner, "…")
 	// A meaning ends the sent row, and the answer row pads to its width, so
 	// the centered rows keep their columns. A phrase's, or one that an answer
 	// is long enough to push past the panel, takes the line under the rows.
