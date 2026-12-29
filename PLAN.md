@@ -361,7 +361,7 @@ purego, the GoReleaser check and the six release binaries.
 
 ## What comes next
 
-- **Words and callsigns in Flash,** planned and waiting for approval:
+- **Words and callsigns in Flash,** built and waiting for its review:
   [docs/plans/flash-words.md](docs/plans/flash-words.md).
 - **Accessibility,** a milestone of its own:
   - Color blindness. Nothing relies on red and green alone. A pair such as blue

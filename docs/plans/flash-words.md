@@ -1,6 +1,6 @@
 # Words and callsigns in Flash
 
-Status: draft, waiting for approval.
+Status: built, waiting for its review.
 
 **Goal:** a learner who reads characters and groups by light goes on to whole words and
 callsigns, as signal lamps send them.

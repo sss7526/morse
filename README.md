@@ -228,6 +228,10 @@ starts at 8 WPM. Change it with **Flash speed** in the [settings](#settings).
 | airport beacons, which repeat one or two letters | 6 to 8 WPM |
 | ship to ship | 8 WPM, up to about 15 |
 
+Start with characters, then groups. Words open at Flash level 8 and callsigns
+at level 24. At 8 WPM a word takes 4 to 8 seconds on the lamp, and a callsign
+8 to 9.
+
 ## Materials
 
 A row's material sets what its drill plays. Left and right on the menu change
@@ -239,9 +243,9 @@ it, and morse remembers your choice.
 | [Groups](#groups) | ✅ | | ✅ | ✅ | start | five characters at a time |
 | [Prosigns](#prosigns) | ✅ | | ✅ | ✅ | start | 11 procedural signals, such as AR and SK |
 | [My calls](#my-calls) | ✅ | | | ✅ | start | your own callsign and your contacts' |
-| [Words](#words) | ✅ | | | ✅ | 8 | 1,770 common English words |
+| [Words](#words) | ✅ | | ✅ | ✅ | 8 | 1,770 common English words |
 | [Abbreviations](#q-codes-and-abbreviations) | ✅ | | | ✅ | 10 | 47 on-air abbreviations, such as TNX and 73 |
-| [Callsigns](#callsigns) | ✅ | | | ✅ | 24 | made-up amateur radio callsigns |
+| [Callsigns](#callsigns) | ✅ | | ✅ | ✅ | 24 | made-up amateur radio callsigns |
 | [Q-codes](#q-codes-and-abbreviations) | ✅ | | | ✅ | 26 | 20 Q-codes, such as QTH and QRS |
 | [Phrases](#phrases) | ✅ | | | ✅ | 32 | lines of a contact (QSO), such as `UR RST 599 599` |
 
@@ -688,7 +692,7 @@ own, so a second learner on the same account can have one.
 | skill | materials |
 |---|---|
 | `listen`, `send` | `characters`, `groups`, `prosigns`, `words`, `callsigns`, `mycalls`, `qcodes`, `abbreviations`, `phrases` |
-| `flash` | `characters`, `groups`, `prosigns` |
+| `flash` | `characters`, `groups`, `prosigns`, `words`, `callsigns` |
 | `read` | `characters` |
 
 </details>
