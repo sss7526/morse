@@ -352,8 +352,6 @@ purego, the GoReleaser check and the six release binaries.
 
 ## What comes next
 
-- **Lookalike characters,** built and waiting for its run by hand:
-  [docs/plans/lookalikes.md](docs/plans/lookalikes.md).
 - **Colors for dark and light terminals,** at the contrast WCAG asks for. The draft is
   [docs/plans/colors.md](docs/plans/colors.md).
 - **An order of its own for Words,** so J, Z and Q wait until enough words hold them.
@@ -423,8 +421,9 @@ Learners' sessions settle the rest:
 - Whether the unlock rule suits real learners: the 90%, the 50 answers, and 8 of
   10 for the newest character.
 - Whether two right answers in a row show that a learner tells a lookalike from
-  the newest character. Simulated learners never improve, and no study found
-  tests this kind of practice on sounds.
+  the newest character. A simulated learner who guesses between D and K
+  still passes, after a median of 235 answers and with K asked 26 times. No study
+  found tests this kind of practice on sounds.
 - Whether learners reach 90% on whole words, callsigns and phrases. For callsigns
   that takes about 98% of characters.
 - Whether two or three sessions for a character suit the later levels of Phrases.
