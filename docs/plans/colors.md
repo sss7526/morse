@@ -1,6 +1,6 @@
 # Colors for dark and light terminals
 
-Status: draft, waiting for approval.
+Status: built, waiting for the run by hand.
 
 **Goal:** every text reads at 4.5:1 or better, the contrast WCAG 2 asks for, on common
 dark and light terminals.
@@ -53,9 +53,10 @@ Each step is one commit. Before each, run `make fmt` and `make ci`.
   `usePalette`, which builds the styles from one. The package's style variables keep
   their names, so the 19 files that use them stay as they are.
 - `colorShade`, `#6E7681`, for the unlit lamp.
-- `App.Init` asks for the background, and `App.Update` picks the set. Bubble Tea sends
-  the answer again when the background changes.
-- The callsign editor takes the answer from `Config` and stops asking by itself.
+- The menu asks for the background each time it opens, and `App.Update` picks the set.
+  Bubble Tea passes on no later change.
+- The callsign editor draws its fields in the set's colors and stops asking by itself.
+  The library's own colors fall short on white.
 - The log records `background=dark`, `light` or `unknown`.
 - Tests: every color of a set reaches 4.5:1 on its backgrounds, in true color and in
   256; the answer changes a drawn screen; no answer leaves the dark set; the lamp draws

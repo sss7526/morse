@@ -181,6 +181,15 @@ and none relies on color alone. A graphical one would need cgo or system
 libraries on Linux, so it waits on a change to the static-binary constraint. The
 drill engine, keyers and store hold no frontend code.
 
+- **Colors.** One set serves dark backgrounds and one light. Each color of text
+  reaches the 4.5:1 that WCAG 2 asks for on common backgrounds of its kind, in
+  true color and in 256 colors, and a test holds it. A terminal with 16 colors
+  shows its user's own palette, and a background between dark and light can fall
+  short on either set.
+- **The terminal's background** picks the set. The menu asks for it each time it
+  opens, since Bubble Tea passes on no later change. A terminal that gives no
+  answer gets the dark set.
+
 ## Diagnostic log
 
 `-log FILE` on `train` writes text records through `log/slog`. A nil `diag.Log`
@@ -352,16 +361,13 @@ purego, the GoReleaser check and the six release binaries.
 
 ## What comes next
 
-- **Colors for dark and light terminals,** at the contrast WCAG asks for. The draft is
+- **Colors for dark and light terminals,** built and waiting for their run by hand:
   [docs/plans/colors.md](docs/plans/colors.md).
 - **An order of its own for Words,** so J, Z and Q wait until enough words hold them.
   The draft is [docs/plans/words-order.md](docs/plans/words-order.md).
 - **Words and callsigns in Flash,** for learners who finish Groups. The lamp needs
   nothing new for them.
 - **Accessibility,** a milestone of its own:
-  - Contrast. WCAG asks for 4.5:1. Gray hints have 3.6:1 on a dark background,
-    and on white the green has 2.5:1. The colors should follow the terminal's
-    background or palette.
   - Color blindness. Nothing relies on red and green alone. A pair such as blue
     and orange would help further. Check each screen in a simulator and under
     `NO_COLOR`.
