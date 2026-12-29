@@ -120,6 +120,10 @@ on sounds. Logs and the learners themselves decide whether two in a row is enoug
 
 1. A practice database at level 38 of Listen, D not yet met: K, S, N, Z, G and B come
    up often at first, then less.
-2. In the same course, answer D for every K. The menu shows K holding the next
-   character.
-3. Quit in the middle of the level and open it again: the hold is still there.
+2. A second one at level 38, everything right but K not yet asked: the menu says
+   `K: 0 of 2 needed`. K comes up often, and the next character joins once it is right
+   twice in a row. A wrong K starts the count again.
+3. Quit after one right K and open it again: the menu says `K: 1 of 2 needed`.
+
+The menu names K only while the last 50 answers pass. A learner who misses every K
+soon falls under 90%, since K then fills three prompts in ten.
