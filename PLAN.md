@@ -361,8 +361,6 @@ purego, the GoReleaser check and the six release binaries.
 
 ## What comes next
 
-- **An order of its own for Words,** built and waiting for its review:
-  [docs/plans/words-order.md](docs/plans/words-order.md).
 - **Words and callsigns in Flash,** for learners who finish Groups. The lamp needs
   nothing new for them.
 - **Accessibility,** a milestone of its own:
