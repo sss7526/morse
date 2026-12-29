@@ -27,8 +27,8 @@ func courseLine(cfg *Config, course drill.Course, s koch.Standing) string {
 		return callsLine(cfg.Settings.Calls(), s, started)
 	}
 	hold := ""
-	if right, held := cfg.Progress.Held(course); held {
-		hold = fmt.Sprintf("%s: %d of %d needed", code.Label(string(s.Newest())), right, drill.NewestNeeds)
+	if h, held := cfg.Progress.Held(course); held {
+		hold = fmt.Sprintf("%s: %d of %d needed", code.Label(string(h.Char)), h.Right, h.Needs)
 	}
 	return progressLine(s, started, hold)
 }

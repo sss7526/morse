@@ -71,9 +71,9 @@ func (p *Progress) Standing(c drill.Course) koch.Standing { return p.record(c).S
 // say, since a new level empties the answers Accuracy counts.
 func (p *Progress) Started(c drill.Course) bool { return len(p.record(c).Stats) > 0 }
 
-// Held returns how many recent answers to c's newest character are right,
-// and whether they alone keep the next character locked.
-func (p *Progress) Held(c drill.Course) (right int, held bool) { return p.record(c).Held() }
+// Held returns the character that keeps c's next one locked when c's answers
+// alone would unlock it, and whether there is one.
+func (p *Progress) Held(c drill.Course) (drill.Hold, bool) { return p.record(c).Held() }
 
 // Clear deletes the progress of course c, or of every course of c's skill
 // when c has no material. Clearing all of Send clears the keying profile

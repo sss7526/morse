@@ -189,8 +189,10 @@ func (d *drillScreen) standingValues() []any {
 	right, window := s.Accuracy()
 	values := []any{"level", s.Level, "window", fmt.Sprintf("%d/%d", right, window)}
 	if r := s.Newest(); r != 0 {
-		newest, held := d.cfg.Progress.Held(d.course)
-		values = append(values, "newest", code.Label(string(r)), "newest_right", newest, "newest_holds", held)
+		values = append(values, "newest", code.Label(string(r)))
+	}
+	if h, held := d.cfg.Progress.Held(d.course); held {
+		values = append(values, "held_by", code.Label(string(h.Char)), "held_right", fmt.Sprintf("%d/%d", h.Right, h.Needs))
 	}
 	if d.keys == nil {
 		return values

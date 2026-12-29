@@ -21,6 +21,13 @@ const (
 	LookalikeNeeds = 2
 )
 
+// Hold is a character whose right answers the next one waits for: Right of
+// the Needs it takes.
+type Hold struct {
+	Char         rune
+	Right, Needs int
+}
+
 // Record is one course's saved state: its standing and the statistics of its
 // characters.
 type Record struct {
@@ -62,11 +69,14 @@ func (r *Record) Fit(c Course, base string) {
 	r.Standing.Level = min(max(r.Standing.Level, c.Material.startLevel(base)), utf8.RuneCountInString(order))
 }
 
-// Held returns how many recent answers to the newest character are right,
-// and whether they alone keep the next character locked.
-func (r *Record) Held() (right int, held bool) {
-	right = r.Stats[r.Standing.Newest()].right()
-	return right, r.Standing.Passes() && !r.Standing.Complete() && right < NewestNeeds
+// Held returns the character that keeps the next one locked when the
+// course's answers alone would unlock it, and whether there is one: the
+// newest, and then its lookalikes in course order.
+func (r *Record) Held() (Hold, bool) {
+	if !r.Standing.Passes() || r.Standing.Complete() {
+		return Hold{}, false
+	}
+	return r.hold()
 }
 
 // Note counts one answer given at the record's level toward Streaks and
@@ -99,12 +109,25 @@ func (r *Record) Note(sent Sent) {
 // newest character's own and its lookalikes' pass, and reports whether it
 // did. The new level starts with no streaks and no mix-ups.
 func (r *Record) unlock() bool {
-	settled := r.Stats[r.Standing.Newest()].right() >= NewestNeeds && len(r.unsettled()) == 0
-	if !r.Standing.Unlock(settled) {
+	_, held := r.hold()
+	if !r.Standing.Unlock(!held) {
 		return false
 	}
 	r.Streaks, r.Mixed = nil, nil
 	return true
+}
+
+// hold returns the first character that still needs right answers, the newest
+// before its lookalikes, and whether there is one.
+func (r *Record) hold() (Hold, bool) {
+	newest := r.Standing.Newest()
+	if right := r.Stats[newest].right(); right < NewestNeeds {
+		return Hold{Char: newest, Right: right, Needs: NewestNeeds}, true
+	}
+	if waiting := r.unsettled(); len(waiting) > 0 {
+		return Hold{Char: waiting[0], Right: r.Streaks[waiting[0]], Needs: LookalikeNeeds}, true
+	}
+	return Hold{}, false
 }
 
 // unsettled returns the lookalikes of the newest character that still need

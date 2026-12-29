@@ -1,6 +1,7 @@
 package drill
 
 import (
+	"maps"
 	"slices"
 	"testing"
 	"time"
@@ -63,28 +64,37 @@ func TestCompletedCourseTakesANewCharacter(t *testing.T) {
 	assert.False(t, r.Standing.Complete(), "the new character waits to be unlocked")
 }
 
-func TestHeldCountsTheNewestCharactersRightAnswers(t *testing.T) {
+func TestHeldNamesWhatTheNextCharacterWaitsFor(t *testing.T) {
+	newest := func(right int) Hold { return Hold{Char: 'D', Right: right, Needs: NewestNeeds} }
 	for name, tc := range map[string]struct {
 		window, right int
-		level         int
-		held          bool
+		streaks       map[rune]int
+		want          Hold
 	}{
-		"one short":             {koch.Window, NewestNeeds - 1, 5, true},
-		"enough":                {koch.Window, NewestNeeds, 5, false},
-		"the window is short":   {koch.Window - 1, 0, 5, false},
-		"the course is at full": {koch.Window, 0, len(koch.Order), false},
+		"the newest is one short": {koch.Window, NewestNeeds - 1, nil, newest(NewestNeeds - 1)},
+		"the newest comes first":  {koch.Window, 0, map[rune]int{'K': 0}, newest(0)},
+		"then the lookalikes":     {koch.Window, NewestNeeds, map[rune]int{'N': 0, 'B': 1}, Hold{'N', 0, LookalikeNeeds}},
+		"the last lookalike":      {koch.Window, NewestNeeds, map[rune]int{'B': 1}, Hold{'B', 1, LookalikeNeeds}},
+		"nothing is left":         {koch.Window, NewestNeeds, nil, Hold{}},
+		"the window is short":     {koch.Window - 1, 0, map[rune]int{'K': 0}, Hold{}},
 	} {
 		t.Run(name, func(t *testing.T) {
-			r := seen(listenCharacters, tc.level)
-			kochtest.Fill(&r.Standing, tc.window)
-			r.Stats[r.Standing.Newest()] = &CharStats{Results: slices.Repeat([]CharResult{{Correct: true}}, tc.right)}
+			r := seen(listenCharacters, 38)
+			learn(r, tc.window)
+			r.Stats['D'] = &CharStats{Results: slices.Repeat([]CharResult{{Correct: true}}, tc.right)}
+			maps.Copy(r.Streaks, tc.streaks)
 
-			right, held := r.Held()
+			got, held := r.Held()
 
-			assert.Equal(t, tc.right, right)
-			assert.Equal(t, tc.held, held)
+			assert.Equal(t, tc.want, got)
+			assert.Equal(t, tc.want != Hold{}, held)
 		})
 	}
+
+	full := seen(listenCharacters, len(koch.Order))
+	kochtest.Fill(&full.Standing, koch.Window)
+	_, held := full.Held()
+	assert.False(t, held, "a complete course has no next character")
 }
 
 func TestUnlockNeedsEightOfTheNewestCharactersLastTen(t *testing.T) {

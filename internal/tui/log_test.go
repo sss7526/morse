@@ -17,7 +17,9 @@ import (
 	"github.com/sss7526/morse/internal/diag"
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
+	"github.com/sss7526/morse/internal/koch"
 	"github.com/sss7526/morse/internal/store"
+	"github.com/sss7526/morse/internal/store/storetest"
 	"github.com/sss7526/morse/internal/testutil"
 	"github.com/sss7526/morse/internal/timing"
 )
@@ -194,11 +196,24 @@ func TestAListenSessionIsLogged(t *testing.T) {
 	h.press("esc")
 
 	got := log()
-	assert.Contains(t, got, `msg=session course="listen characters" level=2 window=0/0 newest=M newest_right=`)
+	assert.Contains(t, got, `msg=session course="listen characters" level=2 window=0/0 newest=M`)
 	assert.Contains(t, got, "msg=prompt n=1 intro=false text="+text+"\n")
 	assert.Contains(t, got, "msg=answer n=1 right=false text="+text+" answer="+h.other(text)+"\n")
 	assert.Contains(t, got, "msg=pause\n")
 	assert.Contains(t, got, `msg=end course="listen characters" answered=1 right=0 level=2 window=0/1`)
+}
+
+func TestTheLogNamesWhatHoldsTheNextCharacter(t *testing.T) {
+	progress := seenCourses(38, listenCharacters)
+	r := progress.Courses[listenCharacters]
+	storetest.Learn(r, koch.Window)
+	r.Streaks['K'] = 1
+	h := newHarness(t, progress)
+	log := h.logged()
+
+	h.promptOf(listenCharacters)
+
+	assert.Contains(t, log(), `level=38 window=50/50 newest=D held_by=K held_right=1/2`)
 }
 
 func TestAStraightKeyAnswerIsLogged(t *testing.T) {
