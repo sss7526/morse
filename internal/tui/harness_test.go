@@ -561,7 +561,7 @@ func startSendWords(t *testing.T) (*harness, *drillScreen) {
 // want, or any item when want is "".
 func startItem(t *testing.T, progress func() *store.Progress, c drill.Course, want string) (*harness, *drillScreen) {
 	t.Helper()
-	for seed := range uint64(20) {
+	for seed := range uint64(100) {
 		h := newHarness(t, progress())
 		h.cfg.Rand = testutil.Rand(seed, 2)
 		d := h.start(c)

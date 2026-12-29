@@ -1,6 +1,7 @@
 package store
 
 import (
+	"cmp"
 	"database/sql"
 	"errors"
 	"fmt"
@@ -214,7 +215,8 @@ func (db *DB) loadCourses(p *Progress) (map[drill.Course]int64, error) {
 }
 
 // loadAnswers fills r with the answers of the course in row id: the window at
-// its level, and the latest results of each character in its order.
+// its level, the latest results of each character in its order, and what the
+// results at its level say of the characters that sound alike.
 func (db *DB) loadAnswers(id int64, r *drill.Record) error {
 	err := db.each("SELECT correct FROM answer WHERE course = ? AND level = ? ORDER BY id DESC LIMIT ?",
 		[]any{id, r.Standing.Level, koch.Window}, func(rows *sql.Rows) error {
@@ -246,7 +248,32 @@ func (db *DB) loadAnswers(id int64, r *drill.Record) error {
 			r.Stats[char] = stats
 		}
 	}
-	return nil
+	return db.loadLevel(id, r)
+}
+
+// loadLevel notes in r every result at its level of the course in row id. A
+// character outside the course's order counts as unreadable.
+func (db *DB) loadLevel(id int64, r *drill.Record) error {
+	chars := map[string]rune{}
+	for _, char := range r.Standing.Order {
+		chars[code.Label(string(char))] = char
+	}
+	return db.each(`SELECT character, correct, mistaken FROM result WHERE course = ?
+		AND item IN (SELECT item FROM answer WHERE course = ? AND level = ?) ORDER BY id`,
+		[]any{id, id, r.Standing.Level}, func(rows *sql.Rows) error {
+			var char string
+			var mistaken sql.NullString
+			var sent drill.Sent
+			if err := rows.Scan(&char, &sent.Correct, &mistaken); err != nil {
+				return err
+			}
+			sent.Char = chars[char]
+			if mistaken.Valid {
+				sent.Mistaken = cmp.Or(chars[mistaken.String], code.Unreadable)
+			}
+			r.Note(sent)
+			return nil
+		})
 }
 
 func (db *DB) loadKeying(p *Progress) error {

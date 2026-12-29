@@ -290,6 +290,7 @@ func (s *Session) add(sent Sent) {
 		s.record.Stats[sent.Char] = st
 	}
 	st.add(sent.CharResult)
+	s.record.Note(sent)
 	s.results = append(s.results, sent)
 	s.scored.Results = append(s.scored.Results, sent)
 }

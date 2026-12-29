@@ -148,6 +148,8 @@ func TestSaveThenLoad(t *testing.T) {
 		assert.Equal(t, want.Standing.Level, got.Courses[key].Standing.Level, key.Name())
 		assert.Equal(t, want.Standing.Recent, got.Courses[key].Standing.Recent, key.Name())
 		assert.Equal(t, want.Stats, got.Courses[key].Stats, key.Name())
+		assert.Equal(t, want.Streaks, got.Courses[key].Streaks, key.Name())
+		assert.Equal(t, want.Mixed, got.Courses[key].Mixed, key.Name())
 	}
 	assert.Equal(t, p.Keying, got.Keying)
 	assert.Equal(t, 2*len(p.Courses), count(t, db, "sitting"))
@@ -208,6 +210,28 @@ func TestSaveKeepsTheLevelAfterAnUnlock(t *testing.T) {
 	assert.Equal(t, 3, p.Standing(listen).Level)
 	assert.Empty(t, p.Standing(listen).Recent, "the answers at level 2 stay out of level 3's window")
 	assert.Equal(t, koch.Window, count(t, db, "answer"))
+}
+
+func TestLoadReadsTheMixUpsOfTheLevel(t *testing.T) {
+	db := newDB(t)
+	sitting := &Sitting{Course: listenProsigns, Started: testutil.T0, Speed: timing.Speed{WPM: 20}}
+	for _, a := range []drill.Answered{
+		{Level: 3, Next: 4, Answers: []bool{false}, Results: []drill.Sent{{Char: code.SK, Mistaken: code.AR}}},
+		{Level: 4, Next: 4, Answers: []bool{true}, Results: []drill.Sent{{Char: code.AR, Correct: true}}},
+		{Level: 4, Next: 4, Answers: []bool{false}, Results: []drill.Sent{{Char: code.BT, Mistaken: code.SK}}},
+		{Level: 4, Next: 4, Answers: []bool{false}, Results: []drill.Sent{{Char: code.BT, Mistaken: code.Unreadable}}},
+		{Level: 4, Next: 4, Answers: []bool{false}, Results: []drill.Sent{{Char: code.BT, Mistaken: 'E'}}},
+	} {
+		require.NoError(t, db.Save(sitting, a, nil, testutil.T0))
+	}
+
+	p, err := db.Load()
+
+	require.NoError(t, err)
+	r := p.Courses[listenProsigns]
+	require.Equal(t, code.BT, r.Standing.Newest())
+	assert.Equal(t, map[rune]int{code.AR: 1, code.BT: 0}, r.Streaks)
+	assert.Equal(t, map[rune]bool{code.SK: true}, r.Mixed)
 }
 
 func TestSaveRecordsTheSitting(t *testing.T) {

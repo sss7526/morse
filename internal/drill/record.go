@@ -1,9 +1,11 @@
 package drill
 
 import (
+	"slices"
 	"time"
 	"unicode/utf8"
 
+	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/koch"
 	"github.com/sss7526/morse/internal/window"
 )
@@ -14,6 +16,9 @@ const (
 	// NewestNeeds is how many of its answers in CharStats a course's newest
 	// character needs right before the next one unlocks.
 	NewestNeeds = 8
+	// LookalikeNeeds is how many right answers in a row each lookalike of the
+	// newest character needs at the level before the next one unlocks.
+	LookalikeNeeds = 2
 )
 
 // Record is one course's saved state: its standing and the statistics of its
@@ -22,6 +27,12 @@ type Record struct {
 	Standing koch.Standing
 	// Stats is keyed by character, a prosign by its rune.
 	Stats map[rune]*CharStats
+	// Streaks holds each character's right answers in a row at the level, up
+	// to its last answer.
+	Streaks map[rune]int
+	// Mixed holds the characters the learner answered for the newest one, or
+	// the newest for them, at the level.
+	Mixed map[rune]bool
 }
 
 // NewCourseRecord starts a record for course c over the base order: its
@@ -58,10 +69,65 @@ func (r *Record) Held() (right int, held bool) {
 	return right, r.Standing.Passes() && !r.Standing.Complete() && right < NewestNeeds
 }
 
-// unlock unlocks the course's next character once the course's answers and
-// the newest character's own pass, and reports whether it did.
+// Note counts one answer given at the record's level toward Streaks and
+// Mixed. A drill notes each answer as it comes, and loading a record notes
+// the level's answers again, oldest first.
+func (r *Record) Note(sent Sent) {
+	if r.Streaks == nil {
+		r.Streaks = map[rune]int{}
+	}
+	if r.Mixed == nil {
+		r.Mixed = map[rune]bool{}
+	}
+	if sent.Correct {
+		r.Streaks[sent.Char]++
+		return
+	}
+	r.Streaks[sent.Char] = 0
+	if sent.Mistaken == 0 || sent.Mistaken == code.Unreadable {
+		return
+	}
+	switch r.Standing.Newest() {
+	case sent.Mistaken:
+		r.Mixed[sent.Char] = true
+	case sent.Char:
+		r.Mixed[sent.Mistaken] = true
+	}
+}
+
+// unlock unlocks the course's next character once the course's answers, the
+// newest character's own and its lookalikes' pass, and reports whether it
+// did. The new level starts with no streaks and no mix-ups.
 func (r *Record) unlock() bool {
-	return r.Standing.Unlock(r.Stats[r.Standing.Newest()].right() >= NewestNeeds)
+	settled := r.Stats[r.Standing.Newest()].right() >= NewestNeeds && len(r.unsettled()) == 0
+	if !r.Standing.Unlock(settled) {
+		return false
+	}
+	r.Streaks, r.Mixed = nil, nil
+	return true
+}
+
+// unsettled returns the lookalikes of the newest character that still need
+// right answers, in course order.
+func (r *Record) unsettled() []rune {
+	return slices.DeleteFunc(r.lookalikes(), func(c rune) bool { return r.Streaks[c] >= LookalikeNeeds })
+}
+
+// lookalikes returns the unlocked characters that sound like the newest, by
+// code.Alike or by the learner's own mix-ups, in course order. A course at
+// level 0 has no newest character and so none.
+func (r *Record) lookalikes() []rune {
+	newest := r.Standing.Newest()
+	if newest == 0 {
+		return nil
+	}
+	var out []rune
+	for _, c := range r.Standing.Characters() {
+		if c != newest && (r.Mixed[c] || code.Alike(symbol(c), symbol(newest))) {
+			out = append(out, c)
+		}
+	}
+	return out
 }
 
 // CharStats tracks one character's recent answers within one course.

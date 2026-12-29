@@ -74,11 +74,11 @@ func (s Standing) Passes() bool {
 }
 
 // Unlock unlocks the next character, clears Recent and returns true once
-// Recent passes and newest says that the learner knows the newest character.
-// Accuracy over all the answers cannot say so: past level 20 the characters
-// already known fill most of the window.
-func (s *Standing) Unlock(newest bool) bool {
-	if !newest || !s.Passes() || s.Complete() {
+// Recent passes and settled says that the learner knows the newest character
+// and tells it from those that sound like it. Accuracy over all the answers
+// cannot say so: past level 20 the other characters fill most of the window.
+func (s *Standing) Unlock(settled bool) bool {
+	if !settled || !s.Passes() || s.Complete() {
 		return false
 	}
 	s.Level++

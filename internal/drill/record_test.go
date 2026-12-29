@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/koch"
 	"github.com/sss7526/morse/internal/koch/kochtest"
 )
@@ -98,9 +99,54 @@ func TestUnlockNeedsEightOfTheNewestCharactersLastTen(t *testing.T) {
 			m.add(CharResult{Correct: i < right})
 		}
 		r.Stats['M'] = m
+		settle(r)
 
 		assert.Equal(t, want, r.unlock(), "%d of 10", right)
 	}
+}
+
+func TestUnlockWaitsForTheLookalikes(t *testing.T) {
+	r := seen(listenCharacters, 38)
+	learn(r, koch.Window)
+	right, wrong := Sent{Char: 'K', Correct: true}, Sent{Char: 'K', Mistaken: 'D'}
+
+	r.Note(wrong)
+	assert.False(t, r.unlock(), "K is lost")
+	r.Note(right)
+	assert.False(t, r.unlock(), "one right answer")
+	r.Note(wrong)
+	r.Note(right)
+	assert.False(t, r.unlock(), "a wrong answer starts the count again")
+	r.Note(right)
+	assert.True(t, r.unlock())
+	assert.Empty(t, r.Streaks, "the new level starts over")
+	assert.Empty(t, r.Mixed)
+}
+
+func TestLookalikes(t *testing.T) {
+	r := seen(listenCharacters, 38)
+	assert.Equal(t, "KSNZGB", string(r.lookalikes()), "D by its pattern")
+
+	r.Note(Sent{Char: 'L', Mistaken: 'D'})
+	r.Note(Sent{Char: 'D', Mistaken: 'W'})
+	assert.Equal(t, "KSNLWZGB", string(r.lookalikes()), "D by the learner's own mistakes too")
+
+	r.Note(Sent{Char: 'M', Mistaken: 'T'})
+	r.Note(Sent{Char: 'D', Mistaken: '0'})
+	r.Note(Sent{Char: 'D', Mistaken: code.Unreadable})
+	r.Note(Sent{Char: 'D'})
+	assert.Equal(t, "KSNLWZGB", string(r.lookalikes()),
+		"a mix-up without D, a character still locked, and answers with no character add none")
+
+	learn(r, koch.Window)
+	require.True(t, r.unlock())
+	assert.NotContains(t, r.lookalikes(), 'L', "a mix-up lasts a level")
+
+	calls := NewCourseRecord(listenCalls, koch.Order)
+	calls.Note(Sent{Char: 'K'})
+	calls.Note(Sent{Char: 'K', Mistaken: 'D'})
+	assert.Empty(t, calls.lookalikes(), "a My calls course has no newest character")
+	assert.Empty(t, calls.Mixed)
 }
 
 func TestEarlyAnswerCounts(t *testing.T) {

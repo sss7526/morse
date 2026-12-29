@@ -43,11 +43,22 @@ func seen(c Course, level int) *Record {
 	return r
 }
 
-// learn fills r's window to n right answers and gives its newest character
-// the right answers it needs, so a full window unlocks the next one.
+// learn fills r's window to n right answers and gives its newest character and
+// every other the right answers they need, so a full window unlocks the next
+// one.
 func learn(r *Record, n int) {
 	kochtest.Fill(&r.Standing, n)
 	r.Stats[r.Standing.Newest()] = &CharStats{Results: slices.Repeat([]CharResult{{Correct: true}}, NewestNeeds)}
+	settle(r)
+}
+
+// settle gives every character of r the right answers in a row that a
+// lookalike needs.
+func settle(r *Record) {
+	r.Streaks = map[rune]int{}
+	for _, c := range r.Standing.Characters() {
+		r.Streaks[c] = LookalikeNeeds
+	}
 }
 
 func next(t *testing.T, s *Session) Prompt {

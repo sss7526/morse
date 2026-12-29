@@ -20,9 +20,14 @@ func Record(p *store.Progress, c drill.Course) *drill.Record {
 	return r
 }
 
-// Learn fills r's window to n right answers and gives its newest character
-// the right answers it needs, so a full window unlocks the next one.
+// Learn fills r's window to n right answers and gives its newest character and
+// every other the right answers they need, so a full window unlocks the next
+// one.
 func Learn(r *drill.Record, n int) {
 	kochtest.Fill(&r.Standing, n)
 	r.Stats[r.Standing.Newest()] = &drill.CharStats{Results: slices.Repeat([]drill.CharResult{{Correct: true}}, drill.NewestNeeds)}
+	r.Streaks = map[rune]int{}
+	for _, char := range r.Standing.Characters() {
+		r.Streaks[char] = drill.LookalikeNeeds
+	}
 }
