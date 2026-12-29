@@ -27,11 +27,13 @@ func NewKeytest(now func() time.Time) *Keytest {
 	return &Keytest{now: now, pressed: map[string]time.Time{}}
 }
 
-func (k *Keytest) Init() tea.Cmd { return nil }
+func (k *Keytest) Init() tea.Cmd { return tea.RequestBackgroundColor }
 
 func (k *Keytest) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	k.releases = noteReleases(k.releases, msg)
 	switch msg := msg.(type) {
+	case tea.BackgroundColorMsg:
+		followBackground(msg)
 	case tea.KeyboardEnhancementsMsg:
 		k.answered = true
 		k.flags = msg.Flags

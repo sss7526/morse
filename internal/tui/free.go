@@ -27,10 +27,7 @@ const (
 	freeWidth = 78
 )
 
-var (
-	textStyle = panelStyle.Width(textWidth+6).Height(textLines+4).Align(lipgloss.Left, lipgloss.Top)
-	lineStyle = lipgloss.NewStyle().Width(freeWidth).Align(lipgloss.Center)
-)
+var lineStyle = lipgloss.NewStyle().Width(freeWidth).Align(lipgloss.Center)
 
 // charEndMsg arrives when the character being keyed would end. One scheduled
 // before a later mark comes too early, and Flush then returns nothing.
@@ -176,7 +173,8 @@ func (f *freeScreen) view() string {
 	return lipgloss.JoinVertical(lipgloss.Center,
 		titleStyle.Render(drill.Send.Label()+" · "+freeLabel)+"   "+f.keys.keying.Kind().Label(),
 		"",
-		textStyle.Render(keyStyle.Render(strings.Join(f.text.lines, "\n"))),
+		panelStyle.Width(textWidth+6).Height(textLines+4).Align(lipgloss.Left, lipgloss.Top).
+			Render(keyStyle.Render(strings.Join(f.text.lines, "\n"))),
 		"",
 		lineStyle.Render(f.marks()),
 		"",

@@ -7,8 +7,6 @@ import (
 	"strings"
 	"testing"
 
-	"charm.land/bubbles/v2/textarea"
-	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/stretchr/testify/assert"
@@ -61,13 +59,18 @@ func TestCallsEditorShowsTheSavedCallsigns(t *testing.T) {
 }
 
 func TestCallsEditorFollowsTheBackground(t *testing.T) {
-	h, _ := openCalls(t, store.DefaultSettings())
+	onDark, _ := openCalls(t, store.DefaultSettings())
+	dark := onDark.app.View().Content
 
-	h.send(tea.BackgroundColorMsg{Color: color.White})
+	onLight := newHarness(t, nil)
+	onLight.send(tea.BackgroundColorMsg{Color: color.White})
+	c := newCalls(newSettings(current[*menu](onLight)))
 
-	c := current[*callsScreen](h)
-	assert.Equal(t, textinput.DefaultStyles(false), c.own.Styles())
-	assert.Equal(t, textarea.DefaultStyles(false), c.contacts.Styles())
+	assert.Equal(t, lightPalette.dim, c.own.Styles().Blurred.Text.GetForeground())
+	assert.Equal(t, lightPalette.dim, c.contacts.Styles().Focused.LineNumber.GetForeground())
+	assert.Equal(t, lightPalette.accent, c.contacts.Styles().Cursor.Color)
+	assert.NotEqual(t, dark, c.view())
+	assert.Equal(t, ansi.Strip(current[*callsScreen](onDark).view()), ansi.Strip(c.view()), "only the colors change")
 }
 
 func TestCallsEditorTabSwitchesFields(t *testing.T) {

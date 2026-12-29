@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"image/color"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -97,7 +98,27 @@ func TestAppSkipsTheCheckWhenOff(t *testing.T) {
 func TestAppWithoutAChecker(t *testing.T) {
 	h := newHarness(t, nil)
 
-	assert.Empty(t, messagesOf(h.app.Init()))
+	assert.Equal(t, []tea.Msg{tea.RequestBackgroundColor()}, messagesOf(h.app.Init()))
+}
+
+func TestAppFollowsTheBackground(t *testing.T) {
+	h := newHarness(t, nil)
+	unanswered := h.app.View().Content
+
+	h.send(tea.BackgroundColorMsg{Color: color.White})
+	light := h.app.View().Content
+	assert.NotEqual(t, unanswered, light)
+	assert.Equal(t, ansi.Strip(unanswered), ansi.Strip(light), "only the colors change")
+
+	h.send(tea.BackgroundColorMsg{Color: color.Black})
+	assert.Equal(t, unanswered, h.app.View().Content, "a terminal that has not answered gets the dark set")
+}
+
+func TestTheMenuAsksForTheBackgroundAgain(t *testing.T) {
+	h := newHarness(t, nil)
+	h.openOverview()
+
+	assert.Contains(t, messagesOf(h.press("esc")), tea.RequestBackgroundColor())
 }
 
 func TestCtrlCQuitsFromDrill(t *testing.T) {

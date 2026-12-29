@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"image/color"
 	"testing"
 	"time"
 
@@ -17,6 +18,17 @@ func assertPrints(t *testing.T, line string, cmd tea.Cmd, msgAndArgs ...any) {
 	t.Helper()
 	require.NotNil(t, cmd)
 	assert.Equal(t, tea.Println(line)(), cmd(), msgAndArgs...)
+}
+
+func TestKeytestFollowsTheBackground(t *testing.T) {
+	t.Cleanup(func() { usePalette(darkPalette) })
+	k := NewKeytest(time.Now)
+	dark := k.View().Content
+	assert.Equal(t, tea.RequestBackgroundColor(), k.Init()())
+
+	k.Update(tea.BackgroundColorMsg{Color: color.White})
+
+	assert.NotEqual(t, dark, k.View().Content)
 }
 
 func TestKeytestPrintsEvents(t *testing.T) {

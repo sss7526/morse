@@ -90,7 +90,9 @@ func newMenu(cfg *Config, skill drill.Skill) *menu {
 	return &menu{cfg: cfg, selected: slices.IndexFunc(menuItems, func(item menuItem) bool { return item.skill == skill })}
 }
 
-func (m *menu) init() tea.Cmd { return nil }
+// init asks the terminal for its background color, which picks the palette. A
+// terminal reports no later change, so each return to the menu asks again.
+func (m *menu) init() tea.Cmd { return tea.RequestBackgroundColor }
 
 func (m *menu) update(msg tea.Msg) (screen, tea.Cmd) {
 	press, ok := msg.(tea.KeyPressMsg)

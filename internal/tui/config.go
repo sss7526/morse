@@ -59,7 +59,10 @@ type Config struct {
 	// releases reports whether the terminal sends key release events. The
 	// app sets it when the terminal confirms them or a release arrives.
 	releases bool
-	Progress *store.Progress
+	// background is the terminal's kind of background, "dark" or "light", or
+	// "unknown" until it answers.
+	background string
+	Progress   *store.Progress
 	// Store keeps the changes to Progress and Saved, or is nil when nothing
 	// does.
 	Store Store

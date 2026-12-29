@@ -799,7 +799,7 @@ const (
 func lamp(lit bool) string {
 	glyph, color := "█", colorLamp
 	if !lit {
-		glyph, color = "░", colorDim
+		glyph, color = "░", colorShade
 	}
 	row := strings.Repeat(glyph, lampWidth)
 	return lipgloss.NewStyle().Foreground(color).Background(colorUnlit).

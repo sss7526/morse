@@ -196,6 +196,7 @@ func newHarness(t *testing.T, progress *store.Progress) *harness {
 		Now:      func() time.Time { return h.now },
 	}
 	h.app = New(h.cfg)
+	t.Cleanup(func() { usePalette(darkPalette) })
 	real := tick
 	testutil.Swap(t, &tick, func(after time.Duration, msg tea.Msg) tea.Cmd {
 		h.ticks = append(h.ticks, scheduled{h.now.Add(after), msg})

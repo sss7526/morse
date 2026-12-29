@@ -36,9 +36,11 @@ type callsScreen struct {
 func newCalls(s *settingsScreen) *callsScreen {
 	cfg := s.cfg
 	own := textinput.New()
+	own.SetStyles(fieldStyle)
 	own.KeyMap.Paste.SetEnabled(false)
 	own.SetValue(cfg.Settings.Callsign)
 	contacts := textarea.New()
+	contacts.SetStyles(areaStyle)
 	contacts.KeyMap.Paste.SetEnabled(false)
 	contacts.KeyMap.CopySelection.SetEnabled(false)
 	contacts.MaxHeight = store.MaxContacts
@@ -49,18 +51,10 @@ func newCalls(s *settingsScreen) *callsScreen {
 	return &callsScreen{cfg: cfg, settings: s, own: own, contacts: contacts}
 }
 
-// init focuses the callsign field and asks the terminal for its background
-// color, which picks the fields' light or dark styles.
-func (c *callsScreen) init() tea.Cmd {
-	return tea.Batch(c.own.Focus(), tea.RequestBackgroundColor)
-}
+func (c *callsScreen) init() tea.Cmd { return c.own.Focus() }
 
 func (c *callsScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 	switch msg := msg.(type) {
-	case tea.BackgroundColorMsg:
-		c.own.SetStyles(textinput.DefaultStyles(msg.IsDark()))
-		c.contacts.SetStyles(textarea.DefaultStyles(msg.IsDark()))
-		return c, nil
 	case tea.KeyPressMsg:
 		switch {
 		case key.Matches(msg, callsKeys.other):

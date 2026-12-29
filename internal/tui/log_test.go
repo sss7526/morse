@@ -2,6 +2,7 @@ package tui
 
 import (
 	"errors"
+	"image/color"
 	"os"
 	"path/filepath"
 	"strings"
@@ -144,10 +145,18 @@ func TestTheTerminalIsLogged(t *testing.T) {
 	h.send(tea.WindowSizeMsg{Width: 120, Height: 40})
 	h.send(tea.KeyReleaseMsg{})
 	h.send(tea.KeyReleaseMsg{})
+	h.send(tea.BackgroundColorMsg{Color: color.White})
+	h.send(tea.BackgroundColorMsg{Color: color.White})
+	h.send(tea.BackgroundColorMsg{Color: color.Black})
 
 	assert.Contains(t, log(), "msg=terminal colors=TrueColor\n")
 	assert.Contains(t, log(), "msg=terminal size=120x40\n")
 	assert.Equal(t, 1, strings.Count(log(), "releases=true"))
+	assert.Equal(t, 1, strings.Count(log(), "msg=terminal background=light\n"), "the same answer again")
+	assert.Contains(t, log(), "msg=terminal background=dark\n")
+
+	New(h.cfg)
+	assert.Contains(t, log(), "background=unknown\n", "at the start")
 }
 
 func TestTerminalValues(t *testing.T) {

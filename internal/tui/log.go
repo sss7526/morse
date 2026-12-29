@@ -89,6 +89,19 @@ func (c *Config) noteSlow(step string, s screen, msg tea.Msg, start time.Time) {
 	}
 }
 
+// noteBackground records the kind of background the terminal reports, when it
+// is new.
+func (c *Config) noteBackground(msg tea.BackgroundColorMsg) {
+	kind := "light"
+	if msg.IsDark() {
+		kind = "dark"
+	}
+	if kind != c.background {
+		c.background = kind
+		c.Log.Record("terminal", "background", kind)
+	}
+}
+
 // noteCrash records a panic of the function that defers it, and lets the panic
 // go on to Bubble Tea, which restores the terminal.
 func noteCrash(log *diag.Log) {
