@@ -312,7 +312,7 @@ func (s *Session) count(correct bool) {
 
 // unlock unlocks the course's next character once its answers pass. It
 // returns the character, or zero, and queues its introduction unless the
-// records passed to Know have answers for it.
+// learner knows it.
 func (s *Session) unlock() rune {
 	if !s.record.unlock() {
 		return 0
@@ -326,7 +326,13 @@ func (s *Session) unlock() rune {
 	return r
 }
 
+// knows reports whether the session's record or one passed to Know has answers
+// for r. A course whose order changed can hold answers for a character it has
+// yet to unlock.
 func (s *Session) knows(r rune) bool {
+	if _, ok := s.record.Stats[r]; ok {
+		return true
+	}
 	return slices.ContainsFunc(s.known, func(k *Record) bool {
 		if k == nil {
 			return false

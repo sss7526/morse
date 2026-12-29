@@ -171,7 +171,7 @@ func (s *Session) drawItem(src itemSource) content.Item {
 func (s *Session) unmet(item string) []rune {
 	var out []rune
 	for _, r := range item {
-		if _, answered := s.record.Stats[r]; answered || s.knows(r) || s.met[r] {
+		if s.knows(r) || s.met[r] {
 			continue
 		}
 		s.met[r] = true

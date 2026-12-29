@@ -404,6 +404,19 @@ func TestUnlockQueuesIntroduction(t *testing.T) {
 	assert.Equal(t, 3, s.Standing().Level)
 }
 
+func TestUnlockSkipsTheIntroductionOfACharacterTheCourseHasAnswersFor(t *testing.T) {
+	r := seen(listenCharacters, 2)
+	learn(r, koch.Window-1)
+	r.Stats['U'] = &CharStats{Results: []CharResult{{Correct: true}}}
+	s := NewSession(listenCharacters, r, 5, testutil.Rand(1, 2))
+
+	res, ok := s.Answer(next(t, s).Word().Text(), testutil.T0)
+
+	require.True(t, ok)
+	require.Equal(t, 'U', res.Unlocked)
+	assert.False(t, next(t, s).Intro, "an earlier order of the course unlocked U sooner")
+}
+
 func TestUnlockWaitsForTheNewestCharacter(t *testing.T) {
 	r := seen(listenCharacters, 2)
 	kochtest.Fill(&r.Standing, koch.Window)

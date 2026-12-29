@@ -4,6 +4,7 @@ import (
 	"math/rand/v2"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/sss7526/morse/internal/content"
 	"github.com/sss7526/morse/internal/koch"
@@ -23,6 +24,10 @@ var materials = []materialInfo{
 	{material: Phrases, label: "Phrases", noun: "phrase", answer: "word", source: content.Phrases, listenWaits: true},
 }
 
+// orders holds each order Material.order has worked out, by orderKey. Words and
+// Phrases search their whole list for one, and the menu asks on every draw.
+var orders sync.Map
+
 // itemSource draws the items of a material made of whole items.
 type itemSource interface {
 	// Uses reports whether r can appear in an item.
@@ -33,6 +38,11 @@ type itemSource interface {
 	// Draw returns an item spelled only with chars, or the zero Item when
 	// chars spell none. Each source's Draw says how it uses favor.
 	Draw(chars []rune, favor rune, rng *rand.Rand) content.Item
+}
+
+type orderKey struct {
+	material Material
+	base     string
 }
 
 type materialInfo struct {
@@ -160,13 +170,19 @@ func (m Material) order(base string) string {
 	if src == nil {
 		return base
 	}
+	key := orderKey{m, base}
+	if order, ok := orders.Load(key); ok {
+		return order.(string)
+	}
 	if m == Phrases {
 		base += koch.Prosigns
 	}
+	order := content.Usable(base, src.Uses)
 	if o, ok := src.(interface{ Order(base string) string }); ok {
-		return o.Order(base)
+		order = o.Order(base)
 	}
-	return content.Usable(base, src.Uses)
+	orders.Store(key, order)
+	return order
 }
 
 // startLevel returns the level m's course starts at over base, at least

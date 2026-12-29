@@ -9,7 +9,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/sss7526/morse/internal/koch"
 	"github.com/sss7526/morse/internal/testutil"
 )
 
@@ -55,7 +54,7 @@ func TestWordsStart(t *testing.T) {
 }
 
 func TestWordsOrder(t *testing.T) {
-	order := Words.Order(koch.Order)
+	order := letterOrder
 
 	assert.Equal(t, "KMURESNAPTLWIFOYJVGHBCDXZQ", order)
 	assert.Equal(t, 8, Words.Start(order), "the first lesson stays")
@@ -67,6 +66,15 @@ func TestWordsOrder(t *testing.T) {
 		}
 		assert.GreaterOrEqual(t, Words.holding(chars, r), leastHolding, "level %d brings %c", n, r)
 	}
+}
+
+func TestWordsOrderKeepsTheFirstLessonOfAnyBase(t *testing.T) {
+	const base = "FAXLMZUGDIKHBJENRSCPVYWQOT"
+	n := Words.Start(base)
+	require.Equal(t, 13, n)
+	require.Less(t, Words.holding(level(base, n-1), 'B'), leastHolding, "by the later rule B would wait")
+
+	assert.Equal(t, base[:n], Words.Order(base)[:n])
 }
 
 func TestWordsDrawSpellsOnlyWithChars(t *testing.T) {
@@ -81,7 +89,7 @@ func TestWordsDrawHoldsFavor(t *testing.T) {
 	rng := testutil.Rand(1, 2)
 	seen := map[string]int{}
 	for range 200 {
-		seen[Words.Draw(level(letterOrder, 14), 'J', rng).Text]++
+		seen[Words.Draw([]rune("KMURESNAPTLWIJ"), 'J', rng).Text]++
 	}
 
 	assert.ElementsMatch(t, []string{"JUST", "JAIL", "JUMP"}, slices.Collect(maps.Keys(seen)))

@@ -7,7 +7,7 @@ import (
 	"github.com/sss7526/morse/internal/koch"
 )
 
-var letterOrder = usedOrder(Words)
+var letterOrder = Words.Order(koch.Order)
 
 var callsignFormat = regexp.MustCompile(`^([A-Z]{1,2})([0-9])([A-Z]{1,3})(/[PM])?$`)
 
