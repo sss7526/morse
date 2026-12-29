@@ -274,6 +274,37 @@ func TestMeaning(t *testing.T) {
 	}
 }
 
+func TestAlike(t *testing.T) {
+	for pair, want := range map[string]bool{
+		"90": true, "DK": true, "B6": true, "CY": true, "H5": true, "GO": true, "QZ": true,
+		"ET": true, "MN": true, "EI": true, "BX": true, "JP": true, "V4": true,
+		"KE": false, "KM": false, "EA": false, "EN": false, "AW": true, "RK": false, "KK": false,
+		"+(": false, "=/": false, "=6": true,
+	} {
+		runes := []rune(pair)
+		a, ok := Character(runes[0])
+		require.True(t, ok, pair)
+		b, ok := Character(runes[1])
+		require.True(t, ok, pair)
+		assert.Equal(t, want, Alike(a, b), pair)
+	}
+	ar, _ := Prosign("AR")
+	ct, _ := Prosign("CT")
+	as, _ := Prosign("AS")
+	plus, _ := Character('+')
+	assert.True(t, Alike(ar, as), "prosigns follow the rule too")
+	assert.False(t, Alike(ar, ct), "an element more, but no run longer")
+	assert.False(t, Alike(ar, plus), "one pattern")
+	assert.False(t, Alike(Symbol{}, Symbol{}))
+
+	all := append(allCharacters(), allProsigns()...)
+	for _, a := range all {
+		for _, b := range all {
+			assert.Equal(t, Alike(a, b), Alike(b, a), "%s and %s", a.Label(), b.Label())
+		}
+	}
+}
+
 func TestEncode(t *testing.T) {
 	tests := []struct {
 		name string
