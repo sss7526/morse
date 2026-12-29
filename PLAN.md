@@ -361,8 +361,8 @@ purego, the GoReleaser check and the six release binaries.
 
 ## What comes next
 
-- **Words and callsigns in Flash,** for learners who finish Groups. The lamp needs
-  nothing new for them.
+- **Words and callsigns in Flash,** planned and waiting for approval:
+  [docs/plans/flash-words.md](docs/plans/flash-words.md).
 - **Accessibility,** a milestone of its own:
   - Color blindness. Nothing relies on red and green alone. A pair such as blue
     and orange would help further. Check each screen in a simulator and under
@@ -412,13 +412,7 @@ If users ask:
 
 ## Open questions
 
-Decisions:
-
-- **The latency query** runs on the update loop before each Listen and Send
-  prompt, so a slow sound server can hold up the screen. The `slow` records of
-  a log from a loaded server decide whether it moves to a command.
-
-Learners' sessions settle the rest:
+Learners' sessions settle these:
 
 - Whether the unlock rule suits real learners: the 90%, the 50 answers, and 8 of
   10 for the newest character.
