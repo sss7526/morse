@@ -305,7 +305,8 @@ The result stays up until you press Enter, so you can read the meaning.
 
 The words are among the most frequent in film and TV subtitles. The course
 starts with K M U R E S N A, which spell enough words to drill. H joins at
-level 22, so THE, THAT and HAVE wait until then.
+level 20, so THE, THAT and HAVE wait until then. A letter joins once ten words can
+use it. Z and Q come last, because few words have them.
 
 A cursor shows while you type, with no slot per letter, so the screen does not
 give the length away. The same goes for callsigns, Q-codes and abbreviations.

@@ -1,6 +1,6 @@
 # An order of its own for Words
 
-Status: draft, waiting for approval.
+Status: built, waiting for its review.
 
 **Goal:** no level of Words plays the same few words over and over.
 

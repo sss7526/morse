@@ -78,7 +78,7 @@ work ahead. The README describes what morse does for a learner, and
 |---|---|---|
 | Characters | the character | 41 characters, from K and M |
 | Groups | each character, aligned by edit distance, so one missed character leaves the rest right | the same order |
-| Words | the whole word | the letters, from level 8 |
+| Words | the whole word | the letters, from level 8; each later level takes the next letter that ten words hold, and Z and Q, which too few words hold, come last |
 | Callsigns | the whole callsign | letters, digits and `/`, from level 21, the first with a digit |
 | My calls | the whole callsign | no levels; open from the first day |
 | Prosigns | the prosign | eleven, in an order of their own; open from the start |
@@ -361,8 +361,8 @@ purego, the GoReleaser check and the six release binaries.
 
 ## What comes next
 
-- **An order of its own for Words,** so J, Z and Q wait until enough words hold them.
-  The draft is [docs/plans/words-order.md](docs/plans/words-order.md).
+- **An order of its own for Words,** built and waiting for its review:
+  [docs/plans/words-order.md](docs/plans/words-order.md).
 - **Words and callsigns in Flash,** for learners who finish Groups. The lamp needs
   nothing new for them.
 - **Accessibility,** a milestone of its own:
@@ -431,8 +431,6 @@ Learners' sessions settle the rest:
 - Whether learners reach 90% on whole words, callsigns and phrases. For callsigns
   that takes about 98% of characters.
 - Whether two or three sessions for a character suit the later levels of Phrases.
-- Whether few words for the newest letter, two to seven at levels 14, 15 and 21,
-  repeat too often.
 - Whether real keying stays within the rhythms the decoder was tested on. A
   learner who reports a misread sends a `morse -log` file, kept outside the
   repository.
