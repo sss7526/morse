@@ -2,6 +2,7 @@ package tui
 
 import (
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -416,7 +417,7 @@ func TestFlashLamp(t *testing.T) {
 	h.send(lampMsg{d.token, true})
 	assert.True(t, d.lit)
 	lit := withoutColor(t, h.app.View().Content)
-	assert.Contains(t, lit, strings.Repeat("█", lampWidth))
+	assert.Contains(t, lit, strings.Repeat("█", fullPanel.lampWidth))
 	assert.NotContains(t, lit, "░")
 	h.send(lampMsg{d.token - 1, false})
 	assert.True(t, d.lit, "stale lamp edge ignored")
@@ -424,15 +425,17 @@ func TestFlashLamp(t *testing.T) {
 	assert.False(t, d.lit)
 	dark := withoutColor(t, h.app.View().Content)
 	assert.NotEqual(t, lit, dark, "the lamps differ under NO_COLOR")
-	assert.Contains(t, dark, strings.Repeat("░", lampWidth))
+	assert.Contains(t, dark, strings.Repeat("░", fullPanel.lampWidth))
 	assert.NotContains(t, dark, "█")
 }
 
 func TestFlashStaysWithinTheLimitsForFlashingLight(t *testing.T) {
-	const columns, rows = 80, 24                 // the fewest the screens need
 	const safe = 0.25 * 341 * 256 / (1024 * 768) // the share of the screen WCAG 2.3.1 leaves free
-	w, height := lipgloss.Size(lamp(true))
-	assert.Less(t, float64(w*height)/(columns*rows), safe, "the lamp may flash at any speed")
+	for _, window := range [][2]int{{fullWidth, fullHeight}, {minWidth, minHeight}} {
+		d := &drillScreen{cfg: &Config{width: window[0], height: window[1]}}
+		w, height := lipgloss.Size(d.size().lamp(true))
+		assert.Less(t, float64(w*height)/float64(window[0]*window[1]), safe, "the lamp may flash at any speed in %v", window)
+	}
 
 	durations, err := store.DefaultSettings().SpeedFor(drill.Flash).Durations()
 	require.NoError(t, err)
@@ -464,7 +467,7 @@ func TestFlashIntroducesACharacterOnTheLamp(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, h.now.Add(2*(compareGap+timing.Total(d.spans))+h.cfg.Settings.Pause()), due)
 	h.send(lampMsg{d.token, true})
-	assert.Contains(t, h.view(), strings.Repeat("█", lampWidth))
+	assert.Contains(t, h.view(), strings.Repeat("█", fullPanel.lampWidth))
 	assert.Contains(t, h.view(), "▄", "its pattern stands beside the lamp")
 }
 
@@ -482,7 +485,7 @@ func TestFlashShowsAMissAgain(t *testing.T) {
 	assert.Equal(t, h.now.Add(max(wrongHold, compareGap+timing.Total(d.spans))+h.cfg.Settings.Pause()), due)
 	assert.Contains(t, h.view(), "Enter next")
 	h.send(lampMsg{d.token, true})
-	assert.Contains(t, h.view(), strings.Repeat("█", lampWidth))
+	assert.Contains(t, h.view(), strings.Repeat("█", fullPanel.lampWidth))
 
 	n := d.prompts
 	h.press("enter")
@@ -503,7 +506,7 @@ func TestFlashStartsEachSendingFromADarkLamp(t *testing.T) {
 		require.NotEmpty(t, edges, what)
 		assert.Equal(t, scheduled{h.now.Add(compareGap), lampMsg{d.token, true}}, edges[0], what)
 		assert.False(t, d.lit, what)
-		assert.Contains(t, h.view(), strings.Repeat("░", lampWidth), what)
+		assert.Contains(t, h.view(), strings.Repeat("░", fullPanel.lampWidth), what)
 	}
 	startsDark(0, "the first prompt")
 
@@ -1277,4 +1280,150 @@ func TestAfterDeliversItsMessageOnce(t *testing.T) {
 	waits = nil
 	assert.Equal(t, msg, d.after(nil, extra, msg)())
 	assert.Equal(t, []time.Duration{extra}, waits, "with no sound, after waits for extra alone")
+}
+
+// panelFits checks that the drill fits its window with its whole panel and its
+// key help in view.
+func panelFits(h *harness, what string) {
+	h.t.Helper()
+	d := current[*drillScreen](h)
+	h.fits(what)
+	view := h.view()
+	for line := range strings.SplitSeq(ansi.Strip(lipgloss.Wrap(d.panel(), d.size().inner, "")), "\n") {
+		assert.Contains(h.t, view, strings.TrimSpace(line), what)
+	}
+	assert.Regexp(h.t, "Esc (pause|end session)", view, what)
+}
+
+func TestDrillsFitASmallWindow(t *testing.T) {
+	for _, item := range menuItems {
+		for _, m := range item.materials {
+			course := drill.Course{Skill: item.skill, Material: m.material}
+			t.Run(course.Name(), func(t *testing.T) {
+				for seed := range uint64(6) {
+					h := newHarness(t, seenCourses(42, drill.Course{Skill: item.skill, Material: drill.Characters}, course))
+					h.cfg.Rand = testutil.Rand(seed, 2)
+					h.cfg.Settings.Callsign, h.cfg.Settings.Contacts = "VE3/N3DEF/P", []string{"K2ABC"}
+					h.cfg.Settings.Session = store.MaxSession
+					size := smallWindows[seed%uint64(len(smallWindows))]
+					h.resize(size[0], size[1])
+					*h.cfg.Settings.Materials.For(course.Skill) = course.Material
+					h.press(item.key)
+					panelFits(h, "ready")
+					h.advance()
+					for range 4 {
+						for _, wrong := range []bool{true, false} {
+							panelFits(h, "prompt")
+							answerPrompt(h, wrong)
+							require.Equal(t, phaseFeedback, current[*drillScreen](h).phase)
+							panelFits(h, fmt.Sprintf("feedback, wrong %t", wrong))
+							h.press("esc")
+							panelFits(h, "paused")
+							h.press("enter")
+							h.advance()
+						}
+					}
+				}
+			})
+		}
+	}
+}
+
+// answerPrompt answers the drill's prompt, with a mistake when wrong.
+func answerPrompt(h *harness, wrong bool) {
+	h.t.Helper()
+	d := current[*drillScreen](h)
+	text := phraseRunes(d.prompt.Words)
+	if wrong {
+		runes := []rune(text)
+		for i := 0; i < len(runes); i += 3 {
+			runes[i] = '0'
+		}
+		text = string(runes)
+	}
+	switch {
+	case d.keyingItem():
+		h.keyItem(text, 60*ms)
+		panelFits(h, "keying")
+		h.press("enter")
+	case d.keys != nil:
+		sym, ok := code.Character([]rune(text)[0])
+		require.True(h.t, ok)
+		h.keyStraight(sym.Pattern)
+	case d.course.Material.Sequence():
+		h.ended()
+		h.typeText(text)
+		panelFits(h, "typing")
+		h.press("enter")
+	case d.course.Material == drill.Prosigns && !wrong:
+		h.typeText(strings.Trim(d.prompt.Word()[0].Text, "<>"))
+	default:
+		h.press("0")
+	}
+	if d.phase == phasePrompt {
+		h.press("k")
+	}
+}
+
+func TestTheFullestPanelsFitTheSmallestWindow(t *testing.T) {
+	for _, course := range []drill.Course{sendPhrases, sendQCodes, flashWords, flashGroups} {
+		h := newHarness(t, seenCourses(42, drill.Course{Skill: course.Skill, Material: drill.Characters}, course))
+		h.resize(minWidth, minHeight)
+		d := h.start(course)
+		if course.Skill == drill.Send {
+			h.keyItem("OOOO", 60*ms)
+			h.press("enter")
+		} else {
+			h.ended()
+			h.typeText("OOOO")
+			h.press("enter")
+		}
+		require.Equal(t, phaseFeedback, d.phase)
+		d.item.Unlocked = 'Q'
+		if course == sendPhrases {
+			d.prompt.Meaning = "good morning, old man, thanks for the call"
+		}
+		panelFits(h, course.Name())
+
+		d.status = "progress not saved: " + strings.Repeat("disk full ", 20)
+		panelFits(h, course.Name()+" with an error")
+	}
+}
+
+func TestAnIntroductionFitsASmallWindow(t *testing.T) {
+	for _, course := range []drill.Course{listenCharacters, readCharacters, flashCharacters, sendCharacters} {
+		h := newHarness(t, nil)
+		h.resize(minWidth, minHeight)
+		require.Equal(t, phaseIntro, h.start(course).phase)
+		panelFits(h, course.Name())
+	}
+}
+
+func TestAResizeKeepsThePrompt(t *testing.T) {
+	h := newHarness(t, seen(5, drill.Read))
+	d := h.start(readCharacters)
+	prompt, token := d.prompt, d.token
+	assert.Contains(t, h.view(), "╭")
+
+	h.resize(minWidth, minHeight)
+
+	assert.NotContains(t, h.view(), "╭", "the compact panel has no border")
+	assert.Contains(t, h.view(), "Read 5/41  0/50  -")
+	assert.Equal(t, prompt, d.prompt)
+	assert.Equal(t, token, d.token)
+	assert.Equal(t, phasePrompt, d.phase)
+}
+
+func TestATooSmallWindowPausesTheDrill(t *testing.T) {
+	h := newHarness(t, seen(5, drill.Read))
+	d := h.start(readCharacters)
+
+	h.resize(minWidth, minHeight-1)
+	assert.Equal(t, phasePaused, d.phase)
+	h.press("enter")
+	assert.Equal(t, phasePaused, d.phase, "it stays paused while the prompt cannot show")
+
+	h.resize(minWidth, minHeight)
+	h.press("enter")
+	assert.Equal(t, phasePrompt, d.phase)
 }

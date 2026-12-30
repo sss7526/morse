@@ -123,10 +123,10 @@ func TestEachStyleTakesItsColorFromThePalette(t *testing.T) {
 func TestTheLampLooksTheSameOnEveryBackground(t *testing.T) {
 	t.Cleanup(func() { usePalette(darkPalette) })
 	usePalette(darkPalette)
-	lit, unlit := lamp(true), lamp(false)
+	lit, unlit := fullPanel.lamp(true), fullPanel.lamp(false)
 
 	usePalette(lightPalette)
 
-	assert.Equal(t, lit, lamp(true))
-	assert.Equal(t, unlit, lamp(false))
+	assert.Equal(t, lit, fullPanel.lamp(true))
+	assert.Equal(t, unlit, fullPanel.lamp(false))
 }

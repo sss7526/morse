@@ -159,7 +159,7 @@ func TestSessionRunsToResults(t *testing.T) {
 	h.cfg.Settings.Session = 3
 	d := h.start(readCharacters)
 	for range 3 {
-		assert.Contains(t, h.view(), bars(d.spans, d.durations))
+		assert.Contains(t, h.view(), bars(d.spans, d.durations, panelInner))
 		h.press(d.prompt.Word()[0].Text)
 		h.advance()
 	}
@@ -241,7 +241,7 @@ func TestFlashGroupsRun(t *testing.T) {
 	assert.Contains(t, view, "Enter submit   Backspace delete   Tab replay   Esc pause")
 	box := panelBox(t, h.view())
 	assert.Len(t, box, panelHeight)
-	lampRow, _, _ := strings.Cut(ansi.Strip(lamp(d.lit)), "\n")
+	lampRow, _, _ := strings.Cut(ansi.Strip(fullPanel.lamp(d.lit)), "\n")
 	assert.Less(t, lineOf(t, box, lampRow), lineOf(t, box, "· · · · ·"), "the lamp sits above the cells")
 
 	h.typeText(group)

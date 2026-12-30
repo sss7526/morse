@@ -343,7 +343,7 @@ func TestFreeKeyingFits(t *testing.T) {
 }
 
 func TestKeyedTextWraps(t *testing.T) {
-	var text keyedText
+	text := keyedText{width: textWidth, height: textLines}
 	for range textWidth - 3 {
 		text.add("E", false)
 	}
@@ -353,13 +353,13 @@ func TestKeyedTextWraps(t *testing.T) {
 	text.add("SK", false)
 	assert.Equal(t, []string{strings.Repeat("E", textWidth-3), "TTSK"}, text.lines, "the word moves whole")
 
-	text = keyedText{}
+	text.clear()
 	for range textWidth + 1 {
 		text.add("E", false)
 	}
 	assert.Equal(t, []string{strings.Repeat("E", textWidth), "E"}, text.lines, "a word wider than the line breaks")
 
-	text = keyedText{}
+	text.clear()
 	for i := range textLines + 1 {
 		for range textWidth {
 			text.add(string(rune('A'+i)), false)
@@ -367,4 +367,39 @@ func TestKeyedTextWraps(t *testing.T) {
 	}
 	require.Len(t, text.lines, textLines)
 	assert.Equal(t, strings.Repeat("B", textWidth), text.lines[0], "the oldest line dropped off")
+}
+
+func TestFreeKeyingFitsASmallWindow(t *testing.T) {
+	for _, k := range keyer.Kinds {
+		for _, size := range smallWindows {
+			h, f := startFree(t, k)
+			h.resize(size[0], size[1])
+			h.cfg.Settings.WPM, h.cfg.Settings.SendWPM = 25, 17.5
+			h.fits("empty")
+			keyLongTiming(h, f)
+			for range 200 {
+				f.text.add("W", true)
+			}
+			f.last = strings.Repeat("-.", 60)
+			h.fits("full")
+			assert.Regexp(t, `words 2\d \(7\)`, h.view())
+			assert.Contains(t, h.view(), "in dits, with the target in brackets")
+			assert.Contains(t, h.view(), "Tab clear")
+		}
+	}
+}
+
+func TestKeyedTextFitsAnotherWindow(t *testing.T) {
+	text := keyedText{width: 9, height: 2}
+	for _, word := range []string{"CQ", "DE", "W1", "K"} {
+		for i, r := range word {
+			text.add(string(r), i == 0)
+		}
+	}
+	require.Equal(t, []string{"CQ DE W1", "K"}, text.lines)
+
+	text.fit(5, 3)
+	assert.Equal(t, []string{"CQ DE", "W1 K"}, text.lines)
+	text.fit(20, 3)
+	assert.Equal(t, []string{"CQ DE W1 K"}, text.lines, "a wider window joins the words again")
 }

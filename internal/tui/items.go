@@ -94,7 +94,7 @@ func (d *drillScreen) showItem(item drill.ItemResult) tea.Cmd {
 func (d *drillScreen) typingPanel() string {
 	above, sense := "", "hear"
 	if d.course.Skill == drill.Flash {
-		above, sense = lamp(d.lit)+"\n\n", "see"
+		above, sense = d.size().lamp(d.lit)+"\n\n", "see"
 	}
 	return above + d.typedLine() + "\n\n" +
 		dimStyle.Render(fmt.Sprintf("type the %s you %s", d.course.Material.Noun(), sense))
@@ -129,7 +129,7 @@ func (d *drillScreen) keyingPanel() string {
 		for _, w := range item.Words() {
 			words = append(words, keyedLabels(d.session.KeyedText(w)))
 		}
-		return d.keyingLines(phraseText(d.prompt.Words), tailText(strings.Join(words, " ")))
+		return d.keyingLines(phraseText(d.prompt.Words), tailText(strings.Join(words, " "), d.size().inner))
 	}
 	word := d.prompt.Word()
 	text := make([]string, len(word))
@@ -152,7 +152,7 @@ func (d *drillScreen) keyingLines(text, keyed string) string {
 
 // itemPanel sets the sent item above the answer, column by column.
 func (d *drillScreen) itemPanel() string {
-	g := d.item
+	g, inner := d.item, d.size().inner
 	phrase := d.course.Material == drill.Phrases
 	sent, typed := spacedRows(g.Pairs)
 	if phrase {
@@ -163,16 +163,16 @@ func (d *drillScreen) itemPanel() string {
 		row = "keyed "
 	}
 	sentRow, answerRow := dimStyle.Render("sent  ")+sent, dimStyle.Render(row)+typed
-	if phrase && lipgloss.Width(sentRow) > panelInner {
+	if phrase && lipgloss.Width(sentRow) > inner {
 		sentRow, answerRow = sent, typed
 	}
-	sentRow, answerRow = ansi.Truncate(sentRow, panelInner, "…"), ansi.Truncate(answerRow, panelInner, "…")
+	sentRow, answerRow = ansi.Truncate(sentRow, inner, "…"), ansi.Truncate(answerRow, inner, "…")
 	// A meaning ends the sent row, and the answer row pads to its width, so
 	// the centered rows keep their columns. A phrase's, or one that an answer
 	// is long enough to push past the panel, takes the line under the rows.
 	under := ""
 	if m := d.prompt.Meaning; m != "" {
-		if w := lipgloss.Width(sentRow) + lipgloss.Width(meaningGap) + lipgloss.Width(m); !phrase && w <= panelInner {
+		if w := lipgloss.Width(sentRow) + lipgloss.Width(meaningGap) + lipgloss.Width(m); !phrase && w <= inner {
 			sentRow += dimStyle.Render(meaningGap + m)
 			answerRow += strings.Repeat(" ", w-lipgloss.Width(answerRow))
 		} else {
@@ -181,7 +181,7 @@ func (d *drillScreen) itemPanel() string {
 	}
 	lines := []string{sentRow, answerRow, under, dimStyle.Render(d.verdict())}
 	if d.keyingItem() {
-		lines = append(lines, wrongPatterns(g.Pairs, d.keys.keyedItem.Patterns())...)
+		lines = append(lines, wrongPatterns(g.Pairs, d.keys.keyedItem.Patterns(), inner)...)
 	}
 	if d.keyingItem() && d.keys.keying.Kind() == keyer.Straight {
 		for _, l := range itemTiming(d.keys.keyedItem, d.prompt.Words) {
@@ -192,7 +192,7 @@ func (d *drillScreen) itemPanel() string {
 		lines = append(lines, unlockedLine([]rune{g.Unlocked}))
 	}
 	if d.reflashes() {
-		lines = append([]string{lamp(d.lit), ""}, lines...)
+		lines = append([]string{d.size().lamp(d.lit), ""}, lines...)
 	}
 	return strings.Join(lines, "\n")
 }
@@ -241,9 +241,9 @@ func keyedLabels(keyed []rune) string {
 }
 
 // tailText returns text, or its end behind a mark for the rest when it is wider
-// than the panel.
-func tailText(text string) string {
-	if over := lipgloss.Width(text) - panelInner; over > 0 {
+// than width.
+func tailText(text string, width int) string {
+	if over := lipgloss.Width(text) - width; over > 0 {
 		return ansi.TruncateLeft(text, over+1, "…")
 	}
 	return text
@@ -307,10 +307,10 @@ func typedLabel(r rune) string {
 
 // wrongPatterns spells out the first maxWrongLines wrong columns of a keyed
 // item: the sent character's pattern beside the pattern keyed in its place,
-// padded to one width so the panel centers them as a block. A pattern too long
-// for the panel, as from characters run together, ends in a mark for the rest.
+// padded to one width so the panel centers them as a block. A pattern that would
+// pass width, as from characters run together, ends in a mark for the rest.
 // keyed holds one pattern for each pair with a typed character, in order.
-func wrongPatterns(pairs []drill.Pair, keyed []string) []string {
+func wrongPatterns(pairs []drill.Pair, keyed []string, width int) []string {
 	var sent, read []string
 	next := 0
 	for _, p := range pairs {
@@ -331,7 +331,7 @@ func wrongPatterns(pairs []drill.Pair, keyed []string) []string {
 	const keyedLabel = "   keyed "
 	sentWidth := widest(sent)
 	for i := range read {
-		read[i] = ansi.Truncate(read[i], panelInner-sentWidth-len(keyedLabel), "…")
+		read[i] = ansi.Truncate(read[i], width-sentWidth-len(keyedLabel), "…")
 	}
 	readWidth := widest(read)
 	lines := make([]string, len(sent))

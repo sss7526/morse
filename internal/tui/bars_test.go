@@ -17,7 +17,7 @@ func TestBars(t *testing.T) {
 	d := timingtest.Durations(t, timing.Speed{WPM: 20})
 	k, _ := code.Character('K')
 
-	assert.Equal(t, "▄▄▄▄▄▄  ▄▄  ▄▄▄▄▄▄", bars(timing.Timeline([]code.Word{{k}}, d), d))
+	assert.Equal(t, "▄▄▄▄▄▄  ▄▄  ▄▄▄▄▄▄", bars(timing.Timeline([]code.Word{{k}}, d), d, panelInner))
 }
 
 func TestBarsFitThePanel(t *testing.T) {
@@ -25,8 +25,8 @@ func TestBarsFitThePanel(t *testing.T) {
 	cl, _ := code.Prosign("CL")
 	sos, _ := code.Prosign("SOS")
 
-	assert.Equal(t, panelInner, utf8.RuneCountInString(bars(timing.Timeline([]code.Word{{cl}}, d), d)), "CL fits at two cells a dit")
-	assert.Equal(t, panelInner, utf8.RuneCountInString(bars(timing.Timeline([]code.Word{{sos}}, d), d)), "SOS draws narrower")
+	assert.Equal(t, panelInner, utf8.RuneCountInString(bars(timing.Timeline([]code.Word{{cl}}, d), d, panelInner)), "CL fits at two cells a dit")
+	assert.Equal(t, panelInner, utf8.RuneCountInString(bars(timing.Timeline([]code.Word{{sos}}, d), d, panelInner)), "SOS draws narrower")
 }
 
 func TestStripAlignsRowsOnOneScale(t *testing.T) {

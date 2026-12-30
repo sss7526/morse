@@ -20,6 +20,19 @@ const (
 	panelInner  = panelWidth - 6
 )
 
+// panelSize sizes what the panel holds: the columns of its text, and the lamp in
+// cells.
+//
+// WCAG lets a light flash at any rate while it covers under 2.8% of the screen
+// (25% of 341 by 256 of 1024 by 768 pixels). That is 53 cells of the smallest
+// window with the full layout, and 13 of the smallest with the compact one.
+type panelSize struct{ inner, lampWidth, lampHeight int }
+
+var (
+	fullPanel    = panelSize{inner: panelInner, lampWidth: 12, lampHeight: 3}
+	compactPanel = panelSize{inner: minWidth, lampWidth: 6, lampHeight: 2}
+)
+
 // statusWidth and statusLines size the text under a list of settings or
 // resets. The width holds the widest row, question and key help, and the
 // lines a wrapped notice, so the centered screen stays in place as the text

@@ -27,7 +27,8 @@ const (
 	freeWidth = 78
 )
 
-var lineStyle = lipgloss.NewStyle().Width(freeWidth).Align(lipgloss.Center)
+// timingLines is how many lines the compact layout keeps for the timing.
+const timingLines = 3
 
 // charEndMsg arrives when the character being keyed would end. One scheduled
 // before a later mark comes too early, and Flush then returns nothing.
@@ -57,7 +58,9 @@ func newFree(cfg *Config) (*freeScreen, error) {
 	}
 	keys.record(cfg, durations)
 	cfg.Log.Record("session", "course", "free keying", "keyer", settings.Keyer)
-	return &freeScreen{cfg: cfg, durations: durations, keys: keys}, nil
+	f := &freeScreen{cfg: cfg, durations: durations, keys: keys}
+	f.resize()
+	return f, nil
 }
 
 func (f *freeScreen) init() tea.Cmd {
@@ -73,6 +76,8 @@ func (f *freeScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 		return m, nil
 	}
 	switch msg := msg.(type) {
+	case tea.WindowSizeMsg:
+		f.resize()
 	case tea.KeyPressMsg:
 		return f.press(msg)
 	case tea.KeyReleaseMsg:
@@ -98,7 +103,8 @@ func (f *freeScreen) press(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 		return f.leave(), nil
 	case key.Matches(msg, freeKeys.clear):
 		f.keys.reset(f.cfg.sound())
-		f.text, f.last = keyedText{}, ""
+		f.text.clear()
+		f.last = ""
 		return f, nil
 	}
 	now := f.cfg.Now()
@@ -167,48 +173,91 @@ func (f *freeScreen) leave() *menu {
 	return newMenu(f.cfg, drill.Send)
 }
 
+// resize fits the text to the window.
+func (f *freeScreen) resize() {
+	width, lines := textWidth, textLines
+	if f.cfg.compact() {
+		width = min(width, f.cfg.columns())
+		// The title, a blank line, the marks and the caption take a line each.
+		const others = 4 + timingLines
+		lines = max(1, min(lines, f.cfg.height-others-lipgloss.Height(f.help())))
+	}
+	f.text.fit(width, lines)
+}
+
 func (f *freeScreen) view() string {
-	k := f.keys.bindings
-	timed, caption := f.timing()
+	figures, caption := f.timing()
+	if f.cfg.compact() {
+		return f.compactView(figures)
+	}
+	lineStyle := lipgloss.NewStyle().Width(freeWidth).Align(lipgloss.Center)
+	timed := ansi.Truncate(strings.Join(figures, "  "), freeWidth, "…")
 	return lipgloss.JoinVertical(lipgloss.Center,
 		titleStyle.Render(drill.Send.Label()+" · "+freeLabel)+"   "+f.keys.keying.Kind().Label(),
 		"",
 		panelStyle.Width(textWidth+6).Height(textLines+4).Align(lipgloss.Left, lipgloss.Top).
 			Render(keyStyle.Render(strings.Join(f.text.lines, "\n"))),
 		"",
-		lineStyle.Render(f.marks()),
+		lineStyle.Render(f.marks(textWidth)),
 		"",
 		lineStyle.Render(timed),
 		lineStyle.Render(dimStyle.Render(caption)),
 		"",
-		helpLine(f.cfg.columns(), k.straight, k.dit, k.dah, freeKeys.clear, freeKeys.back),
+		f.help(),
 	)
 }
 
+// compactView draws the screen in the compact layout, where the text has no
+// border, the timing wraps and its caption is shorter.
+func (f *freeScreen) compactView(figures []string) string {
+	width := f.cfg.columns()
+	line := lipgloss.NewStyle().Width(width).Align(lipgloss.Center)
+	caption := ""
+	if len(figures) > 0 {
+		caption = "in dits, with the target in brackets"
+	}
+	heading := titleStyle.Render(freeLabel) + "   " + f.keys.keying.Kind().Label()
+	return lipgloss.JoinVertical(lipgloss.Center,
+		heading,
+		lipgloss.NewStyle().Width(width).Height(f.text.height).Render(keyStyle.Render(strings.Join(f.text.lines, "\n"))),
+		"",
+		line.Render(f.marks(width)),
+		line.Height(timingLines).Render(clip(flow(figures, "  ", width), width, timingLines)),
+		line.Render(dimStyle.Render(caption)),
+		f.help(),
+	)
+}
+
+func (f *freeScreen) help() string {
+	k := f.keys.bindings
+	return helpLine(f.cfg.columns(), k.straight, k.dit, k.dah, freeKeys.clear, freeKeys.back)
+}
+
 // marks shows the marks of the character being keyed, or those of the last
-// one and what they read as.
-func (f *freeScreen) marks() string {
+// one and what they read as, in up to width columns.
+func (f *freeScreen) marks(width int) string {
 	if keyed := f.keys.keying.Partial(); keyed != "" {
-		return ansi.Truncate(keyed, textWidth, "…")
+		return ansi.Truncate(keyed, width, "…")
 	}
 	if f.last == "" {
 		return dimStyle.Render("start keying")
 	}
-	return dimStyle.Render(ansi.Truncate(f.last, textWidth, "…")) + "   " + keyStyle.Render(patternLabel(f.last))
+	label := "   " + patternLabel(f.last)
+	return dimStyle.Render(ansi.Truncate(f.last, width-lipgloss.Width(label), "…")) + keyStyle.Render(label)
 }
 
 // timing sets the learner's speed, dah and gaps beside their targets, with a
 // caption that says so. A paddle's keyer times the dahs and the gaps inside
-// characters, and sends at the set speed. Both are "" before the first
+// characters, and sends at the set speed. Both are empty before the first
 // character.
-func (f *freeScreen) timing() (line, caption string) {
+func (f *freeScreen) timing() (figures []string, caption string) {
 	if f.last == "" {
-		return "", ""
+		return nil, ""
 	}
 	t := f.keys.keying.Timing()
 	letter, word := float64(f.durations.CharGap)/float64(f.durations.Dit), float64(f.durations.WordGap)/float64(f.durations.Dit)
 	set := f.cfg.Settings.SpeedFor(drill.Send).WPM
-	figures := []string{fmt.Sprintf("%g WPM", set)}
+	figures = []string{fmt.Sprintf("%g WPM", set)}
 	caption = "gaps in dits, with the target in brackets"
 	if f.keys.keying.Kind() == keyer.Straight {
 		figures = []string{fmt.Sprintf("%.0f WPM (%g)", timing.WPM(t.Dit), set)}
@@ -218,28 +267,55 @@ func (f *freeScreen) timing() (line, caption string) {
 	}
 	figures = append(figures, besideTarget("letters", t.Letter, letter)...)
 	figures = append(figures, besideTarget("words", t.Word, word)...)
-	return ansi.Truncate(strings.Join(figures, "  "), freeWidth, "…"), caption
+	return figures, caption
 }
 
-// keyedText holds the latest lines of the text, textLines at most, each up to
-// textWidth columns.
-type keyedText struct{ lines []string }
+// keyedText holds the latest lines of the text, height at most, each up to width
+// columns.
+type keyedText struct {
+	width, height int
+	lines         []string
+	// keyed holds all of the text, which fit lays out again.
+	keyed []keyedLabel
+}
 
-// add appends label to the last line, after a space when it starts a word. A
-// line that grows too long passes its last word on to a new line, or label
-// alone when it holds a single word.
+// keyedLabel is what one keyed character reads as.
+type keyedLabel struct {
+	label     string
+	wordStart bool
+}
+
+// fit lays the text out in up to height lines of up to width columns.
+func (t *keyedText) fit(width, height int) {
+	t.width, t.height, t.lines = width, height, nil
+	for _, k := range t.keyed {
+		t.lay(k)
+	}
+}
+
+func (t *keyedText) clear() { t.lines, t.keyed = nil, nil }
+
+// add appends label to the text, after a space when it starts a word.
 func (t *keyedText) add(label string, wordStart bool) {
+	k := keyedLabel{label, wordStart}
+	t.keyed = append(t.keyed, k)
+	t.lay(k)
+}
+
+// lay puts k at the end of the last line. A line that grows too long passes its
+// last word on to a new line, or k alone when it holds a single word.
+func (t *keyedText) lay(k keyedLabel) {
 	if len(t.lines) == 0 {
 		t.lines = []string{""}
 	}
 	last := len(t.lines) - 1
 	line := t.lines[last]
-	if wordStart && line != "" {
+	if k.wordStart && line != "" {
 		line += " "
 	}
 	at := len(line)
-	line += label
-	if lipgloss.Width(line) <= textWidth {
+	line += k.label
+	if lipgloss.Width(line) <= t.width {
 		t.lines[last] = line
 		return
 	}
@@ -248,7 +324,7 @@ func (t *keyedText) add(label string, wordStart bool) {
 	}
 	t.lines[last] = strings.TrimSuffix(line[:at], " ")
 	t.lines = append(t.lines, line[at:])
-	t.lines = t.lines[max(0, len(t.lines)-textLines):]
+	t.lines = t.lines[max(0, len(t.lines)-t.height):]
 }
 
 // patternLabel returns what a keyed pattern reads as: a character of the

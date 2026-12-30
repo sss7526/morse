@@ -13,10 +13,10 @@ import (
 const unitCells = 2
 
 // bars draws a timeline as a timing diagram: a dit is a short bar, a dah a
-// bar three times as long, and gaps are spaces in proportion. A timeline too
-// long for the panel draws narrower.
-func bars(spans []timing.Span, d timing.Durations) string {
-	return strip([][]timing.Span{spans}, d.Dit, panelInner)[0]
+// bar three times as long, and gaps are spaces in proportion. A timeline longer
+// than maxCells draws narrower.
+func bars(spans []timing.Span, d timing.Durations, maxCells int) string {
+	return strip([][]timing.Span{spans}, d.Dit, maxCells)[0]
 }
 
 // strip draws timelines one above another on a shared time scale, unitCells

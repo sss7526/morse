@@ -82,6 +82,10 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		a.current = next
 		cmd = tea.Batch(cmd, next.init())
 	}
+	// Nobody can read a prompt in a window too small to show it.
+	if d, ok := a.current.(*drillScreen); ok && a.cfg.tooSmall() && d.phase != phasePaused {
+		d.pause()
+	}
 	// The screen has seen msg by now, so a drill that lost its sound ends before
 	// the sound can return.
 	switch msg := msg.(type) {

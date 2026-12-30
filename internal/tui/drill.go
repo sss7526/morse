@@ -521,6 +521,9 @@ func (d *drillScreen) save() {
 }
 
 func (d *drillScreen) view() string {
+	if d.cfg.compact() {
+		return d.compactView()
+	}
 	standing := d.session.Standing()
 	right, answered := d.session.Score()
 	name := title(d.course)
@@ -540,6 +543,50 @@ func (d *drillScreen) view() string {
 	return lipgloss.JoinVertical(lipgloss.Center, rows...)
 }
 
+// compactView draws the drill in the compact layout: the panel has no border,
+// and the grid of characters goes. An error takes the lines the panel leaves,
+// and the results show it again.
+func (d *drillScreen) compactView() string {
+	width := d.cfg.columns()
+	centered := lipgloss.NewStyle().Width(width).Align(lipgloss.Center)
+	help := centered.Render(d.help())
+	text := lipgloss.Wrap(d.panel(), d.size().inner, "")
+	left := d.cfg.height - 1 - lipgloss.Height(help)
+	text = clip(text, width, left)
+	rows := []string{d.compactHeader(width)}
+	height := max(min(left+lipgloss.Height(help)-helpLines, panelHeight), lipgloss.Height(text))
+	if room := left - lipgloss.Height(text); d.status != "" && room > 0 {
+		status := centered.Render(clip(badStyle.Render(d.status), width, room))
+		height = min(height, left-lipgloss.Height(status))
+		rows = append(rows, status)
+	}
+	rows = append(rows, centered.Height(height).AlignVertical(lipgloss.Center).Render(text), help)
+	return lipgloss.JoinVertical(lipgloss.Center, rows...)
+}
+
+// compactHeader gives the drill's name, level, answers and score. A name that
+// leaves them no room goes without its skill.
+func (d *drillScreen) compactHeader(width int) string {
+	right, answered := d.session.Score()
+	figures := fmt.Sprintf("  %d/%d  %s", answered, d.session.Length(), percent(right, answered))
+	if d.course.Material != drill.MyCalls {
+		figures = " " + shortLevel(d.session.Standing()) + figures
+	}
+	name := title(d.course)
+	if lipgloss.Width(name+figures) > width {
+		name = d.course.Material.Label()
+	}
+	return titleStyle.Render(name) + figures
+}
+
+// size returns the size of what the panel holds in the window's layout.
+func (d *drillScreen) size() panelSize {
+	if d.cfg.compact() {
+		return compactPanel
+	}
+	return fullPanel
+}
+
 func (d *drillScreen) panel() string {
 	switch d.phase {
 	case phaseReady:
@@ -553,10 +600,10 @@ func (d *drillScreen) panel() string {
 		}
 		lines := []string{dimStyle.Render(heading), "", d.promptLine(goodStyle)}
 		if d.course.Skill == drill.Flash {
-			lines = append(lines, "", lamp(d.lit))
+			lines = append(lines, "", d.size().lamp(d.lit))
 		}
 		if d.course.Skill != drill.Listen {
-			lines = append(lines, "", bars(d.spans, d.durations))
+			lines = append(lines, "", bars(d.spans, d.durations, d.size().inner))
 		}
 		return strings.Join(lines, "\n")
 	case phaseFeedback:
@@ -589,9 +636,9 @@ func (d *drillScreen) panel() string {
 			hint = "type the prosign you hear"
 		}
 	case drill.Flash:
-		shown = lamp(d.lit)
+		shown = d.size().lamp(d.lit)
 	default:
-		shown, hint = bars(d.spans, d.durations), "press the character shown"
+		shown, hint = bars(d.spans, d.durations, d.size().inner), "press the character shown"
 	}
 	switch {
 	case d.entry != "":
@@ -621,7 +668,7 @@ func (d *drillScreen) feedbackPanel() string {
 		}
 		lines := []string{d.promptLine(goodStyle), "", dimStyle.Render("correct, " + when)}
 		if d.course.Skill != drill.Listen {
-			lines = append(lines, "", bars(d.spans, d.durations))
+			lines = append(lines, "", bars(d.spans, d.durations, d.size().inner))
 		}
 		if res.Unlocked != 0 {
 			lines = append(lines, "", unlockedLine([]rune{res.Unlocked}))
@@ -638,9 +685,9 @@ func (d *drillScreen) feedbackPanel() string {
 		return strings.Join(append(lines, "", pressed), "\n")
 	}
 	answer := timing.Timeline([]code.Word{{res.Answer}}, d.durations)
-	rows := strip([][]timing.Span{d.spans, answer}, d.durations.Dit, panelInner)
+	rows := strip([][]timing.Span{d.spans, answer}, d.durations.Dit, d.size().inner)
 	if d.course.Skill == drill.Flash {
-		lines = append(lines, "", lamp(d.lit), "", rows[0], pressed, dimStyle.Render(rows[1]))
+		lines = append(lines, "", d.size().lamp(d.lit), "", rows[0], pressed, dimStyle.Render(rows[1]))
 		return strings.Join(lines, "\n")
 	}
 	lines = append(lines, "", rows[0], "", pressed, "", dimStyle.Render(rows[1]))
@@ -785,25 +832,17 @@ func title(c drill.Course) string {
 	return name
 }
 
-// lampWidth and lampHeight size the lamp in cells. WCAG lets a light flash at
-// any rate while it covers under 2.8% of the screen (25% of 341 by 256 of
-// 1024 by 768 pixels), which is 53 cells of the 80 by 24 the screens need.
-const (
-	lampWidth  = 12
-	lampHeight = 3
-)
-
 // lamp draws the flash display, lit or dark. The dark lamp draws a light
 // shade, so the two differ without color too, on a ground of its own, so they
 // differ as much on a light terminal.
-func lamp(lit bool) string {
+func (p panelSize) lamp(lit bool) string {
 	glyph, color := "█", colorLamp
 	if !lit {
 		glyph, color = "░", colorShade
 	}
-	row := strings.Repeat(glyph, lampWidth)
+	row := strings.Repeat(glyph, p.lampWidth)
 	return lipgloss.NewStyle().Foreground(color).Background(colorUnlit).
-		Render(strings.Join(slices.Repeat([]string{row}, lampHeight), "\n"))
+		Render(strings.Join(slices.Repeat([]string{row}, p.lampHeight), "\n"))
 }
 
 // needsSound reports whether a drill of skill keyed with k cannot run without

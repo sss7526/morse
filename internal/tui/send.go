@@ -319,7 +319,7 @@ func (d *drillScreen) sendPanel() string {
 	res := d.result
 	c := d.keys.char
 	sent := charSpans(c)
-	rows := strip([][]timing.Span{d.spans, sent}, d.durations.Dit, panelWidth-12)
+	rows := strip([][]timing.Span{d.spans, sent}, d.durations.Dit, d.size().inner-len("code  "))
 	style := goodStyle
 	if !res.Correct {
 		style = badStyle

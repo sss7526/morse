@@ -366,7 +366,7 @@ func TestFlashGroupsShowAMissAgain(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, h.now.Add(compareGap+timing.Total(spans)+h.cfg.Settings.Pause()), due)
 	assert.Len(t, lampEdges(h, before), len(spans)+1, "the lamp shows the group again")
-	assert.Contains(t, h.view(), strings.Repeat("░", lampWidth))
+	assert.Contains(t, h.view(), strings.Repeat("░", fullPanel.lampWidth))
 
 	h.nextItem()
 	assert.Equal(t, phasePrompt, d.phase, "Enter ends the replay")
@@ -427,10 +427,10 @@ func TestFlashWholeItemsShowAMissAgain(t *testing.T) {
 			_, due, ok := lastTick[nextMsg](h)
 			require.True(t, ok)
 			assert.Equal(t, h.now.Add(d.reflashHold()), due, "the next item comes without Enter")
-			assert.Contains(t, h.view(), strings.Repeat("░", lampWidth))
+			assert.Contains(t, h.view(), strings.Repeat("░", fullPanel.lampWidth))
 			assert.Contains(t, h.view(), "missed")
 			h.send(lampMsg{d.token, true})
-			assert.Contains(t, h.view(), strings.Repeat("█", lampWidth))
+			assert.Contains(t, h.view(), strings.Repeat("█", fullPanel.lampWidth))
 
 			h.nextItem()
 			assert.Equal(t, phasePrompt, d.phase, "Enter ends the replay")
@@ -559,14 +559,14 @@ func TestFlashTypingShowsTheLampAndNoLength(t *testing.T) {
 			h.send(lampMsg{d.token, true})
 
 			empty := ansi.Strip(d.typingPanel())
-			assert.Contains(t, empty, strings.Repeat("█", lampWidth))
+			assert.Contains(t, empty, strings.Repeat("█", fullPanel.lampWidth))
 			assert.Contains(t, empty, tc.ask)
 			assert.NotContains(t, empty, gapMark)
 
 			h.typeText(tc.item)
 			full := h.view()
 			assert.Contains(t, full, tc.item+"_")
-			assert.Contains(t, full, strings.Repeat("█", lampWidth))
+			assert.Contains(t, full, strings.Repeat("█", fullPanel.lampWidth))
 			assert.Len(t, panelBox(t, full), panelHeight)
 		})
 	}
@@ -821,7 +821,7 @@ func TestSendWordsMissKeepsThePanelHeight(t *testing.T) {
 	h.press("enter")
 
 	require.Equal(t, phaseFeedback, d.phase)
-	require.Len(t, wrongPatterns(d.item.Pairs, d.keys.keyedItem.Patterns()), maxWrongLines)
+	require.Len(t, wrongPatterns(d.item.Pairs, d.keys.keyedItem.Patterns(), panelInner), maxWrongLines)
 	assert.Equal(t, rows, strings.Count(h.view(), "\n"))
 }
 
@@ -912,8 +912,8 @@ func TestPhraseMissCountsTheWordsRight(t *testing.T) {
 }
 
 func TestTailText(t *testing.T) {
-	assert.Equal(t, strings.Repeat("K", panelInner), tailText(strings.Repeat("K", panelInner)))
-	assert.Equal(t, "…"+strings.Repeat("K", panelInner-3)+"AR", tailText(strings.Repeat("K", panelInner)+"AR"))
+	assert.Equal(t, strings.Repeat("K", panelInner), tailText(strings.Repeat("K", panelInner), panelInner))
+	assert.Equal(t, "…"+strings.Repeat("K", panelInner-3)+"AR", tailText(strings.Repeat("K", panelInner)+"AR", panelInner))
 }
 
 func TestPhraseRowsMarkWords(t *testing.T) {
@@ -931,22 +931,22 @@ func TestPhraseRowsMarkWords(t *testing.T) {
 }
 
 func TestWrongPatterns(t *testing.T) {
-	assert.Empty(t, wrongPatterns([]drill.Pair{{Sent: 'M', Typed: 'M'}, {Sent: 'E', Typed: 'E'}}, []string{"--", "."}),
+	assert.Empty(t, wrongPatterns([]drill.Pair{{Sent: 'M', Typed: 'M'}, {Sent: 'E', Typed: 'E'}}, []string{"--", "."}, panelInner),
 		"a right item")
 	assert.Equal(t, []string{"K -.-   keyed .-."},
-		wrongPatterns([]drill.Pair{{Sent: 'M', Typed: 'M'}, {Sent: 'K', Typed: 'R'}}, []string{"--", ".-."}),
+		wrongPatterns([]drill.Pair{{Sent: 'M', Typed: 'M'}, {Sent: 'K', Typed: 'R'}}, []string{"--", ".-."}, panelInner),
 		"a wrong character")
 	assert.Equal(t, []string{"K -.-   keyed nothing"},
-		wrongPatterns([]drill.Pair{{Sent: 'K'}, {Sent: 'E', Typed: 'E'}}, []string{"."}),
+		wrongPatterns([]drill.Pair{{Sent: 'K'}, {Sent: 'E', Typed: 'E'}}, []string{"."}, panelInner),
 		"a character left out")
 	assert.Equal(t, []string{"extra   keyed .-."},
-		wrongPatterns([]drill.Pair{{Sent: 'E', Typed: 'E'}, {Typed: 'R'}}, []string{".", ".-."}),
+		wrongPatterns([]drill.Pair{{Sent: 'E', Typed: 'E'}, {Typed: 'R'}}, []string{".", ".-."}, panelInner),
 		"a character in excess")
 	assert.Equal(t, []string{"K -.-   keyed ........"},
-		wrongPatterns([]drill.Pair{{Sent: 'K', Typed: code.Unreadable}}, []string{"........"}),
+		wrongPatterns([]drill.Pair{{Sent: 'K', Typed: code.Unreadable}}, []string{"........"}, panelInner),
 		"an unreadable pattern")
 	assert.Equal(t, []string{"AR .-.-.   keyed .-."},
-		wrongPatterns([]drill.Pair{{Sent: code.AR, Typed: 'R'}}, []string{".-."}),
+		wrongPatterns([]drill.Pair{{Sent: code.AR, Typed: 'R'}}, []string{".-."}, panelInner),
 		"a prosign by name")
 
 	var five []drill.Pair
@@ -954,15 +954,15 @@ func TestWrongPatterns(t *testing.T) {
 		five = append(five, drill.Pair{Sent: r, Typed: 'E'})
 	}
 	assert.Equal(t, []string{"K -.-   keyed .", "M --    keyed ."},
-		wrongPatterns(five, []string{".", ".", ".", ".", "."}),
+		wrongPatterns(five, []string{".", ".", ".", ".", "."}, panelInner),
 		"five wrong columns show the first two, padded to one width")
 	assert.Equal(t, []string{"K -.-   keyed nothing", "extra   keyed .-.    "},
-		wrongPatterns([]drill.Pair{{Sent: 'K'}, {Typed: 'R'}}, []string{".-."}),
+		wrongPatterns([]drill.Pair{{Sent: 'K'}, {Typed: 'R'}}, []string{".-."}, panelInner),
 		"lines of one width")
 }
 
 func TestWrongPatternsFitThePanel(t *testing.T) {
-	lines := wrongPatterns([]drill.Pair{{Sent: code.AR, Typed: code.Unreadable}}, []string{strings.Repeat(".-", 30)})
+	lines := wrongPatterns([]drill.Pair{{Sent: code.AR, Typed: code.Unreadable}}, []string{strings.Repeat(".-", 30)}, panelInner)
 
 	require.Len(t, lines, 1)
 	assert.Equal(t, panelInner, lipgloss.Width(lines[0]))
