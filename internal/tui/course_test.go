@@ -2,6 +2,7 @@ package tui
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	"charm.land/lipgloss/v2"
@@ -173,5 +174,26 @@ func TestCourseKeepsItsSize(t *testing.T) {
 			assert.Equal(t, 80, lipgloss.Width(p), "%v\n%s", sitting.Course, p)
 			assert.Equal(t, 23, lipgloss.Height(p), "%v\n%s", sitting.Course, p)
 		}
+	}
+}
+
+func TestASmallWindowSumsUpTheCourse(t *testing.T) {
+	for _, size := range smallWindows {
+		progress := seen(10, drill.Listen)
+		progress.Courses[listenCharacters].Standing.Recent = []bool{true, true, true, false}
+		h := newHarness(t, progress)
+		h.resize(size[0], size[1])
+		h.store.sittings = []store.SittingTotal{sitting(listenCharacters, h.now)}
+		h.openCourse(0)
+		h.fits("course")
+		text := strings.Join(strings.Fields(h.view()), " ")
+		assert.Contains(t, text, "Listen Characters")
+		assert.Contains(t, text, "level 10 of 41")
+		assert.Contains(t, text, "last 4: 75%")
+		assert.Contains(t, text, "The whole page needs a window of 80 by 24.")
+		assert.Contains(t, text, "Esc courses")
+
+		h.resize(fullWidth, fullHeight)
+		assert.Contains(t, h.view(), "Trend", "a larger window brings the page back")
 	}
 }

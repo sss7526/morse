@@ -120,7 +120,24 @@ func (o *overview) view() string {
 		body = o.courses.view(o.cfg)
 		bindings = append(bindings, upKey, overviewKeys.open)
 	}
-	return page(tabs("Progress", overviewPages, o.page), body, append(bindings, overviewKeys.back)...)
+	bindings = append(bindings, overviewKeys.back)
+	if o.cfg.compact() {
+		return smallPage(o.cfg, "Progress · "+overviewPages[o.page], o.summary(), bindings...)
+	}
+	return page(tabs("Progress", overviewPages, o.page), body, bindings...)
+}
+
+// summary stands in for the page in a small window: the streak, or the selected
+// course and where it stands.
+func (o *overview) summary() string {
+	switch {
+	case o.notice != "":
+		return o.notice
+	case o.page == 0:
+		return streakLine(o.activity)
+	}
+	c := o.courses.courses[o.courses.selected].Course
+	return keyStyle.Render(c.Skill.Label()+" "+c.Material.Label()) + "\n" + courseLine(o.cfg, c, o.cfg.Progress.Standing(c))
 }
 
 // page draws a progress page: its title line, its body at the size kept for
@@ -132,6 +149,22 @@ func page(title, body string, bindings ...key.Binding) string {
 		lipgloss.NewStyle().Width(pageWidth).Height(pageHeight).Render(body),
 		"",
 		helpLine(fullWidth, bindings...))
+}
+
+// smallPage stands in for a progress page in a window too small for it: a
+// summary of the page, and the size the page needs.
+func smallPage(cfg *Config, title, summary string, bindings ...key.Binding) string {
+	width := cfg.columns()
+	help := helpLine(width, bindings...)
+	text := summary + "\n\n" + dimStyle.Render(cfg.sizeNotice("The whole page needs", fullWidth, fullHeight))
+	// The title and the blank lines around the text take three.
+	text = clip(text, width, cfg.height-3-lipgloss.Height(help))
+	return lipgloss.JoinVertical(lipgloss.Left,
+		titleStyle.Render(title),
+		"",
+		lipgloss.NewStyle().Width(width).Render(text),
+		"",
+		help)
 }
 
 // tabs draws name and the pages beside it, the one at selected underlined.

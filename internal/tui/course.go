@@ -122,7 +122,16 @@ func (s *courseScreen) view() string {
 			bindings = append(bindings, courseKeys.scroll)
 		}
 	}
-	title := tabs(s.course.Skill.Label()+" "+s.course.Material.Label(), coursePages, s.page)
+	bindings = append(bindings, courseKeys.back)
+	name := s.course.Skill.Label() + " " + s.course.Material.Label()
+	if s.cfg.compact() {
+		summary := s.notice
+		if summary == "" {
+			summary = courseLine(s.cfg, s.course, s.cfg.Progress.Standing(s.course))
+		}
+		return smallPage(s.cfg, name, summary, courseKeys.back)
+	}
+	title := tabs(name, coursePages, s.page)
 	gap := strings.Repeat(" ", max(0, pageWidth-lipgloss.Width(title)-lipgloss.Width(corner)))
-	return page(title+gap+dimStyle.Render(corner), body, append(bindings, courseKeys.back)...)
+	return page(title+gap+dimStyle.Render(corner), body, bindings...)
 }

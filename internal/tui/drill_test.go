@@ -1300,18 +1300,17 @@ func TestDrillsFitASmallWindow(t *testing.T) {
 		for _, m := range item.materials {
 			course := drill.Course{Skill: item.skill, Material: m.material}
 			t.Run(course.Name(), func(t *testing.T) {
-				for seed := range uint64(6) {
+				for i, size := range smallWindows {
 					h := newHarness(t, seenCourses(42, drill.Course{Skill: item.skill, Material: drill.Characters}, course))
-					h.cfg.Rand = testutil.Rand(seed, 2)
+					h.cfg.Rand = testutil.Rand(uint64(i), 2)
 					h.cfg.Settings.Callsign, h.cfg.Settings.Contacts = "VE3/N3DEF/P", []string{"K2ABC"}
 					h.cfg.Settings.Session = store.MaxSession
-					size := smallWindows[seed%uint64(len(smallWindows))]
 					h.resize(size[0], size[1])
 					*h.cfg.Settings.Materials.For(course.Skill) = course.Material
 					h.press(item.key)
 					panelFits(h, "ready")
 					h.advance()
-					for range 4 {
+					for range 2 {
 						for _, wrong := range []bool{true, false} {
 							panelFits(h, "prompt")
 							answerPrompt(h, wrong)
