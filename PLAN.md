@@ -56,9 +56,10 @@ work ahead. The README describes what morse does for a learner, and
   follows the ARRL formula (KE3Z).
 - **Flash** runs at the speeds signal lamps and beacons use: 4 to 15 WPM, and 8 by
   default. It does not follow the character speed, which is set for the ear.
-- **The lamp** covers 36 cells. WCAG 2.3.1 lets a light flash at any rate while it
-  covers under 2.8% of the screen, 53 cells of 80 by 24. At 8 WPM or slower it
-  also keeps to three flashes in any second. A test holds both.
+- **The lamp** covers 36 cells, and 12 in the compact layout. WCAG 2.3.1 lets a
+  light flash at any rate while it covers under 2.8% of the screen, 53 cells of
+  80 by 24 and 13 of 40 by 12. At 8 WPM or slower it also keeps to three flashes
+  in any second. A test holds both.
 - **Each sending** starts after 0.4 seconds of the dark lamp. The learner sees the
   first mark begin, and a sending cut short stands apart from the next.
 - **The lamp's color** is a warm white, as IMO asks of ships' signal lamps
@@ -176,7 +177,7 @@ holds an answer stays open.
 
 ## Frontend
 
-The frontend is a TUI on Bubble Tea v2. Its screens are laid out for 80 by 24,
+The frontend is a TUI on Bubble Tea v2. Its screens fit 40 by 12,
 and none relies on color alone. A graphical one would need cgo or system
 libraries on Linux, so it waits on a change to the static-binary constraint. The
 drill engine, keyers and store hold no frontend code.
@@ -198,6 +199,16 @@ drill engine, keyers and store hold no frontend code.
 - **The terminal's background** picks the dark or the light set. The menu asks
   for it each time it opens, since Bubble Tea passes on no later change. A
   terminal that gives no answer gets the dark set.
+- **Two layouts.** A window of 80 by 24 or more gets the full layout, and a smaller
+  one the compact layout. Its smallest window, 40 by 12, is 80 by 24 with the text
+  at twice the size, the growth WCAG 2 asks for. The terminal sets the text size.
+  - The progress pages are charts and tables that need the full layout. A smaller
+    window shows a summary and the size they need.
+  - Under 40 by 12 a notice takes the screen's place, and a drill pauses.
+  - Tests check each screen in its states at 40 by 12, 60 by 20, 79 by 24 and 80
+    by 23.
+- **The cursor** is on the selected row of a list, or in a text field, so that a
+  screen magnifier follows it. Drills and results hide it.
 
 ## Diagnostic log
 
@@ -370,13 +381,9 @@ purego, the GoReleaser check and the six release binaries.
 
 ## What comes next
 
-- **Accessibility,** in two plans, built in this order. The system keeps the text
-  size and the voice. morse supplies what they need from it.
-  - Large text: every drill and setting works in 40 columns by 12 rows.
-    [docs/plans/large-text.md](docs/plans/large-text.md)
-  - A screen reader: a mode that writes one line at a time, for Listen and Send, whose
-    speech never overlaps the Morse. Blind operators try it before the design settles.
-    [docs/plans/screen-reader.md](docs/plans/screen-reader.md)
+- **A screen reader mode,** which writes one line at a time, for Listen and Send. Its
+  speech never overlaps the Morse. Blind operators try it before the design settles.
+  [docs/plans/screen-reader.md](docs/plans/screen-reader.md)
 - **Milestone 15, easy installation, tabled.** Install scripts, Linux packages,
   a Windows setup program and the Microsoft Store, at no cost.
   [docs/plans/milestone-15.md](docs/plans/milestone-15.md) holds the plan.
@@ -421,6 +428,8 @@ Learners' sessions settle these:
 
 - Whether the color modes help color-blind learners, whom a simulation cannot
   replace.
+- Whether learners who enlarge the text miss the grid of characters in the drills,
+  or need a compact form of the progress pages.
 - Whether the unlock rule suits real learners: the 90%, the 50 answers, and 8 of
   10 for the newest character.
 - Whether two right answers in a row show that a learner tells a lookalike from

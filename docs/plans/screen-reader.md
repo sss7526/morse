@@ -1,8 +1,6 @@
 # Screen reader mode
 
-Status: draft. Last of two accessibility plans, after
-[large-text.md](large-text.md). Blind operators try
-step 3 before steps 4 to 6 start.
+Status: draft. Blind operators try step 3 before steps 4 to 6 start.
 
 **Goal:** a blind learner can start morse, practice Listen and Send, hear their results and
 change their settings through the screen reader they already use.

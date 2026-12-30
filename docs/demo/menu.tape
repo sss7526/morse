@@ -1,7 +1,7 @@
 Output menu.gif
 Set FontSize 22
 Set Width 1200
-Set Height 580
+Set Height 760
 Set Padding 24
 Set Framerate 25
 Set Theme "Catppuccin Mocha"

@@ -571,6 +571,20 @@ While the Colors row is selected, a line under the list shows a sample.
   blind, please [report](https://github.com/sss7526/morse/issues) how they work
   for you.
 
+### Larger text
+
+Your terminal sets the size of the text, in most with Ctrl and + (Cmd and + on a
+Mac). morse fits itself to the window:
+
+| window | what you get |
+|---|---|
+| 80 by 24 or more | everything |
+| down to 40 by 12, which is 80 by 24 at twice the text size | every drill and setting, more tightly laid out; the progress pages show a short summary |
+| smaller | a note of the size morse needs; a running drill pauses |
+
+The terminal's cursor sits on the selected row, so a screen magnifier that
+follows the cursor shows it.
+
 ### Noise
 
 The level compares the hiss with the tone, from 25% to 200%. At 100% both are
