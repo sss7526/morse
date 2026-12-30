@@ -285,6 +285,24 @@ func TestRefusedSettingsKeepTheCallsigns(t *testing.T) {
 	}
 }
 
+func TestRefusedSettingsKeepTheScreenReaderMode(t *testing.T) {
+	db := newDB(t)
+	saved := DefaultSettings()
+	saved.ScreenReader, saved.Callsign = true, "W1XYZ"
+	require.NoError(t, db.SaveSettings(saved))
+	exec(t, db, "UPDATE setting SET value = 'pink' WHERE name = 'colors'")
+
+	s, err := db.Settings()
+	require.ErrorIs(t, err, ErrSettings)
+	assert.Equal(t, saved, s)
+
+	exec(t, db, "UPDATE setting SET value = '?' WHERE name = 'callsign'")
+	s, err = db.Settings()
+	require.ErrorIs(t, err, ErrSettings)
+	assert.True(t, s.ScreenReader)
+	assert.Empty(t, s.Callsign)
+}
+
 func TestSaveSettingsRefusesWhatValidateRefuses(t *testing.T) {
 	db := newDB(t)
 	s := DefaultSettings()

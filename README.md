@@ -726,8 +726,8 @@ own, so a second learner on the same account can have one.
 - **The lock** ends when morse exits, even after a crash. If morse cannot take
   it, as on a `.lock` file another user owns, it runs without it and says so.
 - **Settings morse cannot use.** morse names the setting at start and runs on
-  the default settings and your saved callsigns. The next setting you change
-  saves them.
+  the default settings, your saved callsigns and your screen reader setting. The
+  next setting you change saves them.
 
 </details>
 

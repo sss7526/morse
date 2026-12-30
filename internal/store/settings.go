@@ -266,8 +266,9 @@ func (s *Settings) fields() map[string]any {
 
 // Settings reads the saved settings. A setting with no row takes its default,
 // and a name this build does not know stays unread. For a value this build
-// refuses it returns ErrSettings with the defaults, and with the saved
-// callsigns when those are valid.
+// refuses it returns ErrSettings with the defaults, but keeps the saved
+// callsigns when those are valid, and the screen reader mode, without which a blind
+// learner could not hear what went wrong.
 func (db *DB) Settings() (Settings, error) {
 	s := DefaultSettings()
 	fields := s.fields()
@@ -305,9 +306,11 @@ func (db *DB) Settings() (Settings, error) {
 		return s, nil
 	}
 	kept := DefaultSettings()
-	kept.Callsign, kept.Contacts = s.Callsign, s.Contacts
-	if kept.Validate() != nil {
-		kept = DefaultSettings()
+	kept.ScreenReader = s.ScreenReader
+	withCalls := kept
+	withCalls.Callsign, withCalls.Contacts = s.Callsign, s.Contacts
+	if withCalls.Validate() == nil {
+		kept = withCalls
 	}
 	return kept, db.fail(fmt.Errorf("%w: %w", ErrSettings, refused))
 }
