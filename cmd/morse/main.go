@@ -25,6 +25,8 @@ commands:
   reset [SKILL...]     clear saved progress; morse reset -h lists the skills
   keytest             print the key events the terminal sends
   version             print the version
+
+morse -screen-reader runs the trainer in plain lines for a screen reader.
 `
 
 var helpFlags = map[string]bool{"-h": true, "-help": true, "--help": true}

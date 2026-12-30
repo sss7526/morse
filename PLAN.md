@@ -209,6 +209,27 @@ drill engine, keyers and store hold no frontend code.
     by 23.
 - **The cursor** is on the selected row of a list, or in a text field, so that a
   screen magnifier follows it. Drills and results hide it.
+- **The screen reader mode** writes lines and draws nothing. The learner's own
+  screen reader speaks them, so the voice, the language and a braille display stay
+  theirs.
+  - The lines come from the same screens. `Config.Say` takes a line, as
+    `Config.Log` takes a record, and each message writes one at most. The drill's
+    states, timing and saving stay in one place.
+  - Bubble Tea runs without its renderer. A line goes out whole, as a line break
+    followed by the text, with the cursor left at its end. Orca speaks that form
+    once and complete, misses a line that ends with its break, and repeats parts of
+    one that the renderer updates in place. The terminal setup that Bubble Tea does
+    along with its renderer is in `withRawInput`.
+  - Morse and speech never play together. morse cannot tell when the speech ends, so
+    no sound starts by itself after a line, and a prompt still sounding stops before
+    one. A right Listen answer says nothing, so the next prompt can follow it. The
+    hiss plays only under the Morse, and the settings play their samples on Enter.
+  - A letter speaks with its spelling word, since B, D, E, G, P and T sound alike.
+    Punctuation speaks as words, since a screen reader can be set to skip it.
+  - Send records no response times, since the prompt takes as long as the learner's
+    speech rate makes it.
+  - morse does not look for a running screen reader. Each system has its own way to
+    ask, and a wrong guess would take the screens from a learner who sees them.
 
 ## Diagnostic log
 
@@ -381,9 +402,16 @@ purego, the GoReleaser check and the six release binaries.
 
 ## What comes next
 
-- **A screen reader mode,** which writes one line at a time, for Listen and Send. Its
-  speech never overlaps the Morse. Blind operators try it before the design settles.
-  [docs/plans/screen-reader.md](docs/plans/screen-reader.md)
+- **The screen reader mode with other readers.** Orca 46.1 in GNOME Terminal spoke
+  each line of the menu, the settings, two drills and their results once and whole.
+  NVDA, Narrator, VoiceOver and braille displays are untested.
+  - Press Enter while a long line is spoken, with real keys: the speech should stop
+    and the Morse play alone. With NVDA's audio ducking on, the Morse should stay loud
+    enough to copy.
+  - By its source code, Orca speaks "space" for each press of Space, the straight
+    key's default.
+  - `orca -u DIR --debug-file FILE` records what Orca speaks, with its settings kept
+    out of the way. It turns on GNOME's `toolkit-accessibility` and leaves it on.
 - **Milestone 15, easy installation, tabled.** Install scripts, Linux packages,
   a Windows setup program and the Microsoft Store, at no cost.
   [docs/plans/milestone-15.md](docs/plans/milestone-15.md) holds the plan.
@@ -430,6 +458,9 @@ Learners' sessions settle these:
   replace.
 - Whether learners who enlarge the text miss the grid of characters in the drills,
   or need a compact form of the progress pages.
+- Whether the spelling words help blind learners or slow them, whether silence is
+  enough after a right Listen answer, and whether Send should offer its prompts as
+  Morse.
 - Whether the unlock rule suits real learners: the 90%, the 50 answers, and 8 of
   10 for the newest character.
 - Whether two right answers in a row show that a learner tells a lookalike from
