@@ -361,15 +361,15 @@ purego, the GoReleaser check and the six release binaries.
 
 ## What comes next
 
-- **Accessibility,** a milestone of its own:
-  - Color blindness. Nothing relies on red and green alone. A pair such as blue
-    and orange would help further. Check each screen in a simulator and under
-    `NO_COLOR`.
-  - Large text. Each screen should work in fewer columns and rows, or say what
-    size it needs.
-  - A screen reader. A mode that prints one line at a time, for Listen and Send,
-    whose speech never overlaps the Morse. Blind operators should try it before
-    the design settles.
+- **Accessibility,** in three plans, built in this order. The system keeps the text
+  size, its color filters and the voice. morse supplies what they need from it.
+  - Color blindness: a setting picks the colors.
+    [docs/plans/color-modes.md](docs/plans/color-modes.md)
+  - Large text: every drill and setting works in 40 columns by 12 rows.
+    [docs/plans/large-text.md](docs/plans/large-text.md)
+  - A screen reader: a mode that writes one line at a time, for Listen and Send, whose
+    speech never overlaps the Morse. Blind operators try it before the design settles.
+    [docs/plans/screen-reader.md](docs/plans/screen-reader.md)
 - **Milestone 15, easy installation, tabled.** Install scripts, Linux packages,
   a Windows setup program and the Microsoft Store, at no cost.
   [docs/plans/milestone-15.md](docs/plans/milestone-15.md) holds the plan.
