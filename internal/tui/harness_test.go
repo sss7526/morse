@@ -186,6 +186,7 @@ type harness struct {
 	cfg    *Config
 	ticks  []scheduled
 	output *fakeOutput
+	lines  []string // what the app wrote for a screen reader
 }
 
 func newHarness(t *testing.T, progress *store.Progress) *harness {
@@ -213,6 +214,35 @@ func newHarness(t *testing.T, progress *store.Progress) *harness {
 		return real(after, msg)
 	})
 	return h
+}
+
+// newSpokenHarness starts the app in the screen reader mode, on the tap paddle.
+func newSpokenHarness(t *testing.T) *harness {
+	t.Helper()
+	h := newHarness(t, nil)
+	h.useKeyer(keyer.Tap)
+	h.cfg.Say = func(line string) {
+		assert.Regexp(t, `^[A-Z0-9][ -~]*[.?!]$`, line, "a line is whole sentences in plain characters")
+		h.lines = append(h.lines, line)
+	}
+	h.app = New(h.cfg)
+	h.app.Init()
+	return h
+}
+
+// said delivers msg and returns the line the app wrote for it, or "".
+func (h *harness) said(msg tea.Msg) string {
+	h.t.Helper()
+	before := len(h.lines)
+	h.send(msg)
+	require.LessOrEqual(h.t, len(h.lines), before+1, "one message writes one line")
+	return strings.Join(h.lines[before:], "\n")
+}
+
+// saidFor presses key and returns the line the app wrote for it, or "".
+func (h *harness) saidFor(key string) string {
+	h.t.Helper()
+	return h.said(keyMsg(key))
 }
 
 // start sets c's material on its menu row, presses the row's key, delivers

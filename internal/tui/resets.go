@@ -32,7 +32,10 @@ func newResets(s *settingsScreen) *resetsScreen {
 	return &resetsScreen{cfg: s.cfg, settings: s}
 }
 
-func (s *resetsScreen) init() tea.Cmd { return nil }
+func (s *resetsScreen) init() tea.Cmd {
+	s.cfg.say("Reset progress", s.spokenRow())
+	return nil
+}
 
 func (s *resetsScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 	press, ok := msg.(tea.KeyPressMsg)
@@ -49,6 +52,7 @@ func (s *resetsScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 		} else {
 			s.notice = "Reset canceled."
 		}
+		s.cfg.say(s.notice)
 		return s, nil
 	}
 
@@ -59,22 +63,37 @@ func (s *resetsScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 	case key.Matches(press, upKey):
 		s.selected = (s.selected + len(resetRows) - 1) % len(resetRows)
 		s.scope = 0
+		s.cfg.say(s.spokenRow())
 	case key.Matches(press, downKey):
 		s.selected = (s.selected + 1) % len(resetRows)
 		s.scope = 0
+		s.cfg.say(s.spokenRow())
 	case key.Matches(press, resetsKeys.previous):
 		s.stepScope(-1)
 	case key.Matches(press, resetsKeys.next):
 		s.stepScope(1)
 	case key.Matches(press, resetsKeys.choose):
 		s.confirm = true
+		s.cfg.say(s.status())
 	}
 	return s, nil
 }
 
+// spokenRow says the selected row, with its scope where it has more than one.
+func (s *resetsScreen) spokenRow() string {
+	row := resetRows[s.selected]
+	scopes := row.scopes()
+	if scopes == nil {
+		return row.label
+	}
+	return row.label + ", " + spokenScope(scopes[s.scope])
+}
+
 func (s *resetsScreen) stepScope(dir int) {
-	if n := len(resetRows[s.selected].scopes()); n > 0 {
+	scopes := resetRows[s.selected].scopes()
+	if n := len(scopes); n > 0 {
 		s.scope = (s.scope + n + dir) % n
+		s.cfg.say(spokenScope(scopes[s.scope]))
 	}
 }
 
@@ -185,4 +204,12 @@ func scopeLabel(m drill.Material) string {
 		return "All"
 	}
 	return m.Label()
+}
+
+// spokenScope says one of a row's scopes.
+func spokenScope(m drill.Material) string {
+	if m == "" {
+		return "all materials"
+	}
+	return strings.ToLower(m.Label())
 }

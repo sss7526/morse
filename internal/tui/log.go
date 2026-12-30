@@ -357,7 +357,7 @@ func characterValues(c *diag.Character, delay time.Duration) []any {
 func settingValues(s store.Settings) []any {
 	return []any{
 		"wpm", s.WPM, "fwpm", s.FWPM, "send_wpm", s.SendWPM, "flash_wpm", s.FlashWPM, "keyer", s.Keyer, "tone", s.Tone, "volume", s.Volume, "noise", s.Noise,
-		"session", s.Session, "pause", s.Pause(), "colors", s.Colors, "free_keying", s.FreeKeying, "update_check", s.UpdateCheck,
+		"session", s.Session, "pause", s.Pause(), "colors", s.Colors, "free_keying", s.FreeKeying, "screen_reader", s.ScreenReader, "update_check", s.UpdateCheck,
 	}
 }
 

@@ -71,6 +71,10 @@ var menuItems = func() []menuItem {
 	return items
 }()
 
+// spokenItems holds the rows a screen reader can use: the skills that need no
+// eyes, with the materials that have spoken lines.
+var spokenItems = []menuItem{spokenItem(drill.Listen), spokenItem(drill.Send)}
+
 type menuItem struct {
 	key   string
 	skill drill.Skill
@@ -83,6 +87,14 @@ type materialChoice struct {
 	about    string
 }
 
+func spokenItem(skill drill.Skill) menuItem {
+	item := menuItem{key: skillKeys[skill], skill: skill}
+	for _, m := range []drill.Material{drill.Characters, drill.Prosigns} {
+		item.materials = append(item.materials, materialChoice{m, about[drill.Course{Skill: skill, Material: m}]})
+	}
+	return item
+}
+
 type menu struct {
 	cfg      *Config
 	selected int
@@ -91,36 +103,54 @@ type menu struct {
 
 // newMenu opens the menu with skill's row selected.
 func newMenu(cfg *Config, skill drill.Skill) *menu {
-	return &menu{cfg: cfg, selected: slices.IndexFunc(menuItems, func(item menuItem) bool { return item.skill == skill })}
+	m := &menu{cfg: cfg}
+	m.selected = slices.IndexFunc(m.items(), func(item menuItem) bool { return item.skill == skill })
+	return m
 }
 
 // init asks the terminal for its background color, which picks the palette.
 // Bubble Tea sends no later change, so each return to the menu asks again.
-func (m *menu) init() tea.Cmd { return tea.RequestBackgroundColor }
+func (m *menu) init() tea.Cmd {
+	if !m.cfg.speaks() {
+		return tea.RequestBackgroundColor
+	}
+	m.cfg.say("Menu", m.spokenRow(), m.notice)
+	if m.cfg.Sound == nil {
+		m.cfg.say(m.noAudio())
+	}
+	m.cfg.say(m.release())
+	return nil
+}
 
 func (m *menu) update(msg tea.Msg) (screen, tea.Cmd) {
 	press, ok := msg.(tea.KeyPressMsg)
 	if !ok || repeats(press, upKey, downKey, menuKeys.previous, menuKeys.next) {
 		return m, nil
 	}
+	items := m.items()
 	switch {
 	case key.Matches(press, menuKeys.quit):
 		return m, tea.Quit
 	case key.Matches(press, upKey):
-		m.selected = (m.selected + len(menuItems) - 1) % len(menuItems)
+		m.selected = (m.selected + len(items) - 1) % len(items)
+		m.cfg.say(m.spokenRow())
 	case key.Matches(press, downKey):
-		m.selected = (m.selected + 1) % len(menuItems)
+		m.selected = (m.selected + 1) % len(items)
+		m.cfg.say(m.spokenRow())
 	case key.Matches(press, menuKeys.settings):
 		m.notice = ""
 		return newSettings(m), nil
+	case key.Matches(press, menuKeys.progress) && m.cfg.speaks():
+		m.cfg.say("The progress pages have no spoken form")
 	case key.Matches(press, menuKeys.progress):
-		return newOverview(m.cfg, menuItems[m.selected].skill), nil
+		return newOverview(m.cfg, items[m.selected].skill), nil
 	case key.Matches(press, menuKeys.previous, menuKeys.next):
 		m.cycle(key.Matches(press, menuKeys.next))
+		m.cfg.say(m.spokenChoice(items[m.selected]), m.notice)
 	case key.Matches(press, menuKeys.choose):
-		return m.start(menuItems[m.selected])
+		return m.start(items[m.selected])
 	case key.Matches(press, menuKeys.start):
-		for i, item := range menuItems {
+		for i, item := range items {
 			if strings.EqualFold(press.String(), item.key) {
 				m.selected = i
 				return m.start(item)
@@ -130,13 +160,33 @@ func (m *menu) update(msg tea.Msg) (screen, tea.Cmd) {
 	return m, nil
 }
 
+// items returns the rows of the menu.
+func (m *menu) items() []menuItem {
+	if m.cfg.speaks() {
+		return spokenItems
+	}
+	return menuItems
+}
+
+// spokenRow says the selected row.
+func (m *menu) spokenRow() string {
+	item := m.items()[m.selected]
+	return item.skill.Label() + ", " + m.spokenChoice(item)
+}
+
+// spokenChoice says item's material and where its course stands.
+func (m *menu) spokenChoice(item menuItem) string {
+	course := drill.Course{Skill: item.skill, Material: item.materials[m.choice(item)].material}
+	return strings.ToLower(course.Material.Label()) + ", " + spokenLevel(m.cfg, course, m.cfg.Progress.Standing(course))
+}
+
 // cycle moves the selected row to its next or previous choice and saves it. On
 // the Send row free keying follows the materials.
 func (m *menu) cycle(forward bool) {
-	item := menuItems[m.selected]
+	item := m.items()[m.selected]
 	n, at := len(item.materials), m.choice(item)
 	free := n
-	if item.skill == drill.Send {
+	if item.skill == drill.Send && !m.cfg.speaks() {
 		n++
 	}
 	if m.free(item) {
@@ -162,7 +212,7 @@ func (m *menu) cycle(forward bool) {
 
 // free reports whether item's row shows free keying in place of a material.
 func (m *menu) free(item menuItem) bool {
-	return item.skill == drill.Send && m.cfg.Settings.FreeKeying
+	return item.skill == drill.Send && m.cfg.Settings.FreeKeying && !m.cfg.speaks()
 }
 
 // choice returns the index of the material the settings choose for item, or
@@ -177,7 +227,16 @@ func (m *menu) choice(item menuItem) int {
 	return 0
 }
 
+// start opens item's drill, or says why it cannot.
 func (m *menu) start(item menuItem) (screen, tea.Cmd) {
+	next, cmd := m.open(item)
+	if next == screen(m) {
+		m.cfg.say(m.notice)
+	}
+	return next, cmd
+}
+
+func (m *menu) open(item menuItem) (screen, tea.Cmd) {
 	if m.free(item) {
 		return m.startFree()
 	}
@@ -280,7 +339,7 @@ func (m *menu) view() (string, *tea.Cursor) {
 	if release := m.release(); release != "" {
 		rows = append(rows, goodStyle.Width(width).Render(release))
 	}
-	rows = append(rows, "", m.help())
+	rows = append(rows, "", helpLine(m.cfg.columns(), m.help()...))
 	return lipgloss.JoinVertical(lipgloss.Left, rows...), cursorAt(at)
 }
 
@@ -313,7 +372,7 @@ func (m *menu) compactView() (string, *tea.Cursor) {
 	if release := m.release(); release != "" {
 		notices = append(notices, goodStyle.Render(release))
 	}
-	help := m.help()
+	help := helpLine(width, m.help()...)
 	// Blank lines set the text apart from the rows above and the help below.
 	left := m.cfg.height - len(rows) - lipgloss.Height(help) - 2
 	text := lipgloss.Wrap(strings.Join(append([]string{about}, notices...), "\n"), width, "")
@@ -347,8 +406,11 @@ func (m *menu) release() string {
 	return fmt.Sprintf("morse %s is available: %s", m.cfg.newerVersion, m.cfg.ReleasePage)
 }
 
-func (m *menu) help() string {
-	return helpLine(m.cfg.columns(), menuKeys.start, menuKeys.arrows, menuKeys.progress, menuKeys.settings, menuKeys.quit)
+func (m *menu) help() []key.Binding {
+	if m.cfg.speaks() {
+		return []key.Binding{startKey(m.items()), menuKeys.arrows, menuKeys.settings, menuKeys.quit}
+	}
+	return []key.Binding{menuKeys.start, menuKeys.arrows, menuKeys.progress, menuKeys.settings, menuKeys.quit}
 }
 
 // describe returns the label of item's choice, what it does, and the line under

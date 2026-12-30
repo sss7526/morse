@@ -35,7 +35,7 @@ func main() {
 
 func run(args []string, stdout, stderr io.Writer) int {
 	if len(args) == 0 || strings.HasPrefix(args[0], "-") && !helpFlags[args[0]] {
-		return train(args, stderr)
+		return train(args, stdout, stderr)
 	}
 	if args[0] == "help" || helpFlags[args[0]] {
 		_, _ = fmt.Fprint(stdout, usage)
@@ -44,7 +44,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	printUsage := func() { _, _ = fmt.Fprint(stderr, usage) }
 	switch args[0] {
 	case "train":
-		return train(args[1:], stderr)
+		return train(args[1:], stdout, stderr)
 	case "play":
 		return play(args[1:], stdout, stderr)
 	case "reset":

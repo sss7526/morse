@@ -28,8 +28,15 @@ var latestURL = update.LatestURL
 // errBinding stands in the log for a refused key binding.
 var errBinding = errors.New("a key binding was refused")
 
-// runProgram runs the TUI. Tests replace it.
+// runProgram runs the TUI, without a renderer where it writes for a screen
+// reader. Tests replace it.
 var runProgram = func(cfg *tui.Config) error {
+	if cfg.Say != nil {
+		return withRawInput(os.Stdin, func() error {
+			_, err := tea.NewProgram(tui.New(cfg), tea.WithoutRenderer()).Run()
+			return err
+		})
+	}
 	return withoutTabs(os.Stdin, func() error {
 		_, err := tea.NewProgram(tui.New(cfg)).Run()
 		return err
@@ -42,6 +49,18 @@ type trainConfig struct {
 	dataPath string
 	// logPath is the diagnostic log's file, or "" for no log.
 	logPath string
+	// screenReader is the -screen-reader flag, or nil when the command line
+	// lacks it.
+	screenReader *bool
+}
+
+// speaks reports whether the trainer writes for a screen reader: as the flag
+// says, else because the environment variable ACCESSIBLE is set, else as saved.
+func (c trainConfig) speaks(saved bool) bool {
+	if c.screenReader != nil {
+		return *c.screenReader
+	}
+	return os.Getenv("ACCESSIBLE") != "" || saved
 }
 
 func parseTrain(args []string, stderr io.Writer) (trainConfig, error) {
@@ -56,9 +75,16 @@ func parseTrain(args []string, stderr io.Writer) (trainConfig, error) {
 	latency := addLatencyFlag(fs)
 	dataPath := addDataFlag(fs)
 	fs.StringVar(&cfg.logPath, "log", "", "append a diagnostic log to `file`, to attach to a bug report")
+	screenReader := fs.Bool("screen-reader", false,
+		"write lines for a screen reader in place of the screens, as the environment variable ACCESSIBLE does")
 	if err := parseFlags(fs, args); err != nil {
 		return cfg, err
 	}
+	fs.Visit(func(f *flag.Flag) {
+		if f.Name == "screen-reader" {
+			cfg.screenReader = screenReader
+		}
+	})
 	cfg.latency = *latency
 	if fs.NArg() > 0 {
 		return cfg, usageError{fmt.Errorf("unexpected argument %q", fs.Arg(0)), fs.Usage}
@@ -69,7 +95,7 @@ func parseTrain(args []string, stderr io.Writer) (trainConfig, error) {
 	return cfg, err
 }
 
-func train(args []string, stderr io.Writer) int {
+func train(args []string, stdout, stderr io.Writer) int {
 	cfg, err := parseTrain(args, stderr)
 	if err != nil {
 		return argFailure(stderr, "morse", err)
@@ -81,7 +107,7 @@ func train(args []string, stderr io.Writer) int {
 	defer func() { _ = log.Close() }()
 	log.Record("start", "began", time.Now().Format(time.RFC3339), "version", resolveVersion(version, debug.ReadBuildInfo),
 		"os", runtime.GOOS, "arch", runtime.GOARCH, "go", runtime.Version(), "flags", cfg.flags.given())
-	return trainLogged(cfg, log, stderr)
+	return trainLogged(cfg, log, stdout, stderr)
 }
 
 // openLog opens the diagnostic log at path, or returns nil, which records
@@ -95,7 +121,7 @@ func openLog(path string) (*diag.Log, error) {
 
 // trainLogged runs the trainer and records in log what it starts with and what
 // stops it.
-func trainLogged(cfg trainConfig, log *diag.Log, stderr io.Writer) int {
+func trainLogged(cfg trainConfig, log *diag.Log, stdout, stderr io.Writer) int {
 	stopped := func(err error) error {
 		log.Record("error", "in", "start", "err", err)
 		return err
@@ -165,6 +191,12 @@ func trainLogged(cfg trainConfig, log *diag.Log, stderr io.Writer) int {
 	}
 	c.Rand = rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())) // #nosec G404 -- drill order needs no cryptographic randomness.
 	c.Now = time.Now
+	if cfg.speaks(saved.ScreenReader) {
+		// Orca speaks a line that starts with its line break and leaves the cursor
+		// at its end, and misses one that ends with the break.
+		c.Say = func(line string) { _, _ = fmt.Fprint(stdout, "\r\n"+line) }
+		defer func() { _, _ = fmt.Fprint(stdout, "\r\n") }()
+	}
 	checker := update.Checker{
 		Version: resolveVersion(version, debug.ReadBuildInfo), URL: latestURL, Now: time.Now,
 		Load: db.UpdateCheck, Save: db.SaveUpdateCheck,

@@ -94,6 +94,9 @@ type Settings struct {
 	Callsign string
 	// Contacts holds the callsigns of stations the learner works often.
 	Contacts []string
+	// ScreenReader has the trainer write lines for a screen reader in place of
+	// the screens.
+	ScreenReader bool
 	// UpdateCheck lets the trainer ask GitHub at start whether a newer
 	// release is available.
 	UpdateCheck bool
@@ -236,23 +239,24 @@ func (s Settings) validateCallsigns() error {
 // setting's name in the database.
 func (s *Settings) fields() map[string]any {
 	fields := map[string]any{
-		"wpm":          &s.WPM,
-		"fwpm":         &s.FWPM,
-		"send_wpm":     &s.SendWPM,
-		"flash_wpm":    &s.FlashWPM,
-		"tone_hz":      &s.Tone,
-		"volume":       &s.Volume,
-		"noise":        &s.Noise,
-		"session":      &s.Session,
-		"pause_ms":     &s.PauseMS,
-		"colors":       &s.Colors,
-		"keyer":        &s.Keyer,
-		"straight_key": &s.StraightKey,
-		"dit_key":      &s.DitKey,
-		"dah_key":      &s.DahKey,
-		"free_keying":  &s.FreeKeying,
-		"callsign":     &s.Callsign,
-		"update_check": &s.UpdateCheck,
+		"wpm":           &s.WPM,
+		"fwpm":          &s.FWPM,
+		"send_wpm":      &s.SendWPM,
+		"flash_wpm":     &s.FlashWPM,
+		"tone_hz":       &s.Tone,
+		"volume":        &s.Volume,
+		"noise":         &s.Noise,
+		"session":       &s.Session,
+		"pause_ms":      &s.PauseMS,
+		"colors":        &s.Colors,
+		"keyer":         &s.Keyer,
+		"straight_key":  &s.StraightKey,
+		"dit_key":       &s.DitKey,
+		"dah_key":       &s.DahKey,
+		"free_keying":   &s.FreeKeying,
+		"callsign":      &s.Callsign,
+		"screen_reader": &s.ScreenReader,
+		"update_check":  &s.UpdateCheck,
 	}
 	for _, skill := range drill.Skills {
 		fields["material."+string(skill)] = s.Materials.For(skill)

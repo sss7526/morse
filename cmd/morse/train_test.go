@@ -378,3 +378,41 @@ func TestTheLogHidesARefusedBinding(t *testing.T) {
 	assert.Contains(t, logOf(t, log), `err="a key binding was refused"`)
 	assert.NotContains(t, logOf(t, log), `\"z\"`)
 }
+
+func TestTheScreenReaderMode(t *testing.T) {
+	off, on := store.DefaultSettings(), store.DefaultSettings()
+	on.ScreenReader = true
+	for _, tc := range []struct {
+		name, variable string
+		saved          store.Settings
+		flags          []string
+		want           bool
+	}{
+		{"by default", "", off, nil, false},
+		{"by the setting", "", on, nil, true},
+		{"by the variable", "1", off, nil, true},
+		{"by the flag", "", off, []string{"-screen-reader"}, true},
+		{"off by the flag over both", "1", on, []string{"-screen-reader=false"}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			fakeOutput(t)
+			t.Setenv("ACCESSIBLE", tc.variable)
+			var stdout bytes.Buffer
+			testutil.Swap(t, &runProgram, func(cfg *tui.Config) error {
+				assert.Equal(t, tc.saved, cfg.Settings, "the flag and the variable leave the setting alone")
+				if assert.Equal(t, tc.want, cfg.Say != nil) && tc.want {
+					cfg.Say("Menu.")
+				}
+				return nil
+			})
+
+			require.Equal(t, 0, run(append([]string{"-data", saveSettings(t, tc.saved)}, tc.flags...), &stdout, &bytes.Buffer{}))
+
+			want := ""
+			if tc.want {
+				want = "\r\nMenu.\r\n"
+			}
+			assert.Equal(t, want, stdout.String())
+		})
+	}
+}

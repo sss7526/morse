@@ -84,6 +84,13 @@ type Config struct {
 	Log *diag.Log
 	// Meter times the output's calls for samples, for Log. Nil measures nothing.
 	Meter *diag.Meter
+	// Say writes a line for a screen reader. With it set, the app writes lines
+	// and draws no screens.
+	Say func(line string)
+	// spoken holds the sentences for the next line, and line the last one
+	// written.
+	spoken []string
+	line   string
 	// Notice holds warnings from start, one per line, which the first menu
 	// shows until another notice replaces them or the learner leaves it.
 	Notice string
@@ -202,6 +209,9 @@ func carry(saved *store.Settings, before, after store.Settings) {
 	}
 	if !slices.Equal(after.Contacts, before.Contacts) {
 		saved.Contacts = slices.Clone(after.Contacts)
+	}
+	if after.ScreenReader != before.ScreenReader {
+		saved.ScreenReader = after.ScreenReader
 	}
 	if after.UpdateCheck != before.UpdateCheck {
 		saved.UpdateCheck = after.UpdateCheck

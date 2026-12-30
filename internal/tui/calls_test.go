@@ -317,3 +317,29 @@ func TestTheCursorFollowsTheCallsignFields(t *testing.T) {
 		assert.Regexp(t, "2 N3D$", before())
 	}
 }
+
+func TestSpokenCallsignEditor(t *testing.T) {
+	h := newSpokenHarness(t)
+	h.cfg.Settings.Contacts = []string{"K2ABC", "N3DEF"}
+	h.press("o")
+	for h.saidFor("down") != "Callsigns, 2 contacts." {
+		require.Less(t, len(h.lines), 2*len(settingRows))
+	}
+	assert.Equal(t, "Callsigns. Your callsign, empty. Tab moves to the contacts. Escape saves.", h.saidFor("enter"))
+	assert.Equal(t, "W, whiskey.", h.saidFor("w"))
+	assert.Equal(t, "1.", h.saidFor("1"))
+	assert.Equal(t, "1, deleted.", h.saidFor("backspace"))
+	assert.Equal(t, "Slash.", h.saidFor("/"))
+	assert.Equal(t, "Slash.", h.saidFor("left"))
+	assert.Equal(t, "End.", h.saidFor("right"))
+	assert.Empty(t, h.saidFor("right"))
+
+	assert.Equal(t, "Contacts, one per line. Line 2, N 3 D E F.", h.saidFor("tab"))
+	assert.Equal(t, "Line 1, K 2 A B C.", h.saidFor("up"))
+	assert.Equal(t, "Line 2, empty.", h.saidFor("enter"))
+	assert.Equal(t, "Line 1, K 2 A B C.", h.saidFor("backspace"))
+	assert.Equal(t, "K 2 A B C W 4 X.", h.said(tea.PasteMsg{Content: "W4X"}))
+	assert.Equal(t, "Tab other field. Escape save and return. Period says the last line again.", h.saidFor("?"))
+	assert.Contains(t, h.saidFor("esc"), "W/", "the line says which callsign it refuses")
+	assert.IsType(t, &callsScreen{}, h.app.current)
+}

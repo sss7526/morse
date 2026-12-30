@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"unicode"
@@ -11,6 +12,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
+	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/content"
 	"github.com/sss7526/morse/internal/store"
 )
@@ -54,7 +56,11 @@ func newCalls(s *settingsScreen) *callsScreen {
 	return c
 }
 
-func (c *callsScreen) init() tea.Cmd { return c.own.Focus() }
+func (c *callsScreen) init() tea.Cmd {
+	cmd := c.own.Focus()
+	c.cfg.say("Callsigns", c.spokenField(), "Tab moves to the contacts", "Escape saves")
+	return cmd
+}
 
 func (c *callsScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 	defer c.resize()
@@ -68,37 +74,58 @@ func (c *callsScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 			if msg.IsRepeat {
 				return c, nil
 			}
-			if c.own.Focused() {
-				c.own.Blur()
-				return c, c.contacts.Focus()
-			}
-			c.contacts.Blur()
-			return c, c.own.Focus()
+			cmd := c.otherField()
+			c.cfg.say(c.spokenField())
+			return c, cmd
 		case key.Matches(msg, callsKeys.save):
 			if msg.IsRepeat {
 				return c, nil
 			}
-			return c.save()
+			next := c.save()
+			if next == screen(c) {
+				c.cfg.say(c.notice)
+			}
+			return next, nil
 		}
 	}
+	before := c.edited()
 	var cmd tea.Cmd
 	if c.own.Focused() {
 		c.own, cmd = c.own.Update(msg)
 	} else {
 		c.contacts, cmd = c.contacts.Update(msg)
 	}
+	c.cfg.say(spokenEdit(before, c.edited()))
 	return c, cmd
+}
+
+// otherField moves the focus to the field without it.
+func (c *callsScreen) otherField() tea.Cmd {
+	if c.own.Focused() {
+		c.own.Blur()
+		return c.contacts.Focus()
+	}
+	c.contacts.Blur()
+	return c.own.Focus()
+}
+
+// spokenField says the focused field and the line its cursor is on.
+func (c *callsScreen) spokenField() string {
+	if c.own.Focused() {
+		return "Your callsign, " + c.edited().spokenRow()
+	}
+	return "Contacts, one per line. " + c.edited().spokenLine()
 }
 
 // save checks both fields and saves them, returning to the settings screen,
 // or shows why they cannot take effect.
-func (c *callsScreen) save() (screen, tea.Cmd) {
+func (c *callsScreen) save() screen {
 	var own string
 	if strings.TrimSpace(c.own.Value()) != "" {
 		call, err := content.ParseCallsign(c.own.Value())
 		if err != nil {
 			c.notice = err.Error()
-			return c, nil
+			return c
 		}
 		own = call
 	}
@@ -107,17 +134,25 @@ func (c *callsScreen) save() (screen, tea.Cmd) {
 		call, err := content.ParseCallsign(f)
 		if err != nil {
 			c.notice = err.Error()
-			return c, nil
+			return c
 		}
 		contacts = append(contacts, call)
 	}
 	notice, applied := c.cfg.change(func(s *store.Settings) { s.Callsign, s.Contacts = own, contacts })
 	if !applied {
 		c.notice = notice
-		return c, nil
+		return c
 	}
 	c.settings.notice = notice
-	return c.settings, nil
+	return c.settings
+}
+
+// edited returns the focused field's text and cursor.
+func (c *callsScreen) edited() fieldText {
+	if c.own.Focused() {
+		return fieldText{text: c.own.Value(), column: c.own.Position()}
+	}
+	return fieldText{text: c.contacts.Value(), row: c.contacts.Line(), column: c.contacts.Column()}
 }
 
 // restyle gives the fields, which hold copies of their styles, the ones of the
@@ -134,7 +169,7 @@ func (c *callsScreen) resize() {
 	if c.cfg.compact() {
 		// The title, the own callsign's field and both labels take a line each.
 		const others = 4
-		lines = min(lines, c.cfg.height-others-lipgloss.Height(c.status())-lipgloss.Height(c.help()))
+		lines = min(lines, c.cfg.height-others-lipgloss.Height(c.status())-lipgloss.Height(helpLine(c.cfg.columns(), c.help()...)))
 	}
 	c.contacts.SetHeight(lines)
 }
@@ -146,7 +181,7 @@ func (c *callsScreen) view() (string, *tea.Cursor) {
 		fieldLabel("Your callsign", c.own.Focused()), own, "",
 		fieldLabel("Contacts, one per line", c.contacts.Focused()), contacts, "",
 		c.status(), "",
-		c.help(),
+		helpLine(c.cfg.columns(), c.help()...),
 	}
 	if c.cfg.compact() {
 		rows = slices.DeleteFunc(rows, func(row string) bool { return row == "" })
@@ -174,9 +209,59 @@ func (c *callsScreen) status() string {
 	return clip(status, c.cfg.columns(), c.cfg.height/3)
 }
 
-func (c *callsScreen) help() string {
-	return helpLine(c.cfg.columns(), callsKeys.other, callsKeys.save)
+func (c *callsScreen) help() []key.Binding {
+	return []key.Binding{callsKeys.other, callsKeys.save}
 }
+
+// fieldText is a field's text and where its cursor is in it.
+type fieldText struct {
+	text        string
+	row, column int
+}
+
+// line returns the characters of the cursor's line.
+func (f fieldText) line() []rune { return []rune(strings.Split(f.text, "\n")[f.row]) }
+
+// spokenRow spells the cursor's line.
+func (f fieldText) spokenRow() string {
+	if line := f.line(); len(line) > 0 {
+		return spell(string(line))
+	}
+	return "empty"
+}
+
+// spokenLine is spokenRow after the line's number.
+func (f fieldText) spokenLine() string { return fmt.Sprintf("Line %d, %s", f.row+1, f.spokenRow()) }
+
+// spokenEdit says how a key changed a field: the character it typed, removed or
+// moved to, or the line it moved to. It returns "" for no change.
+func spokenEdit(before, after fieldText) string {
+	was, is := []rune(before.text), []rune(after.text)
+	switch line := after.line(); {
+	case before == after:
+		return ""
+	case before.row != after.row:
+		return after.spokenLine()
+	case len(is) == len(was)+1:
+		return spokenChar(line[after.column-1])
+	case len(is) == len(was)-1:
+		at := 0
+		for at < len(is) && was[at] == is[at] {
+			at++
+		}
+		if was[at] == '\n' {
+			return after.spokenLine()
+		}
+		return spokenChar(was[at]) + ", deleted"
+	case len(is) != len(was):
+		return after.spokenRow()
+	case after.column < len(line):
+		return spokenChar(line[after.column])
+	}
+	return "end"
+}
+
+func spokenChar(r rune) string { return code.Spoken(string(unicode.ToUpper(r))) }
 
 // fieldLabel draws the focused field's label in bold, which marks the
 // field Tab moved to while its cursor blinks off, with or without color.

@@ -29,10 +29,17 @@ var (
 	downKey = key.NewBinding(withKeys("down", "j"))
 )
 
+// speechKeys work on every screen while the app writes for a screen reader,
+// except where a screen takes any key as an answer.
+var speechKeys = struct{ keys, again key.Binding }{
+	keys:  key.NewBinding(withKeys("?")),
+	again: key.NewBinding(withKeys("."), key.WithHelp("Period", "says the last line again")),
+}
+
 var menuKeys = struct {
 	start, arrows, previous, next, choose, progress, settings, quit key.Binding
 }{
-	start: startKey(),
+	start: startKey(menuItems),
 	// arrows is the help for the keys that choose a row and its material.
 	arrows:   key.NewBinding(withKeys("up", "down", "left", "right"), key.WithHelp("arrows", "choose")),
 	previous: key.NewBinding(withKeys("left")),
@@ -150,11 +157,11 @@ func newKeyerKeys(s store.Settings) keyerKeys {
 	}
 }
 
-// startKey returns the binding that starts a menu row's drill, with every
-// row's key.
-func startKey() key.Binding {
-	keys := make([]string, len(menuItems))
-	for i, item := range menuItems {
+// startKey returns the binding that starts the drill of a menu row, with the key
+// of each of items.
+func startKey(items []menuItem) key.Binding {
+	keys := make([]string, len(items))
+	for i, item := range items {
 		keys[i] = item.key
 	}
 	return key.NewBinding(withKeys(keys...), key.WithHelp(strings.ToUpper(strings.Join(keys, " ")), "start"))

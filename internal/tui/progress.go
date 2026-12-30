@@ -54,7 +54,7 @@ func progressLine(s koch.Standing, started bool, hold string) string {
 	if len(newest) < len(unlocked) {
 		chars = "… " + chars
 	}
-	line := fmt.Sprintf("level %d of %d  %s", s.Level, utf8.RuneCountInString(s.Order), chars)
+	line := levelOf(s) + "  " + chars
 	right, total := s.Accuracy()
 	note := windowNote(right, total, started)
 	switch {
@@ -69,6 +69,11 @@ func progressLine(s koch.Standing, started bool, hold string) string {
 		return line
 	}
 	return line + "  (" + note + ")"
+}
+
+// levelOf gives s's level and the levels there are, as in "level 27 of 41".
+func levelOf(s koch.Standing) string {
+	return fmt.Sprintf("level %d of %d", s.Level, utf8.RuneCountInString(s.Order))
 }
 
 // shortLevel gives s's level against the levels there are, as in "27/41".

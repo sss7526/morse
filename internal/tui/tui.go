@@ -40,18 +40,24 @@ func New(cfg *Config) App {
 	m.notice = cfg.Notice
 	cfg.background = "unknown"
 	cfg.useColors()
-	cfg.Log.Record("terminal", append(terminalValues(os.Getenv), "releases", cfg.releases, "background", cfg.background)...)
+	cfg.Log.Record("terminal", append(terminalValues(os.Getenv), "speaks", cfg.speaks(), "releases", cfg.releases, "background", cfg.background)...)
 	cfg.Log.Record("settings", settingValues(cfg.Settings)...)
+	cfg.say("morse, for screen readers", "Question mark says the keys", "Period says the last line again")
+	if !cfg.Saved.ScreenReader {
+		cfg.say("To keep this mode, press O and turn on Screen reader")
+	}
 	return App{cfg: cfg, current: m}
 }
 
 func (a App) Init() tea.Cmd {
+	defer a.cfg.writeLine()
 	return tea.Batch(a.current.init(), a.checkRelease(), a.cfg.watchSound())
 }
 
 func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	defer noteCrash(a.cfg.Log)
 	defer a.cfg.noteSlow("update", a.current, msg, a.cfg.Now())
+	defer a.cfg.writeLine()
 	releases := noteReleases(a.cfg.releases, msg)
 	if releases != a.cfg.releases {
 		a.cfg.Log.Record("terminal", "releases", releases)
@@ -66,7 +72,9 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		a.cfg.useColors()
 	case tea.WindowSizeMsg:
 		a.cfg.Log.Record("terminal", "size", fmt.Sprintf("%dx%d", msg.Width, msg.Height))
-		a.cfg.width, a.cfg.height = msg.Width, msg.Height
+		if !a.cfg.speaks() {
+			a.cfg.width, a.cfg.height = msg.Width, msg.Height
+		}
 	case releaseMsg:
 		a.cfg.newerVersion = string(msg)
 		return a, nil
@@ -77,6 +85,9 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			a.cfg.sound().Stop()
 			return a, tea.Quit
+		}
+		if a.cfg.speechKey(a.current, msg) {
+			return a, nil
 		}
 	}
 	next, cmd := a.current.update(msg)

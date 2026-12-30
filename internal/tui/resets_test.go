@@ -276,3 +276,17 @@ func TestResetsFitASmallWindow(t *testing.T) {
 		}
 	}
 }
+
+func TestSpokenResets(t *testing.T) {
+	h := newSpokenHarness(t)
+	h.press("o")
+	h.press("up")
+	assert.Equal(t, "Reset progress. Listen, all materials.", h.saidFor("enter"))
+	assert.Equal(t, "Characters.", h.saidFor("right"))
+	assert.Equal(t, "Reset listen characters progress? Y resets, any other key cancels.", h.saidFor("enter"))
+	assert.Equal(t, "Reset canceled.", h.saidFor("?"), "the question takes every key")
+	h.press("enter")
+	assert.Equal(t, "Listen characters progress reset.", h.saidFor("y"))
+	assert.Equal(t, "Read.", h.saidFor("down"))
+	assert.Equal(t, "Settings. Reset progress.", h.saidFor("esc"))
+}

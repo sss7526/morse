@@ -557,3 +557,37 @@ func TestTheSmallMenuPutsNoticesFirst(t *testing.T) {
 	assert.Contains(t, h.view(), "…")
 	assert.Contains(t, h.view(), "Q quit")
 }
+
+func TestSpokenMenu(t *testing.T) {
+	h := newSpokenHarness(t)
+	assert.Equal(t, []string{"Morse, for screen readers. Question mark says the keys. Period says the last line again. " +
+		"To keep this mode, press O and turn on Screen reader. Menu. Listen, characters, level 2 of 41, not started."}, h.lines)
+
+	assert.Equal(t, "Send, characters, level 2 of 41, not started.", h.saidFor("down"))
+	assert.Equal(t, "Prosigns, level 2 of 11, not started.", h.saidFor("right"))
+	assert.Equal(t, "Prosigns, level 2 of 11, not started.", h.saidFor("."))
+	assert.Equal(t, "Characters, level 2 of 41, not started.", h.saidFor("right"), "free keying has no spoken lines")
+	assert.Equal(t, "Listen, characters, level 2 of 41, not started.", h.saidFor("down"), "Read and Flash need eyes")
+	assert.Equal(t, "L S start. Arrows choose. O settings. Q quit. Period says the last line again.", h.saidFor("?"))
+	assert.Equal(t, "The progress pages have no spoken form.", h.saidFor("p"))
+	assert.Empty(t, h.saidFor("r"))
+}
+
+func TestTheSpokenMenuSaysWhatWentWrong(t *testing.T) {
+	h := newSpokenHarness(t)
+	h.mute()
+	assert.Contains(t, h.saidFor("l"), "Listen needs audio: ")
+	h.press("o")
+	assert.Contains(t, h.saidFor("esc"), "No audio: ")
+	h.store.err = errors.New("disk full")
+	assert.Contains(t, h.saidFor("right"), "Settings not saved: disk full.")
+}
+
+func TestTheSpokenMenuLeavesOutAMaterialWithoutLines(t *testing.T) {
+	h := newSpokenHarness(t)
+	h.cfg.Settings.Materials.Listen = drill.Words
+	h.cfg.Settings.FreeKeying = true
+	h.press("o")
+	assert.Equal(t, "Menu. Listen, characters, level 2 of 41, not started.", h.saidFor("esc"))
+	assert.Equal(t, "Send, characters, level 2 of 41, not started.", h.saidFor("down"))
+}

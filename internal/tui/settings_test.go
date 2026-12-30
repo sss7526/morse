@@ -204,6 +204,16 @@ func TestSettingsKeyerOffersEveryKind(t *testing.T) {
 	assert.Equal(t, keyer.IambicA, (*saves)[0].Keyer)
 }
 
+func TestTheScreenReaderSettingWaitsForTheNextStart(t *testing.T) {
+	h, saves := openSettings(t, nil)
+	h.selectRow("Screen reader")
+	assert.Contains(t, h.view(), "> Screen reader        off")
+	h.press("right")
+	assert.Contains(t, h.view(), "> Screen reader        on from the next start")
+	require.Len(t, *saves, 1)
+	assert.True(t, (*saves)[0].ScreenReader)
+}
+
 func TestSettingsTogglesTheUpdateCheck(t *testing.T) {
 	h, saves := openSettings(t, nil)
 	h.cfg.Settings.WPM = 30 // as -wpm 30 sets it for one run
@@ -546,4 +556,53 @@ func TestTheSmallSettingsShowACutValueAndKeepTheirRows(t *testing.T) {
 	h.press("right")
 	assert.Contains(t, h.view(), "\nfor red-green color blindness ")
 	assert.Contains(t, h.view(), "heading   right   wrong   hint", "the sample stays")
+}
+
+func TestSpokenSettings(t *testing.T) {
+	h := newSpokenHarness(t)
+	h.cfg.Settings.Callsign, h.cfg.Settings.Contacts = "W1XYZ", []string{"K2ABC", "N3DEF"}
+	assert.Equal(t, "Settings. Character speed, 20 words per minute.", h.saidFor("o"))
+	assert.Equal(t, "21 words per minute.", h.saidFor("right"))
+
+	var rows []string
+	for range spokenSettings {
+		rows = append(rows, h.saidFor("down"))
+	}
+	assert.Equal(t, []string{
+		"Farnsworth speed, off.",
+		"Send speed, same as character speed.",
+		"Tone, 600 hertz.",
+		"Volume, 40 percent.",
+		"Noise, off.",
+		"Answers per session, 50.",
+		"Pause after correct, 0.5 seconds.",
+		"Screen reader, off after this run.",
+		"Keyer, tap paddle.",
+		"Straight key, Space.",
+		"Dit paddle, left bracket.",
+		"Dah paddle, right bracket.",
+		"Callsigns, W 1 X Y Z and 2 contacts.",
+		"Check for updates, on.",
+		"Reset progress.",
+		"Character speed, 21 words per minute.",
+	}, rows)
+	assert.Equal(t, "Up or down select. Left or right change. Escape menu. Period says the last line again.", h.saidFor("?"))
+	assert.Equal(t, "Menu. Listen, characters, level 2 of 41, not started.", h.saidFor("esc"))
+}
+
+func TestSpokenSettingsRebindAKey(t *testing.T) {
+	h := newSpokenHarness(t)
+	h.press("o")
+	for h.saidFor("down") != "Dit paddle, left bracket." {
+		require.Less(t, len(h.lines), 2*len(settingRows))
+	}
+	assert.Equal(t, "Press the new key for dit paddle. Escape cancels.", h.saidFor("enter"))
+	assert.Equal(t, "Canceled. Dit paddle, left bracket.", h.saidFor("esc"))
+	h.press("enter")
+	assert.Equal(t, "Right bracket is the dah paddle. Choose another key.", h.saidFor("]"))
+	h.press("enter")
+	assert.Equal(t, "Dit paddle, period.", h.saidFor("."), "the question takes the key that repeats a line")
+	h.store.err = errors.New("disk full")
+	h.press("enter")
+	assert.Equal(t, "Dit paddle, z. Settings not saved: disk full.", h.saidFor("z"))
 }

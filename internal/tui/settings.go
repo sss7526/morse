@@ -12,6 +12,7 @@ import (
 	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/store"
@@ -21,21 +22,25 @@ var settingRows = []settingRow{
 	{label: "Character speed", value: func(c *Config) string { return fmt.Sprintf("%g WPM", c.Settings.WPM) }, adjust: stepWPM},
 	{label: "Farnsworth speed", value: farnsworthValue, adjust: stepFWPM},
 	{label: "Send speed", value: sendSpeedValue, adjust: stepSendWPM},
-	{label: "Flash speed", value: func(c *Config) string { return fmt.Sprintf("%g WPM", c.Settings.FlashWPM) }, adjust: stepFlashWPM},
+	{label: "Flash speed", value: func(c *Config) string { return fmt.Sprintf("%g WPM", c.Settings.FlashWPM) }, adjust: stepFlashWPM, sight: true},
 	{label: "Tone", value: func(c *Config) string { return fmt.Sprintf("%g Hz", c.Settings.Tone) }, adjust: stepTone},
 	{label: "Volume", value: func(c *Config) string { return fmt.Sprintf("%.0f%%", c.Settings.Volume*100) }, adjust: stepVolume},
 	{label: "Noise", value: func(c *Config) string { return noiseText(c.Settings.Noise) }, adjust: stepNoise},
 	{label: "Answers per session", value: func(c *Config) string { return fmt.Sprint(c.Settings.Session) }, adjust: stepSession},
 	{label: "Pause after correct", value: func(c *Config) string { return fmt.Sprintf("%.1f s", c.Settings.Pause().Seconds()) }, adjust: stepPause},
-	{label: "Colors", value: func(c *Config) string { return c.Settings.Colors.Label() }, adjust: stepColors, sample: colorSample},
+	{label: "Colors", value: func(c *Config) string { return c.Settings.Colors.Label() }, adjust: stepColors, sample: colorSample, sight: true},
+	{label: "Screen reader", value: screenReaderValue, adjust: toggleScreenReader},
 	{label: "Keyer", value: keyerValue, adjust: stepKeyer},
 	keyRow("Straight key", func(s *store.Settings) *string { return &s.StraightKey }),
 	keyRow("Dit paddle", func(s *store.Settings) *string { return &s.DitKey }),
 	keyRow("Dah paddle", func(s *store.Settings) *string { return &s.DahKey }),
-	{label: "Callsigns", value: callsValue, enter: "edit", open: func(s *settingsScreen) screen { return newCalls(s) }},
+	{label: "Callsigns", value: callsValue, enter: "edit", spoken: spokenCalls, open: func(s *settingsScreen) screen { return newCalls(s) }},
 	{label: "Check for updates", value: updateCheckValue, adjust: toggleUpdateCheck},
-	{label: "Reset progress", value: func(*Config) string { return "" }, enter: "open", open: func(s *settingsScreen) screen { return newResets(s) }, gap: true},
+	{label: "Reset progress", value: func(*Config) string { return "" }, enter: "open", open: func(s *settingsScreen) screen { return newResets(s) }},
 }
+
+// spokenSettings holds the rows that serve a learner who sees no screens.
+var spokenSettings = slices.DeleteFunc(slices.Clone(settingRows), func(r settingRow) bool { return r.sight })
 
 // The settings screen's steps, within the bounds store gives.
 const (
@@ -69,7 +74,10 @@ func newSettings(m *menu) *settingsScreen {
 	return &settingsScreen{cfg: m.cfg, menu: m}
 }
 
-func (s *settingsScreen) init() tea.Cmd { return nil }
+func (s *settingsScreen) init() tea.Cmd {
+	s.cfg.say("Settings", s.spokenRow(), s.notice)
+	return nil
+}
 
 func (s *settingsScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 	if over, ok := msg.(noiseOverMsg); ok && over.token == s.token {
@@ -79,7 +87,8 @@ func (s *settingsScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 	if !ok || repeats(press, upKey, downKey, settingsKeys.previous, settingsKeys.next) {
 		return s, nil
 	}
-	row := settingRows[s.selected]
+	items := s.items()
+	row := items[s.selected]
 	switch {
 	case s.binding && press.IsRepeat:
 		return s, nil
@@ -87,14 +96,17 @@ func (s *settingsScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 		s.binding = false
 		if key.Matches(press, settingsKeys.cancel) {
 			s.notice = ""
+			s.cfg.say("Canceled", s.spokenRow())
 			return s, nil
 		}
 		name := press.String()
 		if msg := bindingConflict(s.cfg.Settings, row, name); msg != "" {
 			s.notice = msg
+			s.cfg.say(msg)
 			return s, nil
 		}
 		s.notice, _ = s.cfg.change(func(st *store.Settings) { *row.bind(st) = name })
+		s.cfg.say(s.spokenRow(), s.notice)
 		return s, nil
 	}
 
@@ -104,9 +116,11 @@ func (s *settingsScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 		s.quiet()
 		return s.menu, nil
 	case key.Matches(press, upKey):
-		s.selected = (s.selected + len(settingRows) - 1) % len(settingRows)
+		s.selected = (s.selected + len(items) - 1) % len(items)
+		s.cfg.say(s.spokenRow())
 	case key.Matches(press, downKey):
-		s.selected = (s.selected + 1) % len(settingRows)
+		s.selected = (s.selected + 1) % len(items)
+		s.cfg.say(s.spokenRow())
 	case key.Matches(press, settingsKeys.previous):
 		return s, s.adjust(row, -1)
 	case key.Matches(press, settingsKeys.next):
@@ -115,12 +129,30 @@ func (s *settingsScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 		switch {
 		case row.bind != nil:
 			s.binding = true
+			s.cfg.say(s.status())
 		case row.open != nil:
 			s.quiet()
 			return row.open(s), nil
 		}
 	}
 	return s, nil
+}
+
+// items returns the rows of the list.
+func (s *settingsScreen) items() []settingRow {
+	if s.cfg.speaks() {
+		return spokenSettings
+	}
+	return settingRows
+}
+
+// spokenRow says the selected row.
+func (s *settingsScreen) spokenRow() string {
+	row := s.items()[s.selected]
+	if value := row.said(s.cfg); value != "" {
+		return row.label + ", " + value
+	}
+	return row.label
 }
 
 // adjust steps row's setting in direction dir, on a row that steps. A change
@@ -131,6 +163,7 @@ func (s *settingsScreen) adjust(row settingRow, dir int) tea.Cmd {
 	}
 	before := s.cfg.Settings.Noise
 	s.notice, _ = s.cfg.change(func(st *store.Settings) { row.adjust(st, dir) })
+	s.cfg.say(row.said(s.cfg), s.notice)
 	level := s.cfg.Settings.Noise
 	if level == before {
 		return nil
@@ -162,10 +195,7 @@ func (s *settingsScreen) view() (string, *tea.Cursor) {
 	}
 	rows := []string{heading, ""}
 	at := 0
-	for i, r := range settingRows {
-		if r.gap {
-			rows = append(rows, "")
-		}
+	for i := range list {
 		if i == s.selected {
 			at = len(rows)
 		}
@@ -196,7 +226,7 @@ func (s *settingsScreen) rows() []string {
 // awaited, the last notice, or the selected row's sample.
 func (s *settingsScreen) status() string {
 	if s.binding {
-		label := strings.ToLower(settingRows[s.selected].label)
+		label := strings.ToLower(s.items()[s.selected].label)
 		return keyStyle.Render(fmt.Sprintf("Press the new key for %s. Esc cancels.", label))
 	}
 	if sample := settingRows[s.selected].sample; sample != nil && s.notice == "" {
@@ -221,7 +251,7 @@ func (s *settingsScreen) help() []key.Binding {
 	if s.binding {
 		return nil
 	}
-	row := settingRows[s.selected]
+	row := s.items()[s.selected]
 	change, choose := settingsKeys.previous, settingsKeys.choose
 	change.SetEnabled(row.adjust != nil)
 	choose.SetEnabled(row.enter != "")
@@ -240,7 +270,21 @@ type settingRow struct {
 	open   func(*settingsScreen) screen
 	sample func() string // what shows under the list while the row is selected
 	enter  string        // what Enter does on the row, for the help line
-	gap    bool          // a blank line comes before the row
+	// spoken says the value to a screen reader where value does not serve.
+	spoken func(*Config) string
+	sight  bool // the row serves only learners who see the screens
+}
+
+// said returns the row's value as a screen reader should say it.
+func (r settingRow) said(c *Config) string {
+	if r.spoken != nil {
+		return r.spoken(c)
+	}
+	value := ansi.Strip(r.value(c))
+	if seconds, ok := strings.CutSuffix(value, " s"); ok {
+		return seconds + " seconds"
+	}
+	return strings.NewReplacer("  (", ", ", ")", "").Replace(value)
 }
 
 // keyRow is the row of the key binding that bind points to.
@@ -353,6 +397,29 @@ func stepKeyer(s *store.Settings, dir int) { s.Keyer = cycle(keyer.Kinds, s.Keye
 
 // callsValue summarizes the callsigns on the settings screen.
 func callsValue(c *Config) string { return callsSummary(c.Settings.Calls()) }
+
+// spokenCalls is callsValue with the own callsign spelled.
+func spokenCalls(c *Config) string {
+	calls := c.Settings.Calls()
+	calls.Own = spell(calls.Own)
+	return callsSummary(calls)
+}
+
+// screenReaderValue shows the setting, and when it takes effect where this run
+// differs from it.
+func screenReaderValue(c *Config) string {
+	switch on := c.Settings.ScreenReader; {
+	case on && !c.speaks():
+		return "on from the next start"
+	case on:
+		return "on"
+	case c.speaks():
+		return "off after this run"
+	}
+	return "off"
+}
+
+func toggleScreenReader(s *store.Settings, _ int) { s.ScreenReader = !s.ScreenReader }
 
 func updateCheckValue(c *Config) string {
 	if c.Settings.UpdateCheck {
