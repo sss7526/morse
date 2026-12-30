@@ -109,7 +109,7 @@ func (c *Config) keyer() keyer.Kind {
 // changed into the saved ones, and saves them. It reports whether the change
 // took effect, with a notice for the screen: why it did not, or what failed
 // after it did, such as the save. A tone or volume change plays a sample of
-// the new tone.
+// the new tone, except while the app speaks the new value.
 func (c *Config) change(edit func(*store.Settings)) (notice string, applied bool) {
 	before := c.Settings
 	after := before
@@ -132,8 +132,10 @@ func (c *Config) change(edit func(*store.Settings)) (notice string, applied bool
 		if err := c.sound().SetTone(after.Tone, after.Volume); err != nil {
 			return err.Error(), true
 		}
-		c.sound().Stop()
-		c.sound().Play(toneSample, 0)
+		if !c.speaks() {
+			c.sound().Stop()
+			c.sound().Play(toneSample, 0)
+		}
 	}
 	return notice, true
 }

@@ -157,11 +157,11 @@ func newDrill(cfg *Config, course drill.Course) (*drillScreen, error) {
 
 func (d *drillScreen) init() tea.Cmd {
 	d.token++
-	d.setNoise(d.cfg.Settings.Noise)
 	var ready tea.Cmd
 	if d.cfg.speaks() {
 		d.sayStart()
 	} else {
+		d.setNoise(d.cfg.Settings.Noise)
 		ready = tick(readyDelay, nextMsg{d.token})
 	}
 	if d.keys == nil {
@@ -170,7 +170,8 @@ func (d *drillScreen) init() tea.Cmd {
 	return tea.Batch(ready, d.keys.attach(d.cfg))
 }
 
-// setNoise plays the hiss of a Listen session at level, or ends it at 0.
+// setNoise plays the hiss of a Listen session at level, or ends it at 0. The hiss
+// goes on through a session, but only under the Morse of one that speaks.
 func (d *drillScreen) setNoise(level float64) {
 	if d.course.Skill != drill.Listen {
 		return
@@ -193,6 +194,9 @@ func (d *drillScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 		if msg.token == d.token && d.phase == phasePrompt {
 			d.session.Expect(d.cfg.Now())
 			d.played = true
+			if d.cfg.speaks() {
+				d.setNoise(0)
+			}
 		}
 	case lampMsg:
 		if msg.token == d.token {
@@ -363,6 +367,9 @@ func (d *drillScreen) presentPrompt() tea.Cmd {
 	switch d.course.Skill {
 	case drill.Listen:
 		d.cfg.sound().Stop()
+		if d.cfg.speaks() {
+			d.setNoise(d.cfg.Settings.Noise)
+		}
 		d.sounding = d.cfg.sound().Play(d.spans, 0)
 		d.session.Expect(now.Add(length + d.cfg.delay))
 		return d.after(d.sounding, d.cfg.delay, endedMsg{d.token})
@@ -401,6 +408,7 @@ func (d *drillScreen) intro() tea.Cmd {
 	if d.cfg.speaks() {
 		d.token++
 		d.held = true
+		d.setNoise(0)
 		d.sayIntro()
 		return nil
 	}
@@ -528,7 +536,9 @@ func (d *drillScreen) pause() screen {
 
 func (d *drillScreen) resume() (screen, tea.Cmd) {
 	d.cfg.Log.Record("resume")
-	d.setNoise(d.cfg.Settings.Noise)
+	if !d.cfg.speaks() {
+		d.setNoise(d.cfg.Settings.Noise)
+	}
 	switch d.paused {
 	case phasePrompt:
 		d.phase = phasePrompt

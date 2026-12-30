@@ -76,6 +76,7 @@ func (d *drillScreen) spokenFeedback() tea.Cmd {
 	}
 	// An answer can come while the prompt still sounds.
 	d.cfg.sound().Stop()
+	d.setNoise(0)
 	right, unlocked := d.outcome()
 	goesOn := "Enter goes on"
 	switch {

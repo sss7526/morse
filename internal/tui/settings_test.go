@@ -571,9 +571,9 @@ func TestSpokenSettings(t *testing.T) {
 	assert.Equal(t, []string{
 		"Farnsworth speed, off.",
 		"Send speed, same as character speed.",
-		"Tone, 600 hertz.",
-		"Volume, 40 percent.",
-		"Noise, off.",
+		"Tone, 600 hertz. Enter plays a sample.",
+		"Volume, 40 percent. Enter plays a sample.",
+		"Noise, off. Enter plays a sample.",
 		"Answers per session, 50.",
 		"Pause after correct, 0.5 seconds.",
 		"Screen reader, off after this run.",
@@ -588,6 +588,30 @@ func TestSpokenSettings(t *testing.T) {
 	}, rows)
 	assert.Equal(t, "Up or down select. Left or right change. Escape menu. Period says the last line again.", h.saidFor("?"))
 	assert.Equal(t, "Menu. Listen, characters, level 2 of 41, not started.", h.saidFor("esc"))
+}
+
+func TestSpokenSettingsPlayASampleOnEnter(t *testing.T) {
+	h := newSpokenHarness(t)
+	h.press("o")
+	for !strings.HasPrefix(h.saidFor("down"), "Tone") {
+		require.Less(t, len(h.lines), 2*len(settingRows))
+	}
+	assert.Equal(t, "610 hertz.", h.saidFor("right"))
+	assert.Equal(t, [][2]float64{{610, 0.4}}, h.sound.tones)
+	assert.Empty(t, h.sound.plays, "no tone under the spoken value")
+	assert.Empty(t, h.saidFor("enter"))
+	assert.Equal(t, []play{{toneSample, 0}}, h.sound.plays)
+	assert.Equal(t, "Up or down select. Left or right change. Enter play a sample. Escape menu. Period says the last line again.", h.saidFor("?"))
+
+	h.press("down")
+	h.press("down")
+	assert.Equal(t, "25 percent.", h.saidFor("right"))
+	assert.Zero(t, h.sound.noise())
+	h.press("enter")
+	assert.InDelta(t, 0.25, h.sound.noise(), 0)
+	assert.Equal(t, play{toneSample, noiseLead}, h.sound.plays[1])
+	assert.Equal(t, "50 percent.", h.saidFor("right"))
+	assert.Zero(t, h.sound.noise(), "a key ends the sample before the next line")
 }
 
 func TestSpokenSettingsRebindAKey(t *testing.T) {

@@ -66,6 +66,33 @@ func TestSpokenListen(t *testing.T) {
 	assert.Len(t, h.sound.plays, 5)
 }
 
+func TestTheHissPlaysOnlyUnderTheMorse(t *testing.T) {
+	h := newSpokenHarness(t)
+	h.cfg.Progress, h.cfg.Settings.Noise = seen(2, drill.Listen), 0.5
+	h.press("l")
+	assert.Zero(t, h.sound.noise(), "the start line speaks")
+	h.press("enter")
+	assert.InDelta(t, 0.5, h.sound.noise(), 0)
+	h.ended()
+	assert.Zero(t, h.sound.noise())
+	h.press("tab")
+	assert.InDelta(t, 0.5, h.sound.noise(), 0)
+	h.press(h.other(current[*drillScreen](h).prompt.Word()[0].Text))
+	assert.Zero(t, h.sound.noise(), "the correction speaks")
+	h.press("enter")
+	h.press("esc")
+	h.press("enter")
+	assert.InDelta(t, 0.5, h.sound.noise(), 0, "the prompt plays again after the pause")
+
+	h.cfg.Progress = store.NewProgress()
+	h.press("esc")
+	h.press("esc")
+	h.press("enter")
+	h.press("l")
+	h.press("enter")
+	assert.Zero(t, h.sound.noise(), "the introduction speaks")
+}
+
 func TestSpokenIntroductionsWaitForEnter(t *testing.T) {
 	h, d, _ := startSpoken(t, store.NewProgress(), listenCharacters)
 	assert.Equal(t, "New character: K, kilo. Dah dit dah. Enter plays it.", h.saidFor("enter"))

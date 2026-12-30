@@ -23,9 +23,9 @@ var settingRows = []settingRow{
 	{label: "Farnsworth speed", value: farnsworthValue, adjust: stepFWPM},
 	{label: "Send speed", value: sendSpeedValue, adjust: stepSendWPM},
 	{label: "Flash speed", value: func(c *Config) string { return fmt.Sprintf("%g WPM", c.Settings.FlashWPM) }, adjust: stepFlashWPM, sight: true},
-	{label: "Tone", value: func(c *Config) string { return fmt.Sprintf("%g Hz", c.Settings.Tone) }, adjust: stepTone},
-	{label: "Volume", value: func(c *Config) string { return fmt.Sprintf("%.0f%%", c.Settings.Volume*100) }, adjust: stepVolume},
-	{label: "Noise", value: func(c *Config) string { return noiseText(c.Settings.Noise) }, adjust: stepNoise},
+	{label: "Tone", value: func(c *Config) string { return fmt.Sprintf("%g Hz", c.Settings.Tone) }, adjust: stepTone, play: (*settingsScreen).playTone},
+	{label: "Volume", value: func(c *Config) string { return fmt.Sprintf("%.0f%%", c.Settings.Volume*100) }, adjust: stepVolume, play: (*settingsScreen).playTone},
+	{label: "Noise", value: func(c *Config) string { return noiseText(c.Settings.Noise) }, adjust: stepNoise, play: (*settingsScreen).playNoise},
 	{label: "Answers per session", value: func(c *Config) string { return fmt.Sprint(c.Settings.Session) }, adjust: stepSession},
 	{label: "Pause after correct", value: func(c *Config) string { return fmt.Sprintf("%.1f s", c.Settings.Pause().Seconds()) }, adjust: stepPause},
 	{label: "Colors", value: func(c *Config) string { return c.Settings.Colors.Label() }, adjust: stepColors, sample: colorSample, sight: true},
@@ -111,6 +111,9 @@ func (s *settingsScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 	}
 
 	s.notice = ""
+	if s.cfg.speaks() {
+		s.quiet()
+	}
 	switch {
 	case key.Matches(press, settingsKeys.back):
 		s.quiet()
@@ -130,6 +133,8 @@ func (s *settingsScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 		case row.bind != nil:
 			s.binding = true
 			s.cfg.say(s.status())
+		case row.play != nil && s.cfg.speaks():
+			return s, row.play(s)
 		case row.open != nil:
 			s.quiet()
 			return row.open(s), nil
@@ -149,14 +154,19 @@ func (s *settingsScreen) items() []settingRow {
 // spokenRow says the selected row.
 func (s *settingsScreen) spokenRow() string {
 	row := s.items()[s.selected]
+	text := row.label
 	if value := row.said(s.cfg); value != "" {
-		return row.label + ", " + value
+		text += ", " + value
 	}
-	return row.label
+	if row.play != nil {
+		text += ". Enter plays a sample"
+	}
+	return text
 }
 
 // adjust steps row's setting in direction dir, on a row that steps. A change
-// of noise plays a sample, which the command it returns ends.
+// of noise plays a sample, which the command it returns ends. While the app
+// speaks the new value, Enter plays the sample instead.
 func (s *settingsScreen) adjust(row settingRow, dir int) tea.Cmd {
 	if row.adjust == nil {
 		return nil
@@ -164,12 +174,22 @@ func (s *settingsScreen) adjust(row settingRow, dir int) tea.Cmd {
 	before := s.cfg.Settings.Noise
 	s.notice, _ = s.cfg.change(func(st *store.Settings) { row.adjust(st, dir) })
 	s.cfg.say(row.said(s.cfg), s.notice)
-	level := s.cfg.Settings.Noise
-	if level == before {
+	if s.cfg.Settings.Noise == before || s.cfg.speaks() {
 		return nil
 	}
+	return s.playNoise()
+}
+
+func (s *settingsScreen) playTone() tea.Cmd {
+	s.cfg.sound().Play(toneSample, 0)
+	return nil
+}
+
+// playNoise plays the hiss with a tone in it. The command it returns ends the
+// hiss.
+func (s *settingsScreen) playNoise() tea.Cmd {
 	s.cfg.sound().Stop()
-	s.setNoise(level)
+	s.setNoise(s.cfg.Settings.Noise)
 	s.cfg.sound().Play(toneSample, noiseLead)
 	s.token++
 	return tick(noiseSample, noiseOverMsg{s.token})
@@ -256,6 +276,10 @@ func (s *settingsScreen) help() []key.Binding {
 	change.SetEnabled(row.adjust != nil)
 	choose.SetEnabled(row.enter != "")
 	choose.SetHelp("Enter", row.enter)
+	if row.play != nil && s.cfg.speaks() {
+		choose.SetEnabled(true)
+		choose.SetHelp("Enter", "play a sample")
+	}
 	return []key.Binding{upKey, change, choose, settingsKeys.back}
 }
 
@@ -268,6 +292,8 @@ type settingRow struct {
 	adjust func(s *store.Settings, dir int)
 	bind   func(s *store.Settings) *string
 	open   func(*settingsScreen) screen
+	// play plays a sample of the value on Enter while the app speaks.
+	play   func(*settingsScreen) tea.Cmd
 	sample func() string // what shows under the list while the row is selected
 	enter  string        // what Enter does on the row, for the help line
 	// spoken says the value to a screen reader where value does not serve.
