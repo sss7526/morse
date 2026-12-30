@@ -408,17 +408,14 @@ purego, the GoReleaser check and the six release binaries.
 
 - **The screen reader mode with other readers.** Orca 46.1 in GNOME Terminal speaks
   the lines of every screen whole, and a key press stops it within a line. NVDA,
-  Narrator, VoiceOver and braille displays are untested.
+  Narrator and VoiceOver are untested.
   - Pressing Enter while a long line is spoken should stop the speech in each of
     them. With NVDA's audio ducking on, the Morse should stay loud enough to copy.
   - Orca speaks "space" for each press of Space, the straight key's default.
-  - By its log, Orca sends a braille display the terminal's last row alone, so a line
-    that wraps, such as a missed phrase or a session's results, loses its start.
-  - `orca -u DIR --debug-file FILE` records what Orca speaks and would show in
-    braille, with its settings kept out of the way. It turns on GNOME's
-    `toolkit-accessibility` and leaves it on. `gnome-shell --headless` on a message
-    bus of its own keeps the test off the desktop, and Mutter's `RemoteDesktop`
-    interface presses the keys.
+  - `orca -u DIR --debug-file FILE` records what Orca speaks, with its settings kept
+    out of the way. It turns on GNOME's `toolkit-accessibility` and leaves it on.
+    `gnome-shell --headless` on a message bus of its own keeps the test off the
+    desktop, and Mutter's `RemoteDesktop` interface presses the keys.
 - **Milestone 15, easy installation, tabled.** Install scripts, Linux packages,
   a Windows setup program and the Microsoft Store, at no cost.
   [docs/plans/milestone-15.md](docs/plans/milestone-15.md) holds the plan.
