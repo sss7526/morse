@@ -169,6 +169,9 @@ func (m *menu) spokenRow() string {
 // spokenChoice says item's material and where its course stands, or when it
 // opens.
 func (m *menu) spokenChoice(item menuItem) string {
+	if m.free(item) {
+		return strings.ToLower(freeLabel) + ", no prompts and no score"
+	}
 	course := drill.Course{Skill: item.skill, Material: item.materials[m.choice(item)].material}
 	if o := m.cfg.Progress.Opens(course); !o.Open() {
 		return fmt.Sprintf("%s, locked until characters reach level %d, now %d", course.Material.Name(), o.Level, o.Now)
@@ -182,7 +185,7 @@ func (m *menu) cycle(forward bool) {
 	item := m.items()[m.selected]
 	n, at := len(item.materials), m.choice(item)
 	free := n
-	if item.skill == drill.Send && !m.cfg.speaks() {
+	if item.skill == drill.Send {
 		n++
 	}
 	if m.free(item) {
@@ -208,7 +211,7 @@ func (m *menu) cycle(forward bool) {
 
 // free reports whether item's row shows free keying in place of a material.
 func (m *menu) free(item menuItem) bool {
-	return item.skill == drill.Send && m.cfg.Settings.FreeKeying && !m.cfg.speaks()
+	return item.skill == drill.Send && m.cfg.Settings.FreeKeying
 }
 
 // choice returns the index of the material the settings choose for item, or

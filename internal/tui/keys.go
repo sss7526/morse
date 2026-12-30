@@ -93,7 +93,9 @@ var courseKeys = struct{ previous, next, spans, scroll, back key.Binding }{
 	back:   key.NewBinding(withKeys("esc", "q"), key.WithHelp("Esc", "courses")),
 }
 
-var freeKeys = struct{ clear, back key.Binding }{
+var freeKeys = struct{ read, clear, back key.Binding }{
+	// read serves the screen reader mode.
+	read:  key.NewBinding(withKeys("enter"), key.WithHelp("Enter", "says what you keyed")),
 	clear: key.NewBinding(withKeys("tab"), key.WithHelp("Tab", "clear")),
 	back:  key.NewBinding(withKeys("esc"), key.WithHelp("Esc", "menu")),
 }

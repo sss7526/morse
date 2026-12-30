@@ -403,3 +403,26 @@ func TestKeyedTextFitsAnotherWindow(t *testing.T) {
 	text.fit(20, 3)
 	assert.Equal(t, []string{"CQ DE W1 K"}, text.lines, "a wider window joins the words again")
 }
+
+func TestSpokenFreeKeying(t *testing.T) {
+	h := newSpokenHarness(t)
+	h.cfg.Settings.FreeKeying = true
+	h.useKeyer(keyer.Straight)
+	assert.Equal(t, "Free keying. Straight key: Space key. Enter says what you keyed. Tab clears it. Escape opens the menu.", h.saidFor("s"))
+	assert.Equal(t, "Nothing keyed yet.", h.saidFor("enter"))
+
+	lines := len(h.lines)
+	h.keyItem("PARIS PARIS", 60*ms)
+	h.now = h.now.Add(420 * ms)
+	h.keyPattern(".......", 60*ms)
+	endChar(h)
+	assert.Len(t, h.lines, lines, "nothing speaks while the learner keys")
+	assert.Equal(t, "You keyed PARIS PARIS unreadable. 20 words per minute, target 20. "+
+		"In dits: dah 3.0, target 3; gap inside a character 1.0, target 1; gap between letters 3.0, target 3; "+
+		"gap between words 7.0, target 7.", h.saidFor("enter"))
+	assert.Equal(t, "Space key. Enter says what you keyed. Tab clear. Escape menu. Period says the last line again.", h.saidFor("?"))
+
+	assert.Equal(t, "Cleared.", h.saidFor("tab"))
+	assert.Equal(t, "Nothing keyed yet.", h.saidFor("enter"))
+	assert.Equal(t, "Menu. Send, free keying, no prompts and no score.", h.saidFor("esc"))
+}

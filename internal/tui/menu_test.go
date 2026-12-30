@@ -567,7 +567,7 @@ func TestSpokenMenu(t *testing.T) {
 	assert.Equal(t, "Groups, level 2 of 41, not started.", h.saidFor("right"))
 	assert.Equal(t, "Groups, level 2 of 41, not started.", h.saidFor("."))
 	h.press("left")
-	assert.Contains(t, h.saidFor("left"), "Phrases, locked until characters reach level ", "free keying has no spoken lines")
+	assert.Equal(t, "Free keying, no prompts and no score.", h.saidFor("left"))
 	h.press("right")
 	assert.Equal(t, "Listen, characters, level 2 of 41, not started.", h.saidFor("down"), "Read and Flash need eyes")
 	assert.Equal(t, "L S start. Arrows choose. P progress. O settings. Q quit. Period says the last line again.", h.saidFor("?"))
@@ -591,5 +591,5 @@ func TestTheSpokenMenuSaysWhatIsLocked(t *testing.T) {
 	h.press("o")
 	assert.Equal(t, "Menu. Listen, words, locked until characters reach level 8, now 2.", h.saidFor("esc"))
 	assert.Equal(t, "Words open when Listen characters reach level 8.", h.saidFor("l"))
-	assert.Equal(t, "Send, characters, level 2 of 41, not started.", h.saidFor("down"))
+	assert.Equal(t, "Send, free keying, no prompts and no score.", h.saidFor("down"))
 }

@@ -65,6 +65,9 @@ func newFree(cfg *Config) (*freeScreen, error) {
 
 func (f *freeScreen) init() tea.Cmd {
 	f.measure()
+	k := f.keys.bindings
+	f.cfg.say(freeLabel, f.keys.keying.Kind().Label()+": "+strings.Join(spokenHelp(k.straight, k.dit, k.dah), ", "),
+		"Enter says what you keyed", "Tab clears it", "Escape opens the menu")
 	return f.keys.attach(f.cfg)
 }
 
@@ -105,6 +108,10 @@ func (f *freeScreen) press(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 		f.keys.reset(f.cfg.sound())
 		f.text.clear()
 		f.last = ""
+		f.cfg.say("Cleared")
+		return f, nil
+	case f.cfg.speaks() && key.Matches(msg, freeKeys.read):
+		f.cfg.say(f.spoken()...)
 		return f, nil
 	}
 	now := f.cfg.Now()
@@ -121,6 +128,25 @@ func (f *freeScreen) press(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 		f.cfg.sound().SetKey(true)
 	}
 	return f, nil
+}
+
+// spoken says the text on the screen and its timing.
+func (f *freeScreen) spoken() []string {
+	figures, _ := f.timing()
+	if len(figures) == 0 {
+		return []string{"Nothing keyed yet"}
+	}
+	names := strings.NewReplacer(" (", ", target ", ")", "", "inside", "gap inside a character",
+		"letters", "gap between letters", "words", "gap between words")
+	for i, text := range figures {
+		figures[i] = names.Replace(text)
+	}
+	text := strings.ReplaceAll(strings.Join(f.text.lines, " "), typedLabel(code.Unreadable), " unreadable ")
+	out := []string{"You keyed " + text, figures[0]}
+	if len(figures) > 1 {
+		out = append(out, "In dits: "+strings.Join(figures[1:], "; "))
+	}
+	return out
 }
 
 func (f *freeScreen) release(msg tea.KeyReleaseMsg) tea.Cmd {
@@ -180,7 +206,7 @@ func (f *freeScreen) resize() {
 		width = min(width, f.cfg.columns())
 		// The title, a blank line, the marks and the caption take a line each.
 		const others = 4 + timingLines
-		lines = max(1, min(lines, f.cfg.height-others-lipgloss.Height(f.help())))
+		lines = max(1, min(lines, f.cfg.height-others-lipgloss.Height(f.helpText())))
 	}
 	f.text.fit(width, lines)
 }
@@ -203,7 +229,7 @@ func (f *freeScreen) view() (string, *tea.Cursor) {
 		lineStyle.Render(timed),
 		lineStyle.Render(dimStyle.Render(caption)),
 		"",
-		f.help(),
+		f.helpText(),
 	), nil
 }
 
@@ -224,13 +250,19 @@ func (f *freeScreen) compactView(figures []string) string {
 		line.Render(f.marks(width)),
 		line.Height(timingLines).Render(clip(flow(figures, "  ", width), width, timingLines)),
 		line.Render(dimStyle.Render(caption)),
-		f.help(),
+		f.helpText(),
 	)
 }
 
-func (f *freeScreen) help() string {
+func (f *freeScreen) helpText() string { return helpLine(f.cfg.columns(), f.help()...) }
+
+func (f *freeScreen) help() []key.Binding {
 	k := f.keys.bindings
-	return helpLine(f.cfg.columns(), k.straight, k.dit, k.dah, freeKeys.clear, freeKeys.back)
+	bindings := []key.Binding{k.straight, k.dit, k.dah}
+	if f.cfg.speaks() {
+		bindings = append(bindings, freeKeys.read)
+	}
+	return append(bindings, freeKeys.clear, freeKeys.back)
 }
 
 // marks shows the marks of the character being keyed, or those of the last
