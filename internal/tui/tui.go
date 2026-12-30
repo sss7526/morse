@@ -43,7 +43,7 @@ func New(cfg *Config) App {
 	cfg.Log.Record("terminal", append(terminalValues(os.Getenv), "speaks", cfg.speaks(), "releases", cfg.releases, "background", cfg.background)...)
 	cfg.Log.Record("settings", settingValues(cfg.Settings)...)
 	cfg.say("morse, for screen readers", "Question mark says the keys", "Period says the last line again")
-	if !cfg.Saved.ScreenReader {
+	if !cfg.Saved.ScreenReader && !cfg.SayAlways {
 		cfg.say("To keep this mode, press O and turn on Screen reader")
 	}
 	return App{cfg: cfg, current: m}

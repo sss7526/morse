@@ -261,7 +261,12 @@ func spokenEdit(before, after fieldText) string {
 	return "end"
 }
 
-func spokenChar(r rune) string { return code.Spoken(string(unicode.ToUpper(r))) }
+func spokenChar(r rune) string {
+	if unicode.IsSpace(r) {
+		return "space"
+	}
+	return code.Spoken(string(unicode.ToUpper(r)))
+}
 
 // fieldLabel draws the focused field's label in bold, which marks the
 // field Tab moved to while its cursor blinks off, with or without color.

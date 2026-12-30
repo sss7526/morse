@@ -340,6 +340,11 @@ func TestSpokenCallsignEditor(t *testing.T) {
 	assert.Equal(t, "Line 1, K 2 A B C.", h.saidFor("backspace"))
 	assert.Equal(t, "K 2 A B C W 4 X.", h.said(tea.PasteMsg{Content: "W4X"}))
 	assert.Equal(t, "Tab other field. Escape save and return. Period says the last line again.", h.saidFor("?"))
+	assert.Equal(t, "Space.", h.saidFor("space"))
+	assert.Equal(t, "Space, deleted.", h.saidFor("backspace"))
+	lines := len(h.lines)
+	h.send(held("."))
+	assert.Len(t, h.lines, lines, "a held Period types nothing")
 	assert.Contains(t, h.saidFor("esc"), "W/", "the line says which callsign it refuses")
 	assert.IsType(t, &callsScreen{}, h.app.current)
 }

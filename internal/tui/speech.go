@@ -2,6 +2,7 @@ package tui
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 	"unicode"
@@ -32,6 +33,12 @@ type speaker interface {
 	help() []key.Binding
 }
 
+// quieter is a screen that can have sound playing when a line comes.
+type quieter interface {
+	// quiet ends that sound.
+	quiet()
+}
+
 // speaks reports whether the app writes lines for a screen reader and draws no
 // screens.
 func (c *Config) speaks() bool { return c.Say != nil }
@@ -60,24 +67,34 @@ func (c *Config) writeLine() {
 }
 
 // speechKey answers a press of the keys that say s's keys or the last line
-// again. It reports false for any other key, for one that s has bound itself, and
-// while s has no help to give.
+// again, once s is quiet. It reports false for any other key, for one that s has
+// bound itself, and while s has no help to give. A held key speaks once.
 func (c *Config) speechKey(s screen, press tea.KeyPressMsg) bool {
 	sp, ok := s.(speaker)
-	if !ok || !c.speaks() || press.IsRepeat {
+	if !ok || !c.speaks() {
 		return false
 	}
 	bindings := sp.help()
-	switch {
-	case bindings == nil || key.Matches(press, bindings...):
-		return false
-	case key.Matches(press, speechKeys.again):
-		c.say(c.line)
-	case key.Matches(press, speechKeys.keys):
-		c.say(spokenHelp(append(bindings, speechKeys.again)...)...)
-	default:
+	if bindings == nil || key.Matches(press, bindings...) || !key.Matches(press, speechKeys.again, speechKeys.keys) {
 		return false
 	}
+	if press.IsRepeat {
+		return true
+	}
+	if q, ok := s.(quieter); ok {
+		q.quiet()
+	}
+	if key.Matches(press, speechKeys.again) {
+		c.say(c.line)
+		return true
+	}
+	again := speechKeys.again
+	for _, b := range bindings {
+		if b.Enabled() && slices.Contains(b.Keys(), again.Keys()[0]) {
+			again.SetEnabled(false)
+		}
+	}
+	c.say(spokenHelp(append(bindings, again)...)...)
 	return true
 }
 
@@ -153,7 +170,9 @@ func spokenTime(d time.Duration) string {
 func spell(text string) string {
 	names := make([]string, 0, len(text))
 	for _, r := range text {
-		if unicode.IsLetter(r) {
+		if unicode.IsSpace(r) {
+			names = append(names, "space")
+		} else if unicode.IsLetter(r) {
 			names = append(names, string(unicode.ToUpper(r)))
 		} else {
 			names = append(names, code.Spoken(string(r)))

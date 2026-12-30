@@ -42,7 +42,7 @@ func (h *harness) sendPattern(pattern string) string {
 
 func TestSpokenListen(t *testing.T) {
 	h, d, line := startSpoken(t, seen(2, drill.Listen), listenCharacters)
-	assert.Equal(t, "Listen, characters. 50 answers. Escape pauses. Enter starts.", line)
+	assert.Equal(t, "Listen, characters. 50 answers. Press the character you hear. Tab plays it again. Escape pauses. Enter starts.", line)
 	assert.Empty(t, h.sound.plays)
 	assert.Empty(t, h.ticks, "nothing starts until Enter")
 
@@ -157,7 +157,7 @@ func TestSpokenSendOnAStraightKey(t *testing.T) {
 
 func TestSpokenProsigns(t *testing.T) {
 	h, d, line := startSpoken(t, prosigns(drill.Listen, 2), listenProsigns)
-	assert.Equal(t, "Listen, prosigns. 50 answers. Escape pauses. Enter starts.", line)
+	assert.Equal(t, "Listen, prosigns. 50 answers. Type the letters of the prosign you hear. Tab plays it again. Escape pauses. Enter starts.", line)
 	h.press("enter")
 	h.typeText(code.Label(d.prompt.Word()[0].Text))
 	assert.Equal(t, phaseFeedback, d.phase)
@@ -222,6 +222,34 @@ func TestTheSpeechKeysInADrill(t *testing.T) {
 	h.press("enter")
 	assert.Empty(t, h.saidFor("."), "the learner's own key keys")
 	assert.Equal(t, ".", h.runPaddle(current[*drillScreen](h).keys.keying.Paddle()))
+}
+
+func TestALineAskedForEndsTheSound(t *testing.T) {
+	h, d, _ := startSpoken(t, seen(2, drill.Listen), listenCharacters)
+	h.press("enter")
+	h.press(h.other(d.prompt.Word()[0].Text))
+	for _, name := range []string{".", "?"} {
+		h.press("tab")
+		stops := h.sound.stops
+		assert.NotEmpty(t, h.saidFor(name))
+		assert.Greater(t, h.sound.stops, stops, name)
+	}
+
+	h, d, _ = startSpoken(t, seen(2, drill.Send), sendCharacters)
+	line := h.saidFor("enter")
+	h.press("]")
+	h.press("]")
+	assert.Equal(t, line, h.saidFor("."))
+	assert.Empty(t, h.runPaddle(d.keys.keying.Paddle()), "the queued elements are gone")
+	assert.Empty(t, h.sendPattern(d.prompt.Word()[0].Pattern), "the answer starts over")
+}
+
+func TestHelpLeavesOutPeriodWhereItKeys(t *testing.T) {
+	h := newSpokenHarness(t)
+	h.cfg.Progress, h.cfg.Settings.DitKey = seen(2, drill.Send), "."
+	h.press("s")
+	h.press("enter")
+	assert.Equal(t, "Period dit. Right bracket dah. Escape pause.", h.saidFor("?"))
 }
 
 func TestASpokenPauseBeforeTheStart(t *testing.T) {

@@ -61,7 +61,7 @@ func (h *harness) sent(patterns ...string) string {
 func TestSpokenGroups(t *testing.T) {
 	h, d, line := startSpokenItem(t, 8, listenGroups, "")
 	assert.Empty(t, line, "the group plays")
-	assert.Contains(t, h.lines[len(h.lines)-1], "Type the group you hear, then Enter. Escape pauses. Enter starts.")
+	assert.Contains(t, h.lines[len(h.lines)-1], "Type the group you hear, then Enter. Tab plays it again. Escape pauses. Enter starts.")
 
 	assert.Empty(t, h.copied(d.prompt.Word().Text()))
 	assert.Empty(t, h.said(nextMsg{d.token}), "a right copy goes on to the next group")

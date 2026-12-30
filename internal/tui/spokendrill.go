@@ -23,17 +23,33 @@ func (d *drillScreen) sayStart() {
 		k := d.keys.bindings
 		d.cfg.say(d.keys.keying.Kind().Label() + ": " + strings.Join(spokenHelp(k.straight, k.dit, k.dah), ", "))
 	}
-	if noun := d.course.Material.Noun(); noun != "" {
-		switch {
-		case d.keys != nil:
-			d.cfg.say("Enter ends a " + noun + " you missed")
-		case d.course.Material == drill.Phrases:
-			d.cfg.say("Type the phrase you hear with a space between words, then Enter")
-		default:
-			d.cfg.say("Type the " + noun + " you hear, then Enter")
-		}
+	switch noun := d.course.Material.Noun(); {
+	case d.keys != nil && noun != "":
+		d.cfg.say("Enter ends a " + noun + " you missed")
+	case d.keys != nil:
+	case d.course.Material == drill.Phrases:
+		d.cfg.say("Type the phrase you hear with a space between words, then Enter")
+	case noun != "":
+		d.cfg.say("Type the " + noun + " you hear, then Enter")
+	case d.course.Material == drill.Prosigns:
+		d.cfg.say("Type the letters of the prosign you hear")
+	default:
+		d.cfg.say("Press the character you hear")
+	}
+	if d.course.Skill == drill.Listen {
+		d.cfg.say("Tab plays it again")
 	}
 	d.cfg.say("Escape pauses", "Enter starts")
+}
+
+// quiet ends the sound of a prompt, a comparison or the keying, for a line that
+// the learner asks for. What they have keyed of an answer goes with it.
+func (d *drillScreen) quiet() {
+	d.cfg.sound().Stop()
+	d.setNoise(0)
+	if d.keys != nil {
+		d.keys.reset(d.cfg.sound())
+	}
 }
 
 // sayIntro announces a new character.

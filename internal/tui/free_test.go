@@ -426,3 +426,44 @@ func TestSpokenFreeKeying(t *testing.T) {
 	assert.Equal(t, "Nothing keyed yet.", h.saidFor("enter"))
 	assert.Equal(t, "Menu. Send, free keying, no prompts and no score.", h.saidFor("esc"))
 }
+
+func TestSpokenFreeKeyingWaitsForTheLastCharacter(t *testing.T) {
+	h := newSpokenHarness(t)
+	h.cfg.Settings.FreeKeying = true
+	h.press("s")
+	f := current[*freeScreen](h)
+	h.press("]")
+	h.press("[")
+	h.press("]")
+	assert.Empty(t, h.saidFor("enter"), "the paddle has yet to send them")
+	h.runPaddle(f.keys.keying.Paddle())
+	msg, due, ok := lastTick[charEndMsg](h)
+	require.True(t, ok)
+	h.now = due
+	assert.Contains(t, h.said(msg), "You keyed K. ")
+
+	h.press("[")
+	h.press("enter")
+	h.press("[")
+	h.runPaddle(f.keys.keying.Paddle())
+	msg, due, _ = lastTick[charEndMsg](h)
+	h.now = due
+	assert.Empty(t, h.said(msg), "a learner who keys on is not interrupted")
+
+	h.press("[")
+	h.press("enter")
+	assert.NotEmpty(t, h.saidFor("enter"), "a second Enter waits no longer")
+	assert.Empty(t, h.runPaddle(f.keys.keying.Paddle()))
+}
+
+func TestSpokenKeyedText(t *testing.T) {
+	text := keyedText{width: textWidth, height: textLines}
+	for _, k := range []keyedLabel{{"K", true}, {"W", true}, {"1", false}, {"/", false}, {"P", false}, {"SK", true}, {"#", false}, {"E", false}} {
+		text.add(k.label, k.wordStart)
+	}
+	assert.Equal(t, "K W1 slash P prosign S K unreadable E", text.spoken())
+	for range spokenKeyed {
+		text.add("E", true)
+	}
+	assert.Len(t, strings.Fields(text.spoken()), spokenKeyed)
+}

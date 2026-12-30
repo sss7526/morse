@@ -439,6 +439,8 @@ func screenReaderValue(c *Config) string {
 		return "on from the next start"
 	case on:
 		return "on"
+	case c.SayAlways:
+		return "off, but the ACCESSIBLE variable turns the mode on"
 	case c.speaks():
 		return "off after this run"
 	}

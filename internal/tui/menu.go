@@ -406,6 +406,11 @@ func (m *menu) release() string {
 }
 
 func (m *menu) help() []key.Binding {
+	if m.cfg.speaks() {
+		choose := menuKeys.choose
+		choose.SetHelp("Enter", "start the chosen one")
+		return []key.Binding{menuKeys.arrows, choose, startKey(m.items()), menuKeys.progress, menuKeys.settings, menuKeys.quit}
+	}
 	return []key.Binding{startKey(m.items()), menuKeys.arrows, menuKeys.progress, menuKeys.settings, menuKeys.quit}
 }
 

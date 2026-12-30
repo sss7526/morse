@@ -612,6 +612,18 @@ func TestSpokenSettingsPlayASampleOnEnter(t *testing.T) {
 	assert.Equal(t, play{toneSample, noiseLead}, h.sound.plays[1])
 	assert.Equal(t, "50 percent.", h.saidFor("right"))
 	assert.Zero(t, h.sound.noise(), "a key ends the sample before the next line")
+	h.press("enter")
+	assert.NotEmpty(t, h.saidFor("."))
+	assert.Zero(t, h.sound.noise())
+}
+
+func TestTheEnvironmentKeepsTheScreenReaderMode(t *testing.T) {
+	h := newSpokenHarness(t)
+	h.cfg.SayAlways = true
+	h.lines = nil
+	New(h.cfg).Init()
+	assert.NotContains(t, h.lines[0], "To keep this mode")
+	assert.Equal(t, "off, but the ACCESSIBLE variable turns the mode on", screenReaderValue(h.cfg))
 }
 
 func TestSpokenSettingsRebindAKey(t *testing.T) {

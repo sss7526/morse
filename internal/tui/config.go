@@ -87,6 +87,9 @@ type Config struct {
 	// Say writes a line for a screen reader. With it set, the app writes lines
 	// and draws no screens.
 	Say func(line string)
+	// SayAlways reports that the learner's environment asks for lines at every
+	// start, whatever the setting.
+	SayAlways bool
 	// spoken holds the sentences for the next line, and line the last one
 	// written.
 	spoken []string

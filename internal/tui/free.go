@@ -3,6 +3,7 @@ package tui
 import (
 	"fmt"
 	"strings"
+	"unicode"
 
 	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
@@ -27,6 +28,10 @@ const (
 	freeWidth = 78
 )
 
+// spokenKeyed is how many of the latest words Enter says to a learner who uses a
+// screen reader.
+const spokenKeyed = 30
+
 // timingLines is how many lines the compact layout keeps for the timing.
 const timingLines = 3
 
@@ -43,6 +48,9 @@ type freeScreen struct {
 	text      keyedText
 	// last is the pattern of the character that ended last.
 	last string
+	// unread is set from a press until the character it ends in is read, and
+	// asked while a learner who pressed Enter waits for that.
+	unread, asked bool
 }
 
 func newFree(cfg *Config) (*freeScreen, error) {
@@ -93,7 +101,14 @@ func (f *freeScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 		f.add(f.keys.keying.Element(msg.e, f.cfg.Now()))
 		return f, tea.Batch(waitElement(msg.paddle), f.charEnd())
 	case charEndMsg:
-		f.add(f.keys.keying.Flush(f.cfg.Now()))
+		c, ok := f.keys.keying.Flush(f.cfg.Now())
+		f.add(c, ok)
+		if ok {
+			if f.asked {
+				f.cfg.say(f.spoken()...)
+			}
+			f.unread, f.asked = false, false
+		}
 	}
 	return f, nil
 }
@@ -108,9 +123,18 @@ func (f *freeScreen) press(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 		f.keys.reset(f.cfg.sound())
 		f.text.clear()
 		f.last = ""
+		f.unread, f.asked = false, false
 		f.cfg.say("Cleared")
 		return f, nil
 	case f.cfg.speaks() && key.Matches(msg, freeKeys.read):
+		// The keying still sounds, or its last character has yet to end. A second
+		// press waits no longer.
+		if f.unread && !f.asked {
+			f.asked = true
+			return f, nil
+		}
+		f.quiet()
+		f.unread, f.asked = false, false
 		f.cfg.say(f.spoken()...)
 		return f, nil
 	}
@@ -118,6 +142,7 @@ func (f *freeScreen) press(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 	e, ok := f.keys.hold(msg, f.cfg.releases, now)
 	if ok {
 		defer f.keys.noteKey(e, true)
+		f.unread, f.asked = true, false
 	}
 	switch {
 	case !ok:
@@ -130,7 +155,14 @@ func (f *freeScreen) press(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 	return f, nil
 }
 
-// spoken says the text on the screen and its timing.
+// quiet ends the sidetone and drops what the paddle has yet to send.
+func (f *freeScreen) quiet() {
+	f.cfg.sound().Stop()
+	f.cfg.sound().SetKey(false)
+	f.keys.resetPaddle()
+}
+
+// spoken says the latest words keyed and their timing.
 func (f *freeScreen) spoken() []string {
 	figures, _ := f.timing()
 	if len(figures) == 0 {
@@ -141,8 +173,7 @@ func (f *freeScreen) spoken() []string {
 	for i, text := range figures {
 		figures[i] = names.Replace(text)
 	}
-	text := strings.ReplaceAll(strings.Join(f.text.lines, " "), typedLabel(code.Unreadable), " unreadable ")
-	out := []string{"You keyed " + text, figures[0]}
+	out := []string{"You keyed " + f.text.spoken(), figures[0]}
 	if len(figures) > 1 {
 		out = append(out, "In dits: "+strings.Join(figures[1:], "; "))
 	}
@@ -323,6 +354,29 @@ func (t *keyedText) fit(width, height int) {
 	for _, k := range t.keyed {
 		t.lay(k)
 	}
+}
+
+// spoken says the last spokenKeyed words, with a prosign, a punctuation mark or an
+// unreadable character by its name.
+func (t *keyedText) spoken() string {
+	var text strings.Builder
+	for _, k := range t.keyed {
+		if k.wordStart {
+			text.WriteByte(' ')
+		}
+		switch _, prosign := code.Prosign(k.label); {
+		case k.label == typedLabel(code.Unreadable):
+			text.WriteString(" unreadable ")
+		case prosign:
+			text.WriteString(" prosign " + spell(k.label) + " ")
+		case unicode.IsPunct(rune(k.label[0])) || unicode.IsSymbol(rune(k.label[0])):
+			text.WriteString(" " + code.Spoken(k.label) + " ")
+		default:
+			text.WriteString(k.label)
+		}
+	}
+	words := strings.Fields(text.String())
+	return strings.Join(words[max(0, len(words)-spokenKeyed):], " ")
 }
 
 func (t *keyedText) clear() { t.lines, t.keyed = nil, nil }

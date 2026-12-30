@@ -32,8 +32,13 @@ var errBinding = errors.New("a key binding was refused")
 // reader. Tests replace it.
 var runProgram = func(cfg *tui.Config) error {
 	if cfg.Say != nil {
-		return withRawInput(os.Stdin, os.Stdout, func() error {
-			_, err := tea.NewProgram(tui.New(cfg), tea.WithoutRenderer()).Run()
+		in, done, err := keyboard()
+		if err != nil {
+			return err
+		}
+		defer done()
+		return withRawInput(in, os.Stdout, func() error {
+			_, err := tea.NewProgram(tui.New(cfg), tea.WithoutRenderer(), tea.WithInput(in)).Run()
 			return err
 		})
 	}
@@ -60,8 +65,10 @@ func (c trainConfig) speaks(saved bool) bool {
 	if c.screenReader != nil {
 		return *c.screenReader
 	}
-	return os.Getenv("ACCESSIBLE") != "" || saved
+	return accessible() || saved
 }
+
+func accessible() bool { return os.Getenv("ACCESSIBLE") != "" }
 
 func parseTrain(args []string, stderr io.Writer) (trainConfig, error) {
 	var cfg trainConfig
@@ -194,6 +201,7 @@ func trainLogged(cfg trainConfig, log *diag.Log, stdout, stderr io.Writer) int {
 	if cfg.speaks(saved.ScreenReader) {
 		// Orca speaks a line that starts with its line break and leaves the cursor
 		// at its end, and misses one that ends with the break.
+		c.SayAlways = accessible()
 		c.Say = func(line string) { _, _ = fmt.Fprint(stdout, "\r\n"+line) }
 	}
 	checker := update.Checker{
