@@ -5,6 +5,9 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/sss7526/morse/internal/drill"
 )
 
 func TestTheWindowPicksTheLayout(t *testing.T) {
@@ -57,4 +60,68 @@ func TestWindowKeepsToItsRows(t *testing.T) {
 	assert.Equal(t, "one\ntwo", trimRight(window(rows, 5, 2, -1)))
 	assert.Equal(t, "three\nfour", trimRight(window(rows, 5, 2, 3)), "the last rows fill it")
 	assert.Equal(t, "two\nthr…", trimRight(window(rows, 4, 2, 1)))
+}
+
+func TestTheCursorMarksTheSelectedRow(t *testing.T) {
+	sizes := append([][2]int{{fullWidth, fullHeight}, {121, 41}}, smallWindows...)
+	for _, size := range sizes {
+		h := newHarness(t, nil)
+		h.resize(size[0], size[1])
+		for _, item := range menuItems {
+			assert.Contains(t, cursorLine(h), "> "+strings.ToUpper(item.key))
+			h.press("down")
+		}
+
+		h.press("o")
+		for _, r := range settingRows {
+			h.selectRow(r.label)
+			assert.Contains(t, cursorLine(h), "> "+r.label)
+		}
+		h.press("enter")
+		for _, r := range resetRows {
+			h.selectReset(r.label)
+			assert.Contains(t, cursorLine(h), "> "+r.label)
+		}
+		h.press("esc")
+		h.press("esc")
+
+		if h.cfg.compact() {
+			continue
+		}
+		h.store.sittings = everyCourse(h)
+		o := h.openOverview()
+		assert.Nil(t, h.app.View().Cursor, "the calendar has no rows")
+		h.press("right")
+		for range o.courses.courses {
+			c := o.courses.courses[o.courses.selected]
+			assert.Contains(t, cursorLine(h), "> "+c.Skill.Label()+" "+c.Material.Label())
+			h.press("down")
+		}
+	}
+}
+
+// cursorLine returns the line of the screen the cursor is on, from the cursor
+// on.
+func cursorLine(h *harness) string {
+	h.t.Helper()
+	c := h.app.View().Cursor
+	require.NotNil(h.t, c)
+	assert.False(h.t, c.Blink)
+	lines := strings.Split(h.view(), "\n")
+	require.Less(h.t, c.Y, len(lines))
+	return string([]rune(lines[c.Y])[c.X:])
+}
+
+func TestDrillsHideTheCursor(t *testing.T) {
+	h := newHarness(t, seen(5, drill.Read))
+	for _, size := range [][2]int{{fullWidth, fullHeight}, {minWidth, minHeight}, {10, 5}} {
+		h.start(readCharacters)
+		h.resize(size[0], size[1])
+		assert.Nil(t, h.app.View().Cursor)
+		h.press("esc")
+		h.press("esc")
+		assert.Nil(t, h.app.View().Cursor, "nor have the results rows")
+		h.press("enter")
+	}
+	assert.Nil(t, h.app.View().Cursor, "the size notice hides the menu's")
 }

@@ -520,9 +520,9 @@ func (d *drillScreen) save() {
 	}
 }
 
-func (d *drillScreen) view() string {
+func (d *drillScreen) view() (string, *tea.Cursor) {
 	if d.cfg.compact() {
-		return d.compactView()
+		return d.compactView(), nil
 	}
 	standing := d.session.Standing()
 	right, answered := d.session.Score()
@@ -540,7 +540,7 @@ func (d *drillScreen) view() string {
 		rows = append(rows, badStyle.Render(d.status))
 	}
 	rows = append(rows, "", d.help())
-	return lipgloss.JoinVertical(lipgloss.Center, rows...)
+	return lipgloss.JoinVertical(lipgloss.Center, rows...), nil
 }
 
 // compactView draws the drill in the compact layout: the panel has no border,

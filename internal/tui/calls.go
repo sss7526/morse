@@ -38,9 +38,11 @@ func newCalls(s *settingsScreen) *callsScreen {
 	cfg := s.cfg
 	own := textinput.New()
 	own.KeyMap.Paste.SetEnabled(false)
+	own.SetVirtualCursor(false)
 	own.SetValue(cfg.Settings.Callsign)
 	contacts := textarea.New()
 	contacts.KeyMap.Paste.SetEnabled(false)
+	contacts.SetVirtualCursor(false)
 	contacts.KeyMap.CopySelection.SetEnabled(false)
 	contacts.MaxHeight = store.MaxContacts
 	// SetWidth sizes the line numbers from MaxHeight, so it comes after it.
@@ -137,18 +139,26 @@ func (c *callsScreen) resize() {
 	c.contacts.SetHeight(lines)
 }
 
-func (c *callsScreen) view() string {
+func (c *callsScreen) view() (string, *tea.Cursor) {
+	own, contacts := c.own.View(), c.contacts.View()
 	rows := []string{
 		titleStyle.Render("Callsigns"), "",
-		fieldLabel("Your callsign", c.own.Focused()), c.own.View(), "",
-		fieldLabel("Contacts, one per line", c.contacts.Focused()), c.contacts.View(), "",
+		fieldLabel("Your callsign", c.own.Focused()), own, "",
+		fieldLabel("Contacts, one per line", c.contacts.Focused()), contacts, "",
 		c.status(), "",
 		c.help(),
 	}
 	if c.cfg.compact() {
 		rows = slices.DeleteFunc(rows, func(row string) bool { return row == "" })
 	}
-	return lipgloss.JoinVertical(lipgloss.Left, rows...)
+	cursor, field := c.own.Cursor(), own
+	if c.contacts.Focused() {
+		cursor, field = c.contacts.Cursor(), contacts
+	}
+	if cursor != nil {
+		cursor.Y += lipgloss.Height(strings.Join(rows[:slices.Index(rows, field)], "\n"))
+	}
+	return lipgloss.JoinVertical(lipgloss.Left, rows...), cursor
 }
 
 // status is the text under the fields: why they could not be saved, or what they

@@ -19,7 +19,9 @@ import (
 type screen interface {
 	init() tea.Cmd
 	update(tea.Msg) (screen, tea.Cmd)
-	view() string
+	// view returns the screen's text and where the terminal's cursor goes in it,
+	// or nil to hide the cursor. Screen magnifiers follow the cursor.
+	view() (string, *tea.Cursor)
 }
 
 // releaseMsg carries NewerRelease's answer.
@@ -100,16 +102,23 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 func (a App) View() tea.View {
 	defer noteCrash(a.cfg.Log)
 	defer a.cfg.noteSlow("view", a.current, nil, a.cfg.Now())
-	content := a.current.view()
+	content, cursor := a.current.view()
 	width, height := a.cfg.width, a.cfg.height
 	if a.cfg.tooSmall() {
+		cursor = nil
 		content = lipgloss.NewStyle().Width(width).Align(lipgloss.Center).
 			Render(a.cfg.sizeNotice("morse needs", minWidth, minHeight))
 	}
 	if width > 0 && height > 0 {
+		if cursor != nil {
+			w, h := lipgloss.Size(content)
+			cursor.X += max(0, width-w) / 2
+			cursor.Y += max(0, height-h) / 2
+		}
 		content = lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, content)
 	}
 	v := tea.NewView(content)
+	v.Cursor = cursor
 	v.AltScreen = true
 	v.WindowTitle = "morse"
 	v.KeyboardEnhancements.ReportEventTypes = true

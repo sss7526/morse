@@ -457,6 +457,12 @@ func (h *harness) selectReset(label string) {
 	require.FailNow(h.t, "no reset row "+label)
 }
 
+// drawn returns the text of s.
+func drawn(s screen) string {
+	text, _ := s.view()
+	return text
+}
+
 // lineAt returns the number of the screen's line that starts with text, or -1.
 func lineAt(h *harness, text string) int {
 	return slices.IndexFunc(strings.Split(h.view(), "\n"), func(line string) bool { return strings.HasPrefix(line, text) })

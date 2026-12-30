@@ -109,7 +109,7 @@ func (s *courseScreen) move(by int) {
 	}
 }
 
-func (s *courseScreen) view() string {
+func (s *courseScreen) view() (string, *tea.Cursor) {
 	body, corner, bindings := s.notice, "", []key.Binding{courseKeys.previous}
 	switch {
 	case s.notice != "":
@@ -129,9 +129,9 @@ func (s *courseScreen) view() string {
 		if summary == "" {
 			summary = courseLine(s.cfg, s.course, s.cfg.Progress.Standing(s.course))
 		}
-		return smallPage(s.cfg, name, summary, courseKeys.back)
+		return smallPage(s.cfg, name, summary, courseKeys.back), nil
 	}
 	title := tabs(name, coursePages, s.page)
 	gap := strings.Repeat(" ", max(0, pageWidth-lipgloss.Width(title)-lipgloss.Width(corner)))
-	return page(title+gap+dimStyle.Render(corner), body, bindings...)
+	return page(title+gap+dimStyle.Render(corner), body, bindings...), nil
 }

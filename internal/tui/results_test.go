@@ -28,7 +28,7 @@ func everyCharacter() []drill.CharSummary {
 // trimmed and without styling.
 func resultsRows(cfg *Config, sum drill.Summary) []string {
 	var rows []string
-	for line := range strings.SplitSeq(ansi.Strip(newResults(cfg, sum, "").view()), "\n") {
+	for line := range strings.SplitSeq(ansi.Strip(drawn(newResults(cfg, sum, ""))), "\n") {
 		rows = append(rows, strings.TrimSpace(line))
 	}
 	return rows
@@ -38,17 +38,17 @@ func TestResultsFollowTheSummarysCourse(t *testing.T) {
 	h := newHarness(t, nil)
 	standing := koch.Standing{Order: koch.Order, Level: 2}
 	read := drill.Summary{Course: readCharacters, Answers: 10, Correct: 9, MeanResponse: 800 * ms, Standing: standing}
-	view := ansi.Strip(newResults(h.cfg, read, "").view())
+	view := ansi.Strip(drawn(newResults(h.cfg, read, "")))
 	assert.Contains(t, view, "Read session")
 	assert.Contains(t, view, "mean response 0.80 s after the pattern appeared")
 
 	groups := drill.Summary{Course: sendGroups, Answers: 50, Correct: 45, Items: 10, FullItems: 7, Standing: standing}
-	view = ansi.Strip(newResults(h.cfg, groups, "").view())
+	view = ansi.Strip(drawn(newResults(h.cfg, groups, "")))
 	assert.Contains(t, view, "Send · Groups session")
 	assert.Contains(t, view, "10 groups, 7 keyed without an error")
 
 	words := drill.Summary{Course: listenWords, Answers: 20, Correct: 18, Items: 20, FullItems: 18, Standing: standing}
-	view = ansi.Strip(newResults(h.cfg, words, "").view())
+	view = ansi.Strip(drawn(newResults(h.cfg, words, "")))
 	assert.Contains(t, view, "20 words, 18 copied right (90%)")
 	assert.NotContains(t, view, "without an error", "each word is one answer, so the first line counts the items")
 }
@@ -118,7 +118,7 @@ func TestResultsFitPhrases(t *testing.T) {
 	sum := drill.Summary{Course: listenPhrases, Answers: 500, Correct: 480, Items: 120, FullItems: 100, Chars: chars, Unlocked: []rune{code.BK}}
 	sum.Standing = h.cfg.Progress.Standing(listenPhrases)
 
-	lines := strings.Split(ansi.Strip(newResults(h.cfg, sum, "").view()), "\n")
+	lines := strings.Split(ansi.Strip(drawn(newResults(h.cfg, sum, ""))), "\n")
 
 	assert.LessOrEqual(t, len(lines), 24)
 	for _, line := range lines {
@@ -138,7 +138,7 @@ func TestResultsFitEveryCharacter(t *testing.T) {
 	sum := drill.Summary{Course: listenCharacters, Answers: 500, Correct: 480, Chars: everyCharacter(), Unlocked: []rune("0X")}
 	sum.Standing = koch.Standing{Order: koch.Order, Level: 41}
 
-	lines := strings.Split(ansi.Strip(newResults(h.cfg, sum, "").view()), "\n")
+	lines := strings.Split(ansi.Strip(drawn(newResults(h.cfg, sum, ""))), "\n")
 
 	assert.LessOrEqual(t, len(lines), 24)
 	var rows []string

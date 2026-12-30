@@ -24,8 +24,8 @@ func openCalls(t *testing.T, s store.Settings) (*harness, *[]store.Settings) {
 	h, saves := openSettings(t, nil)
 	h.cfg.Settings, h.cfg.Saved = s, s
 	h.selectRow("Callsigns")
-	assert.NotNil(t, h.press("enter"), "the editor focuses its first field")
-	current[*callsScreen](h)
+	h.press("enter")
+	assert.True(t, current[*callsScreen](h).own.Focused(), "the editor focuses its first field")
 	return h, saves
 }
 
@@ -37,7 +37,8 @@ func TestSettingsOpensTheCallsignEditor(t *testing.T) {
 		assert.Contains(t, view, "Callsigns            none")
 		assert.Contains(t, view, "up/down select   Enter edit   Esc menu")
 
-		assert.NotNil(t, h.press(key), key)
+		h.press(key)
+		assert.NotNil(t, h.app.View().Cursor, key)
 
 		view = h.view()
 		assert.Contains(t, view, "Your callsign")
@@ -65,15 +66,15 @@ func TestCallsEditorFollowsTheBackground(t *testing.T) {
 	c := current[*callsScreen](h)
 	assert.Equal(t, fieldStyle, c.own.Styles())
 	assert.Equal(t, areaStyle, c.contacts.Styles())
-	dark := c.view()
+	dark := drawn(c)
 
 	h.send(tea.BackgroundColorMsg{Color: color.White})
 
 	assert.Equal(t, lightPalette.dim, c.own.Styles().Blurred.Text.GetForeground(), "an open editor changes too")
 	assert.Equal(t, fieldStyle, c.own.Styles())
 	assert.Equal(t, areaStyle, c.contacts.Styles())
-	assert.NotEqual(t, dark, c.view())
-	assert.Equal(t, ansi.Strip(dark), ansi.Strip(c.view()), "only the colors change")
+	assert.NotEqual(t, dark, drawn(c))
+	assert.Equal(t, ansi.Strip(dark), ansi.Strip(drawn(c)), "only the colors change")
 }
 
 func TestCallsEditorShowsSelectedContacts(t *testing.T) {
@@ -82,13 +83,13 @@ func TestCallsEditorShowsSelectedContacts(t *testing.T) {
 	h, _ := openCalls(t, settings)
 	c := current[*callsScreen](h)
 	h.press("tab")
-	assert.NotContains(t, withoutColor(t, c.view()), withoutColor(t, lipgloss.NewStyle().Reverse(true).Render("N3DEF")))
+	assert.NotContains(t, withoutColor(t, drawn(c)), withoutColor(t, lipgloss.NewStyle().Reverse(true).Render("N3DEF")))
 
 	h.send(tea.KeyPressMsg{Code: 'g', Mod: tea.ModCtrl})
 
 	require.True(t, c.contacts.HasSelection())
 	for _, call := range settings.Contacts {
-		assert.Contains(t, withoutColor(t, c.view()), withoutColor(t, lipgloss.NewStyle().Reverse(true).Render(call)))
+		assert.Contains(t, withoutColor(t, drawn(c)), withoutColor(t, lipgloss.NewStyle().Reverse(true).Render(call)))
 	}
 }
 
@@ -96,13 +97,15 @@ func TestCallsEditorTabSwitchesFields(t *testing.T) {
 	h, _ := openCalls(t, store.DefaultSettings())
 	c := current[*callsScreen](h)
 
-	assert.NotNil(t, h.press("tab"), "the field gaining focus starts its cursor")
+	h.press("tab")
+	assert.NotNil(t, h.app.View().Cursor, "the field gaining focus shows its cursor")
 	h.send(tea.KeyReleaseMsg{Code: tea.KeyTab})
 	h.send(held("tab"))
 	assert.False(t, c.own.Focused())
 	assert.True(t, c.contacts.Focused())
 
-	assert.NotNil(t, h.send(tea.KeyPressMsg{Code: tea.KeyTab, Mod: tea.ModShift}))
+	h.send(tea.KeyPressMsg{Code: tea.KeyTab, Mod: tea.ModShift})
+	assert.NotNil(t, h.app.View().Cursor)
 	assert.True(t, c.own.Focused())
 	assert.False(t, c.contacts.Focused())
 }
@@ -253,7 +256,7 @@ func TestCallsEditorFitsTheScreen(t *testing.T) {
 	line := "K2ABC N3DEF VE3GHI W1AB K9XYZ12QZZ"
 	h.typeText(line)
 
-	view := ansi.Strip(current[*callsScreen](h).view())
+	view := ansi.Strip(drawn(current[*callsScreen](h)))
 
 	assert.Len(t, strings.Split(view, "\n"), 20)
 	assert.Contains(t, view, "K9XYZ12QZZ", "the field wraps a long line and loses no character")
@@ -291,5 +294,26 @@ func TestCallsignsFitASmallWindow(t *testing.T) {
 		assert.NotEmpty(t, current[*callsScreen](h).notice)
 		assert.Contains(t, h.view(), "K2ABC?", "the line being typed stays in view")
 		assert.Contains(t, h.view(), "Esc save and return")
+	}
+}
+
+func TestTheCursorFollowsTheCallsignFields(t *testing.T) {
+	for _, size := range [][2]int{{fullWidth, fullHeight}, {minWidth, minHeight}} {
+		h, _ := openSettings(t, nil)
+		h.resize(size[0], size[1])
+		h.selectRow("Callsigns")
+		h.press("enter")
+		before := func() string {
+			c := h.app.View().Cursor
+			require.NotNil(t, c)
+			return strings.TrimSpace(string([]rune(strings.Split(h.view(), "\n")[c.Y])[:c.X]))
+		}
+		h.typeText("W1")
+		assert.Equal(t, "> W1", before())
+		h.press("tab")
+		h.typeText("K2")
+		h.press("enter")
+		h.typeText("N3D")
+		assert.Regexp(t, "2 N3D$", before())
 	}
 }

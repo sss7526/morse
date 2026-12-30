@@ -162,12 +162,12 @@ func TestCourseKeepsItsSize(t *testing.T) {
 			o.sittings = append(o.sittings, sitting)
 		}
 		s := newCourseScreen(o, sitting.Course)
-		pages := []string{s.view()}
+		pages := []string{drawn(s)}
 		s.take(charAnswersMsg{course: sitting.Course, answers: answers}, h.now)
-		pages = append(pages, s.view())
+		pages = append(pages, drawn(s))
 		s.page = 1
 		for range len(s.characters.characters) {
-			pages = append(pages, s.view())
+			pages = append(pages, drawn(s))
 			s.move(1)
 		}
 		for _, p := range pages {

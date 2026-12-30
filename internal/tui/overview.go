@@ -16,10 +16,11 @@ import (
 
 // pageWidth and pageHeight size the text of a progress page, so the centered
 // screen stays in place from one page to the next. With its title and help
-// line a page fits a 24-line terminal.
+// line a page fits a 24-line terminal. The text starts on line pageTop.
 const (
 	pageWidth  = 80
 	pageHeight = 19
+	pageTop    = 2
 )
 
 // readingNotice stands in for a page until the store answers.
@@ -110,21 +111,23 @@ func (o *overview) take(msg sittingsMsg, now time.Time) {
 	}
 }
 
-func (o *overview) view() string {
+func (o *overview) view() (string, *tea.Cursor) {
 	body, bindings := o.notice, []key.Binding{overviewKeys.previous}
+	var cursor *tea.Cursor
 	switch {
 	case o.notice != "":
 	case o.page == 0:
 		body = activityPage(o.activity)
 	default:
 		body = o.courses.view(o.cfg)
+		cursor = cursorAt(pageTop + o.courses.line())
 		bindings = append(bindings, upKey, overviewKeys.open)
 	}
 	bindings = append(bindings, overviewKeys.back)
 	if o.cfg.compact() {
-		return smallPage(o.cfg, "Progress · "+overviewPages[o.page], o.summary(), bindings...)
+		return smallPage(o.cfg, "Progress · "+overviewPages[o.page], o.summary(), bindings...), nil
 	}
-	return page(tabs("Progress", overviewPages, o.page), body, bindings...)
+	return page(tabs("Progress", overviewPages, o.page), body, bindings...), cursor
 }
 
 // summary stands in for the page in a small window: the streak, or the selected

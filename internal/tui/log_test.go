@@ -53,7 +53,7 @@ type brokenScreen struct{}
 
 func (brokenScreen) init() tea.Cmd                    { return nil }
 func (brokenScreen) update(tea.Msg) (screen, tea.Cmd) { panic("nil prompt") }
-func (brokenScreen) view() string                     { panic("nil prompt") }
+func (brokenScreen) view() (string, *tea.Cursor)      { panic("nil prompt") }
 
 func TestACrashIsLoggedAndPassedOn(t *testing.T) {
 	h := newHarness(t, nil)
@@ -121,7 +121,7 @@ func (s slowScreen) update(tea.Msg) (screen, tea.Cmd) {
 	s.h.now = s.h.now.Add(s.took)
 	return s, nil
 }
-func (s slowScreen) view() string { return "" }
+func (s slowScreen) view() (string, *tea.Cursor) { return "", nil }
 
 func TestASlowUpdateIsLogged(t *testing.T) {
 	h := newHarness(t, nil)

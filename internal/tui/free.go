@@ -185,10 +185,10 @@ func (f *freeScreen) resize() {
 	f.text.fit(width, lines)
 }
 
-func (f *freeScreen) view() string {
+func (f *freeScreen) view() (string, *tea.Cursor) {
 	figures, caption := f.timing()
 	if f.cfg.compact() {
-		return f.compactView(figures)
+		return f.compactView(figures), nil
 	}
 	lineStyle := lipgloss.NewStyle().Width(freeWidth).Align(lipgloss.Center)
 	timed := ansi.Truncate(strings.Join(figures, "  "), freeWidth, "…")
@@ -204,7 +204,7 @@ func (f *freeScreen) view() string {
 		lineStyle.Render(dimStyle.Render(caption)),
 		"",
 		f.help(),
-	)
+	), nil
 }
 
 // compactView draws the screen in the compact layout, where the text has no

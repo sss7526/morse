@@ -90,12 +90,12 @@ func TestOverviewLeftBeforeTheAnswersArrive(t *testing.T) {
 func TestOverviewKeepsItsSize(t *testing.T) {
 	h := newHarness(t, nil)
 	o := newOverview(h.cfg, drill.Listen)
-	empty := o.view()
+	empty := drawn(o)
 	o.take(sittingsMsg{sittings: everyCourse(h)}, h.now)
-	pages := []string{empty, o.view()}
+	pages := []string{empty, drawn(o)}
 	o.page = 1
 	for range len(o.courses.courses) {
-		pages = append(pages, o.view())
+		pages = append(pages, drawn(o))
 		o.courses.move(1)
 	}
 	for _, p := range pages {

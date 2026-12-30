@@ -155,20 +155,24 @@ func (s *settingsScreen) setNoise(level float64) {
 	}
 }
 
-func (s *settingsScreen) view() string {
+func (s *settingsScreen) view() (string, *tea.Cursor) {
 	heading, list, help := titleStyle.Render("Settings"), s.rows(), helpLine(s.cfg.columns(), s.help()...)
 	if s.cfg.compact() {
 		return s.cfg.compactList(heading, list, s.selected, s.compactStatus(list[s.selected]), help)
 	}
 	rows := []string{heading, ""}
+	at := 0
 	for i, r := range settingRows {
 		if r.gap {
 			rows = append(rows, "")
 		}
+		if i == s.selected {
+			at = len(rows)
+		}
 		rows = append(rows, list[i])
 	}
 	rows = append(rows, "", statusBlock(s.status()), help)
-	return lipgloss.JoinVertical(lipgloss.Left, rows...)
+	return lipgloss.JoinVertical(lipgloss.Left, rows...), cursorAt(at)
 }
 
 // rows draws the line of each setting.

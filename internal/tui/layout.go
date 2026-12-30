@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"charm.land/bubbles/v2/viewport"
+	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 )
@@ -71,14 +72,24 @@ func flow(entries []string, sep string, width int) string {
 }
 
 // compactList draws a list in the compact layout: as many of rows as fit around
-// the selected one, between title and the text under them.
-func (c *Config) compactList(title string, rows []string, selected int, status, help string) string {
+// the selected one, between title and the text under them. The cursor goes on the
+// selected row.
+func (c *Config) compactList(title string, rows []string, selected int, status, help string) (string, *tea.Cursor) {
 	width := c.columns()
 	help = lipgloss.NewStyle().Height(helpLines).Render(help)
 	left := c.height - lipgloss.Height(title) - lipgloss.Height(help)
 	under := lipgloss.NewStyle().Width(width).Height(statusLines).Render(clip(status, width, left-1))
 	height := min(len(rows), max(1, left-lipgloss.Height(under)))
-	return lipgloss.JoinVertical(lipgloss.Left, title, window(rows, width, height, selected-height/2), under, help)
+	top := clamp(selected-height/2, 0, len(rows)-height)
+	return lipgloss.JoinVertical(lipgloss.Left, title, window(rows, width, height, top), under, help),
+		cursorAt(lipgloss.Height(title) + selected - top)
+}
+
+// cursorAt returns a steady cursor on the mark that starts line y.
+func cursorAt(y int) *tea.Cursor {
+	c := tea.NewCursor(0, y)
+	c.Blink = false
+	return c
 }
 
 // window draws height of rows from top on, or from the nearest row that fills

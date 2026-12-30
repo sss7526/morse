@@ -119,7 +119,7 @@ func (s *resetsScreen) course() (drill.Course, bool) {
 	return c, true
 }
 
-func (s *resetsScreen) view() string {
+func (s *resetsScreen) view() (string, *tea.Cursor) {
 	heading, help := titleStyle.Render("Reset progress"), helpLine(s.cfg.columns(), s.help()...)
 	var list []string
 	for i, r := range resetRows {
@@ -135,9 +135,11 @@ func (s *resetsScreen) view() string {
 	if s.cfg.compact() {
 		return s.cfg.compactList(heading, list, s.selected, s.status(), help)
 	}
-	rows := append([]string{heading, ""}, list...)
+	rows := []string{heading, ""}
+	at := len(rows) + s.selected
+	rows = append(rows, list...)
 	rows = append(rows, "", statusBlock(s.status()), help)
-	return lipgloss.JoinVertical(lipgloss.Left, rows...)
+	return lipgloss.JoinVertical(lipgloss.Left, rows...), cursorAt(at)
 }
 
 // status is the text under the list: the question while an answer is

@@ -62,10 +62,10 @@ func (r *results) scroll(by int) {
 	}
 }
 
-func (r *results) view() string {
+func (r *results) view() (string, *tea.Cursor) {
 	if r.cfg.compact() {
 		lines, height, help := r.compactLines()
-		return lipgloss.JoinVertical(lipgloss.Left, window(lines, r.cfg.columns(), height, r.top), help)
+		return lipgloss.JoinVertical(lipgloss.Left, window(lines, r.cfg.columns(), height, r.top), help), nil
 	}
 	s := r.summary
 	rows := append([]string{titleStyle.Render(title(s.Course) + " session"), ""}, r.scores()...)
@@ -74,7 +74,7 @@ func (r *results) view() string {
 	}
 	rows = append(append(rows, ""), r.standing()...)
 	rows = append(rows, "", helpLine(r.cfg.columns(), resultsKeys.menu, resultsKeys.quit))
-	return lipgloss.JoinVertical(lipgloss.Left, rows...)
+	return lipgloss.JoinVertical(lipgloss.Left, rows...), nil
 }
 
 // compactLines returns the lines of the compact layout, how many the window

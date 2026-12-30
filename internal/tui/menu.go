@@ -228,16 +228,17 @@ func (m *menu) soundNotice(skill drill.Skill) string {
 	return fmt.Sprintf("The %s needs audio to time its elements: %v", k.Label(), m.cfg.SoundError)
 }
 
-func (m *menu) view() string {
+func (m *menu) view() (string, *tea.Cursor) {
 	if m.cfg.compact() {
 		return m.compactView()
 	}
 	var rows []string
 	rows = append(rows, titleStyle.Render(menuTitle), "")
+	at := 0
 	for i, item := range menuItems {
 		cursor := "  "
 		if i == m.selected {
-			cursor = titleStyle.Render("> ")
+			cursor, at = titleStyle.Render("> "), len(rows)
 		}
 		left, right := " ", " "
 		if i == m.selected && len(item.materials) > 1 {
@@ -280,12 +281,12 @@ func (m *menu) view() string {
 		rows = append(rows, goodStyle.Width(width).Render(release))
 	}
 	rows = append(rows, "", m.help())
-	return lipgloss.JoinVertical(lipgloss.Left, rows...)
+	return lipgloss.JoinVertical(lipgloss.Left, rows...), cursorAt(at)
 }
 
 // compactView draws the menu in the compact layout: a line for each skill, then
 // the notices, with what the selected row does above them where both fit.
-func (m *menu) compactView() string {
+func (m *menu) compactView() (string, *tea.Cursor) {
 	width := m.cfg.columns()
 	rows := []string{titleStyle.Render(menuTitle)}
 	about := ""
@@ -320,7 +321,7 @@ func (m *menu) compactView() string {
 		text = strings.Join(notices, "\n")
 	}
 	rows = append(rows, "", lipgloss.NewStyle().Width(width).Height(2).Render(clip(text, width, left)), "", help)
-	return lipgloss.JoinVertical(lipgloss.Left, rows...)
+	return lipgloss.JoinVertical(lipgloss.Left, rows...), cursorAt(1 + m.selected)
 }
 
 // level returns the level of item's course against the levels there are, or

@@ -30,6 +30,9 @@ func (l *courseList) move(by int) {
 	l.top = min(max(l.top, l.selected-courseRows+1), l.selected)
 }
 
+// line returns the line of the selected row in view, under the headings.
+func (l *courseList) line() int { return 1 + l.selected - l.top }
+
 func (l *courseList) view(cfg *Config) string {
 	const layout = "%-23s%-10s%-17s%5s%11s  %s"
 	rows := []string{dimStyle.Render(fmt.Sprintf(layout, "  course", "level", fmt.Sprintf("last %d sessions", stats.RecentSessions), "score", "time", "last"))}
