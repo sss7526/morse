@@ -171,7 +171,8 @@ func (d *drillScreen) init() tea.Cmd {
 }
 
 // setNoise plays the hiss of a Listen session at level, or ends it at 0. The hiss
-// goes on through a session, but only under the Morse of one that speaks.
+// goes on through a session. In one that speaks, it plays only from the wait for
+// the key's name to the end of the Morse.
 func (d *drillScreen) setNoise(level float64) {
 	if d.course.Skill != drill.Listen {
 		return
@@ -254,7 +255,7 @@ func (d *drillScreen) key(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 	case key.Matches(msg, k.replay) && d.phase == phaseFeedback:
 		d.cfg.sound().Stop()
 		if d.item != nil {
-			d.cfg.sound().Play(d.spans, compareGap)
+			d.playAgain()
 		} else {
 			d.compare(*d.result)
 		}
@@ -370,8 +371,9 @@ func (d *drillScreen) presentPrompt() tea.Cmd {
 		if d.cfg.speaks() {
 			d.setNoise(d.cfg.Settings.Noise)
 		}
-		d.sounding = d.cfg.sound().Play(d.spans, 0)
-		d.session.Expect(now.Add(length + d.cfg.delay))
+		lead := d.cfg.lead()
+		d.sounding = d.cfg.sound().Play(d.spans, lead)
+		d.session.Expect(now.Add(lead + length + d.cfg.delay))
 		return d.after(d.sounding, d.cfg.delay, endedMsg{d.token})
 	case drill.Flash:
 		d.session.Expect(now.Add(compareGap + length))
@@ -420,8 +422,9 @@ func (d *drillScreen) playIntro() tea.Cmd {
 	switch d.course.Skill {
 	case drill.Send:
 		// At 5 WPM a 0 sounds for longer than introHold.
-		d.cfg.sound().Play(d.spans, 0)
-		return tick(max(introHold, timing.Total(d.spans)+d.cfg.delay), nextMsg{d.token})
+		lead := d.cfg.lead()
+		d.cfg.sound().Play(d.spans, lead)
+		return tick(max(introHold, lead+timing.Total(d.spans)+d.cfg.delay), nextMsg{d.token})
 	case drill.Read:
 		return tick(introHold, nextMsg{d.token})
 	case drill.Flash:
@@ -431,7 +434,7 @@ func (d *drillScreen) playIntro() tea.Cmd {
 	d.cfg.sound().Stop()
 	var done <-chan struct{}
 	for i := range introRepeats {
-		gap := time.Duration(0)
+		gap := d.cfg.lead()
 		if i > 0 {
 			gap = compareGap
 		}
@@ -504,16 +507,21 @@ func (d *drillScreen) compare(res drill.Result) <-chan struct{} {
 	case d.course.Skill == drill.Listen && res.Correct:
 		return d.sounding
 	case d.course.Skill == drill.Listen:
-		replay := d.cfg.sound().Play(d.spans, compareGap)
+		replay := d.playAgain()
 		if res.Answer.Pattern == "" {
 			return replay
 		}
 		answer := timing.Timeline([]code.Word{{res.Answer}}, d.durations)
 		return d.cfg.sound().Play(answer, compareGap)
 	case d.course.Skill == drill.Send && !res.Correct:
-		return d.cfg.sound().Play(d.spans, compareGap)
+		return d.playAgain()
 	}
 	return nil
+}
+
+// playAgain plays the prompt after compareGap, or once the key's name is over.
+func (d *drillScreen) playAgain() <-chan struct{} {
+	return d.cfg.sound().Play(d.spans, max(compareGap, d.cfg.lead()))
 }
 
 func (d *drillScreen) pause() screen {

@@ -223,7 +223,11 @@ drill engine, keyers and store hold no frontend code.
   - Morse and speech never play together. morse cannot tell when the speech ends, so
     no sound starts by itself after a line, and a prompt still sounding stops before
     one. A right Listen answer says nothing, so the next prompt can follow it. The
-    hiss plays only under the Morse, and the settings play their samples on Enter.
+    settings play their samples on Enter.
+  - Orca names some keys as they are pressed, "return" for Enter, and by default it
+    does. Morse waits until `nameLead` after such a press. Of the characters typed in
+    a terminal, Orca names Space alone, so a prompt that follows any other starts at
+    once. The hiss starts with the wait and ends with the Morse.
   - A letter speaks with its spelling word, since B, D, E, G, P and T sound alike.
     Punctuation speaks as words, since a screen reader can be set to skip it.
   - Send records no response times, since the prompt takes as long as the learner's
@@ -402,16 +406,19 @@ purego, the GoReleaser check and the six release binaries.
 
 ## What comes next
 
-- **The screen reader mode with other readers.** Orca 46.1 in GNOME Terminal spoke
-  each line of the menu, the settings, two drills and their results once and whole.
-  NVDA, Narrator, VoiceOver and braille displays are untested.
-  - Press Enter while a long line is spoken, with real keys: the speech should stop
-    and the Morse play alone. With NVDA's audio ducking on, the Morse should stay loud
-    enough to copy.
-  - By its source code, Orca speaks "space" for each press of Space, the straight
-    key's default.
-  - `orca -u DIR --debug-file FILE` records what Orca speaks, with its settings kept
-    out of the way. It turns on GNOME's `toolkit-accessibility` and leaves it on.
+- **The screen reader mode with other readers.** Orca 46.1 in GNOME Terminal speaks
+  the lines of every screen whole, and a key press stops it within a line. NVDA,
+  Narrator, VoiceOver and braille displays are untested.
+  - Pressing Enter while a long line is spoken should stop the speech in each of
+    them. With NVDA's audio ducking on, the Morse should stay loud enough to copy.
+  - Orca speaks "space" for each press of Space, the straight key's default.
+  - By its log, Orca sends a braille display the terminal's last row alone, so a line
+    that wraps, such as a missed phrase or a session's results, loses its start.
+  - `orca -u DIR --debug-file FILE` records what Orca speaks and would show in
+    braille, with its settings kept out of the way. It turns on GNOME's
+    `toolkit-accessibility` and leaves it on. `gnome-shell --headless` on a message
+    bus of its own keeps the test off the desktop, and Mutter's `RemoteDesktop`
+    interface presses the keys.
 - **Milestone 15, easy installation, tabled.** Install scripts, Linux packages,
   a Windows setup program and the Microsoft Store, at no cost.
   [docs/plans/milestone-15.md](docs/plans/milestone-15.md) holds the plan.

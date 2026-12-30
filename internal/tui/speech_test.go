@@ -47,6 +47,26 @@ func TestTheSpokenAppIgnoresTheWindowsSize(t *testing.T) {
 	assert.False(t, h.cfg.tooSmall(), "a drill in a small window goes on")
 }
 
+func TestLeadWaitsForTheNameOfAKey(t *testing.T) {
+	h := newSpokenHarness(t)
+	assert.Zero(t, h.cfg.lead())
+	for _, name := range []string{"enter", "tab", "down", "backspace", "space"} {
+		h.cfg.noteNamed(keyMsg(name))
+		assert.Equal(t, nameLead, h.cfg.lead(), name)
+	}
+	h.now = h.now.Add(200 * time.Millisecond)
+	assert.Equal(t, nameLead-200*time.Millisecond, h.cfg.lead())
+	h.now = h.now.Add(time.Second)
+	assert.Zero(t, h.cfg.lead(), "the name is over")
+	h.cfg.noteNamed(keyMsg("enter"))
+	h.cfg.noteNamed(keyMsg("k"))
+	assert.Zero(t, h.cfg.lead(), "a character ends the name")
+
+	h = newHarness(t, nil)
+	h.cfg.noteNamed(keyMsg("enter"))
+	assert.Zero(t, h.cfg.lead(), "the screens never wait")
+}
+
 func TestSpokenTime(t *testing.T) {
 	for d, want := range map[time.Duration]string{
 		0: "0 minutes", time.Second: "less than a minute", 24 * time.Minute: "24 minutes",

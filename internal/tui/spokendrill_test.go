@@ -2,6 +2,7 @@ package tui
 
 import (
 	"testing"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
@@ -12,6 +13,7 @@ import (
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/store"
+	"github.com/sss7526/morse/internal/timing"
 )
 
 // startSpoken opens c's drill in the screen reader mode and returns it with the
@@ -64,6 +66,63 @@ func TestSpokenListen(t *testing.T) {
 	assert.Len(t, h.sound.plays, 4, "the prompt, then the answer")
 	assert.Empty(t, h.saidFor("enter"), "Enter works at once")
 	assert.Len(t, h.sound.plays, 5)
+}
+
+func TestMorseWaitsForTheNameOfTheKey(t *testing.T) {
+	h, d, _ := startSpoken(t, seen(2, drill.Listen), listenCharacters)
+	last := func() time.Duration { return h.sound.plays[len(h.sound.plays)-1].delay }
+	h.press("enter")
+	assert.Equal(t, nameLead, last())
+	h.press("tab")
+	assert.Equal(t, nameLead, last())
+	h.press(d.prompt.Word()[0].Text)
+	h.send(nextMsg{d.token})
+	assert.Zero(t, last(), "nothing names a character's key")
+
+	h.press(h.other(d.prompt.Word()[0].Text))
+	h.press("tab")
+	plays := h.sound.plays[len(h.sound.plays)-2:]
+	assert.Equal(t, nameLead, plays[0].delay)
+	assert.Equal(t, compareGap, plays[1].delay)
+
+	h, _, _ = startSpoken(t, store.NewProgress(), listenCharacters)
+	h.press("enter")
+	h.press("enter")
+	require.Len(t, h.sound.plays, introRepeats)
+	assert.Equal(t, nameLead, h.sound.plays[0].delay)
+	assert.Equal(t, compareGap, h.sound.plays[1].delay)
+
+	h, _, _ = startSpoken(t, store.NewProgress(), sendCharacters)
+	h.press("enter")
+	h.press("enter")
+	assert.Equal(t, nameLead, last())
+
+	h, d, _ = startSpoken(t, seen(2, drill.Send), sendCharacters)
+	h.press("enter")
+	h.sendPattern(wrongPattern(d.prompt.Word()[0].Pattern))
+	h.press("tab")
+	assert.Equal(t, nameLead, last())
+}
+
+func TestTheWaitForANameCountsInTheTiming(t *testing.T) {
+	h, d, _ := startSpoken(t, seen(2, drill.Listen), listenCharacters)
+	h.press("enter")
+	h.now = h.now.Add(nameLead + timing.Total(d.spans) + testLatency + 300*time.Millisecond)
+	h.press(d.prompt.Word()[0].Text)
+	require.NotNil(t, d.result)
+	assert.Equal(t, 300*time.Millisecond, d.result.Response, "counts from the end of the Morse")
+
+	h = newSpokenHarness(t)
+	h.cfg.Settings.SendWPM = 5
+	h.press("s")
+	h.press("enter")
+	h.press("enter")
+	d = current[*drillScreen](h)
+	_, due, ok := lastTick[nextMsg](h)
+	require.True(t, ok)
+	hold := nameLead + timing.Total(d.spans) + testLatency
+	require.Greater(t, hold, introHold)
+	assert.Equal(t, h.now.Add(hold), due, "the next prompt waits for the end of a slow introduction")
 }
 
 func TestTheHissPlaysOnlyUnderTheMorse(t *testing.T) {

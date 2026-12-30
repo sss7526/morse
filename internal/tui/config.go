@@ -94,6 +94,9 @@ type Config struct {
 	// written.
 	spoken []string
 	line   string
+	// named is when the last key was pressed, if a screen reader says its name, or
+	// zero.
+	named time.Time
 	// Notice holds warnings from start, one per line, which the first menu
 	// shows until another notice replaces them or the learner leaves it.
 	Notice string

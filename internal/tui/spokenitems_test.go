@@ -3,6 +3,7 @@ package tui
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -64,7 +65,9 @@ func TestSpokenGroups(t *testing.T) {
 	assert.Contains(t, h.lines[len(h.lines)-1], "Type the group you hear, then Enter. Tab plays it again. Escape pauses. Enter starts.")
 
 	assert.Empty(t, h.copied(d.prompt.Word().Text()))
+	h.now = h.now.Add(500 * time.Millisecond)
 	assert.Empty(t, h.said(nextMsg{d.token}), "a right copy goes on to the next group")
+	assert.Equal(t, nameLead-500*time.Millisecond, h.sound.plays[len(h.sound.plays)-1].delay, "the name of the Enter that ended the copy")
 
 	word := d.prompt.Word()
 	other := h.other(word[2].Text)
@@ -74,7 +77,8 @@ func TestSpokenGroups(t *testing.T) {
 	h.press("enter")
 	assert.Equal(t, phaseFeedback, d.phase, "a second Enter right after the first leaves the feedback up")
 	assert.Empty(t, h.saidFor("tab"))
-	assert.Len(t, h.sound.plays, plays+1)
+	require.Len(t, h.sound.plays, plays+1)
+	assert.Equal(t, nameLead, h.sound.plays[plays].delay)
 
 	h.nextItem()
 	assert.Equal(t, "5 of 5 wrong. It was "+phonetics(d.prompt.Words)+". You typed nothing. Tab plays it again, Enter goes on.", h.copied(""))

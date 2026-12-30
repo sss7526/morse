@@ -86,6 +86,7 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			a.cfg.sound().Stop()
 			return a, tea.Quit
 		}
+		a.cfg.noteNamed(msg)
 		if a.cfg.speechKey(a.current, msg) {
 			return a, nil
 		}

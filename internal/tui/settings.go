@@ -51,8 +51,8 @@ const (
 	noiseSteps  = 4  // 25% each
 )
 
-// After a noise change the settings screen plays the hiss for noiseSample,
-// with a tone in it after noiseLead.
+// The settings screen's noise sample plays the hiss for noiseSample, with a tone
+// in it after noiseLead, or later while a screen reader names the key.
 const (
 	noiseSample = 1500 * time.Millisecond
 	noiseLead   = 500 * time.Millisecond
@@ -181,7 +181,7 @@ func (s *settingsScreen) adjust(row settingRow, dir int) tea.Cmd {
 }
 
 func (s *settingsScreen) playTone() tea.Cmd {
-	s.cfg.sound().Play(toneSample, 0)
+	s.cfg.sound().Play(toneSample, s.cfg.lead())
 	return nil
 }
 
@@ -190,7 +190,7 @@ func (s *settingsScreen) playTone() tea.Cmd {
 func (s *settingsScreen) playNoise() tea.Cmd {
 	s.cfg.sound().Stop()
 	s.setNoise(s.cfg.Settings.Noise)
-	s.cfg.sound().Play(toneSample, noiseLead)
+	s.cfg.sound().Play(toneSample, max(noiseLead, s.cfg.lead()))
 	s.token++
 	return tick(noiseSample, noiseOverMsg{s.token})
 }

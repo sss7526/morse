@@ -64,7 +64,8 @@ it.
 Morse and speech take turns. When morse has said something in a drill, it waits for
 you: press Enter to go on, or start keying in Send. In Listen, silence after your
 answer means that it was right, and the next prompt plays by itself. Tab plays the
-Morse again, before your answer and after a mistake.
+Morse again, before your answer and after a mistake. After Enter or Tab, the Morse
+waits a moment, so that your screen reader can name the key first.
 
 The lines were tested with Orca in GNOME Terminal. No other screen reader has been
 tried. If you use one, please [say how it works](https://github.com/sss7526/morse/issues).

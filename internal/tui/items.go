@@ -86,7 +86,7 @@ func (d *drillScreen) showItem(item drill.ItemResult) tea.Cmd {
 	}
 	done := d.sounding
 	if !item.Full() {
-		done = d.cfg.sound().Play(d.spans, compareGap)
+		done = d.playAgain()
 	}
 	if d.waitsForEnter() {
 		d.shown = d.cfg.Now()

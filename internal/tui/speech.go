@@ -26,6 +26,10 @@ var spokenWords = map[string]string{
 	"^": "caret", "*": "asterisk", "…": "",
 }
 
+// nameLead is how long after a named key's press Morse may start. Orca takes half a
+// second to say "return" at its usual rate, and 0.7 s at a slow one.
+const nameLead = 700 * time.Millisecond
+
 // speaker is a screen that a screen reader can use.
 type speaker interface {
 	// help returns the keys that work now, or nil while no line should come, as
@@ -64,6 +68,24 @@ func (c *Config) writeLine() {
 	}
 	c.line, c.spoken = strings.Join(c.spoken, " "), nil
 	c.Say(c.line)
+}
+
+// noteNamed keeps the time of a press whose key a screen reader names by itself,
+// such as Enter or Tab. The press of a character ends any name still spoken.
+func (c *Config) noteNamed(press tea.KeyPressMsg) {
+	c.named = time.Time{}
+	if c.speaks() && strings.TrimSpace(press.Text) == "" {
+		c.named = c.Now()
+	}
+}
+
+// lead returns how long Morse that starts now should wait for the key's name to
+// end: 0 while the app draws screens.
+func (c *Config) lead() time.Duration {
+	if c.named.IsZero() {
+		return 0
+	}
+	return max(0, nameLead-c.Now().Sub(c.named))
 }
 
 // speechKey answers a press of the keys that say s's keys or the last line

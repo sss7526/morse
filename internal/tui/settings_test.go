@@ -600,7 +600,7 @@ func TestSpokenSettingsPlayASampleOnEnter(t *testing.T) {
 	assert.Equal(t, [][2]float64{{610, 0.4}}, h.sound.tones)
 	assert.Empty(t, h.sound.plays, "no tone under the spoken value")
 	assert.Empty(t, h.saidFor("enter"))
-	assert.Equal(t, []play{{toneSample, 0}}, h.sound.plays)
+	assert.Equal(t, []play{{toneSample, nameLead}}, h.sound.plays, "the tone waits for the name of Enter")
 	assert.Equal(t, "Up or down select. Left or right change. Enter play a sample. Escape menu. Period says the last line again.", h.saidFor("?"))
 
 	h.press("down")
@@ -609,7 +609,7 @@ func TestSpokenSettingsPlayASampleOnEnter(t *testing.T) {
 	assert.Zero(t, h.sound.noise())
 	h.press("enter")
 	assert.InDelta(t, 0.25, h.sound.noise(), 0)
-	assert.Equal(t, play{toneSample, noiseLead}, h.sound.plays[1])
+	assert.Equal(t, play{toneSample, nameLead}, h.sound.plays[1])
 	assert.Equal(t, "50 percent.", h.saidFor("right"))
 	assert.Zero(t, h.sound.noise(), "a key ends the sample before the next line")
 	h.press("enter")
