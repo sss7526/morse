@@ -593,3 +593,18 @@ func TestTheSpokenMenuSaysWhatIsLocked(t *testing.T) {
 	assert.Equal(t, "Words open when Listen characters reach level 8.", h.saidFor("l"))
 	assert.Equal(t, "Send, free keying, no prompts and no score.", h.saidFor("down"))
 }
+
+func TestTheSpokenMenuSaysWhatChanges(t *testing.T) {
+	h := newSpokenHarness(t)
+	h.cfg.Settings.UpdateCheck = true
+	h.cfg.ReleasePage = "example.com/morse"
+	assert.Equal(t, "Morse v9.9.9 is available: example.com/morse.", h.said(releaseMsg("v9.9.9")))
+
+	h.output.err = errors.New("server gone")
+	assert.Equal(t, "No audio: server gone.", h.said(soundCheckMsg{}))
+	assert.Empty(t, h.said(soundCheckMsg{}), "once")
+	assert.Equal(t, "The audio is back.", h.said(soundOpenMsg{sound: &fakeSound{}, output: &fakeOutput{}}))
+
+	h.press("o")
+	assert.Empty(t, h.said(releaseMsg("v9.9.9")), "the menu says it on return")
+}

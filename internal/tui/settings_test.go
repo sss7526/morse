@@ -506,6 +506,16 @@ func TestBindingConflictNamesOnlyReservedKeysAndClashes(t *testing.T) {
 	}
 }
 
+func TestALongNoticeLeavesTheSettingsTheirHelp(t *testing.T) {
+	h, _ := openSettings(t, nil)
+	h.resize(fullWidth, fullHeight)
+	h.store.err = errors.New("store: " + strings.Repeat("/home/learner/.config/morse", 20) + ": disk full")
+	h.selectRow("Volume")
+	h.press("right")
+	h.fits("a long notice")
+	assert.Contains(t, h.view(), "Esc menu")
+}
+
 func TestSettingsFitASmallWindow(t *testing.T) {
 	for _, size := range smallWindows {
 		h, _ := openSettings(t, nil)
@@ -626,6 +636,26 @@ func TestTheEnvironmentKeepsTheScreenReaderMode(t *testing.T) {
 	assert.Equal(t, "off, but the ACCESSIBLE variable turns the mode on", screenReaderValue(h.cfg))
 }
 
+func TestSpokenSettingsWithoutSoundOfferNoSample(t *testing.T) {
+	h := newSpokenHarness(t)
+	h.mute()
+	h.press("o")
+	for h.saidFor("down") != "Tone, 600 hertz." {
+		require.Less(t, len(h.lines), 2*len(settingRows))
+	}
+	assert.NotContains(t, h.saidFor("?"), "sample")
+	assert.Contains(t, h.saidFor("enter"), "No audio: ")
+}
+
+func TestSpokenSettingsSayWhenASpeedEndsFarnsworth(t *testing.T) {
+	h := newSpokenHarness(t)
+	h.cfg.Settings.WPM, h.cfg.Settings.FWPM = 12, 10
+	h.press("o")
+	assert.Equal(t, "11 words per minute.", h.saidFor("left"))
+	assert.Equal(t, "10 words per minute. Farnsworth speed, off.", h.saidFor("left"))
+	assert.Equal(t, "9 words per minute.", h.saidFor("left"))
+}
+
 func TestSpokenSettingsRebindAKey(t *testing.T) {
 	h := newSpokenHarness(t)
 	h.press("o")
@@ -635,7 +665,7 @@ func TestSpokenSettingsRebindAKey(t *testing.T) {
 	assert.Equal(t, "Press the new key for dit paddle. Escape cancels.", h.saidFor("enter"))
 	assert.Equal(t, "Canceled. Dit paddle, left bracket.", h.saidFor("esc"))
 	h.press("enter")
-	assert.Equal(t, "Right bracket is the dah paddle. Choose another key.", h.saidFor("]"))
+	assert.Equal(t, "Right bracket is the dah paddle. Choose another key. Enter asks again.", h.saidFor("]"))
 	h.press("enter")
 	assert.Equal(t, "Dit paddle, period.", h.saidFor("."), "the question takes the key that repeats a line")
 	h.store.err = errors.New("disk full")

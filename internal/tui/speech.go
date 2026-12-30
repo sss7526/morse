@@ -49,14 +49,16 @@ func (c *Config) speaks() bool { return c.Say != nil }
 
 // say adds sentences to the line the app writes once it has handled the message
 // at hand, and does nothing while the app draws screens. It leaves out empty
-// ones.
+// ones, and starts a sentence at each line break.
 func (c *Config) say(sentences ...string) {
 	if !c.speaks() {
 		return
 	}
-	for _, s := range sentences {
-		if s = sentence(s); s != "" {
-			c.spoken = append(c.spoken, s)
+	for _, text := range sentences {
+		for line := range strings.Lines(text) {
+			if s := sentence(line); s != "" {
+				c.spoken = append(c.spoken, s)
+			}
 		}
 	}
 }
@@ -90,7 +92,8 @@ func (c *Config) lead() time.Duration {
 
 // speechKey answers a press of the keys that say s's keys or the last line
 // again, once s is quiet. It reports false for any other key, for one that s has
-// bound itself, and while s has no help to give. A held key speaks once.
+// bound itself, and while s has no help to give. A held key speaks once. The keys
+// leave the last line as it was, such as the prompt of a Send drill.
 func (c *Config) speechKey(s screen, press tea.KeyPressMsg) bool {
 	sp, ok := s.(speaker)
 	if !ok || !c.speaks() {
@@ -116,7 +119,10 @@ func (c *Config) speechKey(s screen, press tea.KeyPressMsg) bool {
 			again.SetEnabled(false)
 		}
 	}
+	last := c.line
 	c.say(spokenHelp(append(bindings, again)...)...)
+	c.writeLine()
+	c.line = last
 	return true
 }
 
@@ -223,11 +229,15 @@ func sentence(text string) string {
 	return text + "."
 }
 
-// spokenWord returns what to say for one word, which may end in punctuation.
+// spokenWord returns what to say for one word, which may end in punctuation. A
+// character that an error quotes speaks as itself.
 func spokenWord(word string) string {
 	stem, end := word, ""
 	if n := len(word) - 1; n > 0 && strings.ContainsAny(word[n:], ".,;:?!") {
 		stem, end = word[:n], word[n:]
+	}
+	if quoted := []rune(stem); len(quoted) == 3 && quoted[0] == '"' && quoted[2] == '"' {
+		stem = string(quoted[1])
 	}
 	if name, ok := spokenWords[stem]; ok {
 		return name + end

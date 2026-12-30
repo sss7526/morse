@@ -93,6 +93,7 @@ type drillScreen struct {
 	lit      bool
 	result   *drill.Result
 	status   string
+	told     string    // the status a spoken line gave last
 	keys     *keyState // send drill only
 	shown    time.Time // when feedback that Enter ends appeared
 	// held reports that a spoken line announced the first prompt or a new
@@ -422,6 +423,9 @@ func (d *drillScreen) playIntro() tea.Cmd {
 	switch d.course.Skill {
 	case drill.Send:
 		// At 5 WPM a 0 sounds for longer than introHold.
+		if d.cfg.speaks() && d.cfg.Sound == nil {
+			return tick(0, nextMsg{d.token})
+		}
 		lead := d.cfg.lead()
 		d.cfg.sound().Play(d.spans, lead)
 		return tick(max(introHold, lead+timing.Total(d.spans)+d.cfg.delay), nextMsg{d.token})
@@ -603,7 +607,7 @@ func (d *drillScreen) view() (string, *tea.Cursor) {
 
 	rows := []string{header, "", panelStyle.Render(d.panel()), "", d.grid(standing)}
 	if d.status != "" {
-		rows = append(rows, badStyle.Render(d.status))
+		rows = append(rows, clip(badStyle.Render(d.status), d.cfg.columns(), statusLines))
 	}
 	rows = append(rows, "", helpLine(d.cfg.columns(), d.bindings().help()...))
 	return lipgloss.JoinVertical(lipgloss.Center, rows...), nil
@@ -620,7 +624,7 @@ func (d *drillScreen) compactView() string {
 	left := d.cfg.height - 1 - lipgloss.Height(help)
 	text = clip(text, width, left)
 	rows := []string{d.compactHeader(width)}
-	height := max(min(left+lipgloss.Height(help)-helpLines, panelHeight), lipgloss.Height(text))
+	height := max(min(left, left+lipgloss.Height(help)-helpLines, panelHeight), lipgloss.Height(text))
 	if room := left - lipgloss.Height(text); d.status != "" && room > 0 {
 		status := centered.Render(clip(badStyle.Render(d.status), width, room))
 		height = min(height, left-lipgloss.Height(status))
@@ -842,7 +846,7 @@ func (d *drillScreen) bindings() drillKeyMap {
 	k.replay.SetEnabled(prompt && (d.course.Skill == drill.Listen || d.course.Skill == drill.Flash))
 	if d.cfg.speaks() && d.phase == phaseFeedback {
 		right, _ := d.outcome()
-		k.replay.SetEnabled(!right)
+		k.replay.SetEnabled(!right && d.cfg.Sound != nil)
 	}
 	return k
 }

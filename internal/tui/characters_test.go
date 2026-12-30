@@ -11,6 +11,7 @@ import (
 
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/koch"
+	"github.com/sss7526/morse/internal/stats"
 	"github.com/sss7526/morse/internal/store"
 )
 
@@ -68,4 +69,11 @@ func TestCharacterListScrolls(t *testing.T) {
 	short.scroll(1)
 	assert.False(t, short.scrolls())
 	assert.Zero(t, short.top)
+}
+
+func TestASpokenRowCountsOneInTheSingular(t *testing.T) {
+	l := characterList{instead: "answered instead", characters: []stats.Character{{Label: "M", Right: 1, Answers: 2, Change: 1, Mistaken: []stats.Mistake{{Label: "K", Count: 1}}}}}
+	assert.Equal(t, "M, mike, 50% of 2 answers, up 1 point. Answered instead: K, kilo, 1 time", l.spokenRow())
+	l.characters[0].Change = -1
+	assert.Contains(t, l.spokenRow(), ", down 1 point.")
 }

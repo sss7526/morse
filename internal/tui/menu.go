@@ -110,7 +110,7 @@ func (m *menu) init() tea.Cmd {
 	}
 	m.cfg.say("Menu", m.spokenRow(), m.notice)
 	if m.cfg.Sound == nil {
-		m.cfg.say(m.noAudio())
+		m.cfg.say(m.cfg.noAudio())
 	}
 	m.cfg.say(m.release())
 	return nil
@@ -330,7 +330,7 @@ func (m *menu) view() (string, *tea.Cursor) {
 	width := lipgloss.Width(lipgloss.JoinVertical(lipgloss.Left, rows...))
 	warning := badStyle.Width(width)
 	if m.cfg.Sound == nil {
-		rows = append(rows, warning.Render(m.noAudio()))
+		rows = append(rows, warning.Render(m.cfg.noAudio()))
 	}
 	if m.notice != "" {
 		rows = append(rows, warning.Render(m.notice))
@@ -366,7 +366,7 @@ func (m *menu) compactView() (string, *tea.Cursor) {
 		notices = append(notices, badStyle.Render(m.notice))
 	}
 	if m.cfg.Sound == nil {
-		notices = append(notices, badStyle.Render(m.noAudio()))
+		notices = append(notices, badStyle.Render(m.cfg.noAudio()))
 	}
 	if release := m.release(); release != "" {
 		notices = append(notices, goodStyle.Render(release))
@@ -394,8 +394,6 @@ func (m *menu) level(item menuItem) string {
 	}
 	return dimStyle.Render(shortLevel(m.cfg.Progress.Standing(course)))
 }
-
-func (m *menu) noAudio() string { return fmt.Sprintf("No audio: %v", m.cfg.SoundError) }
 
 // release names a newer release, or is "" when there is none to name.
 func (m *menu) release() string {

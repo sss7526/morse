@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"fmt"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -57,6 +58,9 @@ func (c *Config) sound() Sounder {
 	}
 	return c.Sound
 }
+
+// noAudio says why there is no sound.
+func (c *Config) noAudio() string { return fmt.Sprintf("No audio: %v", c.SoundError) }
 
 // checkSound drops the sound once the output has stopped, as when the sound
 // server restarts. It detaches the paddle, lifts the key and ends the hiss, which

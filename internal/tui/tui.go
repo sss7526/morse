@@ -63,7 +63,12 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		a.cfg.Log.Record("terminal", "releases", releases)
 	}
 	a.cfg.releases = releases
+	sounded := a.cfg.Sound != nil
 	a.cfg.checkSound()
+	menu, onMenu := a.current.(*menu)
+	if onMenu && sounded && a.cfg.Sound == nil {
+		a.cfg.say(a.cfg.noAudio())
+	}
 	switch msg := msg.(type) {
 	case tea.ColorProfileMsg:
 		a.cfg.Log.Record("terminal", "colors", msg.Profile)
@@ -77,6 +82,9 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	case releaseMsg:
 		a.cfg.newerVersion = string(msg)
+		if onMenu {
+			a.cfg.say(menu.release())
+		}
 		return a, nil
 	case tea.KeyPressMsg:
 		if key.Matches(msg, interruptKey) {
@@ -107,6 +115,9 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		cmd = tea.Batch(cmd, a.cfg.reopenSound())
 	case soundOpenMsg:
 		cmd = tea.Batch(cmd, a.cfg.soundOpened(msg))
+		if onMenu && a.cfg.Sound != nil {
+			a.cfg.say("The audio is back")
+		}
 	}
 	return a, cmd
 }

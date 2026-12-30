@@ -7,6 +7,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 
+	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/koch"
 )
@@ -26,6 +27,25 @@ func TestSentence(t *testing.T) {
 	} {
 		assert.Equal(t, want, sentence(text), "%q", text)
 	}
+}
+
+func TestSentenceNamesAQuotedCharacter(t *testing.T) {
+	assert.Equal(t, "K1-ABC: "+code.Spoken("-")+" is not a letter, a digit or slash.", sentence(`K1-ABC: "-" is not a letter, a digit or /`))
+}
+
+func TestSayStartsASentenceAtEachLine(t *testing.T) {
+	h := newSpokenHarness(t)
+	h.cfg.say("Audio stopped: server gone\nprogress not saved: disk full", "\n")
+	h.cfg.writeLine()
+	assert.Equal(t, "Audio stopped: server gone. Progress not saved: disk full.", h.lines[len(h.lines)-1])
+}
+
+func TestTheKeysLeaveTheLastLine(t *testing.T) {
+	h, d, _ := startSpoken(t, seen(2, drill.Send), sendCharacters)
+	prompt := h.saidFor("enter")
+	assert.Contains(t, h.saidFor("?"), "Escape pause.")
+	assert.Equal(t, prompt, h.saidFor("."))
+	assert.Equal(t, phasePrompt, d.phase)
 }
 
 func TestSpell(t *testing.T) {

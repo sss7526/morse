@@ -182,7 +182,7 @@ func usePalette(p palette) {
 	}
 }
 
-// statusBlock draws text at the size kept for it.
+// statusBlock draws text at the size kept for it, and cuts what does not fit.
 func statusBlock(text string) string {
-	return lipgloss.NewStyle().Width(statusWidth).Height(statusLines).Render(text)
+	return lipgloss.NewStyle().Width(statusWidth).Height(statusLines).Render(clip(text, statusWidth, statusLines))
 }

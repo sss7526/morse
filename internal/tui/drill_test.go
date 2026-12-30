@@ -1389,6 +1389,33 @@ func TestTheFullestPanelsFitTheSmallestWindow(t *testing.T) {
 	}
 }
 
+func TestLongKeyNamesLeaveTheDrillItsHelp(t *testing.T) {
+	for _, course := range []drill.Course{sendWords, sendPhrases} {
+		h := newHarness(t, seenCourses(42, sendCharacters, course))
+		h.useKeyer(keyer.IambicB)
+		h.cfg.Settings.DitKey, h.cfg.Settings.DahKey = "ctrl+shift+left", "ctrl+shift+right"
+		h.resize(minWidth, minHeight)
+		h.start(course)
+		h.fits(course.Name())
+		assert.Contains(t, h.view(), "Esc pause")
+	}
+}
+
+func TestALongErrorFitsTheFullWindow(t *testing.T) {
+	h := newHarness(t, seen(41, drill.Listen))
+	h.resize(fullWidth, fullHeight)
+	d := h.start(listenCharacters)
+	h.store.err = errors.New(strings.Repeat("disk full ", 40))
+	h.press(h.other(d.prompt.Word()[0].Text))
+	h.fits("the drill")
+	assert.Contains(t, h.view(), "Esc pause")
+	h.press("esc")
+	h.press("esc")
+	current[*results](h)
+	h.fits("the results")
+	assert.Contains(t, h.view(), "Enter menu")
+}
+
 func TestAnIntroductionFitsASmallWindow(t *testing.T) {
 	for _, course := range []drill.Course{listenCharacters, readCharacters, flashCharacters, sendCharacters} {
 		h := newHarness(t, nil)

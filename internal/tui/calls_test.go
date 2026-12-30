@@ -297,6 +297,22 @@ func TestCallsignsFitASmallWindow(t *testing.T) {
 	}
 }
 
+func TestALongCallsignStaysInTheWindow(t *testing.T) {
+	for _, size := range [][2]int{{fullWidth, fullHeight}, {minWidth, minHeight}} {
+		h, _ := openSettings(t, nil)
+		h.resize(size[0], size[1])
+		h.selectRow("Callsigns")
+		h.press("enter")
+		h.typeText(strings.Repeat("K2ABC", 20) + "XYZ")
+		h.fits("a long callsign")
+		assert.Contains(t, h.view(), "XYZ", "the end being typed shows")
+		assert.Less(t, h.app.View().Cursor.X, size[0])
+		h.press("esc")
+		assert.NotEmpty(t, current[*callsScreen](h).notice)
+		h.fits("refused")
+	}
+}
+
 func TestTheCursorFollowsTheCallsignFields(t *testing.T) {
 	for _, size := range [][2]int{{fullWidth, fullHeight}, {minWidth, minHeight}} {
 		h, _ := openSettings(t, nil)

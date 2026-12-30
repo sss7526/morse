@@ -404,6 +404,16 @@ func TestKeyedTextFitsAnotherWindow(t *testing.T) {
 	assert.Equal(t, []string{"CQ DE W1 K"}, text.lines, "a wider window joins the words again")
 }
 
+func TestSpokenKeyingSpellsWhatALineWouldTranslate(t *testing.T) {
+	var text keyedText
+	for _, word := range []string{"UR", "WPM"} {
+		for i, r := range word {
+			text.add(string(r), i == 0)
+		}
+	}
+	assert.Equal(t, "UR W P M", text.spoken())
+}
+
 func TestSpokenFreeKeying(t *testing.T) {
 	h := newSpokenHarness(t)
 	h.cfg.Settings.FreeKeying = true

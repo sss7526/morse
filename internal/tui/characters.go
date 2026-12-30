@@ -76,16 +76,16 @@ func (l *characterList) spokenRow() string {
 	text := fmt.Sprintf("%s, %s of %s", spokenLabel(c.Label), percent(c.Right, c.Answers), count(c.Answers, "answer"))
 	switch {
 	case c.Change > 0:
-		text += fmt.Sprintf(", up %d points", c.Change)
+		text += fmt.Sprintf(", up %s", count(c.Change, "point"))
 	case c.Change < 0:
-		text += fmt.Sprintf(", down %d points", -c.Change)
+		text += fmt.Sprintf(", down %s", count(-c.Change, "point"))
 	}
 	if len(c.Mistaken) == 0 {
 		return text
 	}
 	mistakes := make([]string, len(c.Mistaken))
 	for i, m := range c.Mistaken {
-		mistakes[i] = fmt.Sprintf("%s, %d times", spokenLabel(m.Label), m.Count)
+		mistakes[i] = fmt.Sprintf("%s, %s", spokenLabel(m.Label), count(m.Count, "time"))
 	}
 	return text + ". " + strings.ToUpper(l.instead[:1]) + l.instead[1:] + ": " + strings.Join(mistakes, "; ")
 }

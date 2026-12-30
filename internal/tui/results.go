@@ -184,9 +184,18 @@ func (r *results) standing() []string {
 	}
 	rows = append(rows, dimStyle.Render(courseLine(r.cfg, s.Course, s.Standing)))
 	if r.status != "" {
-		rows = append(rows, badStyle.Render(r.status))
+		rows = append(rows, clip(badStyle.Render(r.status), r.cfg.columns(), r.statusHeight()))
 	}
 	return rows
+}
+
+// statusHeight is the most lines the status takes: any number in the compact
+// layout, which scrolls.
+func (r *results) statusHeight() int {
+	if r.cfg.compact() {
+		return 0
+	}
+	return statusLines
 }
 
 // responseFrom says where a drill's response time starts.

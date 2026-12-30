@@ -376,6 +376,12 @@ func (t *keyedText) spoken() string {
 		}
 	}
 	words := strings.Fields(text.String())
+	for i, w := range words {
+		// A line would say what it stands for.
+		if _, ok := spokenWords[w]; ok {
+			words[i] = spell(w)
+		}
+	}
 	return strings.Join(words[max(0, len(words)-spokenKeyed):], " ")
 }
 

@@ -102,7 +102,7 @@ func (s *settingsScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 		name := press.String()
 		if msg := bindingConflict(s.cfg.Settings, row, name); msg != "" {
 			s.notice = msg
-			s.cfg.say(msg)
+			s.cfg.say(msg, "Enter asks again")
 			return s, nil
 		}
 		s.notice, _ = s.cfg.change(func(st *store.Settings) { *row.bind(st) = name })
@@ -133,6 +133,8 @@ func (s *settingsScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 		case row.bind != nil:
 			s.binding = true
 			s.cfg.say(s.status())
+		case row.play != nil && s.cfg.speaks() && s.cfg.Sound == nil:
+			s.cfg.say(s.cfg.noAudio())
 		case row.play != nil && s.cfg.speaks():
 			return s, row.play(s)
 		case row.open != nil:
@@ -158,7 +160,7 @@ func (s *settingsScreen) spokenRow() string {
 	if value := row.said(s.cfg); value != "" {
 		text += ", " + value
 	}
-	if row.play != nil {
+	if row.play != nil && s.cfg.Sound != nil {
 		text += ". Enter plays a sample"
 	}
 	return text
@@ -171,10 +173,14 @@ func (s *settingsScreen) adjust(row settingRow, dir int) tea.Cmd {
 	if row.adjust == nil {
 		return nil
 	}
-	before := s.cfg.Settings.Noise
+	before := s.cfg.Settings
 	s.notice, _ = s.cfg.change(func(st *store.Settings) { row.adjust(st, dir) })
-	s.cfg.say(row.said(s.cfg), s.notice)
-	if s.cfg.Settings.Noise == before || s.cfg.speaks() {
+	s.cfg.say(row.said(s.cfg))
+	if after := s.cfg.Settings; after.WPM != before.WPM && before.Speed().Farnsworth() && !after.Speed().Farnsworth() {
+		s.cfg.say("Farnsworth speed, off")
+	}
+	s.cfg.say(s.notice)
+	if s.cfg.Settings.Noise == before.Noise || s.cfg.speaks() {
 		return nil
 	}
 	return s.playNoise()
@@ -276,7 +282,7 @@ func (s *settingsScreen) help() []key.Binding {
 	change.SetEnabled(row.adjust != nil)
 	choose.SetEnabled(row.enter != "")
 	choose.SetHelp("Enter", row.enter)
-	if row.play != nil && s.cfg.speaks() {
+	if row.play != nil && s.cfg.speaks() && s.cfg.Sound != nil {
 		choose.SetEnabled(true)
 		choose.SetHelp("Enter", "play a sample")
 	}

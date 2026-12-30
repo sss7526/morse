@@ -20,7 +20,9 @@ import (
 // The contacts field's size in columns and lines.
 const (
 	contactsWidth = 40
-	contactLines  = 10
+	// ownWidth leaves room for the prompt and the cursor in the narrowest window.
+	ownWidth     = minWidth - 3
+	contactLines = 10
 )
 
 // callsScreen edits the learner's own callsign and their contacts'
@@ -41,6 +43,7 @@ func newCalls(s *settingsScreen) *callsScreen {
 	own := textinput.New()
 	own.KeyMap.Paste.SetEnabled(false)
 	own.SetVirtualCursor(false)
+	own.SetWidth(ownWidth)
 	own.SetValue(cfg.Settings.Callsign)
 	contacts := textarea.New()
 	contacts.KeyMap.Paste.SetEnabled(false)
@@ -204,7 +207,7 @@ func (c *callsScreen) status() string {
 		status = badStyle.Render(c.notice)
 	}
 	if !c.cfg.compact() {
-		return status
+		return clip(status, c.cfg.columns(), statusLines)
 	}
 	return clip(status, c.cfg.columns(), c.cfg.height/3)
 }

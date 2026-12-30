@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"errors"
 	"testing"
 	"time"
 
@@ -255,6 +256,43 @@ func TestASpokenPause(t *testing.T) {
 
 	h.sendPattern(d.prompt.Word()[0].Pattern)
 	assert.Equal(t, "Paused. 1 of 50 answers, 100 percent. Enter resumes, Escape ends.", h.saidFor("esc"))
+}
+
+func TestASpokenDrillSaysAFailedSaveOnce(t *testing.T) {
+	h, d, _ := startSpoken(t, seen(2, drill.Listen), listenCharacters)
+	h.press("enter")
+	h.store.err = errors.New("disk full")
+	wrong := func() string { return h.saidFor(h.other(d.prompt.Word()[0].Text)) }
+	assert.Contains(t, wrong(), ". Progress not saved: disk full. Tab compares, Enter goes on.")
+	h.press("enter")
+	assert.NotContains(t, wrong(), "disk full")
+	assert.NotContains(t, h.saidFor("esc"), "disk full")
+}
+
+func TestASpokenStraightKeyWithoutSound(t *testing.T) {
+	h := newSpokenHarness(t)
+	h.useKeyer(keyer.Straight)
+	h.mute()
+	h.press("s")
+	assert.Equal(t, "New character: K, kilo. Dah dit dah. Enter goes on.", h.saidFor("enter"))
+	h.press("enter")
+	next, due, ok := lastTick[nextMsg](h)
+	require.True(t, ok)
+	assert.Equal(t, h.now, due, "no wait for a sound that does not come")
+	assert.Equal(t, "New character: M, mike. Dah dah. Enter goes on.", h.said(next))
+
+	h.cfg.Progress = seen(2, drill.Send)
+	h.press("esc")
+	h.press("esc")
+	h.press("enter")
+	h.press("s")
+	h.press("enter")
+	d := current[*drillScreen](h)
+	h.keyStraight(wrongPattern(d.prompt.Word()[0].Pattern))
+	require.Equal(t, phaseFeedback, d.phase)
+	assert.Contains(t, h.lines[len(h.lines)-1], "Enter goes on.")
+	assert.NotContains(t, h.lines[len(h.lines)-1], "Tab")
+	assert.NotContains(t, h.saidFor("?"), "replay")
 }
 
 func TestTheSpeechKeysInADrill(t *testing.T) {

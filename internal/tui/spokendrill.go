@@ -55,7 +55,19 @@ func (d *drillScreen) quiet() {
 // sayIntro announces a new character.
 func (d *drillScreen) sayIntro() {
 	sym := d.prompt.Word()[0]
-	d.cfg.say("New character: "+d.spokenPrompt(), code.SpokenPattern(sym.Pattern), "Enter plays it")
+	goesOn := "Enter plays it"
+	if d.cfg.Sound == nil {
+		goesOn = "Enter goes on"
+	}
+	d.cfg.say("New character: "+d.spokenPrompt(), code.SpokenPattern(sym.Pattern), goesOn)
+}
+
+// sayStatus says an error once, such as a save that failed.
+func (d *drillScreen) sayStatus() {
+	if d.status != d.told {
+		d.told = d.status
+		d.cfg.say(d.status)
+	}
 }
 
 func (d *drillScreen) sayPause() {
@@ -64,7 +76,9 @@ func (d *drillScreen) sayPause() {
 	if answered > 0 {
 		score += ", " + percent(right, answered)
 	}
-	d.cfg.say("Paused", score, "Enter resumes, Escape ends")
+	d.cfg.say("Paused", score)
+	d.sayStatus()
+	d.cfg.say("Enter resumes, Escape ends")
 }
 
 // sayPrompt says what to key.
@@ -98,16 +112,20 @@ func (d *drillScreen) spokenFeedback() tea.Cmd {
 	switch {
 	case !right && d.item != nil:
 		d.sayWrongItem()
-		goesOn = "Tab plays it again, Enter goes on"
+		goesOn = "Tab plays it again, " + goesOn
 	case !right:
 		d.sayWrong(*d.result)
-		goesOn = "Tab compares, Enter goes on"
+		goesOn = "Tab compares, " + goesOn
 	case d.explains():
 		d.cfg.say("Right", d.prompt.Meaning)
+	}
+	if d.cfg.Sound == nil {
+		goesOn = "Enter goes on"
 	}
 	if unlocked != 0 {
 		d.cfg.say("Unlocked " + spokenChars([]rune{unlocked}))
 	}
+	d.sayStatus()
 	d.cfg.say(goesOn)
 	return nil
 }
