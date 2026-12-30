@@ -240,16 +240,20 @@ func (d *drillScreen) key(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 	case key.Matches(msg, k.pause):
 		return d.pause(), nil
 	case key.Matches(msg, k.next):
-		// The guard serves items. Spoken feedback follows a character, and a
-		// learner who hears no more after Enter would press it again.
-		if !d.cfg.speaks() && d.cfg.Now().Sub(d.shown) < enterGuard {
+		// Spoken feedback on a character needs no guard: Enter never ends its
+		// answer.
+		if (d.item != nil || !d.cfg.speaks()) && d.cfg.Now().Sub(d.shown) < enterGuard {
 			return d, nil
 		}
 		d.cfg.sound().Stop()
 		return d.next()
 	case key.Matches(msg, k.replay) && d.phase == phaseFeedback:
 		d.cfg.sound().Stop()
-		d.compare(*d.result)
+		if d.item != nil {
+			d.cfg.sound().Play(d.spans, compareGap)
+		} else {
+			d.compare(*d.result)
+		}
 		return d, nil
 	case key.Matches(msg, k.replay):
 		d.cfg.Log.Record("replay")
@@ -285,7 +289,10 @@ func (d *drillScreen) key(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 // letter.
 func (d *drillScreen) entryKey(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 	if key.Matches(msg, d.bindings().erase) {
-		d.entry = d.entry[:max(0, len(d.entry)-1)]
+		if n := len(d.entry); n > 0 {
+			d.sayErased(rune(d.entry[n-1]))
+			d.entry = d.entry[:n-1]
+		}
 		return d, nil
 	}
 	r, ok := morseRune(msg)
@@ -364,7 +371,7 @@ func (d *drillScreen) presentPrompt() tea.Cmd {
 		return d.flash(d.spans)
 	default:
 		d.session.Expect(now)
-		d.cfg.say(d.spokenPrompt())
+		d.sayPrompt()
 		return nil
 	}
 }
@@ -430,7 +437,7 @@ func (d *drillScreen) playIntro() tea.Cmd {
 func (d *drillScreen) feedback(res drill.Result) tea.Cmd {
 	d.token++
 	if d.cfg.speaks() {
-		return d.spokenFeedback(res)
+		return d.spokenFeedback()
 	}
 	done := d.compare(res)
 	d.shown = d.cfg.Now()
@@ -777,13 +784,15 @@ func (d *drillScreen) keyingItem() bool { return d.keys != nil && d.course.Mater
 // a Send item's does; in Listen, a callsign's, generated or from the
 // learner's list, a Q-code's, an abbreviation's and a phrase's; and in every
 // skill, that of a prompt with a meaning, such as a prosign or =. Feedback that
-// speaks waits, and a right answer that unlocks nothing says nothing.
+// speaks waits, and a right answer that unlocks nothing says nothing unless its
+// item was heard and has a meaning.
 func (d *drillScreen) waitsForEnter() bool {
 	if d.phase != phaseFeedback {
 		return false
 	}
 	if d.cfg.speaks() {
-		return !d.result.Correct || d.result.Unlocked != 0
+		right, unlocked := d.outcome()
+		return !right || unlocked != 0 || d.explains()
 	}
 	return d.keyingItem() || d.course.Skill == drill.Listen && d.course.Material.ListenWaits() || d.prompt.Meaning != ""
 }
@@ -812,8 +821,11 @@ func (d *drillScreen) bindings() drillKeyMap {
 		k.submit.SetKeys("enter")
 	}
 	k.erase.SetEnabled(k.submit.Enabled() || prompt && d.entry != "")
-	k.replay.SetEnabled(prompt && (d.course.Skill == drill.Listen || d.course.Skill == drill.Flash) ||
-		d.cfg.speaks() && d.phase == phaseFeedback && !d.result.Correct)
+	k.replay.SetEnabled(prompt && (d.course.Skill == drill.Listen || d.course.Skill == drill.Flash))
+	if d.cfg.speaks() && d.phase == phaseFeedback {
+		right, _ := d.outcome()
+		k.replay.SetEnabled(!right)
+	}
 	return k
 }
 

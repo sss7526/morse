@@ -564,9 +564,11 @@ func TestSpokenMenu(t *testing.T) {
 		"To keep this mode, press O and turn on Screen reader. Menu. Listen, characters, level 2 of 41, not started."}, h.lines)
 
 	assert.Equal(t, "Send, characters, level 2 of 41, not started.", h.saidFor("down"))
-	assert.Equal(t, "Prosigns, level 2 of 11, not started.", h.saidFor("right"))
-	assert.Equal(t, "Prosigns, level 2 of 11, not started.", h.saidFor("."))
-	assert.Equal(t, "Characters, level 2 of 41, not started.", h.saidFor("right"), "free keying has no spoken lines")
+	assert.Equal(t, "Groups, level 2 of 41, not started.", h.saidFor("right"))
+	assert.Equal(t, "Groups, level 2 of 41, not started.", h.saidFor("."))
+	h.press("left")
+	assert.Contains(t, h.saidFor("left"), "Phrases, locked until characters reach level ", "free keying has no spoken lines")
+	h.press("right")
 	assert.Equal(t, "Listen, characters, level 2 of 41, not started.", h.saidFor("down"), "Read and Flash need eyes")
 	assert.Equal(t, "L S start. Arrows choose. P progress. O settings. Q quit. Period says the last line again.", h.saidFor("?"))
 	assert.Empty(t, h.saidFor("r"))
@@ -582,11 +584,12 @@ func TestTheSpokenMenuSaysWhatWentWrong(t *testing.T) {
 	assert.Contains(t, h.saidFor("right"), "Settings not saved: disk full.")
 }
 
-func TestTheSpokenMenuLeavesOutAMaterialWithoutLines(t *testing.T) {
+func TestTheSpokenMenuSaysWhatIsLocked(t *testing.T) {
 	h := newSpokenHarness(t)
 	h.cfg.Settings.Materials.Listen = drill.Words
 	h.cfg.Settings.FreeKeying = true
 	h.press("o")
-	assert.Equal(t, "Menu. Listen, characters, level 2 of 41, not started.", h.saidFor("esc"))
+	assert.Equal(t, "Menu. Listen, words, locked until characters reach level 8, now 2.", h.saidFor("esc"))
+	assert.Equal(t, "Words open when Listen characters reach level 8.", h.saidFor("l"))
 	assert.Equal(t, "Send, characters, level 2 of 41, not started.", h.saidFor("down"))
 }

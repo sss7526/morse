@@ -29,12 +29,25 @@ var spokenNames = map[string]string{
 func Spoken(text string) string {
 	if p, ok := prosignOf(text); ok {
 		meaning := strings.NewReplacer(" (", ", ", ")", "").Replace(p.meaning)
-		return "prosign " + strings.Join(strings.Split(p.name, ""), " ") + ", " + meaning
+		return Phonetic(text) + ", " + meaning
 	}
 	if name, ok := spokenNames[text]; ok {
 		return name
 	}
 	return text
+}
+
+// Phonetic returns the short form of Spoken for spelling a word out: a letter's
+// spelling word alone, and a prosign without its meaning.
+func Phonetic(text string) string {
+	if p, ok := prosignOf(text); ok {
+		return "prosign " + strings.Join(strings.Split(p.name, ""), " ")
+	}
+	name := Spoken(text)
+	if _, word, ok := strings.Cut(name, ", "); ok {
+		return word
+	}
+	return name
 }
 
 // SpokenPattern returns pattern in words, such as "dah dit dit dit".

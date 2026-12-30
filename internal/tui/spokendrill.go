@@ -23,6 +23,16 @@ func (d *drillScreen) sayStart() {
 		k := d.keys.bindings
 		d.cfg.say(strings.Join(spokenHelp(k.straight, k.dit, k.dah), ", "))
 	}
+	if noun := d.course.Material.Noun(); noun != "" {
+		switch {
+		case d.keys != nil:
+			d.cfg.say("Enter ends a " + noun + " you missed")
+		case d.course.Material == drill.Phrases:
+			d.cfg.say("Type the phrase you hear with a space between words, then Enter")
+		default:
+			d.cfg.say("Type the " + noun + " you hear, then Enter")
+		}
+	}
 	d.cfg.say("Escape pauses", "Enter starts")
 }
 
@@ -41,13 +51,22 @@ func (d *drillScreen) sayPause() {
 	d.cfg.say("Paused", score, "Enter resumes, Escape ends")
 }
 
+// sayPrompt says what to key.
+func (d *drillScreen) sayPrompt() {
+	if d.course.Material.Sequence() {
+		d.cfg.say(d.spokenItem(), d.prompt.Meaning)
+		return
+	}
+	d.cfg.say(d.spokenPrompt())
+}
+
 // spokenPrompt says the prompt's one character.
 func (d *drillScreen) spokenPrompt() string { return code.Spoken(d.prompt.Word()[0].Text) }
 
-// spokenFeedback says what a wrong answer or an unlock calls for, and leaves
-// the drill waiting for Enter. A right answer says nothing, and the command it
-// returns moves on.
-func (d *drillScreen) spokenFeedback(res drill.Result) tea.Cmd {
+// spokenFeedback says what a wrong answer or an unlock calls for, or the meaning
+// of an item copied right, and leaves the drill waiting for Enter. Any other
+// right answer says nothing, and the command it returns moves on.
+func (d *drillScreen) spokenFeedback() tea.Cmd {
 	if !d.waitsForEnter() {
 		next := nextMsg{d.token}
 		if d.course.Skill == drill.Listen {
@@ -57,18 +76,38 @@ func (d *drillScreen) spokenFeedback(res drill.Result) tea.Cmd {
 	}
 	// An answer can come while the prompt still sounds.
 	d.cfg.sound().Stop()
-	if !res.Correct {
-		d.sayWrong(res)
+	right, unlocked := d.outcome()
+	goesOn := "Enter goes on"
+	switch {
+	case !right && d.item != nil:
+		d.sayWrongItem()
+		goesOn = "Tab plays it again, Enter goes on"
+	case !right:
+		d.sayWrong(*d.result)
+		goesOn = "Tab compares, Enter goes on"
+	case d.explains():
+		d.cfg.say("Right", d.prompt.Meaning)
 	}
-	if res.Unlocked != 0 {
-		d.cfg.say("Unlocked " + spokenChars([]rune{res.Unlocked}))
+	if unlocked != 0 {
+		d.cfg.say("Unlocked " + spokenChars([]rune{unlocked}))
 	}
-	if !res.Correct {
-		d.cfg.say("Tab compares, Enter goes on")
-	} else {
-		d.cfg.say("Enter goes on")
-	}
+	d.cfg.say(goesOn)
 	return nil
+}
+
+// explains reports whether the item was heard and has a meaning, which only its
+// feedback gives.
+func (d *drillScreen) explains() bool {
+	return d.item != nil && d.course.Skill == drill.Listen && d.prompt.Meaning != ""
+}
+
+// outcome returns whether the last answer is right, and the character it
+// unlocked or zero.
+func (d *drillScreen) outcome() (right bool, unlocked rune) {
+	if d.item != nil {
+		return d.item.Full(), d.item.Unlocked
+	}
+	return d.result.Correct, d.result.Unlocked
 }
 
 // sayWrong says the prompt and the answer given in its place, with their

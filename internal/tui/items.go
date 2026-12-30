@@ -35,6 +35,7 @@ func (d *drillScreen) itemKey(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 	switch {
 	case key.Matches(msg, k.erase):
 		if n := len(d.typed); n > 0 {
+			d.sayErased(d.typed[n-1])
 			d.typed = d.typed[:n-1]
 		}
 		return d, nil
@@ -72,6 +73,10 @@ func (d *drillScreen) showItem(item drill.ItemResult) tea.Cmd {
 	d.phase = phaseFeedback
 	d.save()
 	d.token++
+	if d.cfg.speaks() {
+		d.shown = d.cfg.Now()
+		return d.spokenFeedback()
+	}
 	if d.course.Skill == drill.Flash {
 		d.shown = d.cfg.Now()
 		if d.reflashes() {

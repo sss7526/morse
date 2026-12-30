@@ -72,8 +72,10 @@ var menuItems = func() []menuItem {
 }()
 
 // spokenItems holds the rows a screen reader can use: the skills that need no
-// eyes, with the materials that have spoken lines.
-var spokenItems = []menuItem{spokenItem(drill.Listen), spokenItem(drill.Send)}
+// eyes.
+var spokenItems = slices.DeleteFunc(slices.Clone(menuItems), func(item menuItem) bool {
+	return item.skill != drill.Listen && item.skill != drill.Send
+})
 
 type menuItem struct {
 	key   string
@@ -85,14 +87,6 @@ type menuItem struct {
 type materialChoice struct {
 	material drill.Material
 	about    string
-}
-
-func spokenItem(skill drill.Skill) menuItem {
-	item := menuItem{key: skillKeys[skill], skill: skill}
-	for _, m := range []drill.Material{drill.Characters, drill.Prosigns} {
-		item.materials = append(item.materials, materialChoice{m, about[drill.Course{Skill: skill, Material: m}]})
-	}
-	return item
 }
 
 type menu struct {
@@ -172,9 +166,13 @@ func (m *menu) spokenRow() string {
 	return item.skill.Label() + ", " + m.spokenChoice(item)
 }
 
-// spokenChoice says item's material and where its course stands.
+// spokenChoice says item's material and where its course stands, or when it
+// opens.
 func (m *menu) spokenChoice(item menuItem) string {
 	course := drill.Course{Skill: item.skill, Material: item.materials[m.choice(item)].material}
+	if o := m.cfg.Progress.Opens(course); !o.Open() {
+		return fmt.Sprintf("%s, locked until characters reach level %d, now %d", course.Material.Name(), o.Level, o.Now)
+	}
 	return course.Material.Name() + ", " + spokenCourse(m.cfg, course)
 }
 

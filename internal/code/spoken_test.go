@@ -33,6 +33,12 @@ func TestSpokenNamesEverySymbol(t *testing.T) {
 	}
 }
 
+func TestPhonetic(t *testing.T) {
+	for text, want := range map[string]string{"B": "bravo", "7": "7", ",": "comma", string(CT): "prosign C T"} {
+		assert.Equal(t, want, Phonetic(text))
+	}
+}
+
 func TestSpokenPattern(t *testing.T) {
 	assert.Equal(t, "dah dit dit dit", SpokenPattern("-..."))
 	assert.Equal(t, "dit", SpokenPattern("."))
