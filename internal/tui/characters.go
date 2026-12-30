@@ -27,6 +27,8 @@ type characterList struct {
 	// instead heads the column of mistaken characters.
 	instead string
 	top     int
+	// selected is the character a screen reader says.
+	selected int
 }
 
 // newCharacterList returns the characters of order with an answer among
@@ -55,6 +57,37 @@ func (l *characterList) scrolls() bool { return len(l.characters) > characterRow
 // scroll moves the list by rows, as far as its ends.
 func (l *characterList) scroll(by int) {
 	l.top = max(0, min(l.top+by, len(l.characters)-characterRows))
+}
+
+// move selects the character by steps away, and reports whether there is one.
+func (l *characterList) move(by int) bool {
+	next := l.selected + by
+	if next < 0 || next >= len(l.characters) {
+		return false
+	}
+	l.selected = next
+	return true
+}
+
+// spokenRow says the selected character: its score, its change, and what the
+// learner answered in its place.
+func (l *characterList) spokenRow() string {
+	c := l.characters[l.selected]
+	text := fmt.Sprintf("%s, %s of %s", spokenLabel(c.Label), percent(c.Right, c.Answers), count(c.Answers, "answer"))
+	switch {
+	case c.Change > 0:
+		text += fmt.Sprintf(", up %d points", c.Change)
+	case c.Change < 0:
+		text += fmt.Sprintf(", down %d points", -c.Change)
+	}
+	if len(c.Mistaken) == 0 {
+		return text
+	}
+	mistakes := make([]string, len(c.Mistaken))
+	for i, m := range c.Mistaken {
+		mistakes[i] = fmt.Sprintf("%s, %d times", spokenLabel(m.Label), m.Count)
+	}
+	return text + ". " + strings.ToUpper(l.instead[:1]) + l.instead[1:] + ": " + strings.Join(mistakes, "; ")
 }
 
 func (l *characterList) view() string {

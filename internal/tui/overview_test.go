@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/sss7526/morse/internal/drill"
+	"github.com/sss7526/morse/internal/store"
 )
 
 func TestOverviewReturnsToItsMenuRow(t *testing.T) {
@@ -129,4 +130,26 @@ func TestASmallWindowSumsUpTheOverview(t *testing.T) {
 			h.press("down")
 		}
 	}
+}
+
+func TestSpokenOverview(t *testing.T) {
+	h := newSpokenHarness(t)
+	h.cfg.Progress = seen(3, drill.Listen)
+	h.store.sittings = []store.SittingTotal{sitting(listenCharacters, h.now), sitting(sendCharacters, h.now.AddDate(0, 0, -1))}
+	assert.Empty(t, h.saidFor("p"))
+	line := h.said(current[*overview](h).init()())
+	assert.Regexp(t, `^Progress\. 2 days in a row, longest 2\. This week, \d sessions? on \d days?, .*\. Listen, characters, level 3 of 41, practiced .*, last today\.$`, line)
+	assert.Contains(t, h.saidFor("down"), "Send, characters, level 2 of 41, not started, practiced ")
+	assert.Empty(t, h.saidFor("right"), "one list holds it all")
+	assert.Equal(t, "Up or down select. Enter open. Escape menu. Period says the last line again.", h.saidFor("?"))
+	assert.Contains(t, h.saidFor("esc"), "Menu. Listen, ")
+}
+
+func TestTheSpokenOverviewSaysWhyItIsEmpty(t *testing.T) {
+	h := newSpokenHarness(t)
+	h.press("p")
+	assert.Equal(t, "Progress. Nothing here yet. Your first session fills this page.", h.said(sittingsMsg{}))
+	assert.Empty(t, h.saidFor("down"))
+	assert.Empty(t, h.saidFor("enter"))
+	assert.Equal(t, "Escape menu. Period says the last line again.", h.saidFor("?"))
 }

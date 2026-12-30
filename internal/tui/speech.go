@@ -1,7 +1,9 @@
 package tui
 
 import (
+	"fmt"
 	"strings"
+	"time"
 	"unicode"
 	"unicode/utf8"
 
@@ -11,7 +13,6 @@ import (
 
 	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/drill"
-	"github.com/sss7526/morse/internal/koch"
 )
 
 // spokenWords gives the words a screen reader says for what the screens
@@ -97,10 +98,18 @@ func spokenHelp(bindings ...key.Binding) []string {
 	return out
 }
 
-// spokenLevel says where course, whose standing is s, stands: its level and its
-// accuracy over the latest answers.
-func spokenLevel(cfg *Config, course drill.Course, s koch.Standing) string {
+// spokenCourse says where course stands: its level, or the learner's callsigns
+// for My calls, its accuracy over the latest answers, and the character that
+// keeps the next one locked.
+func spokenCourse(cfg *Config, course drill.Course) string {
+	s := cfg.Progress.Standing(course)
 	text := levelOf(s)
+	if course.Material == drill.MyCalls {
+		if cfg.Settings.Calls().Empty() {
+			return "add your callsign and contacts in the settings"
+		}
+		text = spokenCalls(cfg)
+	}
 	right, total := s.Accuracy()
 	switch {
 	case total > 0:
@@ -108,7 +117,36 @@ func spokenLevel(cfg *Config, course drill.Course, s koch.Standing) string {
 	case !cfg.Progress.Started(course):
 		text += ", not started"
 	}
+	if h, held := cfg.Progress.Held(course); held {
+		text += fmt.Sprintf(", %s has %d of the %d right answers it needs", code.Spoken(string(h.Char)), h.Right, h.Needs)
+	}
 	return text
+}
+
+// spokenLabel says the character or prosign that label shows, or "no character"
+// for the label of an unreadable one.
+func spokenLabel(label string) string {
+	if label == typedLabel(code.Unreadable) {
+		return "no character"
+	}
+	if sym, ok := code.Prosign(label); ok {
+		return code.Spoken(sym.Text)
+	}
+	return code.Spoken(label)
+}
+
+// spokenTime says d in hours and minutes.
+func spokenTime(d time.Duration) string {
+	minutes := int(d.Minutes())
+	switch {
+	case d > 0 && minutes == 0:
+		return "less than a minute"
+	case minutes < 60:
+		return count(minutes, "minute")
+	case minutes%60 == 0:
+		return count(minutes/60, "hour")
+	}
+	return count(minutes/60, "hour") + " and " + count(minutes%60, "minute")
 }
 
 // spell separates the characters of text, so that a screen reader says each.

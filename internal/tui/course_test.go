@@ -197,3 +197,36 @@ func TestASmallWindowSumsUpTheCourse(t *testing.T) {
 		assert.Contains(t, h.view(), "Trend", "a larger window brings the page back")
 	}
 }
+
+func TestSpokenCourse(t *testing.T) {
+	h := newSpokenHarness(t)
+	h.cfg.Progress = seen(3, drill.Listen)
+	h.store.sittings = []store.SittingTotal{sitting(listenCharacters, h.now)}
+	h.store.chars = map[drill.Course][]store.CharAnswer{listenCharacters: {
+		{Started: h.now, Char: "K", Correct: true},
+		{Started: h.now, Char: "M", Mistaken: "SK"}, {Started: h.now, Char: "M", Mistaken: "SK"},
+		{Started: h.now, Char: "M", Mistaken: "#"}, {Started: h.now, Char: "M", Mistaken: "#"}, {Started: h.now, Char: "M", Mistaken: "#"},
+	}}
+	h.press("p")
+	h.send(current[*overview](h).init()())
+	h.press("enter")
+	assert.Equal(t, "Listen, characters. Level 3 of 41. 2 characters, weakest first. M, mike, 0 percent of 5 answers. "+
+		"Answered instead: no character, 3 times; prosign S K, end of contact, 2 times.", h.said(current[*courseScreen](h).init()()))
+	assert.Equal(t, "K, kilo, 100 percent of 1 answer.", h.saidFor("down"))
+	assert.Equal(t, "No more characters.", h.saidFor("down"))
+	assert.Empty(t, h.saidFor("right"), "the charts stay out")
+	assert.Equal(t, "Up or down select. Escape courses. Period says the last line again.", h.saidFor("?"))
+	assert.Contains(t, h.saidFor("esc"), "Progress. Listen, characters, level 3 of 41, ")
+}
+
+func TestASpokenCourseThatCannotBeRead(t *testing.T) {
+	h := newSpokenHarness(t)
+	h.store.sittings = []store.SittingTotal{sitting(listenCharacters, h.now)}
+	h.press("p")
+	h.send(current[*overview](h).init()())
+	h.press("enter")
+	h.store.err = assert.AnError
+	assert.Contains(t, h.said(current[*courseScreen](h).init()()), "The answers could not be read: ")
+	assert.Empty(t, h.saidFor("down"))
+	assert.Equal(t, "Escape courses. Period says the last line again.", h.saidFor("?"))
+}

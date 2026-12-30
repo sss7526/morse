@@ -104,7 +104,7 @@ func TestSpokenSend(t *testing.T) {
 		}
 	}
 	h.press("esc")
-	assert.Equal(t, "Session over. 3 answers. 1 correct, 33 percent. Level 2 of 41, 33 percent. Enter opens the menu.", h.saidFor("esc"))
+	assert.Contains(t, h.saidFor("esc"), "Session over. 3 answers, 1 correct, 33 percent. Level 2 of 41, 33 percent. ")
 	assert.NotContains(t, h.view(), "mean response")
 }
 
@@ -195,7 +195,7 @@ func TestALostSoundIsSpoken(t *testing.T) {
 	h.press("enter")
 	h.output.err = assert.AnError
 	line := h.said(soundCheckMsg{})
-	assert.Contains(t, line, "Session over. 0 answers. Level 2 of 41. Audio stopped: ")
+	assert.Contains(t, line, "Session over. No answers. Level 2 of 41. Audio stopped: ")
 	assert.Contains(t, line, "Enter opens the menu.")
 }
 

@@ -57,6 +57,7 @@ func (s *courseScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 		// screen, which may hold another course or have its own already.
 		if msg.course == s.course && s.notice == readingNotice {
 			s.take(msg, s.cfg.Now())
+			s.sayCourse()
 		}
 	case tea.KeyPressMsg:
 		if repeats(msg, upKey, downKey) {
@@ -65,6 +66,8 @@ func (s *courseScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 		switch {
 		case key.Matches(msg, courseKeys.back):
 			return s.from, nil
+		case s.cfg.speaks():
+			s.sayNext(msg)
 		case key.Matches(msg, courseKeys.previous, courseKeys.next):
 			s.page = 1 - s.page
 		case s.notice != "":
@@ -109,20 +112,65 @@ func (s *courseScreen) move(by int) {
 	}
 }
 
+// sayCourse says where the course stands and its weakest character.
+func (s *courseScreen) sayCourse() {
+	s.cfg.say(s.course.Skill.Label() + ", " + s.course.Material.Name())
+	if s.notice != "" {
+		s.cfg.say(s.notice)
+		return
+	}
+	s.cfg.say(spokenCourse(s.cfg, s.course))
+	if n := len(s.characters.characters); n > 0 {
+		s.cfg.say(count(n, "character")+", weakest first", s.characters.spokenRow())
+	}
+}
+
+// sayNext says the character that an arrow key moves to.
+func (s *courseScreen) sayNext(press tea.KeyPressMsg) {
+	by := 0
+	switch {
+	case key.Matches(press, upKey):
+		by = -1
+	case key.Matches(press, downKey):
+		by = 1
+	}
+	if by == 0 || len(s.characters.characters) == 0 {
+		return
+	}
+	if !s.characters.move(by) {
+		s.cfg.say("No more characters")
+		return
+	}
+	s.cfg.say(s.characters.spokenRow())
+}
+
+func (s *courseScreen) help() []key.Binding {
+	if s.cfg.speaks() {
+		if len(s.characters.characters) == 0 {
+			return []key.Binding{courseKeys.back}
+		}
+		return []key.Binding{upKey, courseKeys.back}
+	}
+	bindings := []key.Binding{courseKeys.previous}
+	switch {
+	case s.notice != "":
+	case s.page == 0:
+		bindings = append(bindings, courseKeys.spans)
+	case s.characters.scrolls():
+		bindings = append(bindings, courseKeys.scroll)
+	}
+	return append(bindings, courseKeys.back)
+}
+
 func (s *courseScreen) view() (string, *tea.Cursor) {
-	body, corner, bindings := s.notice, "", []key.Binding{courseKeys.previous}
+	body, corner := s.notice, ""
 	switch {
 	case s.notice != "":
 	case s.page == 0:
 		body, corner = s.trend.view(), "by "+s.trend.unit()
-		bindings = append(bindings, courseKeys.spans)
 	default:
 		body, corner = s.characters.view(), "weakest first"
-		if s.characters.scrolls() {
-			bindings = append(bindings, courseKeys.scroll)
-		}
 	}
-	bindings = append(bindings, courseKeys.back)
 	name := s.course.Skill.Label() + " " + s.course.Material.Label()
 	if s.cfg.compact() {
 		summary := s.notice
@@ -133,5 +181,5 @@ func (s *courseScreen) view() (string, *tea.Cursor) {
 	}
 	title := tabs(name, coursePages, s.page)
 	gap := strings.Repeat(" ", max(0, pageWidth-lipgloss.Width(title)-lipgloss.Width(corner)))
-	return page(title+gap+dimStyle.Render(corner), body, bindings...), nil
+	return page(title+gap+dimStyle.Render(corner), body, s.help()...), nil
 }

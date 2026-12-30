@@ -3,6 +3,7 @@ package tui
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
@@ -239,4 +240,32 @@ func TestResultsScrollInASmallWindow(t *testing.T) {
 func TestCharScoresStartWithTheWeakest(t *testing.T) {
 	scores := charScores([]drill.CharSummary{{Text: "K", Answers: 4, Correct: 4}, {Text: "M", Answers: 10, Correct: 3}, {Text: "U", Answers: 2, Correct: 1}})
 	assert.Equal(t, "M 3/10,U 1/2,K 4/4", ansi.Strip(strings.Join(scores, ",")))
+}
+
+func TestSpokenResults(t *testing.T) {
+	h := newSpokenHarness(t)
+	h.cfg.Progress = seen(3, drill.Listen)
+	h.app.current = newResults(h.cfg, drill.Summary{
+		Course: listenCharacters, Answers: 20, Correct: 15, MeanResponse: 1200 * time.Millisecond, Unlocked: []rune{'U'},
+		Chars: []drill.CharSummary{{Text: "K", Answers: 10, Correct: 8}, {Text: "M", Answers: 5, Correct: 5}, {Text: "U", Answers: 5, Correct: 2}},
+	}, "Progress not saved: disk full")
+	h.app.Init()
+
+	assert.Equal(t, "Session over. 20 answers, 15 correct, 75 percent. Mean response 1.20 seconds after the character ended. "+
+		"Unlocked U, uniform. Level 3 of 41. Progress not saved: disk full. 2 characters under 90 percent, Down says each. Enter opens the menu.",
+		h.lines[len(h.lines)-1])
+	assert.Equal(t, "No more characters.", h.saidFor("up"))
+	assert.Equal(t, "U, uniform, 2 of 5 right.", h.saidFor("down"))
+	assert.Equal(t, "K, kilo, 8 of 10 right.", h.saidFor("down"))
+	assert.Equal(t, "No more characters.", h.saidFor("down"))
+	assert.Equal(t, "U, uniform, 2 of 5 right.", h.saidFor("up"))
+	assert.Equal(t, "Up or down select. Enter menu. Q quit. Period says the last line again.", h.saidFor("?"))
+}
+
+func TestSpokenResultsWithoutWeakCharacters(t *testing.T) {
+	h := newSpokenHarness(t)
+	h.app.current = newResults(h.cfg, drill.Summary{Course: listenWords, Answers: 9, Correct: 9, Items: 9, FullItems: 9}, "")
+	h.app.Init()
+	assert.Contains(t, h.lines[len(h.lines)-1], "Session over. 9 words, 9 copied right, 100 percent. ")
+	assert.Equal(t, "Enter menu. Q quit. Period says the last line again.", h.saidFor("?"))
 }

@@ -568,8 +568,7 @@ func TestSpokenMenu(t *testing.T) {
 	assert.Equal(t, "Prosigns, level 2 of 11, not started.", h.saidFor("."))
 	assert.Equal(t, "Characters, level 2 of 41, not started.", h.saidFor("right"), "free keying has no spoken lines")
 	assert.Equal(t, "Listen, characters, level 2 of 41, not started.", h.saidFor("down"), "Read and Flash need eyes")
-	assert.Equal(t, "L S start. Arrows choose. O settings. Q quit. Period says the last line again.", h.saidFor("?"))
-	assert.Equal(t, "The progress pages have no spoken form.", h.saidFor("p"))
+	assert.Equal(t, "L S start. Arrows choose. P progress. O settings. Q quit. Period says the last line again.", h.saidFor("?"))
 	assert.Empty(t, h.saidFor("r"))
 }
 

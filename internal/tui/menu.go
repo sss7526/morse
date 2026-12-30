@@ -140,8 +140,6 @@ func (m *menu) update(msg tea.Msg) (screen, tea.Cmd) {
 	case key.Matches(press, menuKeys.settings):
 		m.notice = ""
 		return newSettings(m), nil
-	case key.Matches(press, menuKeys.progress) && m.cfg.speaks():
-		m.cfg.say("The progress pages have no spoken form")
 	case key.Matches(press, menuKeys.progress):
 		return newOverview(m.cfg, items[m.selected].skill), nil
 	case key.Matches(press, menuKeys.previous, menuKeys.next):
@@ -177,7 +175,7 @@ func (m *menu) spokenRow() string {
 // spokenChoice says item's material and where its course stands.
 func (m *menu) spokenChoice(item menuItem) string {
 	course := drill.Course{Skill: item.skill, Material: item.materials[m.choice(item)].material}
-	return strings.ToLower(course.Material.Label()) + ", " + spokenLevel(m.cfg, course, m.cfg.Progress.Standing(course))
+	return course.Material.Name() + ", " + spokenCourse(m.cfg, course)
 }
 
 // cycle moves the selected row to its next or previous choice and saves it. On
@@ -407,10 +405,7 @@ func (m *menu) release() string {
 }
 
 func (m *menu) help() []key.Binding {
-	if m.cfg.speaks() {
-		return []key.Binding{startKey(m.items()), menuKeys.arrows, menuKeys.settings, menuKeys.quit}
-	}
-	return []key.Binding{menuKeys.start, menuKeys.arrows, menuKeys.progress, menuKeys.settings, menuKeys.quit}
+	return []key.Binding{startKey(m.items()), menuKeys.arrows, menuKeys.progress, menuKeys.settings, menuKeys.quit}
 }
 
 // describe returns the label of item's choice, what it does, and the line under

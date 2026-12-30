@@ -29,6 +29,9 @@ const readingNotice = "Reading your answers…"
 // overviewPages names the pages in the order left and right reach them.
 var overviewPages = []string{"Activity", "Courses"}
 
+// coursesPage is the index of the Courses page.
+const coursesPage = 1
+
 // sittingsMsg carries every sitting from the store.
 type sittingsMsg struct {
 	sittings []store.SittingTotal
@@ -51,13 +54,19 @@ type overview struct {
 }
 
 func newOverview(cfg *Config, from drill.Skill) *overview {
-	return &overview{cfg: cfg, from: from, notice: readingNotice}
+	o := &overview{cfg: cfg, from: from, notice: readingNotice}
+	if cfg.speaks() {
+		// The Activity page is a calendar, and one line sums it up.
+		o.page = coursesPage
+	}
+	return o
 }
 
 // init reads the sittings off the update loop, since years of them take a
 // slow computer a while. A return from a course finds them read.
 func (o *overview) init() tea.Cmd {
 	if o.notice == "" {
+		o.cfg.say("Progress", o.spokenRow())
 		return nil
 	}
 	s := o.cfg.Store
@@ -74,6 +83,12 @@ func (o *overview) update(msg tea.Msg) (screen, tea.Cmd) {
 	switch msg := msg.(type) {
 	case sittingsMsg:
 		o.take(msg, o.cfg.Now())
+		o.cfg.say("Progress")
+		if o.notice != "" {
+			o.cfg.say(o.notice)
+		} else {
+			o.cfg.say(streakLine(o.activity), spokenWeek(o.activity.ThisWeek), o.spokenRow())
+		}
 	case tea.KeyPressMsg:
 		if repeats(msg, upKey, downKey) {
 			return o, nil
@@ -81,15 +96,18 @@ func (o *overview) update(msg tea.Msg) (screen, tea.Cmd) {
 		switch {
 		case key.Matches(msg, overviewKeys.back):
 			return newMenu(o.cfg, o.from), nil
+		case o.cfg.speaks() && key.Matches(msg, overviewKeys.previous, overviewKeys.next):
 		case key.Matches(msg, overviewKeys.previous):
 			o.page = (o.page + len(overviewPages) - 1) % len(overviewPages)
 		case key.Matches(msg, overviewKeys.next):
 			o.page = (o.page + 1) % len(overviewPages)
-		case o.page == 1 && key.Matches(msg, upKey):
+		case o.page == coursesPage && key.Matches(msg, upKey):
 			o.courses.move(-1)
-		case o.page == 1 && key.Matches(msg, downKey):
+			o.cfg.say(o.spokenRow())
+		case o.page == coursesPage && key.Matches(msg, downKey):
 			o.courses.move(1)
-		case o.page == 1 && o.notice == "" && key.Matches(msg, overviewKeys.open):
+			o.cfg.say(o.spokenRow())
+		case o.page == coursesPage && o.notice == "" && key.Matches(msg, overviewKeys.open):
 			return newCourseScreen(o, o.courses.courses[o.courses.selected].Course), nil
 		}
 	}
@@ -112,7 +130,7 @@ func (o *overview) take(msg sittingsMsg, now time.Time) {
 }
 
 func (o *overview) view() (string, *tea.Cursor) {
-	body, bindings := o.notice, []key.Binding{overviewKeys.previous}
+	body := o.notice
 	var cursor *tea.Cursor
 	switch {
 	case o.notice != "":
@@ -121,13 +139,40 @@ func (o *overview) view() (string, *tea.Cursor) {
 	default:
 		body = o.courses.view(o.cfg)
 		cursor = cursorAt(pageTop + o.courses.line())
+	}
+	if o.cfg.compact() {
+		return smallPage(o.cfg, "Progress · "+overviewPages[o.page], o.summary(), o.help()...), nil
+	}
+	return page(tabs("Progress", overviewPages, o.page), body, o.help()...), cursor
+}
+
+func (o *overview) help() []key.Binding {
+	var bindings []key.Binding
+	if !o.cfg.speaks() {
+		bindings = append(bindings, overviewKeys.previous)
+	}
+	if o.notice == "" && o.page == coursesPage {
 		bindings = append(bindings, upKey, overviewKeys.open)
 	}
-	bindings = append(bindings, overviewKeys.back)
-	if o.cfg.compact() {
-		return smallPage(o.cfg, "Progress · "+overviewPages[o.page], o.summary(), bindings...), nil
+	return append(bindings, overviewKeys.back)
+}
+
+// spokenRow says the selected course, or "" while there is none.
+func (o *overview) spokenRow() string {
+	if len(o.courses.courses) == 0 {
+		return ""
 	}
-	return page(tabs("Progress", overviewPages, o.page), body, bindings...), cursor
+	c := o.courses.courses[o.courses.selected]
+	return fmt.Sprintf("%s, %s, %s, practiced %s, last %s", c.Skill.Label(), c.Material.Name(),
+		spokenCourse(o.cfg, c.Course), spokenTime(c.Practiced), daysAgo(c.DaysAgo))
+}
+
+// spokenWeek sums up a week of practice.
+func spokenWeek(week stats.Totals) string {
+	if week.Sessions == 0 {
+		return "No practice this week"
+	}
+	return fmt.Sprintf("This week, %s on %s, %s", count(week.Sessions, "session"), count(week.Days, "day"), spokenTime(week.Practiced))
 }
 
 // summary stands in for the page in a small window: the streak, or the selected
