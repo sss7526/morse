@@ -27,7 +27,7 @@ var settingRows = []settingRow{
 	{label: "Noise", value: func(c *Config) string { return noiseText(c.Settings.Noise) }, adjust: stepNoise},
 	{label: "Answers per session", value: func(c *Config) string { return fmt.Sprint(c.Settings.Session) }, adjust: stepSession},
 	{label: "Pause after correct", value: func(c *Config) string { return fmt.Sprintf("%.1f s", c.Settings.Pause().Seconds()) }, adjust: stepPause},
-	{label: "Colors", value: func(c *Config) string { return c.Settings.Colors.Label() }, adjust: stepColors},
+	{label: "Colors", value: func(c *Config) string { return c.Settings.Colors.Label() }, adjust: stepColors, sample: colorSample},
 	{label: "Keyer", value: keyerValue, adjust: stepKeyer},
 	keyRow("Straight key", func(s *store.Settings) *string { return &s.StraightKey }),
 	keyRow("Dit paddle", func(s *store.Settings) *string { return &s.DitKey }),
@@ -176,11 +176,14 @@ func (s *settingsScreen) view() string {
 }
 
 // status is the text under the list: the question while a key press is
-// awaited, or the last notice.
+// awaited, the last notice, or the selected row's sample.
 func (s *settingsScreen) status() string {
 	if s.binding {
 		label := strings.ToLower(settingRows[s.selected].label)
 		return keyStyle.Render(fmt.Sprintf("Press the new key for %s. Esc cancels.", label))
+	}
+	if sample := settingRows[s.selected].sample; sample != nil && s.notice == "" {
+		return sample()
 	}
 	return keyStyle.Render(s.notice)
 }
@@ -208,8 +211,9 @@ type settingRow struct {
 	adjust func(s *store.Settings, dir int)
 	bind   func(s *store.Settings) *string
 	open   func(*settingsScreen) screen
-	enter  string // what Enter does on the row, for the help line
-	gap    bool   // a blank line comes before the row
+	sample func() string // what shows under the list while the row is selected
+	enter  string        // what Enter does on the row, for the help line
+	gap    bool          // a blank line comes before the row
 }
 
 // keyRow is the row of the key binding that bind points to.
@@ -304,6 +308,11 @@ func stepPause(s *store.Settings, dir int) {
 }
 
 func stepColors(s *store.Settings, dir int) { s.Colors = cycle(store.ColorModes, s.Colors, dir) }
+
+// colorSample names each use of a color in that color.
+func colorSample() string {
+	return strings.Join([]string{titleStyle.Render("heading"), goodStyle.Render("right"), wrongStyle.Render("wrong"), dimStyle.Render("hint")}, "   ")
+}
 
 func keyerValue(c *Config) string {
 	k := c.Settings.Keyer

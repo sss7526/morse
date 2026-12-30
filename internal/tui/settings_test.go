@@ -173,6 +173,26 @@ func TestTheColorsChangeAtOnce(t *testing.T) {
 	assert.Equal(t, store.TerminalColors, h.cfg.Settings.Colors, "the modes go round")
 }
 
+func TestTheColorsRowShowsASample(t *testing.T) {
+	h, _ := openSettings(t, nil)
+	const sample = "heading   right   wrong   hint"
+	assert.NotContains(t, h.view(), sample)
+
+	h.selectRow("Colors")
+	assert.Contains(t, h.view(), sample)
+	standard := colorSample()
+	assert.Contains(t, h.app.View().Content, standard)
+
+	h.press("right")
+	assert.NotEqual(t, standard, colorSample())
+	assert.Contains(t, h.app.View().Content, colorSample(), "in the mode's colors")
+
+	h.store.err = errors.New("disk full")
+	h.press("right")
+	assert.Contains(t, h.view(), "settings not saved: disk full")
+	assert.NotContains(t, h.view(), sample, "a notice takes its place")
+}
+
 func TestSettingsKeyerOffersEveryKind(t *testing.T) {
 	h, saves := openSettings(t, nil)
 	h.cfg.releases = false
