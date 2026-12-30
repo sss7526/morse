@@ -540,6 +540,7 @@ it and save it at once.
 | Answers per session | 50 | how long a session runs |
 | Pause after correct | 0.5 s | the wait before the next prompt, in drills that move on by themselves |
 | Colors | standard | which colors the screens use; see [Colors](#colors) |
+| Screen reader | off | from the next start, morse writes lines for a screen reader in place of its screens; `-screen-reader` does so for one run. Listen and Send work so far, with characters and prosigns |
 | Keyer | tap paddle | how you key; see [Sending](#sending) |
 | Straight key | Space | press Enter, then the new key |
 | Dit paddle | `[` | press Enter, then the new key |

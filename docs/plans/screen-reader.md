@@ -1,6 +1,6 @@
 # Screen reader mode
 
-Status: draft. Blind operators try step 3 before steps 4 to 6 start.
+Status: steps 1 to 3 are built. Blind operators try them before steps 4 to 6 start.
 
 **Goal:** a blind learner can start morse, practice Listen and Send, hear their results and
 change their settings through the screen reader they already use.
@@ -45,9 +45,8 @@ one place.
 **D3. Bubble Tea runs without its renderer.** `tea.WithoutRenderer` is its mode for programs
 that print plain lines. Each line goes out whole, as a new line followed by the text, with
 the cursor left at its end. Bubble Tea sets up the terminal only with a renderer, so
-`cmd/morse` does it: `term.MakeRaw` gives single keys, and on Windows the console also needs
-`ENABLE_VIRTUAL_TERMINAL_INPUT`. The test program above read single keys this way on Linux and
-left the terminal as it found it. Windows and macOS are untested.
+`withRawInput` in `cmd/morse` does it through `term.MakeRaw`, which also turns on the Windows
+console's terminal input. Linux is tested. Windows and macOS build and are untested.
 
 **D4. `huh` stays out.** It is the one Charm library with an accessible mode, which asks
 questions one line at a time and waits for Enter. A drill needs each key at once, and the
@@ -57,8 +56,8 @@ settings already step through rows that can speak. It would add a dependency for
 speaking, so it never starts Morse by itself after a line that speaks:
 
 - A right answer in Listen says nothing, and the next prompt plays after the usual pause.
-- A wrong answer, a new character or an unlock says its line and waits. Enter plays the next
-  prompt, and Tab plays the comparison.
+- A wrong answer, a new character or an unlock says its line and waits. Enter goes on, and
+  Tab plays the comparison. A prompt still sounding stops before the line.
 - In Send the prompt is a line, and the learner's first key starts the sound.
 
 Screen readers stop speaking at a key press by default, so the key that starts the Morse
@@ -88,55 +87,18 @@ none. Step 6 writes the request itself, through `x/ansi`.
 
 Each step is one commit. Before each, run `make fmt` and `make ci`.
 
-### Step 1: names
+### Steps 1 to 3
 
-- `internal/code/spoken.go`: `Spoken(label string) string`, with the letters as
-  `B, bravo`, digits as they are, punctuation in words (`question mark`, `slash`, `equals`)
-  and prosigns as spelled letters with their meaning. `SpokenPattern(pattern string) string`
-  gives dits and dahs.
-- Tests: every character and prosign has a name, no two share one, and none holds a
-  punctuation mark but the comma after the letter.
+Built: `code.Spoken`, `internal/tui/speech.go` for the lines, `spokendrill.go` for the drills.
+Where the mode stands until the later steps:
 
-### Step 2: the mode, the menu and the settings
-
-- `store.Settings.ScreenReader`, saved as `screen_reader`, off by default; the flag
-  `-screen-reader`; `ACCESSIBLE` set to anything counts as the flag. A flag wins over the
-  variable, and both over the saved setting.
-- `Config.Say func(string)`. `cmd/morse` sets it to write to standard output and runs the
-  program with `tea.WithoutRenderer` inside a new `withRawInput`, one file for Unix and one
-  for Windows, which restores the terminal on return and after a panic.
-- Menu lines: `Listen, characters, level 27 of 41, 86 percent.` on Up and Down; the material
-  alone on Left and Right; the notice, when one appears.
-- Settings lines: `Character speed, 20 words per minute.` on Up and Down; the new value on
-  Left and Right; the question while a key press is awaited.
-- `?` says the keys of the screen, and `.` says the last line again. In a drill both are
-  answers, so there the pause does it: it says the keys, and Enter resumes.
-- The callsign editor says each letter typed and each contact as Up and Down reach it.
-- Tests: the line of each row; no box, block or arrow character in any line; one line for each
-  key press; no output but lines; the full screens unchanged with the mode off; the order of
-  flag, variable and setting; the terminal restored after an error and a panic.
-
-### Step 3: Listen and Send
-
-- Listen: `waitsForEnter` is true in this mode after a wrong answer, an introduction and an
-  unlock. The comparison waits for Tab.
-
-| event | line |
-|---|---|
-| start | `Listen, characters. 50 answers. Escape pauses. Enter starts.` |
-| new character | `New character: B, bravo. Dah dit dit dit. Enter plays it.` |
-| wrong in Listen | `Wrong. It was B, bravo. You pressed D, delta. Tab compares, Enter goes on.` |
-| prompt in Send | `B, bravo.` |
-| right in Send | the next prompt |
-| wrong in Send | `Wrong. B, bravo is dah dit dit dit. You sent D, delta, dah dit dit. Enter goes on.` |
-| unlock | `Unlocked D, delta. Enter goes on.` |
-| pause | `Paused. 12 of 50 answers, 83 percent. Enter resumes, Escape ends.` |
-| sound lost | `Audio stopped.` and the reason |
-
-- `drill.Session` gets a way to score an answer without its response time, for D8.
-- Tests: the line of each event; no sound scheduled after a line until a key press; no
-  response time saved from Send; the diagnostic log still leaves out callsigns.
-- Blind operators try this step. Their reports go into this plan before step 4.
+- The menu offers Listen and Send with characters and prosigns, and leaves out free keying.
+- `P` says that the progress pages have no spoken form. Results say the score, the unlocks and
+  the level.
+- The settings leave out the Flash speed and the colors.
+- `?` says the keys and `.` says the last line again, wherever neither can be an answer or is
+  one of the learner's own keys.
+- The keyer is the tap paddle, whatever the setting.
 
 ### Step 4: the other materials
 
@@ -208,6 +170,8 @@ Blind operators answer these:
 - Whether silence after a right answer is enough, or a short tone should mark it.
 - Whether Send should offer its prompts as Morse, so that a session needs no speech.
 - Whether the key pressed should be spoken before the verdict.
+- Whether the samples that the tone, volume and noise settings play cover the spoken value.
+- Whether the hiss of the noise setting, which goes on under the lines, hides them.
 - Which systems and readers they use, which sets the order of testing.
 
 Possible testers: Handiham, a program for operators with disabilities, the contacts on the
