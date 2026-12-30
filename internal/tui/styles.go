@@ -7,6 +7,8 @@ import (
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+
+	"github.com/sss7526/morse/internal/store"
 )
 
 // The panel keeps one size in every phase, so the lines around it stay put.
@@ -27,8 +29,9 @@ const (
 	statusLines = 2
 )
 
-// darkPalette and lightPalette reach the 4.5:1 contrast WCAG 2 asks for on the
-// common backgrounds of each kind.
+// darkPalette and lightPalette are the standard colors. Like every palette but
+// the terminal's, they reach the 4.5:1 contrast WCAG 2 asks for on the common
+// backgrounds of each kind.
 var (
 	darkPalette = palette{
 		accent: lipgloss.Color("#A78BFA"),
@@ -43,6 +46,46 @@ var (
 		dim:    lipgloss.Color("#59636E"),
 	}
 )
+
+// terminalPalette takes its colors from the terminal's theme. Hints keep the
+// text color, since bright black nearly vanishes on some themes.
+var terminalPalette = palette{accent: lipgloss.Magenta, good: lipgloss.Green, bad: lipgloss.Red, dim: lipgloss.NoColor{}}
+
+// palettes holds the palettes of each color mode. The red-green and
+// blue-yellow modes take every color but dim from the 256-color set, so true
+// color and 256 colors show the same.
+var palettes = map[store.Colors]struct{ dark, light palette }{
+	store.StandardColors: {darkPalette, lightPalette},
+	store.RedGreenColors: {
+		dark: palette{
+			accent: lipgloss.Color("#FFFFAF"),
+			good:   lipgloss.Color("#5FAFFF"),
+			bad:    lipgloss.Color("#FF5F00"),
+			dim:    darkPalette.dim,
+		},
+		light: palette{
+			accent: lipgloss.Color("#5F005F"),
+			good:   lipgloss.Color("#005FD7"),
+			bad:    lipgloss.Color("#875F00"),
+			dim:    lightPalette.dim,
+		},
+	},
+	store.BlueYellowColors: {
+		dark: palette{
+			accent: lipgloss.Color("#FFFF5F"),
+			good:   lipgloss.Color("#00D7FF"),
+			bad:    lipgloss.Color("#FF5F87"),
+			dim:    darkPalette.dim,
+		},
+		light: palette{
+			accent: lipgloss.Color("#8700AF"),
+			good:   lipgloss.Color("#005F5F"),
+			bad:    lipgloss.Color("#D70000"),
+			dim:    lightPalette.dim,
+		},
+	},
+	store.TerminalColors: {terminalPalette, terminalPalette},
+}
 
 // The lamp's colors, the same on every terminal: lit, the shade of the dark
 // lamp, and the ground under both.
@@ -82,13 +125,13 @@ type palette struct {
 
 func init() { usePalette(darkPalette) }
 
-// followBackground picks the palette for the background the terminal
-// reports.
-func followBackground(msg tea.BackgroundColorMsg) {
-	if msg.IsDark() {
-		usePalette(darkPalette)
+// choosePalette draws every screen in mode's colors for a dark or a light
+// background.
+func choosePalette(mode store.Colors, dark bool) {
+	if dark {
+		usePalette(palettes[mode].dark)
 	} else {
-		usePalette(lightPalette)
+		usePalette(palettes[mode].light)
 	}
 }
 

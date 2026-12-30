@@ -155,6 +155,24 @@ func TestLeavingTheSettingsStopsTheNoise(t *testing.T) {
 	}
 }
 
+func TestTheColorsChangeAtOnce(t *testing.T) {
+	h, saves := openSettings(t, nil)
+	h.selectRow("Colors")
+	assert.Contains(t, h.view(), "> Colors               standard")
+	standard := h.app.View().Content
+
+	h.press("right")
+
+	assert.Contains(t, h.view(), "> Colors               for red-green color blindness")
+	assert.Equal(t, store.RedGreenColors, (*saves)[0].Colors)
+	assert.Equal(t, palettes[store.RedGreenColors].dark.accent, titleStyle.GetForeground())
+
+	h.press("left")
+	assert.Equal(t, standard, h.app.View().Content)
+	h.press("left")
+	assert.Equal(t, store.TerminalColors, h.cfg.Settings.Colors, "the modes go round")
+}
+
 func TestSettingsKeyerOffersEveryKind(t *testing.T) {
 	h, saves := openSettings(t, nil)
 	h.cfg.releases = false
@@ -276,7 +294,7 @@ func TestSettingsKeepTheirSize(t *testing.T) {
 		t.Helper()
 		width, height := lipgloss.Size(h.view())
 		assert.Equal(t, statusWidth, width, what)
-		assert.Equal(t, 23, height, what)
+		assert.Equal(t, 24, height, what)
 	}
 	for _, r := range settingRows {
 		h.selectRow(r.label)

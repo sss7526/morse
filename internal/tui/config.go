@@ -114,6 +114,9 @@ func (c *Config) change(edit func(*store.Settings)) (notice string, applied bool
 	}
 	c.Settings, c.Saved = after, saved
 	c.noteChange(before, after)
+	if after.Colors != before.Colors {
+		c.useColors()
+	}
 	notice = c.keep("settings not saved", func(st Store) error { return st.SaveSettings(saved) })
 	if after.Tone != before.Tone || after.Volume != before.Volume {
 		if err := c.sound().SetTone(after.Tone, after.Volume); err != nil {
@@ -124,6 +127,10 @@ func (c *Config) change(edit func(*store.Settings)) (notice string, applied bool
 	}
 	return notice, true
 }
+
+// useColors draws the screens in the colors the settings choose. Until the
+// terminal reports its background, it counts as dark.
+func (c *Config) useColors() { choosePalette(c.Settings.Colors, c.background != "light") }
 
 // keep has the store make a change. It returns the notice that reports a
 // failure, which starts with failed, or "" when the change succeeds or there
@@ -168,6 +175,9 @@ func carry(saved *store.Settings, before, after store.Settings) {
 	}
 	if after.PauseMS != before.PauseMS {
 		saved.PauseMS = after.PauseMS
+	}
+	if after.Colors != before.Colors {
+		saved.Colors = after.Colors
 	}
 	if after.Keyer != before.Keyer {
 		saved.Keyer = after.Keyer

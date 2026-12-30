@@ -9,6 +9,9 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/colorprofile"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/sss7526/morse/internal/store"
 )
 
 // contrast returns the contrast ratio of a and b as WCAG 2 defines it.
@@ -33,25 +36,57 @@ func TestTheColorsReadOnCommonBackgrounds(t *testing.T) {
 
 	const least = 4.5 // WCAG 2.2, 1.4.3
 	for name, set := range map[string]struct {
-		palette     palette
 		dark        bool
 		backgrounds []string
 	}{
 		// Black, GitHub, Ubuntu, Catppuccin Mocha, Dracula, Solarized Dark.
-		"dark": {darkPalette, true, []string{"#000000", "#0D1117", "#300A24", "#1E1E2E", "#282A36", "#002B36"}},
+		"dark": {true, []string{"#000000", "#0D1117", "#300A24", "#1E1E2E", "#282A36", "#002B36"}},
 		// White, Catppuccin Latte, Solarized Light, Gruvbox Light.
-		"light": {lightPalette, false, []string{"#FFFFFF", "#EFF1F5", "#FDF6E3", "#FBF1C7"}},
+		"light": {false, []string{"#FFFFFF", "#EFF1F5", "#FDF6E3", "#FBF1C7"}},
 	} {
-		p := set.palette
 		for _, background := range set.backgrounds {
 			ground := lipgloss.Color(background)
 			assert.Equal(t, set.dark, tea.BackgroundColorMsg{Color: ground}.IsDark(), background)
-			for use, c := range map[string]color.Color{"accent": p.accent, "good": p.good, "bad": p.bad, "dim": p.dim} {
-				assert.GreaterOrEqual(t, contrast(c, ground), least, "%s: %s on %s", name, use, background)
-				assert.GreaterOrEqual(t, contrast(colorprofile.ANSI256.Convert(c), ground), least,
-					"%s: %s on %s in 256 colors", name, use, background)
+			for mode, colors := range palettes {
+				if mode == store.TerminalColors {
+					continue
+				}
+				p := colors.light
+				if set.dark {
+					p = colors.dark
+				}
+				for use, c := range map[string]color.Color{"accent": p.accent, "good": p.good, "bad": p.bad, "dim": p.dim} {
+					assert.GreaterOrEqual(t, contrast(c, ground), least, "%s %s: %s on %s", mode, name, use, background)
+					assert.GreaterOrEqual(t, contrast(colorprofile.ANSI256.Convert(c), ground), least,
+						"%s %s: %s on %s in 256 colors", mode, name, use, background)
+				}
 			}
 		}
+	}
+}
+
+func TestEveryColorModeHasItsPalettes(t *testing.T) {
+	assert.Len(t, palettes, len(store.ColorModes))
+	for _, mode := range store.ColorModes {
+		for name, p := range map[string]palette{"dark": palettes[mode].dark, "light": palettes[mode].light} {
+			distinct := map[color.Color]bool{}
+			for _, c := range []color.Color{p.accent, p.good, p.bad} {
+				require.NotNil(t, c, "%s %s", mode, name)
+				distinct[colorprofile.ANSI.Convert(c)] = true
+			}
+			assert.Len(t, distinct, 3, "%s %s: right, wrong and headings differ in 16 colors", mode, name)
+			assert.NotNil(t, p.dim, "%s %s", mode, name)
+		}
+	}
+}
+
+func TestChoosePaletteFollowsTheBackground(t *testing.T) {
+	t.Cleanup(func() { usePalette(darkPalette) })
+	for mode, colors := range palettes {
+		choosePalette(mode, true)
+		assert.Equal(t, colors.dark.good, goodStyle.GetForeground(), mode)
+		choosePalette(mode, false)
+		assert.Equal(t, colors.light.good, goodStyle.GetForeground(), mode)
 	}
 }
 

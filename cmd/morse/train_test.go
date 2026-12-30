@@ -46,12 +46,12 @@ func TestParseTrainDefaults(t *testing.T) {
 func TestParseTrainFlags(t *testing.T) {
 	_, settings, err := parseOver([]string{
 		"-wpm", "25", "-fwpm", "15", "-send-wpm", "18", "-flash-wpm", "6", "-tone", "700", "-volume", "0.2", "-noise", "0.5", "-session", "30", "-pause", "1s",
-		"-keyer", "iambic-b", "-dit-key", "z", "-dah-key", "x", "-straight-key", "ctrl+space",
+		"-colors", "red-green", "-keyer", "iambic-b", "-dit-key", "z", "-dah-key", "x", "-straight-key", "ctrl+space",
 	})
 	require.NoError(t, err)
 	want := store.DefaultSettings()
 	want.WPM, want.FWPM, want.SendWPM, want.FlashWPM, want.Tone, want.Volume = 25, 15, 18, 6, 700, 0.2
-	want.Noise, want.Session, want.PauseMS = 0.5, 30, 1000
+	want.Noise, want.Session, want.PauseMS, want.Colors = 0.5, 30, 1000, store.RedGreenColors
 	want.Keyer, want.StraightKey, want.DitKey, want.DahKey = keyer.IambicB, "ctrl+space", "z", "x"
 	assert.Equal(t, want, settings)
 }
@@ -100,13 +100,14 @@ func TestTrainStartsOnTheDefaultsWhenItCannotUseTheSettings(t *testing.T) {
 	assert.Equal(t, store.DefaultSettings(), loadSettings(t, path), "the next save mends them")
 }
 
-func TestTrainHelpNamesTheKeyers(t *testing.T) {
+func TestTrainHelpNamesTheChoices(t *testing.T) {
 	var stderr bytes.Buffer
 
 	code := run([]string{"train", "-h"}, &bytes.Buffer{}, &stderr)
 
 	assert.Equal(t, 0, code)
 	assert.Contains(t, stderr.String(), "send drill keyer: straight, iambic-a, iambic-b or tap;")
+	assert.Contains(t, stderr.String(), "colors of the screens: standard, red-green, blue-yellow or terminal")
 }
 
 func TestParseTrainErrors(t *testing.T) {
@@ -122,6 +123,7 @@ func TestParseTrainErrors(t *testing.T) {
 		{"-volume", "2"},
 		{"-noise", "3"},
 		{"-flash-wpm", "20"},
+		{"-colors", "pink"},
 		{"-keyer", "bug"},
 		{"-dit-key", ""},
 		{"-straight-key", "esc"},

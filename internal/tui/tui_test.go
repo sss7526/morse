@@ -114,6 +114,17 @@ func TestAppFollowsTheBackground(t *testing.T) {
 	assert.Equal(t, unanswered, h.app.View().Content, "a terminal that has not answered gets the dark set")
 }
 
+func TestABackgroundKeepsTheColorMode(t *testing.T) {
+	h := newHarness(t, nil)
+	h.cfg.Settings.Colors = store.BlueYellowColors
+	New(h.cfg)
+	assert.Equal(t, palettes[store.BlueYellowColors].dark.good, goodStyle.GetForeground(), "from the first screen")
+
+	h.send(tea.BackgroundColorMsg{Color: color.White})
+
+	assert.Equal(t, palettes[store.BlueYellowColors].light.good, goodStyle.GetForeground())
+}
+
 func TestCtrlCQuitsFromDrill(t *testing.T) {
 	h := newHarness(t, seen(2, drill.Listen))
 	h.start(listenCharacters)

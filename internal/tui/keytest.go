@@ -8,6 +8,8 @@ import (
 	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+
+	"github.com/sss7526/morse/internal/store"
 )
 
 // Keytest prints each key event the terminal delivers, one line per event,
@@ -33,7 +35,7 @@ func (k *Keytest) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	k.releases = noteReleases(k.releases, msg)
 	switch msg := msg.(type) {
 	case tea.BackgroundColorMsg:
-		followBackground(msg)
+		choosePalette(store.StandardColors, msg.IsDark())
 	case tea.KeyboardEnhancementsMsg:
 		k.answered = true
 		k.flags = msg.Flags

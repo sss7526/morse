@@ -9,6 +9,7 @@ import (
 
 	"github.com/sss7526/morse/internal/content"
 	"github.com/sss7526/morse/internal/drill"
+	"github.com/sss7526/morse/internal/enum"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/timing"
 )
@@ -44,6 +45,20 @@ const (
 // MaxContacts is the most contacts the settings hold.
 const MaxContacts = 100
 
+// The color modes. RedGreenColors and BlueYellowColors keep right, wrong,
+// headings and hints apart for learners with that color blindness, and
+// TerminalColors takes the colors of the terminal's theme.
+const (
+	StandardColors   Colors = "standard"
+	RedGreenColors   Colors = "red-green"
+	BlueYellowColors Colors = "blue-yellow"
+	TerminalColors   Colors = "terminal"
+)
+
+// ColorModes lists every color mode in the order the settings step through
+// them.
+var ColorModes = []Colors{StandardColors, RedGreenColors, BlueYellowColors, TerminalColors}
+
 // reservedKeys control the drills, so no binding may use them.
 var reservedKeys = map[string]bool{"esc": true, "tab": true, "enter": true, "ctrl+c": true}
 
@@ -66,6 +81,7 @@ type Settings struct {
 	Noise       float64
 	Session     int
 	PauseMS     int
+	Colors      Colors
 	Keyer       keyer.Kind
 	StraightKey string
 	DitKey      string
@@ -92,6 +108,7 @@ func DefaultSettings() Settings {
 		Volume:      0.4,
 		Session:     50,
 		PauseMS:     500,
+		Colors:      StandardColors,
 		Keyer:       keyer.Tap,
 		StraightKey: "space",
 		DitKey:      "[",
@@ -165,6 +182,9 @@ func (s Settings) Validate() error {
 	if s.PauseMS < 0 {
 		return fmt.Errorf("pause %v is negative", s.Pause())
 	}
+	if _, err := enum.Parse("colors", string(s.Colors), ColorModes); err != nil {
+		return err
+	}
 	if _, err := keyer.ParseKind(string(s.Keyer)); err != nil {
 		return err
 	}
@@ -225,6 +245,7 @@ func (s *Settings) fields() map[string]any {
 		"noise":        &s.Noise,
 		"session":      &s.Session,
 		"pause_ms":     &s.PauseMS,
+		"colors":       &s.Colors,
 		"keyer":        &s.Keyer,
 		"straight_key": &s.StraightKey,
 		"dit_key":      &s.DitKey,
@@ -334,6 +355,22 @@ func (m *Materials) For(skill drill.Skill) *drill.Material {
 		return &m.Send
 	}
 	return nil
+}
+
+// Colors names a color mode, one of ColorModes.
+type Colors string
+
+// Label returns the mode as the screen shows it.
+func (c Colors) Label() string {
+	switch c {
+	case RedGreenColors:
+		return "for red-green color blindness"
+	case BlueYellowColors:
+		return "for blue-yellow color blindness"
+	case TerminalColors:
+		return "the terminal's own"
+	}
+	return string(c)
 }
 
 // BindingError reports a key binding that Validate refuses: one with no

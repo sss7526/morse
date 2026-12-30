@@ -83,6 +83,16 @@ func TestSettingsValidateBoundsTheFlashSpeed(t *testing.T) {
 	require.Error(t, s.Validate())
 }
 
+func TestSettingsValidateNamesTheColorModes(t *testing.T) {
+	s := DefaultSettings()
+	for _, mode := range ColorModes {
+		s.Colors = mode
+		require.NoError(t, s.Validate(), mode)
+	}
+	s.Colors = "pink"
+	require.EqualError(t, s.Validate(), `unknown colors "pink", want standard, red-green, blue-yellow or terminal`)
+}
+
 func TestSettingsValidateReturnsABindingError(t *testing.T) {
 	for name, tc := range map[string]struct {
 		change func(*Settings)
@@ -131,6 +141,7 @@ func TestSettingsValidate(t *testing.T) {
 		"noise no number":     func(s *Settings) { s.Noise = math.NaN() },
 		"zero session":        func(s *Settings) { s.Session = 0 },
 		"negative pause":      func(s *Settings) { s.PauseMS = -1 },
+		"unknown colors":      func(s *Settings) { s.Colors = "pink" },
 		"unknown keyer":       func(s *Settings) { s.Keyer = "bug" },
 		"empty binding":       func(s *Settings) { s.StraightKey = "" },
 		"reserved binding":    func(s *Settings) { s.DitKey = "esc" },
@@ -185,7 +196,7 @@ func TestSaveThenLoadSettings(t *testing.T) {
 	require.NoError(t, db.SaveSettings(first))
 	want := Settings{
 		WPM: 25.5, FWPM: 15, SendWPM: 12.5, FlashWPM: 6.5, Tone: 700, Volume: 0.25, Noise: 0.75, Session: 30, PauseMS: 250,
-		Keyer: keyer.IambicB, StraightKey: "x", DitKey: "z", DahKey: "c",
+		Colors: BlueYellowColors, Keyer: keyer.IambicB, StraightKey: "x", DitKey: "z", DahKey: "c",
 		Materials:  Materials{Listen: drill.Groups, Read: drill.Characters, Flash: drill.Groups, Send: drill.QCodes},
 		FreeKeying: true,
 		Callsign:   "W1XYZ", Contacts: []string{"VE3/N3DEF/P", "K2ABC"},

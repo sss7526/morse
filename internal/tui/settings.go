@@ -27,6 +27,7 @@ var settingRows = []settingRow{
 	{label: "Noise", value: func(c *Config) string { return noiseText(c.Settings.Noise) }, adjust: stepNoise},
 	{label: "Answers per session", value: func(c *Config) string { return fmt.Sprint(c.Settings.Session) }, adjust: stepSession},
 	{label: "Pause after correct", value: func(c *Config) string { return fmt.Sprintf("%.1f s", c.Settings.Pause().Seconds()) }, adjust: stepPause},
+	{label: "Colors", value: func(c *Config) string { return c.Settings.Colors.Label() }, adjust: stepColors},
 	{label: "Keyer", value: keyerValue, adjust: stepKeyer},
 	keyRow("Straight key", func(s *store.Settings) *string { return &s.StraightKey }),
 	keyRow("Dit paddle", func(s *store.Settings) *string { return &s.DitKey }),
@@ -302,6 +303,8 @@ func stepPause(s *store.Settings, dir int) {
 	s.PauseMS = clamp(snap(s.PauseMS, pauseStep, dir), 0, int(store.MaxPause.Milliseconds()))
 }
 
+func stepColors(s *store.Settings, dir int) { s.Colors = cycle(store.ColorModes, s.Colors, dir) }
+
 func keyerValue(c *Config) string {
 	k := c.Settings.Keyer
 	if k != c.keyer() {
@@ -310,11 +313,7 @@ func keyerValue(c *Config) string {
 	return k.Label()
 }
 
-func stepKeyer(s *store.Settings, dir int) {
-	i := max(slices.Index(keyer.Kinds, s.Keyer), 0)
-	n := len(keyer.Kinds)
-	s.Keyer = keyer.Kinds[(i+dir+n)%n]
-}
+func stepKeyer(s *store.Settings, dir int) { s.Keyer = cycle(keyer.Kinds, s.Keyer, dir) }
 
 // callsValue summarizes the callsigns on the settings screen.
 func callsValue(c *Config) string { return callsSummary(c.Settings.Calls()) }
@@ -348,6 +347,13 @@ func bindingConflict(s store.Settings, row settingRow, name string) string {
 		other = "dah paddle"
 	}
 	return fmt.Sprintf("%s is the %s. Choose another key.", keyName(name), other)
+}
+
+// cycle returns the choice in all that follows v in direction dir, going round
+// at the ends.
+func cycle[T comparable](all []T, v T, dir int) T {
+	i, n := max(slices.Index(all, v), 0), len(all)
+	return all[(i+dir+n)%n]
 }
 
 // snap moves v to the next multiple of step in direction dir.

@@ -39,6 +39,7 @@ func New(cfg *Config) App {
 	m := newMenu(cfg, drill.Skills[0])
 	m.notice = cfg.Notice
 	cfg.background = "unknown"
+	cfg.useColors()
 	cfg.Log.Record("terminal", append(terminalValues(os.Getenv), "releases", cfg.releases, "background", cfg.background)...)
 	cfg.Log.Record("settings", settingValues(cfg.Settings)...)
 	return App{cfg: cfg, current: m}
@@ -61,8 +62,8 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.ColorProfileMsg:
 		a.cfg.Log.Record("terminal", "colors", msg.Profile)
 	case tea.BackgroundColorMsg:
-		followBackground(msg)
 		a.cfg.noteBackground(msg)
+		a.cfg.useColors()
 	case tea.WindowSizeMsg:
 		a.cfg.Log.Record("terminal", "size", fmt.Sprintf("%dx%d", msg.Width, msg.Height))
 		a.width, a.height = msg.Width, msg.Height
