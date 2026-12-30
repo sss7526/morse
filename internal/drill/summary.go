@@ -13,7 +13,8 @@ type Summary struct {
 	Answers int
 	Correct int
 	// MeanResponse averages the response times NewCharResult gives right
-	// answers. It is zero for a session of items, which times none.
+	// answers. It is zero for a session of items and an untimed one, which time
+	// none.
 	MeanResponse time.Duration
 	Chars        []CharSummary
 	Unlocked     []rune

@@ -17,7 +17,7 @@ import (
 
 // ownBindings returns every binding of k but the learner's keyer keys.
 func ownBindings(k drillKeyMap) []key.Binding {
-	return []key.Binding{k.resume, k.next, k.done, k.submit, k.erase, k.replay, k.end, k.pause}
+	return []key.Binding{k.start, k.resume, k.next, k.done, k.submit, k.erase, k.replay, k.end, k.pause}
 }
 
 func TestEveryKeyOfABindingActs(t *testing.T) {

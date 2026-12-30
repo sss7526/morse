@@ -163,8 +163,8 @@ type CharStats struct {
 type CharResult struct {
 	Correct bool
 	// Response is the response time of a right answer in whole milliseconds,
-	// at least one. It is zero for a wrong answer, and in the courses that
-	// time no characters.
+	// at least one. It is zero for a wrong answer, in the courses that time no
+	// characters, and in an untimed session.
 	Response time.Duration
 }
 

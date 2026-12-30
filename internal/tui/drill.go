@@ -95,6 +95,9 @@ type drillScreen struct {
 	status   string
 	keys     *keyState // send drill only
 	shown    time.Time // when feedback that Enter ends appeared
+	// held reports that a spoken line announced the first prompt or a new
+	// character, and Enter starts it.
+	held bool
 
 	// prompts counts the prompts for the log. lampDue holds when each lamp edge
 	// still to come is due, and lampLate how late the latest came.
@@ -145,6 +148,9 @@ func newDrill(cfg *Config, course drill.Course) (*drillScreen, error) {
 		}
 		d.keys.record(cfg, durations)
 	}
+	if course.Skill == drill.Send && cfg.speaks() {
+		session.Untimed()
+	}
 	d.noteSession()
 	return d, nil
 }
@@ -152,7 +158,12 @@ func newDrill(cfg *Config, course drill.Course) (*drillScreen, error) {
 func (d *drillScreen) init() tea.Cmd {
 	d.token++
 	d.setNoise(d.cfg.Settings.Noise)
-	ready := tick(readyDelay, nextMsg{d.token})
+	var ready tea.Cmd
+	if d.cfg.speaks() {
+		d.sayStart()
+	} else {
+		ready = tick(readyDelay, nextMsg{d.token})
+	}
 	if d.keys == nil {
 		return ready
 	}
@@ -216,6 +227,12 @@ func (d *drillScreen) key(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 	}
 	k := d.bindings()
 	switch {
+	case key.Matches(msg, k.start):
+		d.held = false
+		if d.phase == phaseReady {
+			return d.next()
+		}
+		return d, d.playIntro()
 	case key.Matches(msg, k.resume):
 		return d.resume()
 	case key.Matches(msg, k.end):
@@ -223,11 +240,17 @@ func (d *drillScreen) key(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 	case key.Matches(msg, k.pause):
 		return d.pause(), nil
 	case key.Matches(msg, k.next):
-		if d.cfg.Now().Sub(d.shown) < enterGuard {
+		// The guard serves items. Spoken feedback follows a character, and a
+		// learner who hears no more after Enter would press it again.
+		if !d.cfg.speaks() && d.cfg.Now().Sub(d.shown) < enterGuard {
 			return d, nil
 		}
 		d.cfg.sound().Stop()
 		return d.next()
+	case key.Matches(msg, k.replay) && d.phase == phaseFeedback:
+		d.cfg.sound().Stop()
+		d.compare(*d.result)
+		return d, nil
 	case key.Matches(msg, k.replay):
 		d.cfg.Log.Record("replay")
 		d.entry = ""
@@ -341,6 +364,7 @@ func (d *drillScreen) presentPrompt() tea.Cmd {
 		return d.flash(d.spans)
 	default:
 		d.session.Expect(now)
+		d.cfg.say(d.spokenPrompt())
 		return nil
 	}
 }
@@ -364,7 +388,19 @@ func (d *drillScreen) flash(spans []timing.Span) tea.Cmd {
 	return tea.Batch(cmds...)
 }
 
+// intro presents a new character. A spoken line announces it and waits for
+// Enter, so that its Morse does not sound under the speech.
 func (d *drillScreen) intro() tea.Cmd {
+	if d.cfg.speaks() {
+		d.token++
+		d.held = true
+		d.sayIntro()
+		return nil
+	}
+	return d.playIntro()
+}
+
+func (d *drillScreen) playIntro() tea.Cmd {
 	d.token++
 	switch d.course.Skill {
 	case drill.Send:
@@ -393,6 +429,9 @@ func (d *drillScreen) intro() tea.Cmd {
 // that moves on, or nil when the feedback waits for Enter.
 func (d *drillScreen) feedback(res drill.Result) tea.Cmd {
 	d.token++
+	if d.cfg.speaks() {
+		return d.spokenFeedback(res)
+	}
 	done := d.compare(res)
 	d.shown = d.cfg.Now()
 	next := nextMsg{d.token}
@@ -465,6 +504,7 @@ func (d *drillScreen) compare(res drill.Result) <-chan struct{} {
 func (d *drillScreen) pause() screen {
 	d.cfg.Log.Record("pause")
 	d.token++
+	d.held = false
 	d.cfg.sound().Stop()
 	d.setNoise(0)
 	d.paused = d.phase
@@ -475,6 +515,7 @@ func (d *drillScreen) pause() screen {
 	if d.keys != nil {
 		d.keys.reset(d.cfg.sound())
 	}
+	d.sayPause()
 	return d
 }
 
@@ -539,7 +580,7 @@ func (d *drillScreen) view() (string, *tea.Cursor) {
 	if d.status != "" {
 		rows = append(rows, badStyle.Render(d.status))
 	}
-	rows = append(rows, "", d.help())
+	rows = append(rows, "", helpLine(d.cfg.columns(), d.bindings().help()...))
 	return lipgloss.JoinVertical(lipgloss.Center, rows...), nil
 }
 
@@ -549,7 +590,7 @@ func (d *drillScreen) view() (string, *tea.Cursor) {
 func (d *drillScreen) compactView() string {
 	width := d.cfg.columns()
 	centered := lipgloss.NewStyle().Width(width).Align(lipgloss.Center)
-	help := centered.Render(d.help())
+	help := centered.Render(helpLine(width, d.bindings().help()...))
 	text := lipgloss.Wrap(d.panel(), d.size().inner, "")
 	left := d.cfg.height - 1 - lipgloss.Height(help)
 	text = clip(text, width, left)
@@ -719,8 +760,13 @@ func (d *drillScreen) grid(standing koch.Standing) string {
 	return lipgloss.JoinVertical(lipgloss.Left, rows...)
 }
 
-func (d *drillScreen) help() string {
-	return helpLine(d.cfg.columns(), d.bindings().help()...)
+// help returns the keys that work now, or nil while a key can be an answer or
+// Morse sounds. A Send prompt takes only the learner's own keys as an answer.
+func (d *drillScreen) help() []key.Binding {
+	if d.phase == phasePaused || d.held || d.waitsForEnter() || d.phase == phasePrompt && d.keys != nil {
+		return d.bindings().help()
+	}
+	return nil
 }
 
 // keyingItem reports whether the drill keys a Sequence material, which
@@ -730,16 +776,21 @@ func (d *drillScreen) keyingItem() bool { return d.keys != nil && d.course.Mater
 // waitsForEnter reports whether the feedback on screen stays up until Enter:
 // a Send item's does; in Listen, a callsign's, generated or from the
 // learner's list, a Q-code's, an abbreviation's and a phrase's; and in every
-// skill, that of a prompt with a meaning, such as a prosign or =.
+// skill, that of a prompt with a meaning, such as a prosign or =. Feedback that
+// speaks waits, and a right answer that unlocks nothing says nothing.
 func (d *drillScreen) waitsForEnter() bool {
 	if d.phase != phaseFeedback {
 		return false
+	}
+	if d.cfg.speaks() {
+		return !d.result.Correct || d.result.Unlocked != 0
 	}
 	return d.keyingItem() || d.course.Skill == drill.Listen && d.course.Material.ListenWaits() || d.prompt.Meaning != ""
 }
 
 // bindings returns the drill's bindings, each enabled in the phases that take
-// it: Tab replays in Listen and Flash, Backspace edits a typed sequence or a
+// it: Tab replays in Listen and Flash, and plays the comparison after spoken
+// feedback, Backspace edits a typed sequence or a
 // prosign's letters, Space submits a typed sequence except a phrase, which it
 // types a space in, and the keyer's keys key in the prompt. A release finds
 // its press in keyState.down in any phase, so the keyer keys here serve the
@@ -750,6 +801,7 @@ func (d *drillScreen) bindings() drillKeyMap {
 	if prompt && d.keys != nil {
 		k.keyer = d.keys.bindings
 	}
+	k.start.SetEnabled(d.held)
 	k.resume.SetEnabled(d.phase == phasePaused)
 	k.end.SetEnabled(d.phase == phasePaused)
 	k.pause.SetEnabled(d.phase != phasePaused)
@@ -760,7 +812,8 @@ func (d *drillScreen) bindings() drillKeyMap {
 		k.submit.SetKeys("enter")
 	}
 	k.erase.SetEnabled(k.submit.Enabled() || prompt && d.entry != "")
-	k.replay.SetEnabled(prompt && (d.course.Skill == drill.Listen || d.course.Skill == drill.Flash))
+	k.replay.SetEnabled(prompt && (d.course.Skill == drill.Listen || d.course.Skill == drill.Flash) ||
+		d.cfg.speaks() && d.phase == phaseFeedback && !d.result.Correct)
 	return k
 }
 

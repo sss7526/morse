@@ -199,6 +199,22 @@ func TestEarlyAnswerHasNegativeResponse(t *testing.T) {
 	assert.Equal(t, -300*time.Millisecond, res.Response)
 }
 
+func TestAnUntimedSessionRecordsNoResponse(t *testing.T) {
+	record := seen(sendCharacters, 2)
+	s := NewSession(sendCharacters, record, 5, testutil.Rand(1, 2))
+	s.Untimed()
+	p := next(t, s)
+	s.Expect(testutil.T0)
+
+	res, ok := s.Answer(p.Word()[0].Text, testutil.T0.Add(time.Second))
+
+	require.True(t, ok)
+	assert.True(t, res.Correct)
+	assert.Zero(t, res.Response)
+	assert.Equal(t, CharResult{Correct: true}, s.Answered().Results[0].CharResult)
+	assert.Zero(t, s.Summary().MeanResponse)
+}
+
 func TestWrongAnswer(t *testing.T) {
 	s := NewSession(listenCharacters, seen(listenCharacters, 2), 5, testutil.Rand(1, 2))
 	p := next(t, s)

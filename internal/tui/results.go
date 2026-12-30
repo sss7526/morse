@@ -34,7 +34,18 @@ func newResults(cfg *Config, summary drill.Summary, status string) *results {
 	return &results{cfg: cfg, summary: summary, status: status}
 }
 
-func (r *results) init() tea.Cmd { return nil }
+func (r *results) init() tea.Cmd {
+	s := r.summary
+	r.cfg.say("Session over", count(s.Answers, "answer"))
+	if s.Answers > 0 {
+		r.cfg.say(fmt.Sprintf("%d correct, %s", s.Correct, percent(s.Correct, s.Answers)))
+	}
+	if len(s.Unlocked) > 0 {
+		r.cfg.say("Unlocked " + spokenChars(s.Unlocked))
+	}
+	r.cfg.say(spokenLevel(r.cfg, s.Course, s.Standing), r.status, "Enter opens the menu")
+	return nil
+}
 
 func (r *results) update(msg tea.Msg) (screen, tea.Cmd) {
 	press, ok := msg.(tea.KeyPressMsg)
@@ -73,7 +84,7 @@ func (r *results) view() (string, *tea.Cursor) {
 		rows = append(rows, "", charColumns(s.Chars))
 	}
 	rows = append(append(rows, ""), r.standing()...)
-	rows = append(rows, "", helpLine(r.cfg.columns(), resultsKeys.menu, resultsKeys.quit))
+	rows = append(rows, "", helpLine(r.cfg.columns(), r.help()...))
 	return lipgloss.JoinVertical(lipgloss.Left, rows...), nil
 }
 
@@ -88,16 +99,17 @@ func (r *results) compactLines() (lines []string, height int, help string) {
 		rows = append(rows, "", flow(charScores(s.Chars), "   ", width))
 	}
 	lines = strings.Split(lipgloss.Wrap(strings.Join(rows, "\n"), width, ""), "\n")
-	bindings := []key.Binding{resultsKeys.menu, resultsKeys.quit}
-	help = helpLine(width, bindings...)
+	help = helpLine(width, r.help()...)
 	switch rest := r.cfg.height - len(lines) - lipgloss.Height(help); {
 	case rest > 0:
 		lines = append(lines, "")
 	case rest < 0:
-		help = helpLine(width, append([]key.Binding{resultsKeys.scroll}, bindings...)...)
+		help = helpLine(width, append([]key.Binding{resultsKeys.scroll}, r.help()...)...)
 	}
 	return lines, min(len(lines), max(1, r.cfg.height-lipgloss.Height(help))), help
 }
+
+func (r *results) help() []key.Binding { return []key.Binding{resultsKeys.menu, resultsKeys.quit} }
 
 // scores returns the lines that total the session.
 func (r *results) scores() []string {
@@ -111,7 +123,7 @@ func (r *results) scores() []string {
 	switch {
 	case s.Items > 0 && noun != counts:
 		rows = append(rows, fmt.Sprintf("%s, %d %s without an error", count(s.Items, noun), s.FullItems, answered(s.Course.Skill)))
-	case s.Items == 0 && s.Correct > 0:
+	case s.Items == 0 && s.MeanResponse > 0:
 		rows = append(rows, fmt.Sprintf("mean response %.2f s %s", s.MeanResponse.Seconds(), responseFrom(s.Course.Skill)))
 	}
 	return rows

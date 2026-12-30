@@ -106,6 +106,7 @@ var resultsKeys = struct{ scroll, menu, quit key.Binding }{
 }
 
 var drillKeys = drillKeyMap{
+	start:  key.NewBinding(withKeys("enter"), key.WithHelp("Enter", "start")),
 	resume: key.NewBinding(withKeys("enter", "space"), key.WithHelp("Enter", "resume")),
 	next:   key.NewBinding(withKeys("enter"), key.WithHelp("Enter", "next")),
 	done:   key.NewBinding(withKeys("enter"), key.WithHelp("Enter", "done")),
@@ -132,13 +133,15 @@ var helpModel = func() help.Model {
 // the settings, and drillScreen.bindings enables each binding in the phases
 // that take it.
 type drillKeyMap struct {
-	keyer                                                 keyerKeys
+	keyer keyerKeys
+	// start plays the sound that a spoken line announced.
+	start                                                 key.Binding
 	resume, next, done, submit, erase, replay, end, pause key.Binding
 }
 
 func (k drillKeyMap) help() []key.Binding {
 	return []key.Binding{k.keyer.straight, k.keyer.dit, k.keyer.dah,
-		k.resume, k.next, k.done, k.submit, k.erase, k.replay, k.end, k.pause}
+		k.start, k.resume, k.next, k.done, k.submit, k.erase, k.replay, k.end, k.pause}
 }
 
 // keyerKeys are the learner's keys for one keyer: the straight key, or a

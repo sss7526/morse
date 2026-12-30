@@ -26,8 +26,8 @@ var spokenWords = map[string]string{
 
 // speaker is a screen that a screen reader can use.
 type speaker interface {
-	// help returns the keys that work now, or nil while the screen takes any key
-	// as an answer.
+	// help returns the keys that work now, or nil while no line should come, as
+	// when any key can be an answer.
 	help() []key.Binding
 }
 
@@ -59,7 +59,8 @@ func (c *Config) writeLine() {
 }
 
 // speechKey answers a press of the keys that say s's keys or the last line
-// again. It reports false for any other key, and while s takes every key.
+// again. It reports false for any other key, for one that s has bound itself, and
+// while s has no help to give.
 func (c *Config) speechKey(s screen, press tea.KeyPressMsg) bool {
 	sp, ok := s.(speaker)
 	if !ok || !c.speaks() || press.IsRepeat {
@@ -67,7 +68,7 @@ func (c *Config) speechKey(s screen, press tea.KeyPressMsg) bool {
 	}
 	bindings := sp.help()
 	switch {
-	case bindings == nil:
+	case bindings == nil || key.Matches(press, bindings...):
 		return false
 	case key.Matches(press, speechKeys.again):
 		c.say(c.line)

@@ -416,3 +416,17 @@ func TestTheScreenReaderMode(t *testing.T) {
 		})
 	}
 }
+
+func TestAnErrorFollowsTheSpokenLinesOnALineOfItsOwn(t *testing.T) {
+	fakeOutput(t)
+	testutil.Swap(t, &runProgram, func(cfg *tui.Config) error {
+		cfg.Say("Menu.")
+		return errors.New("the terminal went away")
+	})
+	var terminal bytes.Buffer
+
+	code := run([]string{"-data", saveSettings(t, store.DefaultSettings()), "-screen-reader"}, &terminal, &terminal)
+
+	assert.Equal(t, 1, code)
+	assert.Equal(t, "\r\nMenu.\r\nmorse: the terminal went away\n", terminal.String())
+}

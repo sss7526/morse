@@ -91,6 +91,9 @@ type Session struct {
 	// known holds other records whose characters need no introduction.
 	known []*Record
 
+	// untimed has the answers record no response times.
+	untimed bool
+
 	// answered counts the answers toward the course, and right those
 	// answered right.
 	answered int
@@ -134,6 +137,10 @@ func (s *Session) Know(others ...*Record) {
 	s.known = others
 	s.intros = slices.DeleteFunc(s.intros, s.knows)
 }
+
+// Untimed has the session record no response times: the learner hears each
+// prompt in speech, whose length the session cannot know.
+func (s *Session) Untimed() { s.untimed = true }
 
 // Standing returns the course's standing now.
 func (s *Session) Standing() koch.Standing { return s.record.Standing }
@@ -263,6 +270,9 @@ func (s *Session) score(answer code.Symbol, now time.Time) Result {
 		Response: now.Sub(s.end),
 	}
 	sent := Sent{Char: res.Prompt.Rune(), CharResult: NewCharResult(res.Correct, res.Response)}
+	if s.untimed {
+		res.Response, sent.Response = 0, 0
+	}
 	if !res.Correct {
 		sent.Mistaken = code.Unreadable
 		if answer.Pattern != "" {

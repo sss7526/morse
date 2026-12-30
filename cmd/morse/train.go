@@ -195,7 +195,6 @@ func trainLogged(cfg trainConfig, log *diag.Log, stdout, stderr io.Writer) int {
 		// Orca speaks a line that starts with its line break and leaves the cursor
 		// at its end, and misses one that ends with the break.
 		c.Say = func(line string) { _, _ = fmt.Fprint(stdout, "\r\n"+line) }
-		defer func() { _, _ = fmt.Fprint(stdout, "\r\n") }()
 	}
 	checker := update.Checker{
 		Version: resolveVersion(version, debug.ReadBuildInfo), URL: latestURL, Now: time.Now,
@@ -224,7 +223,11 @@ func trainLogged(cfg trainConfig, log *diag.Log, stdout, stderr io.Writer) int {
 	}
 
 	menu = true
-	if err := runProgram(&c); err != nil {
+	err = runProgram(&c)
+	if c.Say != nil {
+		_, _ = fmt.Fprint(stdout, "\r\n")
+	}
+	if err != nil {
 		log.Record("error", "in", "program", "err", err)
 		return failure(stderr, "morse", err, 1)
 	}
