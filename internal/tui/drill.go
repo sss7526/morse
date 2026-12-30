@@ -568,7 +568,9 @@ func (d *drillScreen) compactView() string {
 // leaves them no room goes without its skill.
 func (d *drillScreen) compactHeader(width int) string {
 	right, answered := d.session.Score()
-	figures := fmt.Sprintf("  %d/%d  %s", answered, d.session.Length(), percent(right, answered))
+	length := fmt.Sprint(d.session.Length())
+	// Padding keeps the centered line in place as the figures grow.
+	figures := fmt.Sprintf("  %*d/%s  %4s", len(length), answered, length, percent(right, answered))
 	if d.course.Material != drill.MyCalls {
 		figures = " " + shortLevel(d.session.Standing()) + figures
 	}

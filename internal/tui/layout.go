@@ -20,8 +20,8 @@ const (
 	minHeight  = 12
 )
 
-// helpLines is the height compactList keeps for the key help, so the rows stay in
-// place as the help changes.
+// helpLines is the height the compact lists and drills keep for the key help, so
+// what is above it stays in place as the help changes.
 const helpLines = 2
 
 // compact reports whether the window is too small for the full layout. Until

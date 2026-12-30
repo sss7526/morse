@@ -90,7 +90,10 @@ func (r *results) compactLines() (lines []string, height int, help string) {
 	lines = strings.Split(lipgloss.Wrap(strings.Join(rows, "\n"), width, ""), "\n")
 	bindings := []key.Binding{resultsKeys.menu, resultsKeys.quit}
 	help = helpLine(width, bindings...)
-	if len(lines)+lipgloss.Height(help) > r.cfg.height {
+	switch rest := r.cfg.height - len(lines) - lipgloss.Height(help); {
+	case rest > 0:
+		lines = append(lines, "")
+	case rest < 0:
 		help = helpLine(width, append([]key.Binding{resultsKeys.scroll}, bindings...)...)
 	}
 	return lines, min(len(lines), max(1, r.cfg.height-lipgloss.Height(help))), help

@@ -1407,7 +1407,7 @@ func TestAResizeKeepsThePrompt(t *testing.T) {
 	h.resize(minWidth, minHeight)
 
 	assert.NotContains(t, h.view(), "╭", "the compact panel has no border")
-	assert.Contains(t, h.view(), "Read 5/41  0/50  -")
+	assert.Contains(t, h.view(), "Read 5/41   0/50     -")
 	assert.Equal(t, prompt, d.prompt)
 	assert.Equal(t, token, d.token)
 	assert.Equal(t, phasePrompt, d.phase)
