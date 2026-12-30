@@ -30,8 +30,6 @@ type releaseMsg string
 type App struct {
 	cfg     *Config
 	current screen
-	width   int
-	height  int
 }
 
 // New returns the app on its menu screen.
@@ -66,8 +64,7 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		a.cfg.useColors()
 	case tea.WindowSizeMsg:
 		a.cfg.Log.Record("terminal", "size", fmt.Sprintf("%dx%d", msg.Width, msg.Height))
-		a.width, a.height = msg.Width, msg.Height
-		return a, nil
+		a.cfg.width, a.cfg.height = msg.Width, msg.Height
 	case releaseMsg:
 		a.cfg.newerVersion = string(msg)
 		return a, nil
@@ -100,8 +97,13 @@ func (a App) View() tea.View {
 	defer noteCrash(a.cfg.Log)
 	defer a.cfg.noteSlow("view", a.current, nil, a.cfg.Now())
 	content := a.current.view()
-	if a.width > 0 && a.height > 0 {
-		content = lipgloss.Place(a.width, a.height, lipgloss.Center, lipgloss.Center, content)
+	width, height := a.cfg.width, a.cfg.height
+	if a.cfg.tooSmall() {
+		content = lipgloss.NewStyle().Width(width).Align(lipgloss.Center).
+			Render(a.cfg.sizeNotice("morse needs", minWidth, minHeight))
+	}
+	if width > 0 && height > 0 {
+		content = lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, content)
 	}
 	v := tea.NewView(content)
 	v.AltScreen = true

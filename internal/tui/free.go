@@ -181,7 +181,7 @@ func (f *freeScreen) view() string {
 		lineStyle.Render(timed),
 		lineStyle.Render(dimStyle.Render(caption)),
 		"",
-		helpLine(k.straight, k.dit, k.dah, freeKeys.clear, freeKeys.back),
+		helpLine(f.cfg.columns(), k.straight, k.dit, k.dah, freeKeys.clear, freeKeys.back),
 	)
 }
 

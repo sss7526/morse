@@ -1,0 +1,65 @@
+package tui
+
+import (
+	"fmt"
+	"strings"
+
+	"charm.land/lipgloss/v2"
+)
+
+// The full layout needs a window of fullWidth by fullHeight. A smaller one gets
+// the compact layout, down to minWidth by minHeight: the full layout's window
+// with the text at twice the size.
+const (
+	fullWidth  = 80
+	fullHeight = 24
+	minWidth   = 40
+	minHeight  = 12
+)
+
+// compact reports whether the window is too small for the full layout. Until
+// the terminal reports its size, the window counts as large enough.
+func (c *Config) compact() bool { return c.smaller(fullWidth, fullHeight) }
+
+// tooSmall reports whether the window is too small for any layout.
+func (c *Config) tooSmall() bool { return c.smaller(minWidth, minHeight) }
+
+func (c *Config) smaller(width, height int) bool {
+	return c.width > 0 && c.height > 0 && (c.width < width || c.height < height)
+}
+
+// columns is the width the lines of a screen may take.
+func (c *Config) columns() int {
+	if c.compact() {
+		return min(c.width, fullWidth)
+	}
+	return fullWidth
+}
+
+// sizeNotice says that what needs a window of width by height, and names the
+// size of this one.
+func (c *Config) sizeNotice(what string, width, height int) string {
+	return fmt.Sprintf("%s a window of %d by %d. This one is %d by %d.", what, width, height, c.width, c.height)
+}
+
+// flow joins entries with sep, and starts a new line where the next entry would
+// pass width.
+func flow(entries []string, sep string, width int) string {
+	var b strings.Builder
+	at := 0
+	for i, entry := range entries {
+		w := lipgloss.Width(entry)
+		switch {
+		case i == 0:
+		case at+lipgloss.Width(sep)+w > width:
+			b.WriteByte('\n')
+			at = 0
+		default:
+			b.WriteString(sep)
+			at += lipgloss.Width(sep)
+		}
+		b.WriteString(entry)
+		at += w
+	}
+	return b.String()
+}

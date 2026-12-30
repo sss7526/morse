@@ -107,13 +107,15 @@ var drillKeys = drillKeyMap{
 	pause:  key.NewBinding(withKeys("esc"), key.WithHelp("Esc", "pause")),
 }
 
-// helpModel draws help lines with three spaces between entries and no style
-// of its own, since helpLine dims the whole line.
+// helpGap separates the entries of a help line.
+const helpGap = "   "
+
+// helpModel draws an entry of a help line with no style of its own, since
+// helpLine dims the whole line.
 var helpModel = func() help.Model {
 	h := help.New()
-	h.ShortSeparator = "   "
 	plain := lipgloss.NewStyle()
-	h.Styles = help.Styles{ShortKey: plain, ShortDesc: plain, ShortSeparator: plain}
+	h.Styles = help.Styles{ShortKey: plain, ShortDesc: plain}
 	return h
 }()
 
@@ -185,7 +187,14 @@ func keyName(name string) string {
 	return name
 }
 
-// helpLine draws the help of the enabled bindings among bindings.
-func helpLine(bindings ...key.Binding) string {
-	return dimStyle.Render(helpModel.ShortHelpView(bindings))
+// helpLine draws the help of the enabled bindings among bindings in lines of up
+// to width columns. An entry never breaks across two.
+func helpLine(width int, bindings ...key.Binding) string {
+	var entries []string
+	for _, b := range bindings {
+		if entry := helpModel.ShortHelpView([]key.Binding{b}); entry != "" {
+			entries = append(entries, entry)
+		}
+	}
+	return dimStyle.Render(flow(entries, helpGap, width))
 }

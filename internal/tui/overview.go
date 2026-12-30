@@ -131,7 +131,7 @@ func page(title, body string, bindings ...key.Binding) string {
 		"",
 		lipgloss.NewStyle().Width(pageWidth).Height(pageHeight).Render(body),
 		"",
-		helpLine(bindings...))
+		helpLine(fullWidth, bindings...))
 }
 
 // tabs draws name and the pages beside it, the one at selected underlined.

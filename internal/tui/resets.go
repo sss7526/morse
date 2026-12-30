@@ -131,7 +131,7 @@ func (s *resetsScreen) view() string {
 		}
 		rows = append(rows, line)
 	}
-	rows = append(rows, "", statusBlock(s.status()), helpLine(s.help()...))
+	rows = append(rows, "", statusBlock(s.status()), helpLine(s.cfg.columns(), s.help()...))
 	return lipgloss.JoinVertical(lipgloss.Left, rows...)
 }
 

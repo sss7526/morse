@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"charm.land/bubbles/v2/key"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -181,4 +182,12 @@ func TestHelpLines(t *testing.T) {
 			assert.Equal(t, tc.want, h.lastLine())
 		})
 	}
+}
+
+func TestHelpWrapsWithoutLosingAnEntry(t *testing.T) {
+	k := drillKeys
+	all := []key.Binding{k.submit, k.erase, k.replay, k.pause}
+	one := ansi.Strip(helpLine(fullWidth, all...))
+	assert.Equal(t, "Enter submit   Backspace delete   Tab replay   Esc pause", one)
+	assert.Equal(t, "Enter submit   Backspace delete\nTab replay   Esc pause", trimRight(ansi.Strip(helpLine(minWidth, all...))))
 }

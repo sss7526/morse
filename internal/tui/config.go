@@ -62,7 +62,10 @@ type Config struct {
 	// background is the terminal's kind of background, "dark" or "light", or
 	// "unknown" until it answers.
 	background string
-	Progress   *store.Progress
+	// width and height are the window's size, or 0 until the terminal reports
+	// it.
+	width, height int
+	Progress      *store.Progress
 	// Store keeps the changes to Progress and Saved, or is nil when nothing
 	// does.
 	Store Store

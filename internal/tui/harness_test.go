@@ -277,6 +277,12 @@ func (h *harness) press(key string) tea.Cmd {
 	return h.send(keyMsg(key))
 }
 
+// resize has the terminal report a window of width by height.
+func (h *harness) resize(width, height int) {
+	h.t.Helper()
+	h.send(tea.WindowSizeMsg{Width: width, Height: height})
+}
+
 // view returns the screen without styling.
 func (h *harness) view() string {
 	return ansi.Strip(h.app.View().Content)

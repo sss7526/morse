@@ -274,7 +274,7 @@ func (m *menu) view() string {
 	if m.cfg.Settings.UpdateCheck && m.cfg.newerVersion != "" {
 		rows = append(rows, goodStyle.Width(width).Render(fmt.Sprintf("morse %s is available: %s", m.cfg.newerVersion, m.cfg.ReleasePage)))
 	}
-	rows = append(rows, "", helpLine(menuKeys.start, menuKeys.arrows, menuKeys.progress, menuKeys.settings, menuKeys.quit))
+	rows = append(rows, "", helpLine(m.cfg.columns(), menuKeys.start, menuKeys.arrows, menuKeys.progress, menuKeys.settings, menuKeys.quit))
 	return lipgloss.JoinVertical(lipgloss.Left, rows...)
 }
 

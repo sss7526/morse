@@ -77,7 +77,7 @@ func (r *results) view() string {
 	if r.status != "" {
 		rows = append(rows, badStyle.Render(r.status))
 	}
-	rows = append(rows, "", helpLine(resultsKeys.menu, resultsKeys.quit))
+	rows = append(rows, "", helpLine(r.cfg.columns(), resultsKeys.menu, resultsKeys.quit))
 	return lipgloss.JoinVertical(lipgloss.Left, rows...)
 }
 

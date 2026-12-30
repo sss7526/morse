@@ -671,7 +671,7 @@ func (d *drillScreen) grid(standing koch.Standing) string {
 }
 
 func (d *drillScreen) help() string {
-	return helpLine(d.bindings().help()...)
+	return helpLine(d.cfg.columns(), d.bindings().help()...)
 }
 
 // keyingItem reports whether the drill keys a Sequence material, which

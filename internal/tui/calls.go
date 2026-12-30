@@ -133,7 +133,7 @@ func (c *callsScreen) view() string {
 		fieldLabel("Your callsign", c.own.Focused()), c.own.View(), "",
 		fieldLabel("Contacts, one per line", c.contacts.Focused()), c.contacts.View(), "",
 		status, "",
-		helpLine(callsKeys.other, callsKeys.save),
+		helpLine(c.cfg.columns(), callsKeys.other, callsKeys.save),
 	)
 }
 
