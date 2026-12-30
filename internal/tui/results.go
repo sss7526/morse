@@ -129,8 +129,11 @@ func (r *results) help() []key.Binding {
 }
 
 // sayWeak says the weak character by steps from the one said last, or that
-// there are no more.
+// there are no more. A session without one says nothing.
 func (r *results) sayWeak(by int) {
+	if len(r.weak) == 0 {
+		return
+	}
 	next := r.said + by
 	if next < 1 || next > len(r.weak) {
 		r.cfg.say("No more characters")

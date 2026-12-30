@@ -267,5 +267,6 @@ func TestSpokenResultsWithoutWeakCharacters(t *testing.T) {
 	h.app.current = newResults(h.cfg, drill.Summary{Course: listenWords, Answers: 9, Correct: 9, Items: 9, FullItems: 9}, "")
 	h.app.Init()
 	assert.Contains(t, h.lines[len(h.lines)-1], "Session over. 9 words, 9 copied right, 100 percent. ")
+	assert.Empty(t, h.saidFor("down"))
 	assert.Equal(t, "Enter menu. Q quit. Period says the last line again.", h.saidFor("?"))
 }
