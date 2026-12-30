@@ -14,6 +14,8 @@ import (
 	"github.com/sss7526/morse/internal/store"
 )
 
+const menuTitle = "Morse Koch trainer"
+
 // materialWidth fits the longest label of a row's choices, so the descriptions line up.
 var materialWidth = func() int {
 	w := lipgloss.Width(freeLabel)
@@ -227,8 +229,11 @@ func (m *menu) soundNotice(skill drill.Skill) string {
 }
 
 func (m *menu) view() string {
+	if m.cfg.compact() {
+		return m.compactView()
+	}
 	var rows []string
-	rows = append(rows, titleStyle.Render("Morse Koch trainer"), "")
+	rows = append(rows, titleStyle.Render(menuTitle), "")
 	for i, item := range menuItems {
 		cursor := "  "
 		if i == m.selected {
@@ -266,16 +271,83 @@ func (m *menu) view() string {
 	width := lipgloss.Width(lipgloss.JoinVertical(lipgloss.Left, rows...))
 	warning := badStyle.Width(width)
 	if m.cfg.Sound == nil {
-		rows = append(rows, warning.Render(fmt.Sprintf("No audio: %v", m.cfg.SoundError)))
+		rows = append(rows, warning.Render(m.noAudio()))
 	}
 	if m.notice != "" {
 		rows = append(rows, warning.Render(m.notice))
 	}
-	if m.cfg.Settings.UpdateCheck && m.cfg.newerVersion != "" {
-		rows = append(rows, goodStyle.Width(width).Render(fmt.Sprintf("morse %s is available: %s", m.cfg.newerVersion, m.cfg.ReleasePage)))
+	if release := m.release(); release != "" {
+		rows = append(rows, goodStyle.Width(width).Render(release))
 	}
-	rows = append(rows, "", helpLine(m.cfg.columns(), menuKeys.start, menuKeys.arrows, menuKeys.progress, menuKeys.settings, menuKeys.quit))
+	rows = append(rows, "", m.help())
 	return lipgloss.JoinVertical(lipgloss.Left, rows...)
+}
+
+// compactView draws the menu in the compact layout: a line for each skill, then
+// the notices, with what the selected row does above them where both fit.
+func (m *menu) compactView() string {
+	width := m.cfg.columns()
+	rows := []string{titleStyle.Render(menuTitle)}
+	about := ""
+	for i, item := range menuItems {
+		cursor, left, right := "  ", " ", " "
+		label, desc, _ := m.describe(item)
+		if i == m.selected {
+			cursor, about = titleStyle.Render("> "), dimStyle.Render(desc)
+			if len(item.materials) > 1 {
+				left, right = titleStyle.Render("‹"), titleStyle.Render("›")
+			}
+		}
+		pad := strings.Repeat(" ", max(0, materialWidth-lipgloss.Width(label)))
+		rows = append(rows, fmt.Sprintf("%s%s %-6s %s%s%s%s  %s", cursor, keyStyle.Render(strings.ToUpper(item.key)),
+			item.skill.Label(), left, label, right, pad, m.level(item)))
+	}
+	var notices []string
+	if m.notice != "" {
+		notices = append(notices, badStyle.Render(m.notice))
+	}
+	if m.cfg.Sound == nil {
+		notices = append(notices, badStyle.Render(m.noAudio()))
+	}
+	if release := m.release(); release != "" {
+		notices = append(notices, goodStyle.Render(release))
+	}
+	help := m.help()
+	// Blank lines set the text apart from the rows above and the help below.
+	left := m.cfg.height - len(rows) - lipgloss.Height(help) - 2
+	text := lipgloss.Wrap(strings.Join(append([]string{about}, notices...), "\n"), width, "")
+	if len(notices) > 0 && lipgloss.Height(text) > left {
+		text = strings.Join(notices, "\n")
+	}
+	rows = append(rows, "", lipgloss.NewStyle().Width(width).Height(2).Render(clip(text, width, left)), "", help)
+	return lipgloss.JoinVertical(lipgloss.Left, rows...)
+}
+
+// level returns the level of item's course against the levels there are, or
+// "locked". Free keying and the learner's callsigns have none.
+func (m *menu) level(item menuItem) string {
+	course := drill.Course{Skill: item.skill, Material: item.materials[m.choice(item)].material}
+	switch {
+	case m.free(item) || course.Material == drill.MyCalls:
+		return ""
+	case !m.cfg.Progress.Opens(course).Open():
+		return dimStyle.Render("locked")
+	}
+	return dimStyle.Render(shortLevel(m.cfg.Progress.Standing(course)))
+}
+
+func (m *menu) noAudio() string { return fmt.Sprintf("No audio: %v", m.cfg.SoundError) }
+
+// release names a newer release, or is "" when there is none to name.
+func (m *menu) release() string {
+	if !m.cfg.Settings.UpdateCheck || m.cfg.newerVersion == "" {
+		return ""
+	}
+	return fmt.Sprintf("morse %s is available: %s", m.cfg.newerVersion, m.cfg.ReleasePage)
+}
+
+func (m *menu) help() string {
+	return helpLine(m.cfg.columns(), menuKeys.start, menuKeys.arrows, menuKeys.progress, menuKeys.settings, menuKeys.quit)
 }
 
 // describe returns the label of item's choice, what it does, and the line under

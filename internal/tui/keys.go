@@ -91,9 +91,11 @@ var freeKeys = struct{ clear, back key.Binding }{
 	back:  key.NewBinding(withKeys("esc"), key.WithHelp("Esc", "menu")),
 }
 
-var resultsKeys = struct{ menu, quit key.Binding }{
-	menu: key.NewBinding(withKeys("enter", "esc", "space"), key.WithHelp("Enter", "menu")),
-	quit: key.NewBinding(withKeys("q"), key.WithHelp("Q", "quit")),
+var resultsKeys = struct{ scroll, menu, quit key.Binding }{
+	// scroll is the help for upKey and downKey in the compact layout.
+	scroll: key.NewBinding(withKeys("up", "down"), key.WithHelp("up/down", "scroll")),
+	menu:   key.NewBinding(withKeys("enter", "esc", "space"), key.WithHelp("Enter", "menu")),
+	quit:   key.NewBinding(withKeys("q"), key.WithHelp("Q", "quit")),
 }
 
 var drillKeys = drillKeyMap{

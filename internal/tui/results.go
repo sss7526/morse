@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strings"
@@ -23,6 +24,7 @@ type results struct {
 	cfg     *Config
 	summary drill.Summary
 	status  string
+	top     int // the first line shown in the compact layout
 }
 
 func newResults(cfg *Config, summary drill.Summary, status string) *results {
@@ -36,10 +38,14 @@ func (r *results) init() tea.Cmd { return nil }
 
 func (r *results) update(msg tea.Msg) (screen, tea.Cmd) {
 	press, ok := msg.(tea.KeyPressMsg)
-	if !ok || press.IsRepeat {
+	if !ok || repeats(press, upKey, downKey) {
 		return r, nil
 	}
 	switch {
+	case key.Matches(press, upKey):
+		r.scroll(-1)
+	case key.Matches(press, downKey):
+		r.scroll(1)
 	case key.Matches(press, resultsKeys.menu):
 		return newMenu(r.cfg, r.summary.Course.Skill), nil
 	case key.Matches(press, resultsKeys.quit):
@@ -48,28 +54,71 @@ func (r *results) update(msg tea.Msg) (screen, tea.Cmd) {
 	return r, nil
 }
 
+// scroll moves the compact layout's text by lines, as far as its ends.
+func (r *results) scroll(by int) {
+	if r.cfg.compact() {
+		lines, height, _ := r.compactLines()
+		r.top = clamp(r.top+by, 0, len(lines)-height)
+	}
+}
+
 func (r *results) view() string {
+	if r.cfg.compact() {
+		lines, height, help := r.compactLines()
+		return lipgloss.JoinVertical(lipgloss.Left, window(lines, r.cfg.columns(), height, r.top), help)
+	}
+	s := r.summary
+	rows := append([]string{titleStyle.Render(title(s.Course) + " session"), ""}, r.scores()...)
+	if len(s.Chars) > 0 {
+		rows = append(rows, "", charColumns(s.Chars))
+	}
+	rows = append(append(rows, ""), r.standing()...)
+	rows = append(rows, "", helpLine(r.cfg.columns(), resultsKeys.menu, resultsKeys.quit))
+	return lipgloss.JoinVertical(lipgloss.Left, rows...)
+}
+
+// compactLines returns the lines of the compact layout, how many the window
+// shows, and the key help under them. The characters come last, the weakest
+// first.
+func (r *results) compactLines() (lines []string, height int, help string) {
+	s, width := r.summary, r.cfg.columns()
+	rows := append([]string{titleStyle.Render(title(s.Course) + " session")}, r.scores()...)
+	rows = append(rows, r.standing()...)
+	if len(s.Chars) > 0 {
+		rows = append(rows, "", flow(charScores(s.Chars), "   ", width))
+	}
+	lines = strings.Split(lipgloss.Wrap(strings.Join(rows, "\n"), width, ""), "\n")
+	bindings := []key.Binding{resultsKeys.menu, resultsKeys.quit}
+	help = helpLine(width, bindings...)
+	if len(lines)+lipgloss.Height(help) > r.cfg.height {
+		help = helpLine(width, append([]key.Binding{resultsKeys.scroll}, bindings...)...)
+	}
+	return lines, min(len(lines), max(1, r.cfg.height-lipgloss.Height(help))), help
+}
+
+// scores returns the lines that total the session.
+func (r *results) scores() []string {
 	s := r.summary
 	noun, counts := s.Course.Material.Noun(), s.Course.Material.Counts()
 	right := "correct"
 	if counts != "answer" {
 		right = answered(s.Course.Skill) + " right"
 	}
-	rows := []string{
-		titleStyle.Render(title(s.Course) + " session"),
-		"",
-		fmt.Sprintf("%s, %d %s (%s)", count(s.Answers, counts), s.Correct, right, percent(s.Correct, s.Answers)),
-	}
+	rows := []string{fmt.Sprintf("%s, %d %s (%s)", count(s.Answers, counts), s.Correct, right, percent(s.Correct, s.Answers))}
 	switch {
 	case s.Items > 0 && noun != counts:
 		rows = append(rows, fmt.Sprintf("%s, %d %s without an error", count(s.Items, noun), s.FullItems, answered(s.Course.Skill)))
 	case s.Items == 0 && s.Correct > 0:
 		rows = append(rows, fmt.Sprintf("mean response %.2f s %s", s.MeanResponse.Seconds(), responseFrom(s.Course.Skill)))
 	}
-	if len(s.Chars) > 0 {
-		rows = append(rows, "", charColumns(s.Chars))
-	}
-	rows = append(rows, "")
+	return rows
+}
+
+// standing returns the lines on where the course stands after the session, and
+// the errors met on the way.
+func (r *results) standing() []string {
+	s := r.summary
+	var rows []string
 	if len(s.Unlocked) > 0 {
 		rows = append(rows, unlockedLine(s.Unlocked))
 	}
@@ -77,8 +126,7 @@ func (r *results) view() string {
 	if r.status != "" {
 		rows = append(rows, badStyle.Render(r.status))
 	}
-	rows = append(rows, "", helpLine(r.cfg.columns(), resultsKeys.menu, resultsKeys.quit))
-	return lipgloss.JoinVertical(lipgloss.Left, rows...)
+	return rows
 }
 
 // responseFrom says where a drill's response time starts.
@@ -90,6 +138,18 @@ func responseFrom(skill drill.Skill) string {
 		return "from the character appearing to the first key press"
 	}
 	return "after the character ended"
+}
+
+// charScores returns each character with its score, the weakest first.
+func charScores(chars []drill.CharSummary) []string {
+	weakest := slices.SortedStableFunc(slices.Values(chars), func(a, b drill.CharSummary) int {
+		return cmp.Compare(a.Correct*b.Answers, b.Correct*a.Answers)
+	})
+	scores := make([]string, len(weakest))
+	for i, c := range weakest {
+		scores[i] = fmt.Sprintf("%s %d/%d", keyStyle.Render(code.Label(c.Text)), c.Correct, c.Answers)
+	}
+	return scores
 }
 
 // charColumns lays out a row for each character, top to bottom in columns

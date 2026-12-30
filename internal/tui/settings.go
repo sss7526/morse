@@ -156,23 +156,36 @@ func (s *settingsScreen) setNoise(level float64) {
 }
 
 func (s *settingsScreen) view() string {
-	rows := []string{titleStyle.Render("Settings"), ""}
-	width := 0
-	for _, r := range settingRows {
-		width = max(width, lipgloss.Width(r.label))
+	heading, list, help := titleStyle.Render("Settings"), s.rows(), helpLine(s.cfg.columns(), s.help()...)
+	if s.cfg.compact() {
+		return s.cfg.compactList(heading, list, s.selected, s.compactStatus(list[s.selected]), help)
 	}
+	rows := []string{heading, ""}
 	for i, r := range settingRows {
 		if r.gap {
 			rows = append(rows, "")
 		}
+		rows = append(rows, list[i])
+	}
+	rows = append(rows, "", statusBlock(s.status()), help)
+	return lipgloss.JoinVertical(lipgloss.Left, rows...)
+}
+
+// rows draws the line of each setting.
+func (s *settingsScreen) rows() []string {
+	width := 0
+	for _, r := range settingRows {
+		width = max(width, lipgloss.Width(r.label))
+	}
+	rows := make([]string, len(settingRows))
+	for i, r := range settingRows {
 		cursor := "  "
 		if i == s.selected {
 			cursor = titleStyle.Render("> ")
 		}
-		rows = append(rows, cursor+lipgloss.PlaceHorizontal(width, lipgloss.Left, r.label)+"  "+r.value(s.cfg))
+		rows[i] = cursor + lipgloss.PlaceHorizontal(width, lipgloss.Left, r.label) + "  " + r.value(s.cfg)
 	}
-	rows = append(rows, "", statusBlock(s.status()), helpLine(s.cfg.columns(), s.help()...))
-	return lipgloss.JoinVertical(lipgloss.Left, rows...)
+	return rows
 }
 
 // status is the text under the list: the question while a key press is
@@ -186,6 +199,16 @@ func (s *settingsScreen) status() string {
 		return sample()
 	}
 	return keyStyle.Render(s.notice)
+}
+
+// compactStatus is the status in the compact layout, under the whole value of
+// the selected setting when its row is cut.
+func (s *settingsScreen) compactStatus(row string) string {
+	status := s.status()
+	if s.binding || s.notice != "" || lipgloss.Width(row) <= s.cfg.columns() {
+		return status
+	}
+	return settingRows[s.selected].value(s.cfg) + "\n" + status
 }
 
 // help returns the bindings the selected row takes, or none while the

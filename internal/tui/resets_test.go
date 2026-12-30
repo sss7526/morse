@@ -4,6 +4,7 @@ import (
 	"errors"
 	"maps"
 	"slices"
+	"strings"
 	"testing"
 
 	"charm.land/lipgloss/v2"
@@ -254,4 +255,24 @@ func TestResetScopesFollowTheMenu(t *testing.T) {
 		assert.Equal(t, append([]drill.Material{""}, drill.Offers(r.skill)...), r.scopes(), r.label)
 	}
 	assert.Equal(t, 3, rows, "listen, flash and send offer scopes")
+}
+
+func TestResetsFitASmallWindow(t *testing.T) {
+	for _, size := range smallWindows {
+		h := openResets(t, nil)
+		h.resize(size[0], size[1])
+		for _, r := range resetRows {
+			h.selectReset(r.label)
+			for range max(1, len(r.scopes())) {
+				h.fits(r.label)
+				assert.Contains(t, h.view(), "> "+r.label)
+				assert.Contains(t, h.view(), "Esc settings")
+				h.press("enter")
+				h.fits(r.label + ", asking")
+				assert.Contains(t, strings.Join(strings.Fields(h.view()), " "), "Y resets, any other key cancels.")
+				h.press("n")
+				h.press("right")
+			}
+		}
+	}
 }

@@ -3,6 +3,7 @@ package tui
 import (
 	"errors"
 	"fmt"
+	"strings"
 	"testing"
 
 	"charm.land/lipgloss/v2"
@@ -493,4 +494,56 @@ func TestBindingConflictNamesOnlyReservedKeysAndClashes(t *testing.T) {
 		assert.Empty(t, bindingConflict(s, r, ""), "%s: an empty key name is no clash; Validate's own message refuses it", r.label)
 		assert.Equal(t, "tab controls the drills. Choose another key.", bindingConflict(s, r, "tab"), r.label)
 	}
+}
+
+func TestSettingsFitASmallWindow(t *testing.T) {
+	for _, size := range smallWindows {
+		h, _ := openSettings(t, nil)
+		h.cfg.releases = false
+		h.resize(size[0], size[1])
+		for _, r := range settingRows {
+			h.selectRow(r.label)
+			h.fits(r.label)
+			assert.Contains(t, h.view(), "> "+r.label)
+			assert.Contains(t, h.view(), "Esc menu")
+			for range store.ColorModes {
+				if r.adjust == nil {
+					break
+				}
+				h.press("right")
+				h.fits(r.label)
+			}
+			if r.bind != nil {
+				h.press("enter")
+				h.fits(r.label + ", asking")
+				assert.Contains(t, strings.Join(strings.Fields(h.view()), " "), "Esc cancels.")
+				h.press("tab")
+				h.fits(r.label + ", refused")
+			}
+		}
+		h.store.err = errors.New("store: " + strings.Repeat("/home/learner/.config/morse", 20) + ": disk full")
+		h.selectRow("Volume")
+		h.press("right")
+		h.fits("a long notice")
+		assert.Contains(t, h.view(), "> Volume")
+	}
+}
+
+func TestTheSmallSettingsShowACutValueAndKeepTheirRows(t *testing.T) {
+	h, _ := openSettings(t, nil)
+	h.resize(minWidth, minHeight)
+	h.selectRow("Send speed")
+	assert.Contains(t, h.view(), "> Send speed           same as characte…")
+	assert.Contains(t, h.view(), "\nsame as character speed ")
+
+	h.selectRow("Dit paddle")
+	before := lineAt(h, "> Dit paddle")
+	h.press("enter")
+	assert.Equal(t, before, lineAt(h, "> Dit paddle"), "the question leaves the rows in place")
+	h.press("esc")
+
+	h.selectRow("Colors")
+	h.press("right")
+	assert.Contains(t, h.view(), "\nfor red-green color blindness ")
+	assert.Contains(t, h.view(), "heading   right   wrong   hint", "the sample stays")
 }

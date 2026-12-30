@@ -71,6 +71,11 @@ func progressLine(s koch.Standing, started bool, hold string) string {
 	return line + "  (" + note + ")"
 }
 
+// shortLevel gives s's level against the levels there are, as in "27/41".
+func shortLevel(s koch.Standing) string {
+	return fmt.Sprintf("%d/%d", s.Level, utf8.RuneCountInString(s.Order))
+}
+
 // callsLine summarizes the learner's callsigns and the My calls course's
 // accuracy over its recent answers, or says how to add callsigns. A My calls
 // course starts with every character unlocked, so its line leaves out

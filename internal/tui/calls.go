@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"slices"
 	"strings"
 	"unicode"
 
@@ -44,16 +45,17 @@ func newCalls(s *settingsScreen) *callsScreen {
 	contacts.MaxHeight = store.MaxContacts
 	// SetWidth sizes the line numbers from MaxHeight, so it comes after it.
 	contacts.SetWidth(contactsWidth)
-	contacts.SetHeight(contactLines)
 	contacts.SetValue(strings.Join(cfg.Settings.Contacts, "\n"))
 	c := &callsScreen{cfg: cfg, settings: s, own: own, contacts: contacts}
 	c.restyle()
+	c.resize()
 	return c
 }
 
 func (c *callsScreen) init() tea.Cmd { return c.own.Focus() }
 
 func (c *callsScreen) update(msg tea.Msg) (screen, tea.Cmd) {
+	defer c.resize()
 	switch msg := msg.(type) {
 	case tea.BackgroundColorMsg:
 		c.restyle()
@@ -123,18 +125,47 @@ func (c *callsScreen) restyle() {
 	c.contacts.SetStyles(areaStyle)
 }
 
+// resize gives the contacts field contactLines lines, or in the compact layout
+// the lines the rest of the screen leaves it.
+func (c *callsScreen) resize() {
+	lines := contactLines
+	if c.cfg.compact() {
+		// The title, the own callsign's field and both labels take a line each.
+		const others = 4
+		lines = min(lines, c.cfg.height-others-lipgloss.Height(c.status())-lipgloss.Height(c.help()))
+	}
+	c.contacts.SetHeight(lines)
+}
+
 func (c *callsScreen) view() string {
+	rows := []string{
+		titleStyle.Render("Callsigns"), "",
+		fieldLabel("Your callsign", c.own.Focused()), c.own.View(), "",
+		fieldLabel("Contacts, one per line", c.contacts.Focused()), c.contacts.View(), "",
+		c.status(), "",
+		c.help(),
+	}
+	if c.cfg.compact() {
+		rows = slices.DeleteFunc(rows, func(row string) bool { return row == "" })
+	}
+	return lipgloss.JoinVertical(lipgloss.Left, rows...)
+}
+
+// status is the text under the fields: why they could not be saved, or what they
+// take.
+func (c *callsScreen) status() string {
 	status := dimStyle.Render("Letters, digits and /. Esc checks and saves both.")
 	if c.notice != "" {
 		status = badStyle.Render(c.notice)
 	}
-	return lipgloss.JoinVertical(lipgloss.Left,
-		titleStyle.Render("Callsigns"), "",
-		fieldLabel("Your callsign", c.own.Focused()), c.own.View(), "",
-		fieldLabel("Contacts, one per line", c.contacts.Focused()), c.contacts.View(), "",
-		status, "",
-		helpLine(c.cfg.columns(), callsKeys.other, callsKeys.save),
-	)
+	if !c.cfg.compact() {
+		return status
+	}
+	return clip(status, c.cfg.columns(), c.cfg.height/3)
+}
+
+func (c *callsScreen) help() string {
+	return helpLine(c.cfg.columns(), callsKeys.other, callsKeys.save)
 }
 
 // fieldLabel draws the focused field's label in bold, which marks the

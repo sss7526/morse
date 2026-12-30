@@ -120,7 +120,8 @@ func (s *resetsScreen) course() (drill.Course, bool) {
 }
 
 func (s *resetsScreen) view() string {
-	rows := []string{titleStyle.Render("Reset progress"), ""}
+	heading, help := titleStyle.Render("Reset progress"), helpLine(s.cfg.columns(), s.help()...)
+	var list []string
 	for i, r := range resetRows {
 		line := "  " + r.label
 		if i == s.selected {
@@ -129,9 +130,13 @@ func (s *resetsScreen) view() string {
 				line += "  " + titleStyle.Render("‹") + " " + scopeLabel(scopes[s.scope]) + " " + titleStyle.Render("›")
 			}
 		}
-		rows = append(rows, line)
+		list = append(list, line)
 	}
-	rows = append(rows, "", statusBlock(s.status()), helpLine(s.cfg.columns(), s.help()...))
+	if s.cfg.compact() {
+		return s.cfg.compactList(heading, list, s.selected, s.status(), help)
+	}
+	rows := append([]string{heading, ""}, list...)
+	rows = append(rows, "", statusBlock(s.status()), help)
 	return lipgloss.JoinVertical(lipgloss.Left, rows...)
 }
 

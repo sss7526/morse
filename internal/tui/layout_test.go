@@ -45,3 +45,16 @@ func TestFlowWrapsBetweenEntries(t *testing.T) {
 	assert.Equal(t, "dit 1\ndah 3\ngap 7", flow(entries, "  ", 3))
 	assert.Empty(t, flow(nil, "  ", 10))
 }
+
+func TestClipMarksWhatItLeavesOut(t *testing.T) {
+	assert.Equal(t, "one two\nthree", clip("one two three", 8, 2))
+	assert.Equal(t, "one two…", clip("one two three", 8, 1))
+	assert.Equal(t, "one two\nthree…", clip("one two three four", 8, 2))
+}
+
+func TestWindowKeepsToItsRows(t *testing.T) {
+	rows := []string{"one", "two", "three", "four"}
+	assert.Equal(t, "one\ntwo", trimRight(window(rows, 5, 2, -1)))
+	assert.Equal(t, "three\nfour", trimRight(window(rows, 5, 2, 3)), "the last rows fill it")
+	assert.Equal(t, "two\nthr…", trimRight(window(rows, 4, 2, 1)))
+}

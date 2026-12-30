@@ -4,7 +4,9 @@ import (
 	"fmt"
 	"strings"
 
+	"charm.land/bubbles/v2/viewport"
 	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
 )
 
 // The full layout needs a window of fullWidth by fullHeight. A smaller one gets
@@ -16,6 +18,10 @@ const (
 	minWidth   = 40
 	minHeight  = 12
 )
+
+// helpLines is the height compactList keeps for the key help, so the rows stay in
+// place as the help changes.
+const helpLines = 2
 
 // compact reports whether the window is too small for the full layout. Until
 // the terminal reports its size, the window counts as large enough.
@@ -62,4 +68,39 @@ func flow(entries []string, sep string, width int) string {
 		at += w
 	}
 	return b.String()
+}
+
+// compactList draws a list in the compact layout: as many of rows as fit around
+// the selected one, between title and the text under them.
+func (c *Config) compactList(title string, rows []string, selected int, status, help string) string {
+	width := c.columns()
+	help = lipgloss.NewStyle().Height(helpLines).Render(help)
+	left := c.height - lipgloss.Height(title) - lipgloss.Height(help)
+	under := lipgloss.NewStyle().Width(width).Height(statusLines).Render(clip(status, width, left-1))
+	height := min(len(rows), max(1, left-lipgloss.Height(under)))
+	return lipgloss.JoinVertical(lipgloss.Left, title, window(rows, width, height, selected-height/2), under, help)
+}
+
+// window draws height of rows from top on, or from the nearest row that fills
+// it. A row wider than width ends in a mark for the rest.
+func window(rows []string, width, height, top int) string {
+	cut := make([]string, len(rows))
+	for i, r := range rows {
+		cut[i] = ansi.Truncate(r, width, "…")
+	}
+	v := viewport.New(viewport.WithWidth(width), viewport.WithHeight(height))
+	v.SetContentLines(cut)
+	v.SetYOffset(top)
+	return v.View()
+}
+
+// clip wraps text to width, and ends it in a mark for the rest where it takes
+// more than height lines.
+func clip(text string, width, height int) string {
+	lines := strings.Split(lipgloss.Wrap(text, width, ""), "\n")
+	if height < 1 || len(lines) <= height {
+		return strings.Join(lines, "\n")
+	}
+	last := strings.TrimRight(ansi.Truncate(lines[height-1], width-1, ""), " ")
+	return strings.Join(append(lines[:height-1], last+"…"), "\n")
 }

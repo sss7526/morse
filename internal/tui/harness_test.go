@@ -8,6 +8,7 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/colorprofile"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/stretchr/testify/assert"
@@ -283,6 +284,17 @@ func (h *harness) resize(width, height int) {
 	h.send(tea.WindowSizeMsg{Width: width, Height: height})
 }
 
+// smallWindows are windows that get the compact layout: the smallest, one between
+// the layouts, and the full layout's less a column or a row.
+var smallWindows = [][2]int{{minWidth, minHeight}, {60, 20}, {fullWidth - 1, fullHeight}, {fullWidth, fullHeight - 1}}
+
+// fits checks that the screen fills its window and passes none of its edges.
+func (h *harness) fits(what string) {
+	h.t.Helper()
+	width, height := lipgloss.Size(h.view())
+	assert.Equal(h.t, [2]int{h.cfg.width, h.cfg.height}, [2]int{width, height}, "%s\n%s", what, h.view())
+}
+
 // view returns the screen without styling.
 func (h *harness) view() string {
 	return ansi.Strip(h.app.View().Content)
@@ -443,6 +455,11 @@ func (h *harness) selectReset(label string) {
 		h.press("down")
 	}
 	require.FailNow(h.t, "no reset row "+label)
+}
+
+// lineAt returns the number of the screen's line that starts with text, or -1.
+func lineAt(h *harness, text string) int {
+	return slices.IndexFunc(strings.Split(h.view(), "\n"), func(line string) bool { return strings.HasPrefix(line, text) })
 }
 
 // lastLine returns the bottom line of the screen on view, its help line.

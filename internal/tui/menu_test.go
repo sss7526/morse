@@ -506,3 +506,54 @@ func TestMenuShowsTheDefaultKeyerWithoutAnExplanation(t *testing.T) {
 	assert.Contains(t, view, "tap paddle on [ dit   ] dah")
 	assert.NotContains(t, view, "Your keyer is set to")
 }
+
+func TestMenuFitsASmallWindow(t *testing.T) {
+	for name, progress := range map[string]*store.Progress{"new": nil, "late": seen(41, drill.Skills...)} {
+		for _, size := range smallWindows {
+			h := newHarness(t, progress)
+			h.cfg.releases = false
+			h.resize(size[0], size[1])
+			for i, item := range menuItems {
+				for range len(item.materials) + 1 {
+					h.fits(name)
+					assert.Contains(t, h.view(), "> "+strings.ToUpper(item.key)+" "+item.skill.Label())
+					assert.Contains(t, h.view(), "Q quit")
+					h.press("right")
+				}
+				h.press("down")
+				assert.Equal(t, (i+1)%len(menuItems), current[*menu](h).selected)
+			}
+		}
+	}
+}
+
+func TestTheSmallMenuShowsTheLevelsAndTheSelectedRow(t *testing.T) {
+	h := newHarness(t, seen(10, drill.Listen))
+	h.cfg.Settings.Materials.Flash = drill.Callsigns
+	h.resize(minWidth, minHeight)
+
+	assert.Contains(t, h.view(), "> L Listen ‹Characters›     10/41")
+	assert.Regexp(t, `F Flash +Callsigns +locked`, h.view())
+	assert.Contains(t, h.view(), "hear a character, press its key")
+
+	h.press("down")
+	assert.NotContains(t, h.view(), "hear a character, press its key")
+	assert.Contains(t, h.view(), "see a character's pattern, press its key")
+}
+
+func TestTheSmallMenuPutsNoticesFirst(t *testing.T) {
+	h := newHarness(t, nil)
+	h.resize(minWidth, minHeight)
+	h.cfg.Settings.Materials.Listen = drill.Callsigns
+	h.press("l")
+	text := strings.Join(strings.Fields(h.view()), " ")
+	assert.Contains(t, text, "Callsigns open when Listen characters reach level")
+	h.fits("a notice")
+
+	h.mute()
+	h.cfg.SoundError = errors.New(strings.Repeat("the server refused ", 20))
+	h.fits("a long error")
+	assert.Contains(t, h.view(), "Callsigns open when")
+	assert.Contains(t, h.view(), "…")
+	assert.Contains(t, h.view(), "Q quit")
+}

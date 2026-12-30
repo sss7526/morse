@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"image/color"
+	"slices"
 	"strings"
 	"testing"
 
@@ -272,4 +273,23 @@ func TestTheCallsignEditorMarksItsFieldWithoutColor(t *testing.T) {
 	view = withoutColor(t, h.app.View().Content)
 	assert.NotContains(t, view, bold("Your callsign"))
 	assert.Contains(t, view, bold("Contacts, one per line"))
+}
+
+func TestCallsignsFitASmallWindow(t *testing.T) {
+	for _, size := range smallWindows {
+		h, _ := openSettings(t, nil)
+		h.cfg.Settings.Contacts = slices.Repeat([]string{"K2ABC"}, 30)
+		h.selectRow("Callsigns")
+		h.press("enter")
+		h.resize(size[0], size[1])
+		h.fits("your callsign")
+		h.press("tab")
+		h.fits("contacts")
+		h.typeText("?")
+		h.press("esc")
+		h.fits("refused")
+		assert.NotEmpty(t, current[*callsScreen](h).notice)
+		assert.Contains(t, h.view(), "K2ABC?", "the line being typed stays in view")
+		assert.Contains(t, h.view(), "Esc save and return")
+	}
 }

@@ -209,3 +209,34 @@ func TestPercent(t *testing.T) {
 	assert.Equal(t, "66%", percent(2, 3), "it rounds down")
 	assert.Equal(t, "100%", percent(5, 5))
 }
+
+func TestResultsScrollInASmallWindow(t *testing.T) {
+	for _, size := range smallWindows {
+		h := newHarness(t, nil)
+		h.resize(size[0], size[1])
+		sum := drill.Summary{Course: sendCharacters, Answers: 2100, Correct: 1200, MeanResponse: 800 * ms, Chars: everyCharacter(),
+			Unlocked: []rune{'K'}, Standing: koch.Standing{Order: koch.Order, Level: 41}}
+		h.app.current = newResults(h.cfg, sum, "progress not saved: disk full")
+
+		seen := ""
+		for range 40 {
+			h.fits("results")
+			assert.Contains(t, h.view(), "Enter menu   Q quit")
+			seen += h.view() + "\n"
+			h.press("down")
+		}
+		for _, want := range []string{"Send session", "2100 answers, 1200 correct", "Unlocked K", "progress not saved: disk full", "K 50/50"} {
+			assert.Contains(t, seen, want)
+		}
+		h.press("up")
+		if size[1] == minHeight {
+			assert.NotContains(t, h.view(), "K 50/50", "up moves at once from the end")
+			assert.Contains(t, h.view(), "up/down scroll")
+		}
+	}
+}
+
+func TestCharScoresStartWithTheWeakest(t *testing.T) {
+	scores := charScores([]drill.CharSummary{{Text: "K", Answers: 4, Correct: 4}, {Text: "M", Answers: 10, Correct: 3}, {Text: "U", Answers: 2, Correct: 1}})
+	assert.Equal(t, "M 3/10,U 1/2,K 4/4", ansi.Strip(strings.Join(scores, ",")))
+}
