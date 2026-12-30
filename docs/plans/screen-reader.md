@@ -99,6 +99,9 @@ Where the mode stands until the later steps:
 - `?` says the keys and `.` says the last line again, wherever neither can be an answer or is
   one of the learner's own keys.
 - The keyer is the tap paddle, whatever the setting.
+- Orca 46.1 in GNOME Terminal speaks each line once and whole, about 10 ms after morse writes
+  it: the menu, the settings, a Listen and a Send session and their results. The keys came
+  from a script, so whether a key press stops the speech is still to be heard.
 
 ### Step 4: the other materials
 
