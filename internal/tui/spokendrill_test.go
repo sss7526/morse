@@ -3,11 +3,14 @@ package tui
 import (
 	"testing"
 
+	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/sss7526/morse/internal/code"
 	"github.com/sss7526/morse/internal/drill"
+	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/store"
 )
 
@@ -79,7 +82,7 @@ func TestSpokenIntroductionsWaitForEnter(t *testing.T) {
 
 func TestSpokenSend(t *testing.T) {
 	h, d, line := startSpoken(t, seen(2, drill.Send), sendCharacters)
-	assert.Equal(t, "Send, characters. 50 answers. Left bracket dit, right bracket dah. Escape pauses. Enter starts.", line)
+	assert.Equal(t, "Send, characters. 50 answers. Tap paddle: left bracket dit, right bracket dah. Escape pauses. Enter starts.", line)
 
 	prompt := func() code.Symbol { return d.prompt.Word()[0] }
 	line = h.saidFor("enter")
@@ -106,6 +109,23 @@ func TestSpokenSend(t *testing.T) {
 	h.press("esc")
 	assert.Contains(t, h.saidFor("esc"), "Session over. 3 answers, 1 correct, 33 percent. Level 2 of 41, 33 percent. ")
 	assert.NotContains(t, h.view(), "mean response")
+}
+
+func TestSpokenSendOnAStraightKey(t *testing.T) {
+	h := newSpokenHarness(t)
+	h.cfg.Progress = seen(2, drill.Send)
+	h.cfg.Settings.Keyer = keyer.Straight
+	h.send(tea.KeyboardEnhancementsMsg{Flags: ansi.KittyReportEventTypes})
+	assert.Contains(t, h.saidFor("s"), "Straight key: Space key. ")
+	h.press("enter")
+	d := current[*drillScreen](h)
+	pattern := d.prompt.Word()[0].Pattern
+	h.keyPattern(pattern, 60*ms)
+	msg, due, ok := lastTick[flushMsg](h)
+	require.True(t, ok)
+	h.now = due
+	assert.Empty(t, h.said(msg))
+	assert.True(t, d.result.Correct)
 }
 
 func TestSpokenProsigns(t *testing.T) {

@@ -21,7 +21,7 @@ func (d *drillScreen) sayStart() {
 		count(d.session.Length(), d.course.Material.Counts()))
 	if d.keys != nil {
 		k := d.keys.bindings
-		d.cfg.say(strings.Join(spokenHelp(k.straight, k.dit, k.dah), ", "))
+		d.cfg.say(d.keys.keying.Kind().Label() + ": " + strings.Join(spokenHelp(k.straight, k.dit, k.dah), ", "))
 	}
 	if noun := d.course.Material.Noun(); noun != "" {
 		switch {

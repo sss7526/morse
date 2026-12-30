@@ -32,7 +32,7 @@ var errBinding = errors.New("a key binding was refused")
 // reader. Tests replace it.
 var runProgram = func(cfg *tui.Config) error {
 	if cfg.Say != nil {
-		return withRawInput(os.Stdin, func() error {
+		return withRawInput(os.Stdin, os.Stdout, func() error {
 			_, err := tea.NewProgram(tui.New(cfg), tea.WithoutRenderer()).Run()
 			return err
 		})
