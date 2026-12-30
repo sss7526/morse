@@ -539,6 +539,7 @@ it and save it at once.
 | Noise | off | a receiver's hiss under Listen; see [Noise](#noise) |
 | Answers per session | 50 | how long a session runs |
 | Pause after correct | 0.5 s | the wait before the next prompt, in drills that move on by themselves |
+| Colors | standard | which colors the screens use; see [Colors](#colors) |
 | Keyer | tap paddle | how you key; see [Sending](#sending) |
 | Straight key | Space | press Enter, then the new key |
 | Dit paddle | `[` | press Enter, then the new key |
@@ -551,6 +552,24 @@ it and save it at once.
   `morse play`. In Send and Flash it has no effect unless it is slower than
   their own speed.
 - **Keyer keys** cannot be Esc, Tab, Enter or Ctrl+C, which control the drills.
+
+### Colors
+
+While the Colors row is selected, a line under the list shows a sample.
+
+| choice | flag | for you if |
+|---|---|---|
+| standard | `-colors standard` | you see all colors, or your system's color filter already helps |
+| for red-green color blindness | `-colors red-green` | red and green look alike (protanopia, deuteranopia) |
+| for blue-yellow color blindness | `-colors blue-yellow` | blue and yellow are hard to tell from other colors (tritanopia) |
+| the terminal's own | `-colors terminal` | you want the colors of your terminal's theme; some themes make them faint |
+
+- morse picks dark or light versions to suit your terminal's background.
+- Words, bars and underlines say everything the colors say. To turn color off,
+  start morse with the environment variable `NO_COLOR` set to 1.
+- The colors for color blindness were chosen with a simulator. If you are color
+  blind, please [report](https://github.com/sss7526/morse/issues) how they work
+  for you.
 
 ### Noise
 

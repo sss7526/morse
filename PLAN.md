@@ -181,14 +181,23 @@ and none relies on color alone. A graphical one would need cgo or system
 libraries on Linux, so it waits on a change to the static-binary constraint. The
 drill engine, keyers and store hold no frontend code.
 
-- **Colors.** One set serves dark backgrounds and one light. Each color of text
-  reaches the 4.5:1 that WCAG 2 asks for on common backgrounds of its kind, in
-  true color and in 256 colors, and a test holds it. A terminal with 16 colors
-  shows its user's own palette, and a background between dark and light can fall
-  short on either set.
-- **The terminal's background** picks the set. The menu asks for it each time it
-  opens, since Bubble Tea passes on no later change. A terminal that gives no
-  answer gets the dark set.
+- **Colors.** The learner picks a mode: standard, one for red-green and one for
+  blue-yellow color blindness, or the terminal's own 16 colors. The first
+  three each have a set for dark backgrounds and one for light. In the last, the
+  terminal's theme decides.
+  - Each color of text in the first three reaches the 4.5:1 that WCAG 2 asks for
+    on common backgrounds of its kind, in true color and in 256 colors. Right,
+    wrong and headings turn into three different colors where a terminal has 16.
+    Tests hold both. A background between dark and light can fall short on either
+    set.
+  - For the learners a mode serves, DaltonLens simulations keep right and wrong
+    at least 50 apart and headings and hints at least 15 (CIEDE2000). Measure again
+    before changing a color.
+  - System color filters shift the whole screen, and a terminal program cannot
+    tell that one is on, so the mode is the learner's choice.
+- **The terminal's background** picks the dark or the light set. The menu asks
+  for it each time it opens, since Bubble Tea passes on no later change. A
+  terminal that gives no answer gets the dark set.
 
 ## Diagnostic log
 
@@ -361,10 +370,8 @@ purego, the GoReleaser check and the six release binaries.
 
 ## What comes next
 
-- **Accessibility,** in three plans, built in this order. The system keeps the text
-  size, its color filters and the voice. morse supplies what they need from it.
-  - Color blindness: a setting picks the colors.
-    [docs/plans/color-modes.md](docs/plans/color-modes.md)
+- **Accessibility,** in two plans, built in this order. The system keeps the text
+  size and the voice. morse supplies what they need from it.
   - Large text: every drill and setting works in 40 columns by 12 rows.
     [docs/plans/large-text.md](docs/plans/large-text.md)
   - A screen reader: a mode that writes one line at a time, for Listen and Send, whose
@@ -412,6 +419,8 @@ If users ask:
 
 Learners' sessions settle these:
 
+- Whether the color modes help color-blind learners, whom a simulation cannot
+  replace.
 - Whether the unlock rule suits real learners: the 90%, the 50 answers, and 8 of
   10 for the newest character.
 - Whether two right answers in a row show that a learner tells a lookalike from

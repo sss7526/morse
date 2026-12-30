@@ -1,7 +1,7 @@
 # Screen reader mode
 
-Status: draft. Last of three accessibility plans, after
-[color-modes.md](color-modes.md) and [large-text.md](large-text.md). Blind operators try
+Status: draft. Last of two accessibility plans, after
+[large-text.md](large-text.md). Blind operators try
 step 3 before steps 4 to 6 start.
 
 **Goal:** a blind learner can start morse, practice Listen and Send, hear their results and
@@ -12,7 +12,7 @@ change their settings through the screen reader they already use.
 | screen | spoken |
 |---|---|
 | menu, second press of Down | the row left behind and its level, then the new row |
-| settings, on opening | all 16 rows, the blank lines and the key help, in one piece |
+| settings, on opening | every row, the blank lines and the key help, in one piece |
 | Read, on starting | the header, the panel's border and empty lines, "Get ready", the grid and the help |
 | Read, the prompt | the pattern as block characters |
 

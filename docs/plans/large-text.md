@@ -1,7 +1,7 @@
 # Large text and small windows
 
-Status: draft. Second of three accessibility plans, after
-[color-modes.md](color-modes.md).
+Status: draft. First of two accessibility plans;
+[screen-reader.md](screen-reader.md) follows it.
 
 **Goal:** a learner who doubles the terminal's font size can still practice, change every
 setting and quit.
@@ -13,7 +13,7 @@ centers each screen and the terminal cuts off what does not fit:
 | screen | columns | rows | in a smaller window |
 |---|---|---|---|
 | menu | 72 | 15 | at 60 columns the last key's name is cut; at 40 by 12 the speed and all key help are gone |
-| settings | 46 | 23 | the rows at the end and the key help are cut |
+| settings | 54 | 24 | the rows at the end and the key help are cut |
 | callsign editor | 49 | 20 | |
 | resets | 65 | 11 | |
 | drill | 55, and 78 with a full grid | 19 | |
@@ -82,7 +82,7 @@ Each step is one commit. Before each, run `make fmt` and `make ci`.
   speed line and the keyer lines go.
 - **Settings and resets:** the list sits in a `viewport` as tall as the space left, with
   the selected row always in it. Below it the selected row shows its full value, since the
-  longest value and label need 47 columns.
+  longest value and label need 54 columns.
 - **Callsigns:** the contacts field takes the height left.
 - **Results:** the bars go, and the characters flow as `K 9/10` in as many columns as fit,
   weakest first, in a `viewport`.
