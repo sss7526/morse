@@ -13,6 +13,8 @@ GOLANGCI_LINT_VERSION := v2.16.0
 GOVULNCHECK_VERSION   := v1.11.0
 GORELEASER_VERSION    := v2.20.6
 GO_LICENSES_VERSION   := v2.0.1
+GO_WINRES_VERSION     := v0.3.3
+ICNS_VERSION          := v2.2.7
 
 GOTEST      := go run github.com/rakyll/gotest@$(GOTEST_VERSION)
 GOVULNCHECK := go run golang.org/x/vuln/cmd/govulncheck@$(GOVULNCHECK_VERSION)
@@ -317,6 +319,26 @@ demo-%: docs/demo/%.tape
 		-v "$${XDG_RUNTIME_DIR:?}/pulse/native:/tmp/pulse.sock" \
 		-v "$$tmp:/vhs" $(VHS_IMAGE) $*.tape; \
 	cp "$$tmp/$*.gif" docs/$*.gif
+
+ICON         := packaging/icon/morse.svg
+ICON_NAME    := io.github.sss7526.morse
+LINUX_ICONS  := packaging/desktop/linux/icons/hicolor
+MACOS_ICON   := packaging/desktop/darwin/Morse.app/Contents/Resources/morse.icns
+WINDOWS_ICON := packaging/icon/morse.ico
+
+## icons: draw each system's icon files from packaging/icon/morse.svg; needs Inkscape and ImageMagick
+.PHONY: icons
+icons:
+	@mkdir -p dist/icons $(LINUX_ICONS)/48x48/apps $(LINUX_ICONS)/256x256/apps $(LINUX_ICONS)/scalable/apps $(dir $(MACOS_ICON))
+	@set -e; for size in 16 24 32 48 64 128 256 1024; do \
+		inkscape $(ICON) -w $$size -h $$size -o dist/icons/$$size.png; \
+	done
+	cp dist/icons/48.png $(LINUX_ICONS)/48x48/apps/$(ICON_NAME).png
+	cp dist/icons/256.png $(LINUX_ICONS)/256x256/apps/$(ICON_NAME).png
+	cp $(ICON) $(LINUX_ICONS)/scalable/apps/$(ICON_NAME).svg
+	convert $(foreach size,16 24 32 48 64 128 256,dist/icons/$(size).png) $(WINDOWS_ICON)
+	go run github.com/jackmordaunt/icns/v2/cmd/icnsify@$(ICNS_VERSION) -i dist/icons/1024.png -o $(MACOS_ICON)
+	go run github.com/tc-hib/go-winres@$(GO_WINRES_VERSION) simply --arch amd64,arm64 --manifest none --icon $(WINDOWS_ICON) --out cmd/morse/rsrc
 
 ##@ Cleanup
 

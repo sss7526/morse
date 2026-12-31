@@ -50,6 +50,13 @@ archives:
       - src: LICENSE
         info:
           mtime: "{{ .CommitDate }}"
+      # The icon and what opens morse from it. Windows has none here, since its
+      # setup program makes them. GoReleaser stops on a missing folder, and only
+      # warns of a pattern that matches nothing.
+      - src: packaging/desktop/{{ if eq .Os "windows" }}none*{{ else }}{{ .Os }}{{ end }}
+        dst: desktop
+        info:
+          mtime: "{{ .CommitDate }}"
       - src: dist/licenses/{{ .Os }}_{{ .Arch }}/**/*
         dst: licenses
         info:

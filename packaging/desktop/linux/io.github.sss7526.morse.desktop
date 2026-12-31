@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Morse
+GenericName=Morse code trainer
+Comment=Learn Morse code by ear, by sight and by hand
+Exec=morse -hold
+Icon=io.github.sss7526.morse
+Terminal=true
+Categories=Education;HamRadio;
+Keywords=morse;cw;koch;ham;radio;
