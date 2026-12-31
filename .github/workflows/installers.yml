@@ -1,0 +1,90 @@
+name: installers
+
+# Installs, updates and removes morse the way learners do, on each system. It
+# runs when a push changes what gets installed, and release.yml calls it for
+# every tag.
+on:
+  push:
+    branches: ["**"]
+    paths: &paths
+      - packaging/**
+      - .goreleaser.yaml
+      - Makefile
+      - .github/workflows/installers.yml
+  pull_request:
+    paths: *paths
+  workflow_call:
+
+permissions:
+  contents: read
+
+# A newer push that changes the installers cancels a branch's older run.
+concurrency:
+  group: installers-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The snapshot version counts from the last tag.
+          fetch-depth: 0
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+      - name: Build two versions
+        run: make installers
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installers
+          path: installers/
+          retention-days: 7
+
+  linux:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: installers
+          path: installers
+
+      - name: Install in containers
+        run: make test-installers
+
+  macos:
+    needs: build
+    # platforms.yml says why this is the Intel runner.
+    runs-on: macos-26-intel
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: installers
+          path: installers
+
+      - name: Install in a temporary home folder
+        run: sh packaging/test/script.sh installers/old installers/new
+
+      - name: Open morse from its icon
+        run: |
+          MORSE_RELEASE="file://$PWD/installers/new" sh packaging/install.sh
+          open "$HOME/Applications/Morse.app"
+          for _ in $(seq 30); do
+            if pgrep -x morse; then exit 0; fi
+            sleep 1
+          done
+          echo "no morse process after 30 seconds"
+          exit 1

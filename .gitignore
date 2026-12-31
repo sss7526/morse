@@ -1,5 +1,6 @@
 bin/
 dist/
+installers/
 # go build ./cmd/morse at the top of the tree writes these.
 /morse
 /morse.exe

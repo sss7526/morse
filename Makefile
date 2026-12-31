@@ -46,6 +46,8 @@ STATIC_OS ?= $(shell go env GOOS)
 # The image holds VHS and the terminal, browser and encoder it runs.
 VHS_IMAGE := ghcr.io/charmbracelet/vhs@sha256:fa3ee7d3a83ff04336b62cb9071ba81ad6a8ef3f55942d15b3d3cc40252b961c
 
+SHELLCHECK_IMAGE := koalaman/shellcheck@sha256:c9a9cafadb136460fb5a362f6d111427486be1762adb3493d80a56a53c1cc00f
+
 # coverage-report reads PROFILE, or what test-coverage writes when PROFILE is
 # empty.
 COVERAGE_PROFILE := coverage/project.coverprofile
@@ -139,14 +141,19 @@ test:
 
 ##@ Linting
 
-## lint: run golangci-lint once for each GOOS in .goreleaser.yaml
+## lint: run golangci-lint once for each GOOS in .goreleaser.yaml, and lint-shell
 .PHONY: lint
-lint: $(GOLANGCI_LINT)
+lint: $(GOLANGCI_LINT) lint-shell
 	$(if $(LINT_GOOS),,$(error lint: .goreleaser.yaml has no goos list))
 	@set -e; for os in $(LINT_GOOS); do \
 		echo "lint: GOOS=$$os"; \
 		GOOS=$$os $(GOLANGCI_LINT) $(GOLANGCI_LINT_FLAGS) ./...; \
 	done
+
+## lint-shell: run ShellCheck on the install script and the installer tests; needs Docker
+.PHONY: lint-shell
+lint-shell:
+	docker run --rm -v "$(CURDIR)/packaging:/mnt:ro" $(SHELLCHECK_IMAGE) --severity warning install.sh $(patsubst packaging/%,%,$(wildcard packaging/test/*.sh))
 
 $(GOLANGCI_LINT):
 	$(call go-install-tool,github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCI_LINT_VERSION))
@@ -214,6 +221,26 @@ release-snapshot:
 .PHONY: release
 release:
 	$(GORELEASER) release --clean
+
+##@ Installers
+
+# Installing one release over another takes two. GoReleaser names a snapshot
+# after the next patch version, so the old one is v0.0.2.
+INSTALLER_FILES = dist/checksums.txt dist/*.tar.gz
+
+## installers: build two versions of what learners install, into installers/old and installers/new
+.PHONY: installers
+installers:
+	@mkdir -p installers/old installers/new
+	GORELEASER_CURRENT_TAG=v0.0.1 $(MAKE) release-snapshot
+	cp $(INSTALLER_FILES) installers/old
+	$(MAKE) release-snapshot
+	cp $(INSTALLER_FILES) installers/new
+
+## test-installers: test in containers what installers built; needs Docker
+.PHONY: test-installers
+test-installers:
+	sh packaging/test/containers.sh installers/old installers/new
 
 ##@ Vulnerability
 

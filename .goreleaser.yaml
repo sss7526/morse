@@ -64,8 +64,11 @@ archives:
 
 checksum:
   name_template: checksums.txt
+  extra_files: &extra_files
+    - glob: packaging/install.sh
 
 release:
+  extra_files: *extra_files
   header: |
     ## Download
 
