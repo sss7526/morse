@@ -74,3 +74,15 @@ func TestCharacterMistakes(t *testing.T) {
 	assert.Equal(t, []Mistake{{"6", 3}, {"D", 3}}, Characters(answers, []string{"B"})[0].Mistaken)
 	assert.Empty(t, Characters(answered("B", 10, 1, "V"), []string{"B"})[0].Mistaken, "one mistake is no habit")
 }
+
+func TestResponseIsTheMedianOfTheRecentTimedAnswers(t *testing.T) {
+	timed := func(n int, d time.Duration) []store.CharAnswer {
+		a := store.CharAnswer{Char: "K"}
+		a.Correct, a.Response = true, d
+		return slices.Repeat([]store.CharAnswer{a}, n)
+	}
+	answers := slices.Concat(timed(200, 5*time.Second), timed(49, 2*time.Second), answered("K", 0, 30, "M"), timed(51, time.Second))
+
+	assert.Equal(t, time.Second, Response(answers))
+	assert.Zero(t, Response(answered("K", 3, 2, "M")), "no answer has a time")
+}

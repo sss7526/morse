@@ -64,13 +64,7 @@ func newCharacter(label string, answers []store.CharAnswer) Character {
 	split := max(0, len(answers)-Recent)
 	recent, before := answers[split:], answers[max(0, split-Recent):split]
 	c := Character{Label: label, Answers: len(recent), Right: right(recent), Mistaken: mistakes(recent)}
-	var responses []time.Duration
-	for _, a := range recent {
-		if a.Response > 0 {
-			responses = append(responses, a.Response)
-		}
-	}
-	c.Response = median(responses)
+	c.Response = median(responses(recent))
 	if len(before) == Recent {
 		c.Change = change(c.Right, right(before))
 	}
@@ -121,4 +115,22 @@ func mistakes(answers []store.CharAnswer) []Mistake {
 		return cmp.Or(cmp.Compare(b.Count, a.Count), cmp.Compare(a.Label, b.Label))
 	})
 	return out[:min(len(out), maxMistakes)]
+}
+
+// Response returns the median time of the latest Recent timed answers, or 0
+// when none is timed. Only right answers are.
+func Response(answers []store.CharAnswer) time.Duration {
+	timed := responses(answers)
+	return median(timed[max(0, len(timed)-Recent):])
+}
+
+// responses returns the times of the timed answers.
+func responses(answers []store.CharAnswer) []time.Duration {
+	var out []time.Duration
+	for _, a := range answers {
+		if a.Response > 0 {
+			out = append(out, a.Response)
+		}
+	}
+	return out
 }

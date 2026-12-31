@@ -194,6 +194,9 @@ func carry(saved *store.Settings, before, after store.Settings) {
 	if after.PauseMS != before.PauseMS {
 		saved.PauseMS = after.PauseMS
 	}
+	if after.AnswerMS != before.AnswerMS {
+		saved.AnswerMS = after.AnswerMS
+	}
 	if after.Colors != before.Colors {
 		saved.Colors = after.Colors
 	}

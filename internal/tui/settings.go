@@ -14,7 +14,9 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
+	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
+	"github.com/sss7526/morse/internal/stats"
 	"github.com/sss7526/morse/internal/store"
 )
 
@@ -28,7 +30,8 @@ var settingRows = []settingRow{
 	{label: "Noise", value: func(c *Config) string { return noiseText(c.Settings.Noise) }, adjust: stepNoise, play: (*settingsScreen).playNoise},
 	{label: "Answers per session", value: func(c *Config) string { return fmt.Sprint(c.Settings.Session) }, adjust: stepSession},
 	{label: "Pause after correct", value: func(c *Config) string { return fmt.Sprintf("%.1f s", c.Settings.Pause().Seconds()) }, adjust: stepPause},
-	{label: "Colors", value: func(c *Config) string { return c.Settings.Colors.Label() }, adjust: stepColors, sample: colorSample, sight: true},
+	{label: "Time to answer", value: answerTimeValue, adjust: stepAnswerTime, sample: (*settingsScreen).ownTime},
+	{label: "Colors", value: func(c *Config) string { return c.Settings.Colors.Label() }, adjust: stepColors, sample: func(*settingsScreen) string { return colorSample() }, sight: true},
 	{label: "Screen reader", value: screenReaderValue, adjust: toggleScreenReader},
 	{label: "Keyer", value: keyerValue, adjust: stepKeyer},
 	keyRow("Straight key", func(s *store.Settings) *string { return &s.StraightKey }),
@@ -61,6 +64,9 @@ const (
 // noiseOverMsg ends the noise sample that carries the screen's current token.
 type noiseOverMsg struct{ token int }
 
+// listenTimeMsg brings the learner's median response time in Listen Characters.
+type listenTimeMsg struct{ median time.Duration }
+
 type settingsScreen struct {
 	cfg      *Config
 	menu     *menu // the menu to return to
@@ -68,6 +74,9 @@ type settingsScreen struct {
 	binding  bool // the next key press sets the selected row's binding
 	notice   string
 	token    int // counts the noise samples
+	// listenTime is the learner's median response time in Listen Characters, or
+	// 0 before the store gives one.
+	listenTime time.Duration
 }
 
 func newSettings(m *menu) *settingsScreen {
@@ -76,12 +85,23 @@ func newSettings(m *menu) *settingsScreen {
 
 func (s *settingsScreen) init() tea.Cmd {
 	s.cfg.say("Settings", s.spokenRow(), s.notice)
-	return nil
+	db := s.cfg.Store
+	if db == nil {
+		return nil
+	}
+	return func() tea.Msg {
+		// The time only helps the learner choose, so an error leaves it out.
+		answers, _ := db.CharAnswers(drill.Course{Skill: drill.Listen, Material: drill.Characters})
+		return listenTimeMsg{stats.Response(answers)}
+	}
 }
 
 func (s *settingsScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 	if over, ok := msg.(noiseOverMsg); ok && over.token == s.token {
 		s.setNoise(0)
+	}
+	if own, ok := msg.(listenTimeMsg); ok {
+		s.listenTime = own.median
 	}
 	press, ok := msg.(tea.KeyPressMsg)
 	if !ok || repeats(press, upKey, downKey, settingsKeys.previous, settingsKeys.next) {
@@ -163,6 +183,11 @@ func (s *settingsScreen) spokenRow() string {
 	if row.play != nil && s.cfg.Sound != nil {
 		text += ". Enter plays a sample"
 	}
+	if row.sample != nil {
+		if sample := row.sample(s); sample != "" {
+			text += ". " + strings.ReplaceAll(ansi.Strip(sample), " s ", " seconds ")
+		}
+	}
 	return text
 }
 
@@ -214,12 +239,25 @@ func (s *settingsScreen) setNoise(level float64) {
 	}
 }
 
+// ownTime tells the learner how fast they answer, for them to choose a time to
+// answer by, or nothing before their first timed answer.
+func (s *settingsScreen) ownTime() string {
+	if s.listenTime == 0 {
+		return ""
+	}
+	return dimStyle.Render(fmt.Sprintf("You answer in %.1f s in Listen", s.listenTime.Seconds()))
+}
+
 func (s *settingsScreen) view() (string, *tea.Cursor) {
 	heading, list, help := titleStyle.Render("Settings"), s.rows(), helpLine(s.cfg.columns(), s.help()...)
 	if s.cfg.compact() {
 		return s.cfg.compactList(heading, list, s.selected, s.compactStatus(list[s.selected]), help)
 	}
-	rows := []string{heading, ""}
+	rows := []string{heading}
+	// In a window of fullHeight the list needs this line too.
+	if s.cfg.height > fullHeight {
+		rows = append(rows, "")
+	}
 	at := 0
 	for i := range list {
 		if i == s.selected {
@@ -256,7 +294,7 @@ func (s *settingsScreen) status() string {
 		return keyStyle.Render(fmt.Sprintf("Press the new key for %s. Esc cancels.", label))
 	}
 	if sample := settingRows[s.selected].sample; sample != nil && s.notice == "" {
-		return sample()
+		return sample(s)
 	}
 	return keyStyle.Render(s.notice)
 }
@@ -300,8 +338,8 @@ type settingRow struct {
 	open   func(*settingsScreen) screen
 	// play plays a sample of the value on Enter while the app speaks.
 	play   func(*settingsScreen) tea.Cmd
-	sample func() string // what shows under the list while the row is selected
-	enter  string        // what Enter does on the row, for the help line
+	sample func(*settingsScreen) string // what shows under the list while the row is selected
+	enter  string                       // what Enter does on the row, for the help line
 	// spoken says the value to a screen reader where value does not serve.
 	spoken func(*Config) string
 	sight  bool // the row serves only learners who see the screens
@@ -313,6 +351,9 @@ func (r settingRow) said(c *Config) string {
 		return r.spoken(c)
 	}
 	value := ansi.Strip(r.value(c))
+	if value == "1 s" {
+		return "1 second"
+	}
 	if seconds, ok := strings.CutSuffix(value, " s"); ok {
 		return seconds + " seconds"
 	}
@@ -408,6 +449,34 @@ func stepSession(s *store.Settings, dir int) {
 
 func stepPause(s *store.Settings, dir int) {
 	s.PauseMS = clamp(snap(s.PauseMS, pauseStep, dir), 0, int(store.MaxPause.Milliseconds()))
+}
+
+func answerTimeValue(c *Config) string {
+	limit := c.Settings.AnswerTime()
+	if limit == 0 {
+		return "off"
+	}
+	return fmt.Sprintf("%g s", limit.Seconds())
+}
+
+// stepAnswerTime takes the next time of store.AnswerTimes, which grow shorter
+// after none. A flag can set a time between two of them.
+func stepAnswerTime(s *store.Settings, dir int) {
+	now, limits := s.AnswerTime(), store.AnswerTimes[1:]
+	next := now
+	if dir > 0 {
+		if i := slices.IndexFunc(limits, func(d time.Duration) bool { return now == 0 || d < now }); i >= 0 {
+			next = limits[i]
+		}
+	} else if now != 0 {
+		next = 0
+		for _, d := range limits {
+			if d > now {
+				next = d
+			}
+		}
+	}
+	s.AnswerMS = int(next.Milliseconds())
 }
 
 func stepColors(s *store.Settings, dir int) { s.Colors = cycle(store.ColorModes, s.Colors, dir) }

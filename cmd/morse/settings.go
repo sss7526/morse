@@ -24,7 +24,7 @@ type settingFlags struct {
 }
 
 // addSettingFlags registers the speed and tone flags on fs, and with training
-// set, the noise, session, pause, color, keyer and binding flags too.
+// set, the noise, session, pause, answer time, color, keyer and binding flags too.
 func addSettingFlags(fs *flag.FlagSet, training bool) *settingFlags {
 	d := store.DefaultSettings()
 	f := &settingFlags{fs: fs, apply: map[string]func(*store.Settings){}}
@@ -51,6 +51,9 @@ func addSettingFlags(fs *flag.FlagSet, training bool) *settingFlags {
 		func(s *store.Settings, v int) { s.Session = v })
 	override(f, fs.DurationVar, "pause", d.Pause(), "gap after a correct answer before the next prompt",
 		func(s *store.Settings, v time.Duration) { s.PauseMS = int(v / time.Millisecond) })
+	override(f, fs.DurationVar, "answer-time", d.AnswerTime(),
+		fmt.Sprintf("time to answer a character in listen before it counts as a miss, at least %v; 0 is no limit", store.MinAnswerTime),
+		func(s *store.Settings, v time.Duration) { s.AnswerMS = int(v / time.Millisecond) })
 	override(f, fs.StringVar, "colors", string(d.Colors), "colors of the screens: "+enum.Series(store.ColorModes, "or"),
 		func(s *store.Settings, v string) { s.Colors = store.Colors(v) })
 	override(f, fs.StringVar, "keyer", string(d.Keyer),

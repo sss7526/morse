@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/sss7526/morse/internal/drill"
 	"github.com/sss7526/morse/internal/keyer"
 	"github.com/sss7526/morse/internal/store"
 )
@@ -154,6 +155,49 @@ func TestLeavingTheSettingsStopsTheNoise(t *testing.T) {
 			assert.Greater(t, h.sound.stops, stops, "the tone still to come is dropped")
 		})
 	}
+}
+
+func TestTheTimeToAnswerSteps(t *testing.T) {
+	h, saves := openSettings(t, nil)
+	h.selectRow("Time to answer")
+	assert.Contains(t, h.view(), "> Time to answer       off")
+	for _, want := range []string{"5 s", "3 s", "2 s", "1.5 s", "1 s", "1 s"} {
+		h.press("right")
+		assert.Regexp(t, `> Time to answer       `+want+`\s*\n`, h.view())
+	}
+	assert.Equal(t, 1000, (*saves)[5].AnswerMS)
+	for _, want := range []string{"1.5 s", "2 s", "3 s", "5 s", "off", "off"} {
+		h.press("left")
+		assert.Regexp(t, `> Time to answer       `+want+`\s*\n`, h.view())
+	}
+
+	between := store.Settings{AnswerMS: 2500}
+	stepAnswerTime(&between, 1)
+	assert.Equal(t, 2000, between.AnswerMS)
+	between.AnswerMS = 2500
+	stepAnswerTime(&between, -1)
+	assert.Equal(t, 3000, between.AnswerMS)
+	between.AnswerMS = 700
+	stepAnswerTime(&between, 1)
+	assert.Equal(t, 700, between.AnswerMS, "a flag's shorter time stays")
+	between.AnswerMS = 8000
+	stepAnswerTime(&between, -1)
+	assert.Zero(t, between.AnswerMS)
+}
+
+func TestTheTimeToAnswerRowShowsTheLearnersOwn(t *testing.T) {
+	h, _ := openSettings(t, nil)
+	h.selectRow("Time to answer")
+	assert.NotContains(t, h.view(), "You answer in")
+
+	var a store.CharAnswer
+	a.Char, a.Correct, a.Response = "K", true, 1800*ms
+	h.store.chars = map[drill.Course][]store.CharAnswer{listenCharacters: {a}}
+	h.send(current[*settingsScreen](h).init()())
+
+	assert.Contains(t, h.view(), "You answer in 1.8 s in Listen")
+	h.selectRow("Colors")
+	assert.NotContains(t, h.view(), "You answer in")
 }
 
 func TestTheColorsChangeAtOnce(t *testing.T) {
@@ -586,6 +630,7 @@ func TestSpokenSettings(t *testing.T) {
 		"Noise, off. Enter plays a sample.",
 		"Answers per session, 50.",
 		"Pause after correct, 0.5 seconds.",
+		"Time to answer, off.",
 		"Screen reader, off after this run.",
 		"Keyer, tap paddle.",
 		"Straight key, Space.",
@@ -625,6 +670,20 @@ func TestSpokenSettingsPlayASampleOnEnter(t *testing.T) {
 	h.press("enter")
 	assert.NotEmpty(t, h.saidFor("."))
 	assert.Zero(t, h.sound.noise())
+}
+
+func TestTheSpokenTimeToAnswer(t *testing.T) {
+	h := newSpokenHarness(t)
+	h.press("o")
+	h.send(listenTimeMsg{1800 * ms})
+	for h.saidFor("down") != "Time to answer, off. You answer in 1.8 seconds in Listen." {
+		require.Less(t, len(h.lines), 2*len(settingRows))
+	}
+	assert.Equal(t, "5 seconds.", h.saidFor("right"))
+	for h.cfg.Settings.AnswerMS != 1000 {
+		h.press("right")
+	}
+	assert.Equal(t, "1 second.", h.lines[len(h.lines)-1])
 }
 
 func TestTheEnvironmentKeepsTheScreenReaderMode(t *testing.T) {

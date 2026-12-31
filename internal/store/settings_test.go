@@ -141,6 +141,8 @@ func TestSettingsValidate(t *testing.T) {
 		"noise no number":     func(s *Settings) { s.Noise = math.NaN() },
 		"zero session":        func(s *Settings) { s.Session = 0 },
 		"negative pause":      func(s *Settings) { s.PauseMS = -1 },
+		"negative answer":     func(s *Settings) { s.AnswerMS = -1 },
+		"answer too short":    func(s *Settings) { s.AnswerMS = 499 },
 		"unknown colors":      func(s *Settings) { s.Colors = "pink" },
 		"unknown keyer":       func(s *Settings) { s.Keyer = "bug" },
 		"empty binding":       func(s *Settings) { s.StraightKey = "" },
@@ -156,6 +158,15 @@ func TestSettingsValidate(t *testing.T) {
 		s := DefaultSettings()
 		*s.Materials.For(skill) = "poetry"
 		assert.EqualError(t, s.Validate(), `drill: unknown material "poetry", want characters, groups, prosigns, words, callsigns, mycalls, qcodes, abbreviations or phrases`, skill)
+	}
+}
+
+func TestSettingsValidateTakesEveryAnswerTimeOffered(t *testing.T) {
+	for _, d := range append([]time.Duration{MinAnswerTime, time.Minute}, AnswerTimes...) {
+		s := DefaultSettings()
+		s.AnswerMS = int(d.Milliseconds())
+		require.NoError(t, s.Validate(), d)
+		assert.Equal(t, d, s.AnswerTime())
 	}
 }
 
@@ -195,7 +206,7 @@ func TestSaveThenLoadSettings(t *testing.T) {
 	first.Contacts = []string{"N3DEF", "K2ABC", "W1XYZ"}
 	require.NoError(t, db.SaveSettings(first))
 	want := Settings{
-		WPM: 25.5, FWPM: 15, SendWPM: 12.5, FlashWPM: 6.5, Tone: 700, Volume: 0.25, Noise: 0.75, Session: 30, PauseMS: 250,
+		WPM: 25.5, FWPM: 15, SendWPM: 12.5, FlashWPM: 6.5, Tone: 700, Volume: 0.25, Noise: 0.75, Session: 30, PauseMS: 250, AnswerMS: 1500,
 		Colors: BlueYellowColors, Keyer: keyer.IambicB, StraightKey: "x", DitKey: "z", DahKey: "c",
 		Materials:  Materials{Listen: drill.Groups, Read: drill.Characters, Flash: drill.Groups, Send: drill.QCodes},
 		FreeKeying: true,

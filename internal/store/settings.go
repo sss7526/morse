@@ -42,6 +42,13 @@ const (
 	MaxPause = 3 * time.Second
 )
 
+// MinAnswerTime is the shortest time to answer that Validate takes.
+const MinAnswerTime = 500 * time.Millisecond
+
+// AnswerTimes lists the times to answer in the order the settings step through
+// them, from none, which sets no limit, to the shortest.
+var AnswerTimes = []time.Duration{0, 5 * time.Second, 3 * time.Second, 2 * time.Second, 1500 * time.Millisecond, time.Second}
+
 // MaxContacts is the most contacts the settings hold.
 const MaxContacts = 100
 
@@ -78,9 +85,12 @@ type Settings struct {
 	Volume   float64
 	// Noise is the RMS level of the hiss in Listen over that of the held
 	// tone, or 0 for no hiss.
-	Noise       float64
-	Session     int
-	PauseMS     int
+	Noise   float64
+	Session int
+	PauseMS int
+	// AnswerMS is the time to answer a character in Listen, after which it
+	// counts as a miss, or 0 for no limit.
+	AnswerMS    int
 	Colors      Colors
 	Keyer       keyer.Kind
 	StraightKey string
@@ -157,6 +167,11 @@ func (s Settings) Pause() time.Duration {
 	return time.Duration(s.PauseMS) * time.Millisecond
 }
 
+// AnswerTime returns the time to answer a character in Listen, or 0 for no limit.
+func (s Settings) AnswerTime() time.Duration {
+	return time.Duration(s.AnswerMS) * time.Millisecond
+}
+
 // Validate checks every setting. Its errors name settings by their
 // command-line flags, and the callsigns, which have none, as callsign and
 // contact.
@@ -184,6 +199,9 @@ func (s Settings) Validate() error {
 	}
 	if s.PauseMS < 0 {
 		return fmt.Errorf("pause %v is negative", s.Pause())
+	}
+	if s.AnswerMS != 0 && s.AnswerTime() < MinAnswerTime {
+		return fmt.Errorf("answer-time %v, want 0 for no limit, or at least %v", s.AnswerTime(), MinAnswerTime)
 	}
 	if _, err := enum.Parse("colors", string(s.Colors), ColorModes); err != nil {
 		return err
@@ -248,6 +266,7 @@ func (s *Settings) fields() map[string]any {
 		"noise":         &s.Noise,
 		"session":       &s.Session,
 		"pause_ms":      &s.PauseMS,
+		"answer_ms":     &s.AnswerMS,
 		"colors":        &s.Colors,
 		"keyer":         &s.Keyer,
 		"straight_key":  &s.StraightKey,
