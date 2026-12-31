@@ -128,6 +128,59 @@ func TestTabReplaysAndIgnoresStaleEnd(t *testing.T) {
 	assert.Negative(t, d.result.Response, "the stale end did not move the expected end")
 }
 
+func TestAReplayKeepsTheResponseClock(t *testing.T) {
+	for _, tt := range []struct {
+		course drill.Course
+		skill  drill.Skill
+	}{{listenCharacters, drill.Listen}, {flashCharacters, drill.Flash}} {
+		h := newHarness(t, seen(2, tt.skill))
+		d := h.start(tt.course)
+		h.send(endedMsg{d.token})
+		for range 2 {
+			h.now = h.now.Add(3 * time.Second)
+			h.press("tab")
+			h.send(endedMsg{d.token})
+		}
+		h.now = h.now.Add(200 * time.Millisecond)
+
+		h.press(d.prompt.Word()[0].Text)
+
+		require.NotNil(t, d.result, tt.skill)
+		assert.Equal(t, 6200*time.Millisecond, d.result.Response, "%s times from the first play", tt.skill)
+	}
+}
+
+func TestAReplayThatCutsTheFirstPlayShortStartsTheClock(t *testing.T) {
+	h := newHarness(t, seen(2, drill.Listen))
+	d := h.start(listenCharacters)
+	h.now = h.now.Add(50 * time.Millisecond)
+	h.press("tab")
+	h.now = h.now.Add(timing.Total(d.spans))
+	h.send(endedMsg{d.token})
+	h.now = h.now.Add(300 * time.Millisecond)
+
+	h.press(d.prompt.Word()[0].Text)
+
+	require.NotNil(t, d.result)
+	assert.Equal(t, 300*time.Millisecond, d.result.Response)
+}
+
+func TestAPauseStartsTheResponseClockAgain(t *testing.T) {
+	h := newHarness(t, seen(2, drill.Listen))
+	d := h.start(listenCharacters)
+	h.send(endedMsg{d.token})
+	h.press("esc")
+	h.now = h.now.Add(time.Minute)
+	h.press("enter")
+	h.send(endedMsg{d.token})
+	h.now = h.now.Add(400 * time.Millisecond)
+
+	h.press(d.prompt.Word()[0].Text)
+
+	require.NotNil(t, d.result)
+	assert.Equal(t, 400*time.Millisecond, d.result.Response, "the time away does not count")
+}
+
 func TestReadTabKeepsTheResponseClock(t *testing.T) {
 	h := newHarness(t, seen(2, drill.Read))
 	d := h.start(readCharacters)

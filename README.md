@@ -520,7 +520,7 @@ How morse works out the figures:
 | figure | how it is counted |
 |---|---|
 | **Practice time** | the time from one answer to the next, at most a minute each. A break in a session adds one minute. |
-| **Response** | your median time, so one long pause does not move it. The summary after a session shows the average. Only single characters and prosigns are timed. |
+| **Response** | your median time from the end of the prompt to your answer, so one long pause does not move it. In Listen and Flash it runs from the first full play, however often you replay. The summary after a session shows the average. Only single characters and prosigns are timed. |
 | **Change** | your last 100 answers to a character against the 100 before. It stays empty until you have both, and while the difference is small enough to be chance. |
 
 ## Settings

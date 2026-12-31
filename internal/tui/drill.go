@@ -84,10 +84,13 @@ type drillScreen struct {
 	sitting   *store.Sitting
 	durations timing.Durations
 
-	phase    phase
-	paused   phase
-	token    int
-	prompt   drill.Prompt
+	phase  phase
+	paused phase
+	token  int
+	prompt drill.Prompt
+	// played reports whether the prompt has played through since it came up or
+	// a pause ended. The response time runs from the end of that first play.
+	played   bool
 	spans    []timing.Span
 	sounding <-chan struct{}
 	lit      bool
@@ -114,11 +117,9 @@ type drillScreen struct {
 	entry   string
 	entryAt time.Time
 
-	// Item copy only: the answer typed so far, whether the item has played
-	// through since it came up or a pause ended, and the scored item.
-	typed  []rune
-	played bool
-	item   *drill.ItemResult
+	// Item copy only: the answer typed so far, and the scored item.
+	typed []rune
+	item  *drill.ItemResult
 }
 
 func newDrill(cfg *Config, course drill.Course) (*drillScreen, error) {
@@ -194,7 +195,7 @@ func (d *drillScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 		}
 	case endedMsg:
 		if msg.token == d.token && d.phase == phasePrompt {
-			d.session.Expect(d.cfg.Now())
+			d.expect(d.cfg.Now())
 			d.played = true
 			if d.cfg.speaks() {
 				d.setNoise(0)
@@ -360,8 +361,7 @@ func (d *drillScreen) next() (screen, tea.Cmd) {
 	return d, d.presentPrompt()
 }
 
-// presentPrompt starts or restarts the current prompt and sets its expected
-// end.
+// presentPrompt starts or restarts the current prompt and expects its end.
 func (d *drillScreen) presentPrompt() tea.Cmd {
 	d.token++
 	now := d.cfg.Now()
@@ -374,15 +374,23 @@ func (d *drillScreen) presentPrompt() tea.Cmd {
 		}
 		lead := d.cfg.lead()
 		d.sounding = d.cfg.sound().Play(d.spans, lead)
-		d.session.Expect(now.Add(lead + length + d.cfg.delay))
+		d.expect(now.Add(lead + length + d.cfg.delay))
 		return d.after(d.sounding, d.cfg.delay, endedMsg{d.token})
 	case drill.Flash:
-		d.session.Expect(now.Add(compareGap + length))
+		d.expect(now.Add(compareGap + length))
 		return d.flash(d.spans)
 	default:
-		d.session.Expect(now)
+		d.expect(now)
 		d.sayPrompt()
 		return nil
+	}
+}
+
+// expect sets when the prompt ends, unless it has played through: a replay
+// leaves the response time running.
+func (d *drillScreen) expect(end time.Time) {
+	if !d.played {
+		d.session.Expect(end)
 	}
 }
 

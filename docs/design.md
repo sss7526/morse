@@ -86,9 +86,10 @@ character of its first lesson. Phrases open at character level 32. A course that
 holds an answer stays open.
 
 - An answer is right when it sends the prompt's code, so `+` answers AR.
-- Response time runs from the end of the prompt to the keypress. Groups,
-  words and phrases record none, since typing trails the sound by the learner's
-  copy-behind delay.
+- Response time runs from the end of the prompt to the keypress. A replay leaves it
+  running, since a character worked out over several plays is a slow one, and a
+  pause starts it again. Groups, words and phrases record none, since typing trails
+  the sound by the learner's copy-behind delay.
 - Typed spaces and keyed word gaps in a phrase score nothing.
 
 ## Keying
