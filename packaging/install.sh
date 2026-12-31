@@ -60,7 +60,7 @@ main() {
 	fi
 	other=$(command -v morse || :)
 	if [ -n "$other" ] && [ "$other" != "$bin/morse" ]; then
-		printf 'Another morse at %s runs first. Remove it to use this one.\n' "$other"
+		printf 'There is another morse at %s. Remove it, so that it does not run in place of this one.\n' "$other"
 	fi
 	add_to_path
 }

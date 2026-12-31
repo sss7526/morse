@@ -31,6 +31,7 @@ joins once you know the ones you have.
 ## Contents
 
 - [Install](#install)
+  - [Update or remove](#update-or-remove)
 - [Getting started](#getting-started)
 - [Materials](#materials)
 - [Sending](#sending)
@@ -46,9 +47,69 @@ joins once you know the ones you have.
 
 ## Install
 
-morse is a single program with nothing else to install.
+| system | do this |
+|---|---|
+| **Windows** | run [morse_setup_amd64.exe](https://github.com/sss7526/morse/releases/latest/download/morse_setup_amd64.exe) |
+| **macOS** and **Linux** | paste [this line](#macos-and-linux) into a terminal |
+| **Debian, Ubuntu, Fedora, Arch** | the same line, or [a package](#linux-packages) |
 
-### 1. Download
+Each one adds an icon and the `morse` command.
+
+### Windows
+
+The setup program needs no administrator password. Windows may show "Windows
+protected your PC", since the program is unsigned. Click **More info**, then **Run
+anyway**.
+
+Morse is then in the Start menu. The same setup program works on ARM, and
+[morse_setup_arm64.exe](https://github.com/sss7526/morse/releases/latest/download/morse_setup_arm64.exe) runs faster there.
+
+### macOS and Linux
+
+```sh
+curl -fsSL https://github.com/sss7526/morse/releases/latest/download/install.sh | sh
+```
+
+It installs for your user and needs no password. Open Morse from your
+applications, or run `morse` in a new terminal.
+
+On Linux, sound needs PulseAudio, or PipeWire with pipewire-pulse. Most desktop
+distributions run one of them.
+
+### Linux packages
+
+Download the package for your system, then install it from the folder it is in:
+
+| system | on a PC | on ARM | install |
+|---|---|---|---|
+| **Debian, Ubuntu** | [deb](https://github.com/sss7526/morse/releases/latest/download/morse_linux_amd64.deb) | [deb](https://github.com/sss7526/morse/releases/latest/download/morse_linux_arm64.deb) | `sudo apt install ./morse_linux_*.deb` |
+| **Fedora** | [rpm](https://github.com/sss7526/morse/releases/latest/download/morse_linux_amd64.rpm) | [rpm](https://github.com/sss7526/morse/releases/latest/download/morse_linux_arm64.rpm) | `sudo dnf install ./morse_linux_*.rpm` |
+| **Arch** | [pkg.tar.zst](https://github.com/sss7526/morse/releases/latest/download/morse_linux_amd64.pkg.tar.zst) | [pkg.tar.zst](https://github.com/sss7526/morse/releases/latest/download/morse_linux_arm64.pkg.tar.zst) | `sudo pacman -U ./morse_linux_*.pkg.tar.zst` |
+
+The package is named `morse-trainer`. Debian and Ubuntu have another program named
+`morse`, and `apt` removes it to install this one.
+
+### Update or remove
+
+The menu says when there is a newer version. To update, quit morse and install it
+again the same way. [Your progress](#before-you-upgrade) stays, even when you
+remove morse.
+
+| you used | to remove morse |
+|---|---|
+| the Windows setup program | **Settings**, **Apps**, **Installed apps**, **Morse**, **Uninstall** |
+| the line for macOS and Linux | `curl -fsSL https://github.com/sss7526/morse/releases/latest/download/install.sh \| sh -s -- --uninstall` |
+| a package | `sudo apt remove morse-trainer`, `sudo dnf remove morse-trainer` or `sudo pacman -R morse-trainer` |
+
+> [!TIP]
+> To send with an iambic paddle or a straight key, open morse in a
+> [terminal that supports them](#terminals-for-iambic-and-straight-keys).
+> Everything else works in any terminal.
+
+<details>
+<summary><b>Run it without installing</b></summary>
+
+morse is a single program. Download the archive for your computer and unpack it:
 
 | computer | download |
 |---|---|
@@ -59,47 +120,42 @@ morse is a single program with nothing else to install.
 | Linux on a PC | [morse_linux_amd64.tar.gz](https://github.com/sss7526/morse/releases/latest/download/morse_linux_amd64.tar.gz) |
 | Linux on ARM, such as a Raspberry Pi with a 64-bit OS | [morse_linux_arm64.tar.gz](https://github.com/sss7526/morse/releases/latest/download/morse_linux_arm64.tar.gz) |
 
-Each link gets the latest release. The
-[releases page](https://github.com/sss7526/morse/releases) has the older ones.
+Then open the unpacked folder in a terminal and start morse:
 
-### 2. Unpack and run
+| system | command |
+|---|---|
+| Windows | `.\morse.exe` |
+| Linux | `./morse` |
+| macOS | `xattr -d com.apple.quarantine morse`, once, then `./morse` |
 
-**Linux.** In the folder you downloaded it to:
+The `xattr` line clears the flag macOS puts on downloads from a browser. Without
+it, macOS refuses to open morse.
 
-```sh
-tar xzf morse_*.tar.gz
-sudo mkdir -p /usr/local/bin
-sudo mv morse_*/morse /usr/local/bin/
-morse
-```
+The [releases page](https://github.com/sss7526/morse/releases) has the older
+versions.
 
-Sound needs PulseAudio, or PipeWire with pipewire-pulse. Most desktop
-distributions run one of them.
+</details>
 
-**macOS.** In the folder you downloaded it to:
+<details>
+<summary><b>What the installers put where</b></summary>
 
-```sh
-tar xzf morse_*.tar.gz
-sudo mkdir -p /usr/local/bin
-sudo mv morse_*/morse /usr/local/bin/
-xattr -d com.apple.quarantine /usr/local/bin/morse
-morse
-```
+| | program | icon |
+|---|---|---|
+| **Windows** | `%LocalAppData%\Programs\Morse` | the Start menu |
+| **macOS** | `~/.local/bin/morse` | `~/Applications/Morse.app` |
+| **Linux** | `~/.local/bin/morse` | `~/.local/share/applications` and `~/.local/share/icons` |
+| **Linux packages** | `/usr/bin/morse` | `/usr/share/applications` and `/usr/share/icons` |
 
-The `xattr` line clears the flag macOS puts on downloads. Without it, macOS
-refuses to open morse.
+- **The command.** The Windows setup adds its folder to your Path. The line for
+  macOS and Linux adds `~/.local/bin` to your shell's startup file when your PATH
+  lacks it, and leaves it there when you remove morse.
+- **Another copy.** When your PATH holds another `morse`, the line for macOS and
+  Linux names it so that you can remove it. With the package installed, it stops.
+- **Before you run the script,** you can
+  [read it](https://github.com/sss7526/morse/blob/main/packaging/install.sh). It
+  checks what it downloads against the release's checksums.
 
-**Windows.** Unpack the zip, open the unpacked folder in Windows Terminal, and
-run:
-
-```
-.\morse.exe
-```
-
-> [!TIP]
-> To send with an iambic paddle or a straight key, open morse in a
-> [terminal that supports them](#terminals-for-iambic-and-straight-keys).
-> Everything else works in any terminal.
+</details>
 
 <details>
 <summary><b>Verify a download</b></summary>
@@ -616,7 +672,8 @@ A reset deletes the answers too, so the [progress pages](#progress) lose them.
 ### Update check
 
 When morse starts, it asks GitHub for the newest release, at most once a day.
-The menu shows a line when there is a newer one. With no network, the check
+The menu shows a line when there is a newer one, and
+[installing it](#update-or-remove) is up to you. With no network, the check
 fails quietly and the trainer works as usual.
 
 <details>

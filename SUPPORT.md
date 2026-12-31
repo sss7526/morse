@@ -23,7 +23,8 @@ Questions, bugs and ideas all go to
 A log shows what morse received, what it did and what failed, with times. It
 helps with every report but a question.
 
-1. Run `morse -log morse.log`, or `.\morse.exe -log morse.log` on Windows.
+1. Run `morse -log morse.log`, or `.\morse.exe -log morse.log` in the folder
+   of an unpacked zip.
 2. Do what went wrong, then quit.
 3. Read `morse.log`, and attach it to the report.
 

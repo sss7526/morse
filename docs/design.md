@@ -12,6 +12,7 @@ The rules morse keeps, and the reasons the code cannot show. The
 - [Database](#database)
 - [Frontend](#frontend)
 - [Diagnostic log](#diagnostic-log)
+- [Packaging](#packaging)
 
 ## Constraints
 
@@ -274,3 +275,28 @@ writes nothing, so the screens record without asking whether a log is open.
   alone.
 - The update check and the delay query log the errors they keep off the screen,
   where a learner could do nothing about them.
+
+## Packaging
+
+- **One user, no password.** The install script and the Windows setup program
+  install for the current user. The script refuses `sudo`, which would leave
+  root's files in the learner's home.
+- **Installing again is the update.** Every route replaces the program in place,
+  and none touches the folder that holds `morse.db`.
+- **One release.** The script ships with each release and takes the archive and
+  its checksum from one tag. It runs the new program once before that replaces the
+  old one.
+- **The icon opens the system's own terminal,** with `Terminal=true` on Linux and an
+  app that opens Terminal on macOS. The tap paddle, the default, works in every
+  terminal.
+- **`-hold`** keeps the window of an icon open after an error, which would close
+  with morse. Terminal on macOS keeps its window by default.
+- **The packages are named `morse-trainer`,** since Debian has another trainer named
+  `morse`. They declare a conflict with it, and with Fedora's `bsd-games`, because
+  all three hold `/usr/bin/morse`. The script stops when the package is there: its
+  menu entry would hide the package's.
+- **A long Path stays as it is.** NSIS cuts text at 1,024 characters, and writing a
+  cut Path back would lose the rest. The setup program asks Windows for the length
+  first, and above 800 characters leaves the Path alone.
+- **`cmd/morse/rsrc_windows_*.syso`** give `morse.exe` its icon. Go links them by
+  their names.

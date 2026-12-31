@@ -13,7 +13,8 @@ the rules that new work has to keep.
 
 - **[Easy installation](docs/plans/easy-installation.md).** An install script for
   macOS and Linux, a Windows setup program, and packages for apt, dnf and pacman, each
-  with an icon. The plan is a draft.
+  with an icon. Built and tested in containers and under Wine. The checks on a Mac,
+  on Windows 11 and in GNOME remain.
 
 ## Needs testing
 
@@ -35,6 +36,13 @@ the rules that new work has to keep.
 
 ## If users ask
 
+- **More ways to install.** Each adds updates through the system, and needs an
+  account or a key to look after:
+  - winget, with a pull request to Microsoft's repository for each release.
+  - An apt and dnf repository, with a signing key and a place to host it.
+  - The AUR, with an account there and a key in the release workflow.
+  - A signed Windows setup program, free for open source from the SignPath
+    Foundation. Windows would then keep its trust from one version to the next.
 - **More ways to connect a paddle.** A remapping program covers
   paddles that act as a mouse or send Ctrl. None of these may need a setup
   step with `sudo`:

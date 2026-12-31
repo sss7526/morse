@@ -17,7 +17,17 @@
 `make help` lists the targets, and the Makefile pins each tool's version.
 `make ci` runs the format check, tests with the race detector (which needs a C
 compiler), lint for all three systems, govulncheck, a check that Linux links no
-purego, the GoReleaser check and the six release binaries.
+purego, the GoReleaser check, the six release binaries and the Windows setup
+programs.
+
+| tool | needed by |
+|---|---|
+| Docker | `make lint` and so `make ci`, for ShellCheck, and `make test-installers` |
+| NSIS (`sudo apt install nsis`) | `make ci`, for the Windows setup programs |
+| Inkscape and ImageMagick | `make icons`, after a change to `packaging/icon/morse.svg` |
+
+`make installers` then `make test-installers` installs, updates and removes morse
+in containers of each Linux system.
 
 ## Layout
 
@@ -45,6 +55,11 @@ internal/testutil/          test setup several packages' tests share
 docs/                       the README's recordings, and the design
 docs/demo/                  the recordings' tapes, and the program that writes their database
 docs/plans/                 plans for work on the roadmap
+packaging/install.sh        the install script for macOS and Linux
+packaging/desktop/          what opens morse from an icon on Linux and macOS
+packaging/icon/             the icon's drawing, and its Windows form
+packaging/windows/          the Windows setup program
+packaging/test/             tests that install, update and remove morse
 ```
 
 The drill engine, decoder, keyers and statistics take times as input and never
@@ -142,7 +157,8 @@ check a value without it:
 |---|---|---|
 | `ci.yml` | every branch push and pull request | `make ci` on Linux |
 | `platforms.yml` | a branch push or pull request that changes Go code, the modules, `cmd/`, `internal/`, `.gitattributes` or the workflow, and every release | `go test ./...` on macOS (Intel) and Windows |
-| `release.yml` | a pushed tag that starts with `v` | `platforms.yml`, then `make verify release-check` and `make release` on Linux |
+| `installers.yml` | a branch push or pull request that changes `packaging/`, `.goreleaser.yaml`, the Makefile or the workflow, and every release | builds two versions, then installs, updates and removes them on Linux, macOS and Windows; keeps the files for 7 days |
+| `release.yml` | a pushed tag that starts with `v` | `platforms.yml` and `installers.yml`, then `make verify release-check` and `make release` on Linux |
 
 - GitHub compares a push with the one before it, so a push that changes only
   documents after a failed `platforms.yml` run starts no new one. The release
@@ -154,8 +170,8 @@ check a value without it:
   to the actions and the Go modules. The Makefile's tool versions change by hand.
 - Archive names hold no version, so the README links to the latest release's
   files.
-- Two builds of a commit with the same Go give identical archives. The workflow
-  attests them.
+- Two builds of a commit with the same Go give identical files, which
+  `make reproducible` checks. The workflow attests them.
 - Each archive holds the licenses of every module its binary links and of Go
   itself, as the MIT, BSD and Apache licenses require for binary copies. The
   modules differ by platform, so each has its own `make licenses`.

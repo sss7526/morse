@@ -126,18 +126,19 @@ checksum:
 release:
   extra_files: *extra_files
   header: |
-    ## Download
+    ## Install
 
-    | computer | download |
+    | system | do this |
     |---|---|
-    | Windows on a PC | [morse_windows_amd64.zip](https://github.com/sss7526/morse/releases/download/{{ .Tag }}/morse_windows_amd64.zip) |
-    | Windows on ARM | [morse_windows_arm64.zip](https://github.com/sss7526/morse/releases/download/{{ .Tag }}/morse_windows_arm64.zip) |
-    | Mac with Apple silicon (M1 or later) | [morse_macos_arm64.tar.gz](https://github.com/sss7526/morse/releases/download/{{ .Tag }}/morse_macos_arm64.tar.gz) |
-    | Mac with an Intel processor | [morse_macos_amd64.tar.gz](https://github.com/sss7526/morse/releases/download/{{ .Tag }}/morse_macos_amd64.tar.gz) |
-    | Linux on a PC | [morse_linux_amd64.tar.gz](https://github.com/sss7526/morse/releases/download/{{ .Tag }}/morse_linux_amd64.tar.gz) |
-    | Linux on ARM, such as a Raspberry Pi with a 64-bit OS | [morse_linux_arm64.tar.gz](https://github.com/sss7526/morse/releases/download/{{ .Tag }}/morse_linux_arm64.tar.gz) |
+    | Windows | run [morse_setup_amd64.exe](https://github.com/sss7526/morse/releases/download/{{ .Tag }}/morse_setup_amd64.exe) |
+    | macOS and Linux | run `curl -fsSL https://github.com/sss7526/morse/releases/download/{{ .Tag }}/install.sh \| sh` |
+    | Debian and Ubuntu | download [morse_linux_amd64.deb](https://github.com/sss7526/morse/releases/download/{{ .Tag }}/morse_linux_amd64.deb), then `sudo apt install ./morse_linux_amd64.deb` |
+    | Fedora | download [morse_linux_amd64.rpm](https://github.com/sss7526/morse/releases/download/{{ .Tag }}/morse_linux_amd64.rpm), then `sudo dnf install ./morse_linux_amd64.rpm` |
+    | Arch | download [morse_linux_amd64.pkg.tar.zst](https://github.com/sss7526/morse/releases/download/{{ .Tag }}/morse_linux_amd64.pkg.tar.zst), then `sudo pacman -U ./morse_linux_amd64.pkg.tar.zst` |
 
-    Then follow [Unpack and run](https://github.com/sss7526/morse#2-unpack-and-run).
+    To update, install it again the same way. [Install](https://github.com/sss7526/morse#install)
+    covers ARM computers, Windows' warning, removing morse, and running it without
+    installing.
 
 changelog:
   sort: asc
