@@ -38,6 +38,9 @@ jobs:
           go-version-file: go.mod
           cache: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
+      - name: Build the same version twice
+        run: make reproducible
+
       - name: Build two versions
         run: make installers
 

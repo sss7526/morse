@@ -172,6 +172,9 @@ dist:
 
 ##@ Release
 
+# The Linux packages take each license file's time from the disk, so licenses
+# sets the commit's.
+
 ## licenses: copy the license files of the modules linked into one platform's binary, Go's, and the word list's notice to dist/licenses/OS_ARCH
 .PHONY: licenses
 licenses: $(GO_LICENSES)
@@ -181,7 +184,8 @@ licenses: $(GO_LICENSES)
 	CGO_ENABLED=0 GOOS=$(LICENSE_OS) GOARCH=$(LICENSE_ARCH) $(GO_LICENSES) save ./cmd/$(BINARY) --ignore $(MODULE) --save_path $$dir; \
 	mkdir -p $$dir/go $$dir/words; \
 	cp "$$(go env GOROOT)/LICENSE" $$dir/go/LICENSE; \
-	cp internal/content/NOTICE $$dir/words/NOTICE
+	cp internal/content/NOTICE $$dir/words/NOTICE; \
+	find $$dir -exec env TZ=UTC touch -t "$$(TZ=UTC git log -1 --date=format-local:%Y%m%d%H%M.%S --format=%cd)" {} +
 
 $(GO_LICENSES):
 	$(call go-install-tool,github.com/google/go-licenses/v2@$(GO_LICENSES_VERSION))
@@ -226,7 +230,7 @@ release:
 
 # Installing one release over another takes two. GoReleaser names a snapshot
 # after the next patch version, so the old one is v0.0.2.
-INSTALLER_FILES = dist/checksums.txt dist/*.tar.gz
+INSTALLER_FILES = dist/checksums.txt dist/*.tar.gz dist/*.deb dist/*.rpm dist/*.pkg.tar.zst
 
 ## installers: build two versions of what learners install, into installers/old and installers/new
 .PHONY: installers
@@ -241,6 +245,15 @@ installers:
 .PHONY: test-installers
 test-installers:
 	sh packaging/test/containers.sh installers/old installers/new
+
+## reproducible: fail unless building the release twice gives the same files
+.PHONY: reproducible
+reproducible:
+	$(MAKE) release-snapshot
+	@mkdir -p installers
+	cp dist/checksums.txt installers/checksums.txt
+	$(MAKE) release-snapshot
+	diff installers/checksums.txt dist/checksums.txt
 
 ##@ Vulnerability
 

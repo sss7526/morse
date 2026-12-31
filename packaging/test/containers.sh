@@ -25,6 +25,10 @@ start() {
 start script ubuntu:24.04 "apt-get update && apt-get install -y curl"
 start script alpine:latest "apk add curl"
 start script fedora:latest true
+start package ubuntu:24.04 "apt-get update && apt-get install -y curl"
+start package debian:stable-slim "apt-get update && apt-get install -y curl"
+start package fedora:latest true
+start package archlinux:latest true
 wait
 
 status=0

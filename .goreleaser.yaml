@@ -62,6 +62,55 @@ archives:
         info:
           mtime: "{{ .CommitDate }}"
 
+nfpms:
+  # Debian has another trainer named morse, whose program is /usr/bin/morse too.
+  - package_name: morse-trainer
+    file_name_template: "morse_linux_{{ .Arch }}"
+    formats: [deb, rpm, archlinux]
+    maintainer: sss7526 <142176901+sss7526@users.noreply.github.com>
+    homepage: https://github.com/sss7526/morse
+    description: Morse code trainer for the terminal
+    license: MIT
+    section: hamradio
+    bindir: /usr/bin
+    mtime: "{{ .CommitDate }}"
+    contents:
+      - src: packaging/desktop/linux/io.github.sss7526.morse.desktop
+        dst: /usr/share/applications/io.github.sss7526.morse.desktop
+        file_info:
+          mtime: "{{ .CommitDate }}"
+      - src: packaging/desktop/linux/icons/hicolor/48x48/apps/io.github.sss7526.morse.png
+        dst: /usr/share/icons/hicolor/48x48/apps/io.github.sss7526.morse.png
+        file_info:
+          mtime: "{{ .CommitDate }}"
+      - src: packaging/desktop/linux/icons/hicolor/256x256/apps/io.github.sss7526.morse.png
+        dst: /usr/share/icons/hicolor/256x256/apps/io.github.sss7526.morse.png
+        file_info:
+          mtime: "{{ .CommitDate }}"
+      - src: packaging/desktop/linux/icons/hicolor/scalable/apps/io.github.sss7526.morse.svg
+        dst: /usr/share/icons/hicolor/scalable/apps/io.github.sss7526.morse.svg
+        file_info:
+          mtime: "{{ .CommitDate }}"
+      # rpm removes only the folders that a package lists.
+      - dst: /usr/share/doc/morse-trainer
+        type: dir
+        file_info:
+          mtime: "{{ .CommitDate }}"
+      - src: LICENSE
+        dst: /usr/share/doc/morse-trainer/copyright
+        file_info:
+          mtime: "{{ .CommitDate }}"
+      - src: dist/licenses/linux_{{ .Arch }}
+        dst: /usr/share/doc/morse-trainer/licenses
+        type: tree
+    overrides:
+      deb:
+        conflicts: [morse]
+        recommends: ["pipewire-pulse | pulseaudio"]
+      rpm:
+        # It holds a /usr/bin/morse.
+        conflicts: [bsd-games]
+
 checksum:
   name_template: checksums.txt
   extra_files: &extra_files
