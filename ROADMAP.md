@@ -3,10 +3,16 @@
 The work ahead, grouped by what it waits for. [docs/design.md](docs/design.md) holds
 the rules that new work has to keep.
 
+- [Planned](#planned)
 - [Needs testing](#needs-testing)
 - [Tabled, with a plan](#tabled-with-a-plan)
 - [If users ask](#if-users-ask)
 - [Questions for learners](#questions-for-learners)
+
+## Planned
+
+- **[Time to answer](docs/plans/time-to-answer.md).** An optional limit in Listen,
+  after which an answer counts as a miss. The plan is a draft.
 
 ## Needs testing
 
