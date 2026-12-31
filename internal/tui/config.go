@@ -111,6 +111,15 @@ func (c *Config) keyer() keyer.Kind {
 	return keyer.Tap
 }
 
+// answerTime returns how long a prompt of course waits for an answer after it
+// ends, or 0 for no limit, which every drill but Listen Characters has.
+func (c *Config) answerTime(course drill.Course) time.Duration {
+	if course != (drill.Course{Skill: drill.Listen, Material: drill.Characters}) {
+		return 0
+	}
+	return c.Settings.AnswerTime()
+}
+
 // change applies edit to the settings in effect, carries the settings it
 // changed into the saved ones, and saves them. It reports whether the change
 // took effect, with a notice for the screen: why it did not, or what failed

@@ -150,6 +150,146 @@ func TestAReplayKeepsTheResponseClock(t *testing.T) {
 	}
 }
 
+// startLimited starts Listen Characters with 3 s to answer.
+func startLimited(t *testing.T) (*harness, *drillScreen) {
+	t.Helper()
+	h := newHarness(t, seen(2, drill.Listen))
+	h.cfg.Settings.AnswerMS = 3000
+	return h, h.start(listenCharacters)
+}
+
+func TestTheTimeToAnswerRunsFromTheEndOfThePrompt(t *testing.T) {
+	h, d := startLimited(t)
+	_, _, ok := lastTick[lateMsg](h)
+	require.False(t, ok, "not while the prompt plays")
+	h.now = h.now.Add(500 * ms)
+	h.ended()
+	late, due, ok := lastTick[lateMsg](h)
+	require.True(t, ok)
+	assert.Equal(t, h.now.Add(3*time.Second), due)
+
+	h.now = due.Add(-ms)
+	h.press(d.prompt.Word()[0].Text)
+	require.NotNil(t, d.result)
+	assert.True(t, d.result.Correct)
+	assert.Equal(t, 2999*ms, d.result.Response)
+
+	h.send(late)
+	assert.True(t, d.result.Correct, "the time ran out after the answer")
+	require.Len(t, h.store.answers, 1)
+	h.advance()
+	h.send(late)
+	assert.Equal(t, phasePrompt, d.phase, "nor does it end the next prompt")
+}
+
+func TestALateAnswerCountsForNoPrompt(t *testing.T) {
+	h, d := startLimited(t)
+	h.ended()
+	late, due, _ := lastTick[lateMsg](h)
+	h.now = due
+	missed := d.prompt.Word()[0]
+	plays := len(h.sound.plays)
+
+	h.send(late)
+
+	assert.Equal(t, phaseFeedback, d.phase)
+	assert.Contains(t, h.view(), "too late")
+	assert.NotContains(t, h.view(), "you pressed")
+	assert.Len(t, h.sound.plays, plays+1, "the prompt plays again, with no answer after it")
+	h.press(missed.Text)
+	require.Len(t, h.store.answers, 1)
+	assert.Equal(t, []bool{false}, h.store.answers[0].Answers)
+	assert.Empty(t, h.store.answers[0].Text)
+
+	h.advance()
+	assert.Equal(t, phasePrompt, d.phase)
+	assert.NotContains(t, h.view(), "too late")
+	h.press(h.other(d.prompt.Word()[0].Text))
+	assert.Contains(t, h.view(), "you pressed", "a wrong answer after a miss reads as before")
+}
+
+func TestAnAnswerBeforeTheEndSetsNoLimit(t *testing.T) {
+	h, d := startLimited(t)
+	h.press(d.prompt.Word()[0].Text)
+	h.ended()
+
+	_, _, ok := lastTick[lateMsg](h)
+	assert.False(t, ok)
+	assert.True(t, d.result.Correct)
+}
+
+func TestTabGivesUpUnderATimeLimit(t *testing.T) {
+	for name, after := range map[string]func(h *harness){
+		"while it plays":  func(*harness) {},
+		"after it played": func(h *harness) { h.ended() },
+	} {
+		t.Run(name, func(t *testing.T) {
+			h, d := startLimited(t)
+			after(h)
+			late, _, timed := lastTick[lateMsg](h)
+
+			h.press("tab")
+
+			assert.Equal(t, phaseFeedback, d.phase)
+			assert.Contains(t, h.view(), "gave up")
+			require.Len(t, h.store.answers, 1)
+			if timed {
+				h.send(late)
+				assert.Contains(t, h.view(), "gave up")
+			}
+			h.press("tab")
+			assert.Len(t, h.store.answers, 1, "a prompt is given up once")
+		})
+	}
+}
+
+func TestAPauseUnderATimeLimitBringsAnotherPrompt(t *testing.T) {
+	h, d := startLimited(t)
+	h.ended()
+	late, _, _ := lastTick[lateMsg](h)
+	h.press("esc")
+	h.send(late)
+	assert.Equal(t, phasePaused, d.phase, "the time stops")
+	prompts, plays := d.prompts, len(h.sound.plays)
+
+	h.press("enter")
+
+	assert.Equal(t, phasePrompt, d.phase)
+	assert.Equal(t, prompts+1, d.prompts)
+	assert.Len(t, h.sound.plays, plays+1)
+	assert.Empty(t, h.store.answers, "the first counts for nothing")
+	h.ended()
+	_, due, _ := lastTick[lateMsg](h)
+	assert.Equal(t, h.now.Add(3*time.Second), due, "with its whole time")
+}
+
+func TestATimeLimitChangesNoOtherDrill(t *testing.T) {
+	for skill, c := range map[drill.Skill]drill.Course{drill.Listen: listenProsigns, drill.Flash: flashCharacters, drill.Read: readCharacters} {
+		h := newHarness(t, seenCourses(2, drill.Course{Skill: skill, Material: drill.Characters}))
+		if c == listenProsigns {
+			h = newHarness(t, prosigns(drill.Listen, 2))
+		}
+		h.cfg.Settings.AnswerMS = 1000
+		h.start(c)
+		h.ended()
+		_, _, ok := lastTick[lateMsg](h)
+		assert.False(t, ok, c)
+		assert.NotContains(t, h.view(), "give up", c)
+	}
+}
+
+func TestATimeLimitFitsTheSmallestWindow(t *testing.T) {
+	h, _ := startLimited(t)
+	h.cfg.width, h.cfg.height = minWidth, minHeight
+	h.fits("the prompt")
+	assert.Contains(t, h.view(), "Tab give up")
+	h.ended()
+	late, _, _ := lastTick[lateMsg](h)
+	h.send(late)
+	h.fits("too late")
+	assert.Contains(t, h.view(), "too late")
+}
+
 func TestAReplayThatCutsTheFirstPlayShortStartsTheClock(t *testing.T) {
 	h := newHarness(t, seen(2, drill.Listen))
 	d := h.start(listenCharacters)
@@ -1226,8 +1366,12 @@ func TestDrillHelpLines(t *testing.T) {
 		"intro":  {nil, func(h *harness) { h.press("l"); h.advance() }, phaseIntro, "Esc pause"},
 		"paused": {listen, func(h *harness) { h.start(listenCharacters); h.press("esc") }, phasePaused, "Enter resume   Esc end session"},
 		"listen": {listen, func(h *harness) { h.start(listenCharacters) }, phasePrompt, "Tab replay   Esc pause"},
-		"read":   {seen(2, drill.Read), func(h *harness) { h.start(readCharacters) }, phasePrompt, "Esc pause"},
-		"flash":  {seen(2, drill.Flash), func(h *harness) { h.start(flashCharacters) }, phasePrompt, "Tab replay   Esc pause"},
+		"listen in time": {listen, func(h *harness) {
+			h.cfg.Settings.AnswerMS = 3000
+			h.start(listenCharacters)
+		}, phasePrompt, "Tab give up   Esc pause"},
+		"read":  {seen(2, drill.Read), func(h *harness) { h.start(readCharacters) }, phasePrompt, "Esc pause"},
+		"flash": {seen(2, drill.Flash), func(h *harness) { h.start(flashCharacters) }, phasePrompt, "Tab replay   Esc pause"},
 		"prosign typed": {prosigns(drill.Listen, 2), func(h *harness) {
 			h.start(listenProsigns)
 			d := h.promptFor(ar)

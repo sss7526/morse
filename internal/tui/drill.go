@@ -70,7 +70,9 @@ const (
 type (
 	nextMsg  struct{ token int }
 	endedMsg struct{ token int }
-	lampMsg  struct {
+	// lateMsg ends the time to answer.
+	lateMsg struct{ token int }
+	lampMsg struct {
 		token int
 		lit   bool
 	}
@@ -95,10 +97,12 @@ type drillScreen struct {
 	sounding <-chan struct{}
 	lit      bool
 	result   *drill.Result
-	status   string
-	told     string    // the status a spoken line gave last
-	keys     *keyState // send drill only
-	shown    time.Time // when feedback that Enter ends appeared
+	// missed says how the prompt ended when it got no answer, or is empty.
+	missed string
+	status string
+	told   string    // the status a spoken line gave last
+	keys   *keyState // send drill only
+	shown  time.Time // when feedback that Enter ends appeared
 	// held reports that a spoken line announced the first prompt or a new
 	// character, and Enter starts it.
 	held bool
@@ -200,6 +204,13 @@ func (d *drillScreen) update(msg tea.Msg) (screen, tea.Cmd) {
 			if d.cfg.speaks() {
 				d.setNoise(0)
 			}
+			if limit := d.cfg.answerTime(d.course); limit > 0 {
+				return d, tick(limit, lateMsg{d.token})
+			}
+		}
+	case lateMsg:
+		if msg.token == d.token && d.phase == phasePrompt {
+			return d.miss("too late")
 		}
 	case lampMsg:
 		if msg.token == d.token {
@@ -266,6 +277,8 @@ func (d *drillScreen) key(msg tea.KeyPressMsg) (screen, tea.Cmd) {
 		d.cfg.Log.Record("replay")
 		d.entry = ""
 		return d, d.presentPrompt()
+	case key.Matches(msg, k.giveUp):
+		return d.miss("gave up")
 	case key.Matches(msg, k.done):
 		return d.enterItem()
 	}
@@ -328,6 +341,13 @@ func (d *drillScreen) answer(text string, at time.Time) (screen, tea.Cmd) {
 	return d.scored(d.session.Answer(text, at))
 }
 
+// miss scores the prompt as wrong with no answer, and shows how it ended in the
+// feedback.
+func (d *drillScreen) miss(how string) (screen, tea.Cmd) {
+	d.missed = how
+	return d.scored(d.session.Miss(d.cfg.Now()))
+}
+
 // scored shows the feedback for res when ok reports an answer.
 func (d *drillScreen) scored(res drill.Result, ok bool) (screen, tea.Cmd) {
 	if !ok {
@@ -347,7 +367,7 @@ func (d *drillScreen) next() (screen, tea.Cmd) {
 	if !ok {
 		return d.finish()
 	}
-	d.prompt, d.result, d.typed, d.played, d.item = p, nil, nil, false, nil
+	d.prompt, d.result, d.missed, d.typed, d.played, d.item = p, nil, "", nil, false, nil
 	d.spans = timing.Timeline(p.Words, d.durations)
 	if d.keys != nil {
 		d.keys.reset(d.cfg.sound())
@@ -561,6 +581,11 @@ func (d *drillScreen) resume() (screen, tea.Cmd) {
 	}
 	switch d.paused {
 	case phasePrompt:
+		// A pause would give more time to answer, so a time limit brings another
+		// prompt.
+		if d.cfg.answerTime(d.course) > 0 {
+			return d.next()
+		}
 		d.phase = phasePrompt
 		return d, d.presentPrompt()
 	case phaseIntro:
@@ -760,7 +785,11 @@ func (d *drillScreen) feedbackPanel() string {
 	if d.course.Material == drill.Prosigns {
 		pressed = "you typed "
 	}
-	pressed = dimStyle.Render(pressed + res.Answer.Label())
+	pressed += res.Answer.Label()
+	if d.missed != "" {
+		pressed = d.missed
+	}
+	pressed = dimStyle.Render(pressed)
 	if d.course.Skill == drill.Listen {
 		return strings.Join(append(lines, "", pressed), "\n")
 	}
@@ -828,7 +857,7 @@ func (d *drillScreen) waitsForEnter() bool {
 }
 
 // bindings returns the drill's bindings, each enabled in the phases that take
-// it: Tab replays in Listen and Flash, and plays the comparison after spoken
+// it: Tab replays in Listen and Flash, gives up under a time limit, and plays the comparison after spoken
 // feedback, Backspace edits a typed sequence or a
 // prosign's letters, Space submits a typed sequence except a phrase, which it
 // types a space in, and the keyer's keys key in the prompt. A release finds
@@ -851,7 +880,9 @@ func (d *drillScreen) bindings() drillKeyMap {
 		k.submit.SetKeys("enter")
 	}
 	k.erase.SetEnabled(k.submit.Enabled() || prompt && d.entry != "")
-	k.replay.SetEnabled(prompt && (d.course.Skill == drill.Listen || d.course.Skill == drill.Flash))
+	limited := d.cfg.answerTime(d.course) > 0
+	k.replay.SetEnabled(prompt && !limited && (d.course.Skill == drill.Listen || d.course.Skill == drill.Flash))
+	k.giveUp.SetEnabled(prompt && limited)
 	if d.cfg.speaks() && d.phase == phaseFeedback {
 		right, _ := d.outcome()
 		k.replay.SetEnabled(!right && d.cfg.Sound != nil)

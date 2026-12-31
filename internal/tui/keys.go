@@ -115,6 +115,7 @@ var drillKeys = drillKeyMap{
 	submit: key.NewBinding(withKeys("enter", "space"), key.WithHelp("Enter", "submit")),
 	erase:  key.NewBinding(withKeys("backspace"), key.WithHelp("Backspace", "delete")),
 	replay: key.NewBinding(withKeys("tab"), key.WithHelp("Tab", "replay")),
+	giveUp: key.NewBinding(withKeys("tab"), key.WithHelp("Tab", "give up")),
 	end:    key.NewBinding(withKeys("esc"), key.WithHelp("Esc", "end session")),
 	pause:  key.NewBinding(withKeys("esc"), key.WithHelp("Esc", "pause")),
 }
@@ -137,13 +138,13 @@ var helpModel = func() help.Model {
 type drillKeyMap struct {
 	keyer keyerKeys
 	// start plays the sound that a spoken line announced.
-	start                                                 key.Binding
-	resume, next, done, submit, erase, replay, end, pause key.Binding
+	start                                                         key.Binding
+	resume, next, done, submit, erase, replay, giveUp, end, pause key.Binding
 }
 
 func (k drillKeyMap) help() []key.Binding {
 	return []key.Binding{k.keyer.straight, k.keyer.dit, k.keyer.dah,
-		k.start, k.resume, k.next, k.done, k.submit, k.erase, k.replay, k.end, k.pause}
+		k.start, k.resume, k.next, k.done, k.submit, k.erase, k.replay, k.giveUp, k.end, k.pause}
 }
 
 // keyerKeys are the learner's keys for one keyer: the straight key, or a
