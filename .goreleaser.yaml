@@ -30,6 +30,12 @@ builds:
         - make licenses LICENSE_OS={{ .Os }} LICENSE_ARCH={{ .Arch }}
       post:
         - make static-check STATIC_PATH={{ .Path }} STATIC_OS={{ .Os }}
+        # NSIS dates the setup program's files with SOURCE_DATE_EPOCH.
+        - cmd: >-
+            {{ if eq .Os "windows" }}make setup SETUP_EXE={{ .Path }} SETUP_ARCH={{ .Arch }}
+            SETUP_VERSION={{ .Version }} SETUP_NUMBER={{ .Major }}.{{ .Minor }}.{{ .Patch }}.0{{ else }}true{{ end }}
+          env:
+            - SOURCE_DATE_EPOCH={{ .CommitTimestamp }}
 
 archives:
   - formats: [tar.gz]
@@ -115,6 +121,7 @@ checksum:
   name_template: checksums.txt
   extra_files: &extra_files
     - glob: packaging/install.sh
+    - glob: dist/setup/*.exe
 
 release:
   extra_files: *extra_files

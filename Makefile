@@ -93,6 +93,7 @@ help:
 	@echo "  LICENSE_ARCH=<arch>  architecture whose license files licenses writes (default: the host's)"
 	@echo "  STATIC_PATH=<path>   binary static-check checks"
 	@echo "  STATIC_OS=<goos>     operating system the binary was built for (default: the host's)"
+	@echo "  SETUP_EXE=<path>     Windows binary that setup packs, with SETUP_ARCH, SETUP_VERSION and SETUP_NUMBER"
 	@echo "  PROFILE=<path>       coverage profile for coverage-report (default: $(COVERAGE_PROFILE))"
 	@echo ""
 
@@ -211,6 +212,19 @@ static-check:
 	fi
 	@echo "static-check: $(STATIC_PATH): ok"
 
+## setup: build the Windows setup program for the binary at SETUP_EXE; needs NSIS
+.PHONY: setup
+setup:
+	$(if $(SETUP_EXE),,$(error setup: set SETUP_EXE to a Windows binary))
+	@if ! command -v makensis >/dev/null; then \
+		echo "setup: needs makensis, from the package nsis"; \
+		exit 1; \
+	fi
+	@mkdir -p dist/setup
+	makensis -V2 -NOCD -DOUT="$(CURDIR)/dist/setup/morse_setup_$(SETUP_ARCH).exe" -DEXE="$(SETUP_EXE)" -DARCH=$(SETUP_ARCH) \
+		-DICON=$(WINDOWS_ICON) -DLICENSE=LICENSE -DLICENSES=dist/licenses/windows_$(SETUP_ARCH) \
+		-DVERSION=$(SETUP_VERSION) -DVERSION4=$(SETUP_NUMBER) packaging/windows/morse.nsi
+
 ## release-check: validate .goreleaser.yaml
 .PHONY: release-check
 release-check:
@@ -230,7 +244,7 @@ release:
 
 # Installing one release over another takes two. GoReleaser names a snapshot
 # after the next patch version, so the old one is v0.0.2.
-INSTALLER_FILES = dist/checksums.txt dist/*.tar.gz dist/*.deb dist/*.rpm dist/*.pkg.tar.zst
+INSTALLER_FILES = dist/checksums.txt dist/*.tar.gz dist/*.deb dist/*.rpm dist/*.pkg.tar.zst dist/setup/*.exe
 
 ## installers: build two versions of what learners install, into installers/old and installers/new
 .PHONY: installers

@@ -28,5 +28,9 @@ jobs:
           go-version-file: go.mod
           cache: true
 
+      # makensis builds the Windows setup program.
+      - name: Install NSIS
+        run: sudo apt-get update && sudo apt-get install -y nsis
+
       - name: Local CI
         run: make ci
