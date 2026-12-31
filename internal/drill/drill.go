@@ -94,10 +94,11 @@ type Session struct {
 	// untimed has the answers record no response times.
 	untimed bool
 
-	// answered counts the answers toward the course, and right those
-	// answered right.
+	// answered counts the answers toward the course, right those answered
+	// right, and late the prompts that Miss ended.
 	answered int
 	right    int
+	late     int
 	// unlocks holds the characters the session unlocked, in order.
 	unlocks []rune
 
@@ -235,6 +236,17 @@ func (s *Session) AnswerPattern(pattern string, now time.Time) (Result, bool) {
 	return s.score(s.decode(pattern), now), true
 }
 
+// Miss scores the current prompt as wrong with no answer: the learner ran out
+// of time or gave up on it. It returns false, and changes nothing, when no
+// prompt of one character awaits an answer.
+func (s *Session) Miss(now time.Time) (Result, bool) {
+	if !s.waiting {
+		return Result{}, false
+	}
+	s.late++
+	return s.finish(Result{Prompt: s.current, Response: now.Sub(s.end)}, "", 0), true
+}
+
 // done reports whether the session has its full count of answers.
 func (s *Session) done() bool { return s.answered >= s.length }
 
@@ -261,26 +273,34 @@ func (s *Session) intro() Prompt {
 }
 
 func (s *Session) score(answer code.Symbol, now time.Time) Result {
-	s.waiting = false
-	s.begin(s.current.Text, answered(answer))
 	res := Result{
 		Prompt:   s.current,
 		Answer:   answer,
 		Correct:  answer.Pattern == s.current.Pattern,
 		Response: now.Sub(s.end),
 	}
-	sent := Sent{Char: res.Prompt.Rune(), CharResult: NewCharResult(res.Correct, res.Response)}
-	if s.untimed {
-		res.Response, sent.Response = 0, 0
-	}
+	text := answered(answer)
+	var mistaken rune
 	if !res.Correct {
-		sent.Mistaken = code.Unreadable
+		mistaken = code.Unreadable
 		if answer.Pattern != "" {
 			answer = s.decode(answer.Pattern)
 		}
 		if utf8.RuneCountInString(answer.Text) == 1 {
-			sent.Mistaken = answer.Rune()
+			mistaken = answer.Rune()
 		}
+	}
+	return s.finish(res, text, mistaken)
+}
+
+// finish records res, the result of the current prompt answered with text and
+// with mistaken in the prompt's place, and returns it with what it unlocked.
+func (s *Session) finish(res Result, text string, mistaken rune) Result {
+	s.waiting = false
+	s.begin(s.current.Text, text)
+	sent := Sent{Char: res.Prompt.Rune(), CharResult: NewCharResult(res.Correct, res.Response), Mistaken: mistaken}
+	if s.untimed {
+		res.Response, sent.Response = 0, 0
 	}
 	s.add(sent)
 	s.count(res.Correct)

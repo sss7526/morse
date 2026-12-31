@@ -392,6 +392,52 @@ func TestAnswerPatternProsign(t *testing.T) {
 	assert.Equal(t, "...-.-", res.Answer.Pattern)
 }
 
+func TestMissScoresAPromptWithNoAnswer(t *testing.T) {
+	record := seen(listenCharacters, 2)
+	s := NewSession(listenCharacters, record, 5, testutil.Rand(1, 2))
+	_, ok := s.Miss(testutil.T0)
+	assert.False(t, ok, "no prompt yet")
+	p := next(t, s)
+	s.Expect(testutil.T0)
+	prompt := p.Word()[0]
+
+	res, ok := s.Miss(testutil.T0.Add(3 * time.Second))
+
+	require.True(t, ok)
+	assert.Equal(t, Result{Prompt: prompt, Response: 3 * time.Second}, res)
+	assert.Equal(t, Answered{Level: 2, Next: 2, Sent: prompt.Text, Answers: []bool{false}, Results: []Sent{{Char: prompt.Rune()}}}, s.Answered(),
+		"it took no other character's place")
+	assert.Empty(t, record.Mixed)
+	results := record.Stats[prompt.Rune()].Results
+	assert.Equal(t, CharResult{}, results[len(results)-1], "it counts against the character")
+
+	_, ok = s.Miss(testutil.T0)
+	assert.False(t, ok, "the prompt is over")
+	_, ok = s.Answer(prompt.Text, testutil.T0)
+	assert.False(t, ok)
+	right, answered := s.Score()
+	assert.Equal(t, []int{0, 1}, []int{right, answered})
+	assert.Equal(t, 1, s.Summary().Late)
+}
+
+func TestMissesHoldTheLevel(t *testing.T) {
+	record := seen(listenCharacters, 2)
+	s := NewSession(listenCharacters, record, 200, testutil.Rand(1, 2))
+	for i := range 200 {
+		p := next(t, s)
+		var ok bool
+		if i%5 == 0 {
+			_, ok = s.Miss(testutil.T0)
+		} else {
+			_, ok = s.Answer(p.Word()[0].Text, testutil.T0)
+		}
+		require.True(t, ok)
+	}
+	right, answered := s.Score()
+	assert.Equal(t, []int{160, 200}, []int{right, answered})
+	assert.Equal(t, 2, record.Standing.Level, "one miss in five is under the 90%")
+}
+
 func TestSessionEndsAfterLength(t *testing.T) {
 	s := NewSession(readCharacters, seen(listenCharacters, 4), 3, testutil.Rand(1, 2))
 	for range 3 {

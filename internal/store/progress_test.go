@@ -293,6 +293,21 @@ func TestSaveRecordsTheMistakenCharacter(t *testing.T) {
 	assert.Equal(t, []sql.NullString{{}, {String: "AR", Valid: true}, {String: "#", Valid: true}, {}, {}}, got)
 }
 
+func TestAMissSavesNoAnswer(t *testing.T) {
+	db := newDB(t)
+	s := &Sitting{Course: listen, Started: testutil.T0, Speed: timing.Speed{WPM: 20}}
+	miss := drill.Answered{Level: 2, Next: 2, Sent: "K", Answers: []bool{false}, Results: []drill.Sent{{Char: 'K'}}}
+	require.NoError(t, db.Save(s, miss, nil, testutil.T0))
+
+	answers, err := db.CharAnswers(listen)
+	require.NoError(t, err)
+	assert.Equal(t, []CharAnswer{{Started: answers[0].Started, Char: "K"}}, answers)
+	p, err := db.Load()
+	require.NoError(t, err)
+	assert.Equal(t, []bool{false}, recordOf(p, listen).Standing.Recent)
+	assert.Equal(t, []drill.CharResult{{}}, recordOf(p, listen).Stats['K'].Results)
+}
+
 func TestSaveRecordsWhenThePromptWasAnswered(t *testing.T) {
 	db := newDB(t)
 	s := &Sitting{Course: listen, Started: testutil.T0, Speed: timing.Speed{WPM: 20}}

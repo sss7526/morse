@@ -12,6 +12,8 @@ type Summary struct {
 	Course  Course
 	Answers int
 	Correct int
+	// Late counts the prompts that ended with no answer (Session.Miss).
+	Late int
 	// MeanResponse averages the response times NewCharResult gives right
 	// answers. It is zero for a session of items and an untimed one, which time
 	// none.
@@ -38,6 +40,7 @@ func (s *Session) Summary() Summary {
 		Course:    s.course,
 		Answers:   s.answered,
 		Correct:   s.right,
+		Late:      s.late,
 		Unlocked:  slices.Clone(s.unlocks),
 		Standing:  s.record.Standing,
 		Items:     s.items,
