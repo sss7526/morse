@@ -1,4 +1,4 @@
-# Milestone 18: Keying as a library
+# Keying as a library
 
 Status: tabled until a program needs it. That program then takes the place of
 the chat in step 4, and tests the interface with a real use.
@@ -24,7 +24,7 @@ key times.
 | 3 | a reader that follows the sender's spacing, and prosigns in `code` | `keyer` and `code` tests |
 | 4 | a CW chat for two people | its tests, then a run by hand |
 | 5 | the public packages | `make ci`, and a program outside the module |
-| 6 | the README, PLAN.md, a review and its fixes | `make ci` |
+| 6 | the documents, a review and its fixes | `make ci` |
 
 Each step is one commit on `main`, and step 1 is two: the file moves alone, then
 the rest. Before each, run `make fmt` and `make ci`. Everything stays under
@@ -74,7 +74,7 @@ spaces. In a trial on the synthesizer's clock, consecutive elements at 20, 23 an
 37 WPM were at most 15 µs from their exact spacing, while a time taken when the
 element arrives can be one render call late, 5.3 ms.
 
-- morse's drills keep the arrival time in this milestone. Moving them to the new
+- morse's drills keep the arrival time in this work. Moving them to the new
   time changes what they learn, so it waits on what logs from learners show.
 
 **D5. A program that receives marks gives the reader their lengths.** Read from
@@ -288,7 +288,8 @@ before step 5: it goes into the library, or this plan says why not.
 - README: a short "Use it from Go" section: the four imports, one example of
   reading keyed marks, the Go version, and that any release before v1 may change
   them.
-- PLAN.md: the layout, and D1, D2 and D4 with their reasons.
+- CONTRIBUTING.md: the layout. docs/design.md: D1, D2 and D4 with their reasons.
+- ROADMAP.md: the entry goes.
 - The review, its fixes, and the zen checks.
 
 ## Run by hand

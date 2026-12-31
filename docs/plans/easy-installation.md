@@ -1,4 +1,4 @@
-# Milestone 15: Easy installation
+# Easy installation
 
 Status: tabled. This is the direction, to refine before building.
 

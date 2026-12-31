@@ -1,10 +1,9 @@
-# Plan
+# Design
 
-A Morse code trainer for amateur radio operators, built on the Koch method.
-
-This file holds the rules morse keeps, the reasons the code cannot show, and the
-work ahead. The README describes what morse does for a learner, and
-`git log PLAN.md` holds the finished milestones.
+The rules morse keeps, and the reasons the code cannot show. The
+[README](../README.md) describes what morse does for a learner,
+[CONTRIBUTING.md](../CONTRIBUTING.md) covers working on the code, and
+[ROADMAP.md](../ROADMAP.md) holds the work ahead.
 
 - [Constraints](#constraints)
 - [Training](#training)
@@ -12,10 +11,7 @@ work ahead. The README describes what morse does for a learner, and
 - [Audio](#audio)
 - [Database](#database)
 - [Frontend](#frontend)
-- [Layout](#layout)
-- [Build and release](#build-and-release)
-- [What comes next](#what-comes-next)
-- [Open questions](#open-questions)
+- [Diagnostic log](#diagnostic-log)
 
 ## Constraints
 
@@ -28,7 +24,6 @@ work ahead. The README describes what morse does for a learner, and
   `sudo`.
 - No global keyboard hook. On Linux it needs root or the `input` group, and it
   receives the keystrokes of every window.
-- `make ci` runs everything the Linux CI job runs.
 
 ## Training
 
@@ -173,7 +168,9 @@ holds an answer stays open.
   another program's file.
 - `train` and `reset` hold an advisory lock on a `.lock` file. `play` takes none
   and opens the database read-only. Where locks fail, morse warns and goes on.
-- A refused setting brings the defaults and a warning, and keeps the callsigns.
+- A refused setting brings the defaults and a warning, and keeps the callsigns and
+  the screen reader mode. Without the mode, a blind learner could not hear what went
+  wrong.
 
 ## Frontend
 
@@ -265,226 +262,3 @@ writes nothing, so the screens record without asking whether a log is open.
   alone.
 - The update check and the delay query log the errors they keep off the screen,
   where a learner could do nothing about them.
-
-## Layout
-
-```
-cmd/morse/                  entry point and subcommands
-internal/code/              character table, prosigns, text to elements, patterns to characters
-internal/timing/            PARIS and Farnsworth timing, element timelines
-internal/timing/timingtest/ test helpers for code that uses timing
-internal/window/            window of the newest values of a stream
-internal/enum/              parsing and listing names chosen from a list
-internal/koch/              course order, level, promotion rule
-internal/koch/kochtest/     test helpers for code that uses koch
-internal/drill/             drill engine: prompt selection, scoring, response time, item alignment
-internal/content/           word, Q-code, abbreviation and phrase lists; callsign generator, rules and call list
-internal/keyer/             decoder, iambic and tap keyers, Send keying and learning
-internal/audio/             synthesizer: the tone and the hiss under it
-internal/audio/output/      platform output: pulse on Linux, oto on Windows and macOS
-internal/diag/              diagnostic log, sound call times, and the cause of a misread paddle character
-internal/store/             the database and its lock; starts sessions, says when a course opens
-internal/store/storetest/   test helpers for code that uses store
-internal/stats/             practice totals, course summaries, trends and character records
-internal/update/            update check against GitHub's latest release
-internal/tui/               terminal frontend
-internal/testutil/          test setup several packages' tests share
-docs/                       the README's recordings
-docs/demo/                  the recordings' tapes, and the program that writes their database
-```
-
-The drill engine, decoder, keyers and statistics take times as input and never
-read the clock, so tests drive them with exact times.
-
-### Inside a package
-
-Each file holds one concern, named in the package's own words: a screen, a
-type with its methods, a feature, or a family of functions with one job. A
-small concern joins the concern it serves, and no file collects leftovers
-under a name such as `util`, `helpers`, `misc`, `common`, `types` or
-`constants`. `<package>.go` holds the package comment and the package's
-entry point.
-
-Every source file follows one outline:
-
-1. Constants and variables.
-2. Types with neither methods nor a constructor: enumerations with their
-   constants, messages, interfaces, and plain data such as a menu row.
-3. The main type, the one the file's concern centers on, with its
-   constructor and methods.
-4. Methods of a type declared in another file, as `items.go` and `send.go`
-   hold `drillScreen` methods.
-5. Other types, each with its constructor and methods.
-6. Free functions, the exported ones before the unexported.
-
-A type's exported methods come first, in the order a caller uses them
-(`Init`, `Update`, `View`). A screen's methods follow with `init`, then
-`update` and the methods it leads to, then `view` and the methods it leads
-to, and last the methods that several others call. A method or function
-sits below the first one that calls it, and a helper with one caller sits
-close under it. Files carry no section banner comments.
-
-`x_test.go` holds the tests of `x.go`, in the order of the code they test.
-`<package>_test.go` also holds the tests that run a whole session, which
-cross every file. A helper that one test file uses sits in that file, and
-one that several use goes to `harness_test.go`. A test file puts its
-helpers above its tests: constants, variables, types, then functions.
-
-A renamed file lands in a commit of its own, with no other change, so git
-detects the rename and `git log --follow` traces the file through it.
-
-### Tests across packages
-
-- A test checks its own package. It takes expected values from its own
-  inputs, or from what its package's code receives from a dependency, such
-  as a prompt or a keying's deadline. The dependency's own tests cover the
-  dependency's rules.
-- A test gets a dependency's value the way its package's code does, when
-  that path is short: `tui`'s tests get a paddle from a `keyer.Keying`, and
-  a keyed item from `Keying.Item`.
-- Setup that several packages' tests share sits beside the package whose
-  values it builds, in a `<package>test` package that uses only exported
-  names, as `net/http/httptest` sits beside `net/http`. `testutil` holds
-  the shared setup that imports no package of this module.
-- The tests also run on macOS and Windows. A test takes the user config
-  directory from `testutil.ConfigDir`, which sets it on each system, and makes
-  links with `testutil.Symlink`, which skips where Windows refuses them.
-- A test imports the module packages its package's code imports, their
-  `<package>test` packages, and `testutil`. A test may also import `koch`
-  to check its package's lists or fixtures against the course order.
-
-A package exports the names other packages' code uses. A name that only
-other packages' tests use stays exported when those tests cannot build or
-check a value without it:
-
-| case | example |
-|---|---|
-| the only constructor of a type whose zero value is invalid | `koch.NewStanding`, `store.NewProgress` |
-| a parameter of a rule that tests need to build a state at the rule's edge | `koch.Window` |
-| the type of an exported field, or a value such a field holds | `keyer.Rhythm`, `keyer.Mark`, `keyer.IambicB`, `store.Materials` |
-| an error that another package's tests return or match with `errors.Is` | `timing.ErrSpeed`, `output.ErrClosed` |
-
-### Words
-
-| word | means | in code |
-|---|---|---|
-| skill | Listen, Read, Flash or Send | `drill.Skill` |
-| course | a skill and a material, which the learner works through by the Koch method | `drill.Course` |
-| standing | where a course stands in its order: the order, how many of its characters are unlocked, and the answers since the last unlock | `koch.Standing` |
-| sitting | one run of a course, as the database keeps it: when it began, its speeds, its noise level and its keyer | `store.Sitting`, the `sitting` table |
-| record | a course's saved state: its standing and the statistics of its characters | `drill.Record` |
-| progress | the learner's saved training state, for one course or for all: one course's progress is its record, and all progress is every course and the Send keying profile | `drill.Record` for one course; `store.Progress`, the course tables of `morse.db` for all; `morse reset` clears either |
-
-## Build and release
-
-`make help` lists the targets, and the Makefile pins each tool's version.
-`make ci` runs the format check, tests with the race detector (which needs a C
-compiler), lint for all three systems, govulncheck, a check that Linux links no
-purego, the GoReleaser check and the six release binaries.
-
-| workflow | runs on | does |
-|---|---|---|
-| `ci.yml` | every branch push and pull request | `make ci` on Linux |
-| `platforms.yml` | a branch push or pull request that changes Go code, the modules, `cmd/`, `internal/`, `.gitattributes` or the workflow, and every release | `go test ./...` on macOS (Intel) and Windows |
-| `release.yml` | a pushed tag that starts with `v` | `platforms.yml`, then `make verify release-check` and `make release` on Linux |
-
-- GitHub compares a push with the one before it, so a push that changes only
-  documents after a failed `platforms.yml` run starts no new one. The release
-  repeats the tests.
-- The macOS tests run on Intel, since jobs for GitHub's Apple silicon runners
-  timed out waiting for a machine. They can move to `macos-latest` when those
-  free up.
-- The workflows name each action by commit. Dependabot asks monthly for updates
-  to the actions and the Go modules. The Makefile's tool versions change by hand.
-- Archive names hold no version, so the README links to the latest release's
-  files.
-- Two builds of a commit with the same Go give identical archives. The workflow
-  attests them.
-- Each archive holds the licenses of every module its binary links and of Go
-  itself, as the MIT, BSD and Apache licenses require for binary copies. The
-  modules differ by platform, so each has its own `make licenses`.
-
-## What comes next
-
-- **The screen reader mode with other readers.** Orca 46.1 in GNOME Terminal speaks
-  the lines of every screen whole, and a key press stops it within a line. NVDA,
-  Narrator and VoiceOver are untested.
-  - Pressing Enter while a long line is spoken should stop the speech in each of
-    them. With NVDA's audio ducking on, the Morse should stay loud enough to copy.
-  - Orca speaks "space" for each press of Space, the straight key's default.
-  - `orca -u DIR --debug-file FILE` records what Orca speaks, with its settings kept
-    out of the way. It turns on GNOME's `toolkit-accessibility` and leaves it on.
-    `gnome-shell --headless` on a message bus of its own keeps the test off the
-    desktop, and Mutter's `RemoteDesktop` interface presses the keys.
-- **Milestone 15, easy installation, tabled.** Install scripts, Linux packages,
-  a Windows setup program and the Microsoft Store, at no cost.
-  [docs/plans/milestone-15.md](docs/plans/milestone-15.md) holds the plan.
-- **Milestone 18, keying as a library, tabled** until a program needs it. The
-  character table, the timing, the keyers and the synthesizer become packages
-  that other Go programs can import, from this repository.
-  [docs/plans/milestone-18.md](docs/plans/milestone-18.md) holds the plan.
-
-If users ask:
-
-- **More ways to connect a paddle.** A remapping program covers
-  paddles that act as a mouse or send Ctrl. None of these may need a setup
-  step with `sudo`:
-  - Mouse buttons and the Ctrl keys as dit and dah. Mouse releases should reach
-    morse in GNOME Terminal too, while the pointer is over its window. Ctrl
-    keys need the kitty protocol's report-all-keys mode.
-  - MIDI adapters, read directly, for iambic keying in any terminal.
-  - Serial port control lines, given a cgo-free serial library on all three
-    platforms. Ubuntu opens serial ports only to the `dialout` group, so this
-    route fails the rule there.
-- **A pure Go ALSA backend, if users ask.** oto v3.6.0-alpha.1 adds a
-  PulseAudio driver but still links its ALSA fallback through purego on
-  Linux, which breaks the static build, and has no build tag that leaves the
-  fallback out. With such a tag `audio/output` could use oto everywhere.
-- **Sound on Linux without a sound server.** oto v3.6.0-alpha.1 still links
-  ALSA through purego there. With a build tag that leaves it out, or a backend of
-  morse's own over kernel ioctls, the binary stays static.
-- **More statistics.** The straight key's speed over time, which needs new
-  columns; one character's record across a skill's courses; and an export for a
-  spreadsheet.
-- **Practice past the last character.** Nothing changes once a course is
-  complete. Steps up in speed, words copied in the head and typed after they end,
-  and the learner's own text are the candidates.
-- **More noise.** Fading, static crashes and other stations' Morse.
-- **Sound after sleep on Windows.** Nobody has checked it. morse's clock may run
-  through sleep there, so the wake would look like a stopped stream, and morse
-  would open another.
-
-## Open questions
-
-Learners' sessions settle these:
-
-- Whether the color modes help color-blind learners, whom a simulation cannot
-  replace.
-- Whether learners who enlarge the text miss the grid of characters in the drills,
-  or need a compact form of the progress pages.
-- Whether the spelling words help blind learners or slow them, whether silence is
-  enough after a right Listen answer, and whether Send should offer its prompts as
-  Morse.
-- Whether the unlock rule suits real learners: the 90%, the 50 answers, and 8 of
-  10 for the newest character.
-- Whether two right answers in a row show that a learner tells a lookalike from
-  the newest character. A simulated learner who guesses between D and K
-  still passes, after a median of 235 answers and with K asked 26 times. No study
-  found tests this kind of practice on sounds.
-- Whether learners reach 90% on whole words, callsigns and phrases. For callsigns
-  that takes about 98% of characters.
-- Whether two or three sessions for a character suit the later levels of Phrases.
-- Whether real keying stays within the rhythms the decoder was tested on. A
-  learner who reports a misread sends a `morse -log` file, kept outside the
-  repository.
-- Whether the learned gap between characters settles at the same length from Send
-  phrases as from Send words.
-- Whether learners copy at 100% noise what they copy without it.
-- Whether a minute is the right most time before an answer to count as practice.
-- Whether learners find free keying at the end of the Send row.
-- Whether render calls on Windows and macOS are long enough to blur paddle
-  times. The `sound` records of a log from each show their size and the wait
-  between them.
-- Whether mode B should overlook a dit paddle let go early in the dah. Logs from a
-  paddle with `step=0` would show it: many `F` for `U`, with `dit_up` a few
-  milliseconds past the start of the dah.
