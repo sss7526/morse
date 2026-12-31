@@ -194,6 +194,14 @@ func spokenTime(d time.Duration) string {
 	return count(minutes/60, "hour") + " and " + count(minutes%60, "minute")
 }
 
+// spokenSeconds says d in seconds.
+func spokenSeconds(d time.Duration) string {
+	if d == time.Second {
+		return "1 second"
+	}
+	return fmt.Sprintf("%g seconds", d.Seconds())
+}
+
 // spell separates the characters of text, so that a screen reader says each.
 func spell(text string) string {
 	names := make([]string, 0, len(text))

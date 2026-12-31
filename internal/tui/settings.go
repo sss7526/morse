@@ -30,7 +30,7 @@ var settingRows = []settingRow{
 	{label: "Noise", value: func(c *Config) string { return noiseText(c.Settings.Noise) }, adjust: stepNoise, play: (*settingsScreen).playNoise},
 	{label: "Answers per session", value: func(c *Config) string { return fmt.Sprint(c.Settings.Session) }, adjust: stepSession},
 	{label: "Pause after correct", value: func(c *Config) string { return fmt.Sprintf("%.1f s", c.Settings.Pause().Seconds()) }, adjust: stepPause},
-	{label: "Time to answer", value: answerTimeValue, adjust: stepAnswerTime, sample: (*settingsScreen).ownTime},
+	{label: "Time to answer", value: answerTimeValue, adjust: stepAnswerTime, sample: (*settingsScreen).ownTime, spoken: spokenAnswerTime},
 	{label: "Colors", value: func(c *Config) string { return c.Settings.Colors.Label() }, adjust: stepColors, sample: func(*settingsScreen) string { return colorSample() }, sight: true},
 	{label: "Screen reader", value: screenReaderValue, adjust: toggleScreenReader},
 	{label: "Keyer", value: keyerValue, adjust: stepKeyer},
@@ -351,9 +351,6 @@ func (r settingRow) said(c *Config) string {
 		return r.spoken(c)
 	}
 	value := ansi.Strip(r.value(c))
-	if value == "1 s" {
-		return "1 second"
-	}
 	if seconds, ok := strings.CutSuffix(value, " s"); ok {
 		return seconds + " seconds"
 	}
@@ -457,6 +454,13 @@ func answerTimeValue(c *Config) string {
 		return "off"
 	}
 	return fmt.Sprintf("%g s", limit.Seconds())
+}
+
+func spokenAnswerTime(c *Config) string {
+	if limit := c.Settings.AnswerTime(); limit > 0 {
+		return spokenSeconds(limit)
+	}
+	return answerTimeValue(c)
 }
 
 // stepAnswerTime takes the next time of store.AnswerTimes, which grow shorter

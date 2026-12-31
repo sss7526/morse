@@ -36,7 +36,9 @@ func (d *drillScreen) sayStart() {
 	default:
 		d.cfg.say("Press the character you hear")
 	}
-	if d.course.Skill == drill.Listen {
+	if limit := d.cfg.answerTime(d.course); limit > 0 {
+		d.cfg.say("Answer within "+spokenSeconds(limit), "Tab gives up")
+	} else if d.course.Skill == drill.Listen {
 		d.cfg.say("Tab plays it again")
 	}
 	d.cfg.say("Escape pauses", "Enter starts")
@@ -112,6 +114,9 @@ func (d *drillScreen) spokenFeedback() tea.Cmd {
 	switch {
 	case !right && d.item != nil:
 		d.sayWrongItem()
+		goesOn = "Tab plays it again, " + goesOn
+	case d.missed != "":
+		d.cfg.say(d.missed, "It was "+d.spokenPrompt())
 		goesOn = "Tab plays it again, " + goesOn
 	case !right:
 		d.sayWrong(*d.result)

@@ -69,6 +69,27 @@ func TestSpokenListen(t *testing.T) {
 	assert.Len(t, h.sound.plays, 5)
 }
 
+func TestSpokenListenUnderATimeLimit(t *testing.T) {
+	h := newSpokenHarness(t)
+	h.cfg.Progress, h.cfg.Settings.AnswerMS = seen(2, drill.Listen), 3000
+	assert.Equal(t, "Listen, characters. 50 answers. Press the character you hear. Answer within 3 seconds. Tab gives up. Escape pauses. Enter starts.",
+		h.saidFor("l"))
+	d := current[*drillScreen](h)
+	h.press("enter")
+	h.ended()
+	late, _, ok := lastTick[lateMsg](h)
+	require.True(t, ok)
+
+	assert.Equal(t, "Too late. It was "+d.spokenPrompt()+". Tab plays it again, Enter goes on.", h.said(late))
+	plays := len(h.sound.plays)
+	assert.Empty(t, h.saidFor("tab"))
+	assert.Len(t, h.sound.plays, plays+1, "the prompt alone")
+	h.press("enter")
+
+	assert.Equal(t, phasePrompt, d.phase)
+	assert.Equal(t, "Gave up. It was "+d.spokenPrompt()+". Tab plays it again, Enter goes on.", h.saidFor("tab"))
+}
+
 func TestMorseWaitsForTheNameOfTheKey(t *testing.T) {
 	h, d, _ := startSpoken(t, seen(2, drill.Listen), listenCharacters)
 	last := func() time.Duration { return h.sound.plays[len(h.sound.plays)-1].delay }

@@ -212,6 +212,19 @@ func TestAListenSessionIsLogged(t *testing.T) {
 	assert.Contains(t, got, `msg=end course="listen characters" answered=1 right=0 level=2 window=0/1`)
 }
 
+func TestALateAnswerIsLogged(t *testing.T) {
+	h := newHarness(t, seenCourses(2, listenCharacters))
+	h.cfg.Settings.AnswerMS = 1500
+	log := h.logged()
+	d := h.promptOf(listenCharacters)
+	h.press("tab")
+	assert.Contains(t, log(), "msg=answer n=1 right=false late=true text="+d.prompt.Word().Text()+" answer=\"\"\n")
+
+	h.advance()
+	h.press(d.prompt.Word().Text())
+	assert.NotContains(t, log(), "right=true late")
+}
+
 func TestTheLogNamesWhatHoldsTheNextCharacter(t *testing.T) {
 	progress := seenCourses(38, listenCharacters)
 	r := progress.Courses[listenCharacters]

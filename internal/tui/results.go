@@ -164,7 +164,11 @@ func (r *results) scores() []string {
 	if counts != "answer" {
 		right = answered(s.Course.Skill) + " right"
 	}
-	rows := []string{fmt.Sprintf("%s, %d %s (%s)", count(s.Answers, counts), s.Correct, right, percent(s.Correct, s.Answers))}
+	total := fmt.Sprintf("%s, %d %s (%s)", count(s.Answers, counts), s.Correct, right, percent(s.Correct, s.Answers))
+	if s.Late > 0 {
+		total += fmt.Sprintf(", %d too late", s.Late)
+	}
+	rows := []string{total}
 	switch {
 	case s.Items > 0 && noun != counts:
 		rows = append(rows, fmt.Sprintf("%s, %d %s without an error", count(s.Items, noun), s.FullItems, answered(s.Course.Skill)))

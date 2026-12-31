@@ -152,6 +152,9 @@ func (d *drillScreen) noteAnswer() {
 	}
 	a := d.session.Answered()
 	args := []any{"n", d.prompts, "right", !slices.Contains(a.Answers, false)}
+	if d.missed != "" {
+		args = append(args, "late", true)
+	}
 	switch {
 	case d.withheld() || holdsCall(a.Text, d.cfg.Settings):
 		args = append(args, "withheld", true)
