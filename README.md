@@ -172,7 +172,7 @@ Ctrl+C quits from anywhere. Every screen lists its keys along the bottom.
 | Esc | pause; Esc again ends the session |
 | Enter | resume after a pause; check what you typed |
 | Space | the same as Enter, except in a phrase, where it types a space |
-| Tab | replay the prompt in Listen and Flash |
+| Tab | replay the prompt in Listen and Flash; give up on it under a [time to answer](#time-to-answer) |
 | Backspace | correct what you typed |
 
 A wrong answer shows the right one. Listen also plays both codes, so you hear
@@ -541,6 +541,7 @@ it and save it at once.
 | Noise | off | a receiver's hiss under Listen; see [Noise](#noise) |
 | Answers per session | 50 | how long a session runs |
 | Pause after correct | 0.5 s | the wait before the next prompt, in drills that move on by themselves |
+| Time to answer | off | how long you have to answer in Listen; see [Time to answer](#time-to-answer) |
 | Colors | standard | which colors the screens use; see [Colors](#colors) |
 | Screen reader | off | from the next start, morse writes lines for a screen reader in place of its screens; see [Screen reader](#screen-reader) |
 | Keyer | tap paddle | how you key; see [Sending](#sending) |
@@ -563,6 +564,22 @@ equally loud. Changing it plays a short sample.
 
 The tone gets quieter as the noise rises, so that the two together stay within
 your volume. Your answers count the same with noise as without.
+
+### Time to answer
+
+Without a limit, a prompt waits for you, and a character you had to work out counts
+the same as one you knew at once. Set a time from 5 seconds down to 1 to count only
+quick answers. The time runs from the end of the Morse, and it applies to the
+Characters material of Listen.
+
+| what happens | what it does |
+|---|---|
+| the time runs out, or you press Tab | counts as a wrong answer, then you see and hear the character again |
+| you pause with Esc and go on with Enter | another prompt comes, and the first counts for nothing |
+
+The row shows how fast you usually answer, to help you choose. Your course stays the
+same with a limit and without one. For a time between the steps, start with a flag
+such as `morse -answer-time 2.5s`.
 
 ### Your callsigns
 
@@ -634,7 +651,8 @@ it. In the settings, Enter plays a sample of the sound you are changing.
 Morse and speech take turns. When morse has said something in a drill, it waits for
 you: press Enter to go on, or start keying in Send. In Listen, silence after your
 answer means that it was right, and the next prompt plays by itself. Tab plays the
-Morse again, before your answer and after a mistake. After Enter or Tab, the Morse
+Morse again, before your answer and after a mistake. With a
+[time to answer](#time-to-answer), Tab before your answer gives up. After Enter or Tab, the Morse
 waits a moment, so that your screen reader can name the key first.
 
 The lines were tested with Orca in GNOME Terminal. No other screen reader has been

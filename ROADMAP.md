@@ -3,16 +3,10 @@
 The work ahead, grouped by what it waits for. [docs/design.md](docs/design.md) holds
 the rules that new work has to keep.
 
-- [Planned](#planned)
 - [Needs testing](#needs-testing)
 - [Tabled, with a plan](#tabled-with-a-plan)
 - [If users ask](#if-users-ask)
 - [Questions for learners](#questions-for-learners)
-
-## Planned
-
-- **[Time to answer](docs/plans/time-to-answer.md).** An optional limit in Listen,
-  after which an answer counts as a miss. The plan is a draft.
 
 ## Needs testing
 
@@ -77,6 +71,12 @@ Learners' sessions settle these.
 
 - Whether the unlock rule suits real learners: the 90%, the 50 answers, and 8 of
   10 for the newest character.
+- Whether a time to answer stalls the course at a new character, on which the learner
+  is slowest and needs 8 of the last 10 right. If so, it could have twice the time
+  until then.
+- Whether 90% is too much to ask with a time to answer. The US Army asked for 85% in
+  time.
+- Whether learners want a time to answer in Prosigns, Flash and Read.
 - Whether two right answers in a row show that a learner tells a lookalike from
   the newest character. A simulated learner who guesses between D and K
   still passes, after a median of 235 answers and with K asked 26 times. No study

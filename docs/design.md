@@ -90,6 +90,17 @@ holds an answer stays open.
   running, since a character worked out over several plays is a slow one, and a
   pause starts it again. Groups, words and phrases record none, since typing trails
   the sound by the learner's copy-behind delay.
+- **Time to answer.** The learner can set a limit in Listen Characters, the drill
+  Koch and the US Army timed. It starts off, since no study found compares timed
+  with untimed Morse practice.
+  - It runs from the end of the prompt's play, as the response time does.
+  - A late answer is a wrong one, under the same unlock rule and in the same course,
+    so turning the limit on or off loses nothing.
+  - Tab gives up in place of a replay, and a pause brings another prompt. Either
+    one would otherwise give the learner more time.
+  - The screen shows no countdown, which would compete with the sound.
+  - The database holds a late answer as a wrong one with no character in its place.
+    The progress pages cannot tell the two apart; the summary and the log can.
 - Typed spaces and keyed word gaps in a phrase score nothing.
 
 ## Keying

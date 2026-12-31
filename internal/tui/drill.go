@@ -857,8 +857,8 @@ func (d *drillScreen) waitsForEnter() bool {
 }
 
 // bindings returns the drill's bindings, each enabled in the phases that take
-// it: Tab replays in Listen and Flash, gives up under a time limit, and plays the comparison after spoken
-// feedback, Backspace edits a typed sequence or a
+// it: Tab replays in Listen and Flash, gives up under a time limit, and plays
+// the comparison after spoken feedback, Backspace edits a typed sequence or a
 // prosign's letters, Space submits a typed sequence except a phrase, which it
 // types a space in, and the keyer's keys key in the prompt. A release finds
 // its press in keyState.down in any phase, so the keyer keys here serve the
