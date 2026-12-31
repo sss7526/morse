@@ -26,11 +26,10 @@ joins once you know the ones you have.
 | **Your own keying** | The Send drill learns your speed and rhythm, and free keying lets you send anything. |
 | **Practice through noise** | Listen can play under a receiver's hiss. |
 | **Progress pages** | Practice by day, accuracy over time, and the characters you mix up. |
-| **Screen reader mode** | Listen and Send in plain lines for your [screen reader](#using-a-screen-reader). |
+| **Accessibility** | A [screen reader mode](#screen-reader), [colors](#colors) for color blindness, and room for [larger text](#larger-text). |
 
 ## Contents
 
-- [Using a screen reader](#using-a-screen-reader)
 - [Install](#install)
 - [Getting started](#getting-started)
 - [Materials](#materials)
@@ -39,36 +38,11 @@ joins once you know the ones you have.
   - [Using a real paddle](#using-a-real-paddle)
 - [Progress](#progress)
 - [Settings](#settings)
+- [Accessibility](#accessibility)
 - [Your files](#your-files)
 - [Commands](#commands)
 - [Troubleshooting](#troubleshooting)
 - [License](#license)
-
-## Using a screen reader
-
-morse can write plain lines for your screen reader in place of its screens. Start
-it with `morse -screen-reader`. To keep it that way, press O for the settings, go
-down to Screen reader and press Right. After that, `morse` alone starts in this
-mode. It also does while the environment variable `ACCESSIBLE` is set.
-
-You can practice Listen, where you hear Morse and type it, and Send, where you hear
-a character or a word and key it. Every material works, and so do free keying, the
-settings and your progress. Read and Flash teach by sight, so this mode leaves them
-out.
-
-On the menu, Up and Down choose Listen or Send, Left and Right change the material,
-and Enter starts. Press Question mark to hear the keys of the screen you are on, and
-Period to hear the last line again. While you type an answer, both count as part of
-it.
-
-Morse and speech take turns. When morse has said something in a drill, it waits for
-you: press Enter to go on, or start keying in Send. In Listen, silence after your
-answer means that it was right, and the next prompt plays by itself. Tab plays the
-Morse again, before your answer and after a mistake. After Enter or Tab, the Morse
-waits a moment, so that your screen reader can name the key first.
-
-The lines were tested with Orca in GNOME Terminal. No other screen reader has been
-tried. If you use one, please [say how it works](https://github.com/sss7526/morse/issues).
 
 ## Install
 
@@ -568,7 +542,7 @@ it and save it at once.
 | Answers per session | 50 | how long a session runs |
 | Pause after correct | 0.5 s | the wait before the next prompt, in drills that move on by themselves |
 | Colors | standard | which colors the screens use; see [Colors](#colors) |
-| Screen reader | off | from the next start, morse writes lines for a screen reader in place of its screens; see [Using a screen reader](#using-a-screen-reader) |
+| Screen reader | off | from the next start, morse writes lines for a screen reader in place of its screens; see [Screen reader](#screen-reader) |
 | Keyer | tap paddle | how you key; see [Sending](#sending) |
 | Straight key | Space | press Enter, then the new key |
 | Dit paddle | `[` | press Enter, then the new key |
@@ -582,43 +556,10 @@ it and save it at once.
   their own speed.
 - **Keyer keys** cannot be Esc, Tab, Enter or Ctrl+C, which control the drills.
 
-### Colors
-
-While the Colors row is selected, a line under the list shows a sample.
-
-| choice | flag | for you if |
-|---|---|---|
-| standard | `-colors standard` | you see all colors, or your system's color filter already helps |
-| protanopia and deuteranopia | `-colors red-green` | red and green look alike to you (red-green color blindness) |
-| tritanopia | `-colors blue-yellow` | blue and yellow are hard to tell from other colors (blue-yellow color blindness) |
-| terminal default | `-colors terminal` | you want the colors of your terminal's theme; some themes make them faint |
-
-- morse picks dark or light versions to suit your terminal's background.
-- Words, bars and underlines say everything the colors say. To turn color off,
-  start morse with the environment variable `NO_COLOR` set to 1.
-- The colors for color blindness were chosen with a simulator. If you are color
-  blind, please [report](https://github.com/sss7526/morse/issues) how they work
-  for you.
-
-### Larger text
-
-Your terminal sets the size of the text, in most with Ctrl and + (Cmd and + on a
-Mac). morse fits itself to the window:
-
-| window | what you get |
-|---|---|
-| 80 by 24 or more | everything |
-| down to 40 by 12, which is 80 by 24 at twice the text size | every drill and setting, more tightly laid out; the progress pages show a short summary |
-| smaller | a note of the size morse needs; a running drill pauses |
-
-The terminal's cursor sits on the selected row, so a screen magnifier that
-follows the cursor shows it.
-
 ### Noise
 
 The level compares the hiss with the tone, from 25% to 200%. At 100% both are
-equally loud. Changing it plays a short sample, or in the screen reader mode Enter
-does.
+equally loud. Changing it plays a short sample.
 
 The tone gets quieter as the noise rises, so that the two together stay within
 your volume. Your answers count the same with noise as without.
@@ -670,6 +611,67 @@ fails quietly and the trainer works as usual.
 - **After a failed check,** morse asks again at the next start.
 
 </details>
+
+## Accessibility
+
+### Screen reader
+
+morse can write plain lines for your screen reader in place of its screens. Start
+it with `morse -screen-reader`. To keep it that way, press O for the settings, go
+down to Screen reader and press Right. After that, `morse` alone starts in this
+mode. It also does while the environment variable `ACCESSIBLE` is set.
+
+You can practice Listen, where you hear Morse and type it, and Send, where you hear
+a character or a word and key it. Every material works, and so do free keying, the
+settings and your progress. Read and Flash teach by sight, so this mode leaves them
+out.
+
+On the menu, Up and Down choose Listen or Send, Left and Right change the material,
+and Enter starts. Press Question mark to hear the keys of the screen you are on, and
+Period to hear the last line again. While you type an answer, both count as part of
+it. In the settings, Enter plays a sample of the sound you are changing.
+
+Morse and speech take turns. When morse has said something in a drill, it waits for
+you: press Enter to go on, or start keying in Send. In Listen, silence after your
+answer means that it was right, and the next prompt plays by itself. Tab plays the
+Morse again, before your answer and after a mistake. After Enter or Tab, the Morse
+waits a moment, so that your screen reader can name the key first.
+
+The lines were tested with Orca in GNOME Terminal. No other screen reader has been
+tried. If you use one, please [say how it works](https://github.com/sss7526/morse/issues).
+
+### Colors
+
+Choose the colors on the Colors row of the [settings](#settings). While it is
+selected, a line under the list shows a sample.
+
+| choice | flag | for you if |
+|---|---|---|
+| standard | `-colors standard` | you see all colors, or your system's color filter already helps |
+| protanopia and deuteranopia | `-colors red-green` | red and green look alike to you (red-green color blindness) |
+| tritanopia | `-colors blue-yellow` | blue and yellow are hard to tell from other colors (blue-yellow color blindness) |
+| terminal default | `-colors terminal` | you want the colors of your terminal's theme; some themes make them faint |
+
+- morse picks dark or light versions to suit your terminal's background.
+- Words, bars and underlines say everything the colors say. To turn color off,
+  start morse with the environment variable `NO_COLOR` set to 1.
+- The colors for color blindness were chosen with a simulator. If you are color
+  blind, please [report](https://github.com/sss7526/morse/issues) how they work
+  for you.
+
+### Larger text
+
+Your terminal sets the size of the text, in most with Ctrl and + (Cmd and + on a
+Mac). morse fits itself to the window:
+
+| window | what you get |
+|---|---|
+| 80 by 24 or more | everything |
+| down to 40 by 12, which is 80 by 24 at twice the text size | every drill and setting, more tightly laid out; the progress pages show a short summary |
+| smaller | a note of the size morse needs; a running drill pauses |
+
+The terminal's cursor sits on the selected row, so a screen magnifier that
+follows the cursor shows it.
 
 ## Your files
 
@@ -736,7 +738,7 @@ own, so a second learner on the same account can have one.
 | command | what it does |
 |---|---|
 | `morse` | open the trainer |
-| `morse -screen-reader` | open the trainer [for a screen reader](#using-a-screen-reader) |
+| `morse -screen-reader` | open the trainer [for a screen reader](#screen-reader) |
 | `morse play "CQ CQ DE"` | play text at your saved speed and tone; write prosigns as `<AR>` |
 | `morse reset send` | clear a skill's courses: `listen`, `read`, `flash` or `send` |
 | `morse reset listen:groups` | clear one material's course |
