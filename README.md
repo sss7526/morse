@@ -589,8 +589,8 @@ While the Colors row is selected, a line under the list shows a sample.
 | choice | flag | for you if |
 |---|---|---|
 | standard | `-colors standard` | you see all colors, or your system's color filter already helps |
-| for red-green color blindness | `-colors red-green` | red and green look alike (protanopia, deuteranopia) |
-| for blue-yellow color blindness | `-colors blue-yellow` | blue and yellow are hard to tell from other colors (tritanopia) |
+| protanopia and deuteranopia | `-colors red-green` | red and green look alike to you (red-green color blindness) |
+| tritanopia | `-colors blue-yellow` | blue and yellow are hard to tell from other colors (blue-yellow color blindness) |
 | the terminal's own | `-colors terminal` | you want the colors of your terminal's theme; some themes make them faint |
 
 - morse picks dark or light versions to suit your terminal's background.

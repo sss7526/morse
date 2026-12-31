@@ -371,9 +371,9 @@ type Colors string
 func (c Colors) Label() string {
 	switch c {
 	case RedGreenColors:
-		return "for red-green color blindness"
+		return "protanopia and deuteranopia"
 	case BlueYellowColors:
-		return "for blue-yellow color blindness"
+		return "tritanopia"
 	case TerminalColors:
 		return "the terminal's own"
 	}

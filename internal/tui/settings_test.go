@@ -164,7 +164,7 @@ func TestTheColorsChangeAtOnce(t *testing.T) {
 
 	h.press("right")
 
-	assert.Contains(t, h.view(), "> Colors               for red-green color blindness")
+	assert.Contains(t, h.view(), "> Colors               protanopia and deuteranopia")
 	assert.Equal(t, store.RedGreenColors, (*saves)[0].Colors)
 	assert.Equal(t, palettes[store.RedGreenColors].dark.accent, titleStyle.GetForeground())
 
@@ -564,7 +564,7 @@ func TestTheSmallSettingsShowACutValueAndKeepTheirRows(t *testing.T) {
 
 	h.selectRow("Colors")
 	h.press("right")
-	assert.Contains(t, h.view(), "\nfor red-green color blindness ")
+	assert.Contains(t, h.view(), "\nprotanopia and deuteranopia ")
 	assert.Contains(t, h.view(), "heading   right   wrong   hint", "the sample stays")
 }
 
