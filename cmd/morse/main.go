@@ -22,12 +22,18 @@ const usage = `usage: morse [command] [arguments]
 commands:
   train [flags]       run the trainer (the default); morse train -h lists the flags
   play [flags] TEXT   play TEXT in Morse; morse play -h lists the flags
-  reset [SKILL...]     clear saved progress; morse reset -h lists the skills
+  reset [SKILL...]    clear saved progress; morse reset -h lists the skills
   keytest             print the key events the terminal sends
   version             print the version
 
 morse -screen-reader runs the trainer in plain lines for a screen reader.
 `
+
+// plainUsage holds the usage of each command that takes no flags.
+var plainUsage = map[string]string{
+	"keytest": "usage: morse keytest\n\nPrints the key events the terminal sends, and whether it reports key releases.\nCtrl+C quits.\n",
+	"version": "usage: morse version\n\nPrints the version.\n",
+}
 
 var helpFlags = map[string]bool{"-h": true, "-help": true, "--help": true}
 
@@ -52,6 +58,10 @@ func run(args []string, stdout, stderr io.Writer) int {
 	case "reset":
 		return reset(args[1:], stdout, stderr)
 	case "keytest", "version":
+		if len(args) == 2 && helpFlags[args[1]] {
+			_, _ = fmt.Fprint(stdout, plainUsage[args[0]])
+			return 0
+		}
 		if len(args) > 1 {
 			return argFailure(stderr, "morse "+args[0], usageError{fmt.Errorf("unexpected argument %q", args[1]), printUsage})
 		}

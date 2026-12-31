@@ -8,6 +8,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+
+	"github.com/sss7526/morse/internal/testutil"
 )
 
 func buildInfo(mainVersion string) func() (*debug.BuildInfo, bool) {
@@ -44,6 +46,32 @@ func TestRunHelp(t *testing.T) {
 		assert.Equal(t, 0, code, arg)
 		assert.Equal(t, usage, stdout.String(), arg)
 		assert.Empty(t, stderr.String(), arg)
+	}
+}
+
+func TestTheCommandsLineUpInTheUsage(t *testing.T) {
+	_, list, _ := strings.Cut(usage, "commands:\n")
+	list, _, _ = strings.Cut(list, "\n\n")
+	for line := range strings.Lines(list) {
+		assert.Regexp(t, `^  \S.{17}  \S`, line)
+	}
+}
+
+func TestHelpForTheCommandsWithoutFlags(t *testing.T) {
+	testutil.Swap(t, &runKeytest, func() error {
+		assert.Fail(t, "help starts the key viewer")
+		return nil
+	})
+	for _, name := range []string{"keytest", "version"} {
+		for _, arg := range []string{"-h", "-help", "--help"} {
+			var stdout, stderr bytes.Buffer
+
+			code := run([]string{name, arg}, &stdout, &stderr)
+
+			assert.Equal(t, 0, code, "%s %s", name, arg)
+			assert.True(t, strings.HasPrefix(stdout.String(), "usage: morse "+name+"\n"), stdout.String())
+			assert.Empty(t, stderr.String(), "%s %s", name, arg)
+		}
 	}
 }
 
