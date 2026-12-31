@@ -14,9 +14,9 @@ Questions, bugs and ideas all go to
 
 | you have | open |
 |---|---|
-| a crash, missing sound, a broken screen or a wrong result | [a bug report](https://github.com/sss7526/morse/issues/new?template=bug.yml) |
+| a crash, missing sound, a broken screen, a wrong result or a screen reader problem | [a bug report](https://github.com/sss7526/morse/issues/new?template=bug.yml) |
 | good keying that morse reads as something else | [a misread report](https://github.com/sss7526/morse/issues/new?template=misread.yml) |
-| a question or an idea | [a blank issue](https://github.com/sss7526/morse/issues/new) |
+| a question, an idea, or word of how morse works with your screen reader or color vision | [a blank issue](https://github.com/sss7526/morse/issues/new) |
 
 ## Recording a log
 

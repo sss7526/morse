@@ -35,7 +35,7 @@ body:
     id: keyer
     attributes:
       label: Keyer
-      description: The menu names it under Send.
+      description: The Keyer row of the settings shows it.
       options:
         - Straight key
         - Iambic A
@@ -54,8 +54,8 @@ body:
     id: speed
     attributes:
       label: Speed settings
-      description: The menu shows them near the bottom, and a Send speed of its own beside the keyer.
-      placeholder: 20 WPM, Farnsworth 10 WPM, Send 15 WPM
+      description: The first three rows of the settings.
+      placeholder: Character 20 WPM, Farnsworth 10 WPM, Send 15 WPM
     validations:
       required: true
   - type: textarea
@@ -63,7 +63,7 @@ body:
     attributes:
       label: Log
       description: |
-        Run `morse -log morse.log`, key the same thing two or three times in Send, quit, and attach the file. If your version has no `-log`, run `morse keytest`, key it there, and copy the lines here. [What the log holds](https://github.com/sss7526/morse/blob/main/SUPPORT.md#recording-a-log).
+        Run `morse -log morse.log`, key the same thing two or three times in Send, quit, and attach the file. [What the log holds](https://github.com/sss7526/morse/blob/main/SUPPORT.md#recording-a-log).
     validations:
       required: true
   - type: input
@@ -71,7 +71,7 @@ body:
     attributes:
       label: Version
       description: What `morse version` prints.
-      placeholder: morse v0.7.7
+      placeholder: morse v0.9.0
     validations:
       required: true
   - type: input
