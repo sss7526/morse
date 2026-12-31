@@ -3,10 +3,17 @@
 The work ahead, grouped by what it waits for. [docs/design.md](docs/design.md) holds
 the rules that new work has to keep.
 
+- [Planned](#planned)
 - [Needs testing](#needs-testing)
 - [Tabled, with a plan](#tabled-with-a-plan)
 - [If users ask](#if-users-ask)
 - [Questions for learners](#questions-for-learners)
+
+## Planned
+
+- **[Easy installation](docs/plans/easy-installation.md).** An install script for
+  macOS and Linux, a Windows setup program, and packages for apt, dnf and pacman, each
+  with an icon. The plan is a draft.
 
 ## Needs testing
 
@@ -22,8 +29,6 @@ the rules that new work has to keep.
 
 ## Tabled, with a plan
 
-- **[Easy installation](docs/plans/easy-installation.md).** Install scripts, Linux
-  packages, a Windows setup program and the Microsoft Store, at no cost.
 - **[Keying as a library](docs/plans/keying-library.md),** until a program needs it.
   The character table, the timing, the keyers and the synthesizer become packages
   that other Go programs can import, from this repository.
