@@ -3,10 +3,12 @@ package main
 import (
 	"bytes"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -248,6 +250,69 @@ func TestTrainRejectsBadProgress(t *testing.T) {
 
 	assert.Equal(t, 1, code)
 	assert.Contains(t, stderr.String(), "morse: store:")
+}
+
+// stdinCount counts the reads of an endless line of Enters.
+type stdinCount int
+
+func (c *stdinCount) Read(p []byte) (int, error) {
+	*c++
+	p[0] = '\n'
+	return 1, nil
+}
+
+func TestHoldWaitsAfterAnError(t *testing.T) {
+	unreadable := filepath.Join(t.TempDir(), "p.db")
+	require.NoError(t, os.WriteFile(unreadable, []byte("notes"), 0o600))
+	for _, tc := range []struct {
+		name string
+		args []string
+		code int
+	}{
+		{"with the database", []string{"-hold", "-data", unreadable}, 1},
+		{"with a flag", []string{"-hold", "-wpm", "fast"}, 2},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			fakeProgram(t)
+			var reads stdinCount
+			testutil.Swap(t, &stdin, io.Reader(&reads))
+			var stderr bytes.Buffer
+
+			assert.Equal(t, tc.code, run(tc.args, &bytes.Buffer{}, &stderr))
+
+			assert.Equal(t, stdinCount(1), reads)
+			assert.True(t, strings.HasSuffix(stderr.String(), "\nPress Enter to close."), stderr.String())
+		})
+	}
+}
+
+func TestHoldEndsAtOnceAfterAGoodRun(t *testing.T) {
+	fakeOutput(t)
+	got := fakeProgram(t)
+	var reads stdinCount
+	testutil.Swap(t, &stdin, io.Reader(&reads))
+	var stderr bytes.Buffer
+
+	code := run([]string{"-hold", "-data", filepath.Join(t.TempDir(), "p.db")}, &bytes.Buffer{}, &stderr)
+
+	assert.Equal(t, 0, code)
+	assert.NotNil(t, *got)
+	assert.Zero(t, reads)
+	assert.Empty(t, stderr.String())
+}
+
+func TestNoHoldNeverWaits(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "p.db")
+	require.NoError(t, os.WriteFile(path, []byte("notes"), 0o600))
+	var reads stdinCount
+	testutil.Swap(t, &stdin, io.Reader(&reads))
+	var stderr bytes.Buffer
+
+	code := run([]string{"-data", path}, &bytes.Buffer{}, &stderr)
+
+	assert.Equal(t, 1, code)
+	assert.Zero(t, reads)
+	assert.NotContains(t, stderr.String(), "Press Enter")
 }
 
 func TestTrainHoldsItsDatabaseWhileItRuns(t *testing.T) {

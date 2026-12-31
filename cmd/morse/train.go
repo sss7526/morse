@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"errors"
 	"flag"
 	"fmt"
@@ -57,6 +58,9 @@ type trainConfig struct {
 	// screenReader is the -screen-reader flag, or nil when the command line
 	// lacks it.
 	screenReader *bool
+	// hold keeps the terminal window that an icon opened, so that the learner
+	// can read an error in it.
+	hold bool
 }
 
 // speaks reports whether the trainer writes for a screen reader: as the flag
@@ -82,6 +86,7 @@ func parseTrain(args []string, stderr io.Writer) (trainConfig, error) {
 	latency := addLatencyFlag(fs)
 	dataPath := addDataFlag(fs)
 	fs.StringVar(&cfg.logPath, "log", "", "append a diagnostic log to `file`, to attach to a bug report")
+	fs.BoolVar(&cfg.hold, "hold", false, "wait for Enter after an error, for a window that closes with morse")
 	screenReader := fs.Bool("screen-reader", false,
 		"write lines for a screen reader in place of the screens, as the environment variable ACCESSIBLE does")
 	if err := parseFlags(fs, args); err != nil {
@@ -104,9 +109,20 @@ func parseTrain(args []string, stderr io.Writer) (trainConfig, error) {
 
 func train(args []string, stdout, stderr io.Writer) int {
 	cfg, err := parseTrain(args, stderr)
+	var code int
 	if err != nil {
-		return argFailure(stderr, "morse", err)
+		code = argFailure(stderr, "morse", err)
+	} else {
+		code = trainParsed(cfg, stdout, stderr)
 	}
+	if cfg.hold && code != 0 {
+		_, _ = fmt.Fprint(stderr, "Press Enter to close.")
+		_, _ = bufio.NewReader(stdin).ReadString('\n')
+	}
+	return code
+}
+
+func trainParsed(cfg trainConfig, stdout, stderr io.Writer) int {
 	log, err := openLog(cfg.logPath)
 	if err != nil {
 		return failure(stderr, "morse", err, 1)
