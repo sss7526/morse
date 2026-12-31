@@ -375,7 +375,7 @@ func (c Colors) Label() string {
 	case BlueYellowColors:
 		return "tritanopia"
 	case TerminalColors:
-		return "the terminal's own"
+		return "terminal default"
 	}
 	return string(c)
 }
