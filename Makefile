@@ -244,7 +244,7 @@ release:
 
 # Installing one release over another takes two. GoReleaser names a snapshot
 # after the next patch version, so the old one is v0.0.2.
-INSTALLER_FILES = dist/checksums.txt dist/*.tar.gz dist/*.deb dist/*.rpm dist/*.pkg.tar.zst dist/setup/*.exe
+INSTALLER_FILES = packaging/install.sh dist/checksums.txt dist/*.tar.gz dist/*.deb dist/*.rpm dist/*.pkg.tar.zst dist/setup/*.exe
 
 ## installers: build two versions of what learners install, into installers/old and installers/new
 .PHONY: installers

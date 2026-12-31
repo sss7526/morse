@@ -13,8 +13,8 @@ the rules that new work has to keep.
 
 - **[Easy installation](docs/plans/easy-installation.md).** An install script for
   macOS and Linux, a Windows setup program, and packages for apt, dnf and pacman, each
-  with an icon. Built and tested in containers and under Wine. The checks on a Mac,
-  on Windows 11 and in GNOME remain.
+  with an icon. Built and tested in containers and under Wine. The checks on a Mac
+  and on Windows 11 remain.
 
 ## Needs testing
 
