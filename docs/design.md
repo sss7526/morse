@@ -73,7 +73,7 @@ The rules morse keeps, and the reasons the code cannot show. The
 | material | scored by | course |
 |---|---|---|
 | Characters | the character | 41 characters, from K and M |
-| Groups | each character, aligned by edit distance, so one missed character leaves the rest right | the same order |
+| Groups | each character, aligned by edit distance, so one missed character leaves the rest right; each character keyed beyond the five is one more wrong answer, held against no character | the same order |
 | Words | the whole word | the letters, from level 8; each later level takes the next letter that ten words hold, and Z and Q, which too few words hold, come last |
 | Callsigns | the whole callsign | letters, digits and `/`, from level 21, the first with a digit |
 | My calls | the whole callsign | no levels; open from the first day |

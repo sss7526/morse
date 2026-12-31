@@ -542,6 +542,24 @@ func TestSendGroupsCountEachCharacter(t *testing.T) {
 	assert.Contains(t, ansi.Strip(d.itemPanel()), "5 of 5 right")
 }
 
+func TestSendGroupsCountASurplusCharacterAsWrong(t *testing.T) {
+	h := newHarness(t, seenCourses(2, sendCharacters, sendGroups))
+	d := h.start(sendGroups)
+	group := d.prompt.Word().Text()
+	h.keyItem(h.other(group[:1])+group, 60*ms)
+	h.endItem()
+	require.Equal(t, phasePrompt, d.phase, "it reads as no group shown, so it waits for Enter")
+
+	h.press("enter")
+
+	require.Equal(t, phaseFeedback, d.phase)
+	assert.Contains(t, h.view(), "5 of 6 right")
+	assert.Contains(t, h.view(), "correct  83%")
+	assert.Len(t, h.cfg.Progress.Courses[sendGroups].Standing.Recent, 6)
+	require.Len(t, h.store.answers, 1)
+	assert.Equal(t, []bool{true, true, true, true, true, false}, h.store.answers[0].Answers)
+}
+
 func TestSendCharactersEndAtTheDeadline(t *testing.T) {
 	h := newHarness(t, seen(2, drill.Send))
 	d := h.start(sendCharacters)

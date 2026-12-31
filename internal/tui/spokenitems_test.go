@@ -84,6 +84,19 @@ func TestSpokenGroups(t *testing.T) {
 	assert.Equal(t, "5 of 5 wrong. It was "+phonetics(d.prompt.Words)+". You typed nothing. Tab plays it again, Enter goes on.", h.copied(""))
 }
 
+func TestASpokenGroupCountsASurplusCharacter(t *testing.T) {
+	h, d, _ := startSpokenItem(t, 2, sendGroups, "")
+	group := d.prompt.Word().Runes()
+	d.item = &drill.ItemResult{Pairs: []drill.Pair{{Typed: 'E'}}}
+	for _, r := range group {
+		d.item.Pairs = append(d.item.Pairs, drill.Pair{Sent: r, Typed: r})
+	}
+	d.sayWrongItem()
+	h.cfg.writeLine()
+
+	assert.Equal(t, "1 of 6 wrong. Extra: E, echo.", h.lines[len(h.lines)-1])
+}
+
 func TestSpokenWords(t *testing.T) {
 	h, _, _ := startSpokenItem(t, 12, listenWords, "TAKE")
 	assert.Equal(t, "Wrong. It was take: tango, alfa, kilo, echo. 2nd: A, alfa, missed. Extra: S, sierra. Tab plays it again, Enter goes on.",

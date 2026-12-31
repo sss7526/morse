@@ -42,17 +42,34 @@ func (r ItemResult) Full() bool {
 	return true
 }
 
-// Score counts the item's characters, and those among them copied right.
-func (r ItemResult) Score() (right, sent int) {
+// Score counts the answers a group's result holds, one for each character sent
+// and each surplus one, and those among them that are right.
+func (r ItemResult) Score() (right, answers int) {
 	for _, p := range r.Pairs {
 		if p.Sent != 0 {
-			sent++
+			answers++
 		}
 		if p.Match() {
 			right++
 		}
 	}
-	return right, sent
+	return right, answers + r.surplus()
+}
+
+// surplus returns how many more characters the answer holds than the item. An
+// extra character beside a missed one is not among them: the missed one already
+// counts as wrong.
+func (r ItemResult) surplus() int {
+	n := 0
+	for _, p := range r.Pairs {
+		if p.Typed != 0 {
+			n++
+		}
+		if p.Sent != 0 {
+			n--
+		}
+	}
+	return max(0, n)
 }
 
 // MaxTyped returns the most characters AnswerItem takes: groupLength for
@@ -71,7 +88,8 @@ func (s *Session) MaxTyped() int {
 // AnswerItem scores typed as the answer to the current item. It aligns typed
 // with the item and adds one result per sent character to that character's
 // accuracy, right when align sets it against the same character. A group
-// counts each of those results toward the course; a whole item counts each of
+// counts each of those results toward the course, and a wrong answer for each
+// surplus character, which only a keyed answer can hold; a whole item counts each of
 // its words, as wordResults scores them. A typed character reads as decode
 // reads its pattern, and a typed word that names a prosign of the course as
 // readTyped says. The spaces between typed words score nothing. Item answers
@@ -243,6 +261,10 @@ func (s *Session) answerRunes(answer []rune) ItemResult {
 		scored.Words = wordResults(scored.Pairs, s.item)
 		for _, right := range scored.Words {
 			s.count(right)
+		}
+	} else {
+		for range scored.surplus() {
+			s.count(false)
 		}
 	}
 	scored.Unlocked = s.unlock()

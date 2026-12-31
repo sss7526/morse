@@ -334,6 +334,41 @@ func TestAnswerKeyedGroupCountsEachCharacter(t *testing.T) {
 	assert.Len(t, record.Standing.Recent, groupLength, "each character is one answer")
 }
 
+func TestSurplusCharactersOfAKeyedGroupAreWrongAnswers(t *testing.T) {
+	const k, m, e = "-.-", "--", "."
+	for name, tt := range map[string]struct {
+		keyed          []string
+		right, answers int
+	}{
+		"one before the group": {[]string{e, k, m, k, m, k}, 5, 6},
+		"one inside it":        {[]string{k, m, e, k, m, k}, 5, 6},
+		"one after it":         {[]string{k, m, k, m, k, e}, 5, 6},
+		"three":                {[]string{e, e, k, m, k, m, k, e}, 5, 8},
+		"an unreadable one":    {[]string{"........", k, m, k, m, k}, 5, 6},
+		"beside a wrong one":   {[]string{e, k, m, k, m, e}, 4, 6},
+		"beside a missed one":  {[]string{e, k, m, k, m}, 4, 5},
+	} {
+		t.Run(name, func(t *testing.T) {
+			record := seen(listenCharacters, 2)
+			s := NewSession(Course{Skill: Send, Material: Groups}, record, 50, testutil.Rand(1, 2))
+			next(t, s)
+			setItem(s, "KMKMK")
+
+			scored, ok := s.AnswerKeyed(tt.keyed)
+
+			require.True(t, ok)
+			right, answers := scored.Score()
+			assert.Equal(t, []int{tt.right, tt.answers}, []int{right, answers})
+			right, answers = s.Score()
+			assert.Equal(t, []int{tt.right, tt.answers}, []int{right, answers}, "the session counts the same")
+			assert.Len(t, record.Standing.Recent, tt.answers, "and so does the course")
+			assert.Len(t, s.Answered().Answers, tt.answers)
+			assert.Len(t, s.Answered().Results, groupLength, "a surplus character counts against no character")
+			assert.False(t, scored.Full())
+		})
+	}
+}
+
 func TestKeyedText(t *testing.T) {
 	prosigns := NewSession(Course{Skill: Send, Material: Prosigns}, seen(listenProsigns, 3), 50, testutil.Rand(1, 2))
 	assert.Equal(t, []rune{code.KN, code.Unreadable}, prosigns.KeyedText([]string{"-.--.", "......-"}))

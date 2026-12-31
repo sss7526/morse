@@ -259,7 +259,7 @@ a material never asks for a character you have not met.
 | material | one answer is |
 |---|---|
 | Characters, Prosigns | the character or prosign |
-| Groups | each character, so ten groups make 50 answers |
+| Groups | each character, so ten groups make 50 answers; in Send, a character too many is one more, and wrong |
 | Words, Callsigns, My calls, Q-codes, Abbreviations | the whole item, right only when every character is |
 | Phrases | each word |
 
@@ -467,6 +467,8 @@ at your own pace.
   earlier ones can change.
 - **To finish,** key the item right and it ends by itself. Otherwise press
   Enter to check it.
+- **A character too many** makes a word wrong. In a group it counts as one wrong
+  answer, so five right ones after a false start score 5 of 6.
 - **After a miss,** morse plays the prompt and shows up to two wrong characters
   beside what you keyed, such as `K -.-   keyed .-.`. A `#` marks a pattern
   that is no character.

@@ -77,7 +77,7 @@ func (d *drillScreen) spokenCount() string {
 				right++
 			}
 		}
-	} else if d.course.Material.Whole() || right == asked {
+	} else if d.course.Material.Whole() {
 		return "Wrong"
 	}
 	return fmt.Sprintf("%d of %d %swrong", asked-right, asked, what)
